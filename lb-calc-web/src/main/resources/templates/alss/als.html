@@ -215,7 +215,8 @@
                                     </div>
                                 </div>
                                 <div class="module-card-layout__actions">
-                                    <a th:href="@{${pageContext == 'PROJECT'
+                                    <a th:if="${(pageContext == 'PROJECT' ? alsId != null : als.id != null) and als.LC.id != null}"
+                                       th:href="@{${pageContext == 'PROJECT'
                                                  ? '/projects/' + projectId + '/alss/' + alsId + '/lcs/' + als.LC.id
                                                  : '/alss/' + als.id + '/lcs/' + als.LC.id}}"
                                        class="btn btn-outline-primary btn-sm">Редактировать LC</a>
@@ -298,11 +299,12 @@
                                     </div>
                                 </div>
                                 <div class="module-card-layout__actions">
-                                    <a th:href="@{${pageContext == 'PROJECT'
+                                    <a th:if="${(pageContext == 'PROJECT' ? alsId != null : als.id != null) and als.LBC.id != null}"
+                                       th:href="@{${pageContext == 'PROJECT'
                                                  ? '/projects/' + projectId + '/alss/' + alsId + '/lbcs/' + als.LBC.id
                                                  : '/alss/' + als.id + '/lbcs/' + als.LBC.id}}"
                                        class="btn btn-outline-primary btn-sm">Редактировать LBC</a>
-                                    <button th:if="${!#lists.isEmpty(als.lbList)}" type="submit"
+                                    <button th:if="${!#lists.isEmpty(als.lbList) and (pageContext == 'PROJECT' ? alsId != null : als.id != null)}" type="submit"
                                             class="btn btn-outline-warning btn-sm"
                                             th:formaction="@{${pageContext == 'PROJECT'
                                                             ? '/projects/' + projectId + '/alss/' + alsId + '/replaceLC'
@@ -326,7 +328,8 @@
                             <h2>Модули хранения LB</h2>
                             <p>Состав и параметры модулей хранения в текущей конфигурации АКХ.</p>
                         </div>
-                        <button type="submit" class="btn btn-primary btn-sm"
+                        <button th:if="${pageContext == 'PROJECT' ? alsId != null : als.id != null}"
+                                type="submit" class="btn btn-primary btn-sm"
                                 th:formaction="@{${pageContext == 'PROJECT'
                                                 ? '/projects/' + projectId + '/alss/' + alsId + '/addLB'
                                                 : '/alss/' + als.id + '/addLB'}}">Добавить LB</button>
@@ -369,11 +372,13 @@
                                         <div class="col-sm-3"><span class="text-muted small">Конструктивный тип</span><strong th:text="${lb.type}"></strong></div>
                                     </div>
                                     <div class="module-card-layout__actions">
-                                        <a th:href="@{${pageContext == 'PROJECT'
+                                        <a th:if="${(pageContext == 'PROJECT' ? alsId != null : als.id != null) and lb.id != null}"
+                                           th:href="@{${pageContext == 'PROJECT'
                                                      ? '/projects/' + projectId + '/alss/' + alsId + '/lbs/' + lb.id
                                                      : '/alss/' + als.id + '/lbs/' + lb.id}}"
                                            class="btn btn-outline-primary btn-sm">Редактировать LB</a>
-                                        <button type="submit" class="btn btn-outline-danger btn-sm ml-2"
+                                        <button th:if="${(pageContext == 'PROJECT' ? alsId != null : als.id != null) and lb.id != null}"
+                                                type="submit" class="btn btn-outline-danger btn-sm ml-2"
                                                 th:formaction="@{${pageContext == 'PROJECT'
                                                                 ? '/projects/' + projectId + '/alss/' + alsId + '/lbs/' + lb.id + '/delete'
                                                                 : '/alss/' + als.id + '/lbs/' + lb.id + '/delete'}}">
