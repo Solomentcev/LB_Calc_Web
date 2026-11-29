@@ -40,7 +40,37 @@ public final class LBCImageService {
                 RenderingHints.VALUE_INTERPOLATION_BILINEAR);
         graphics.drawImage(image, 0, 0, scaled.getWidth(), scaled.getHeight(), null);
         graphics.dispose();
-        return scaled;
+        int leftMargin = 112;
+        int topMargin = 15;
+        int bottomMargin = 75;
+        BufferedImage result = ImageDimensionDrawer.addMargins(
+                scaled, leftMargin, topMargin, 15, bottomMargin);
+        int bodyRight = leftMargin + scaled.getWidth();
+        int bodyBottom = topMargin + scaled.getHeight();
+
+        ImageDimensionDrawer.drawVertical(result, leftMargin - 22,
+                topMargin, bodyBottom, leftMargin, lbc.getHeight());
+
+        if (lbc.getStorageCellsAbove() > 0) {
+            int topCellStart = topMargin
+                    + ImageDimensionDrawer.px(lbc.getUpperFrame());
+            int topCellEnd = topMargin + ImageDimensionDrawer.px(
+                    lbc.getTechnicalCellTop() - lbc.getShelfThickness());
+            ImageDimensionDrawer.drawVertical(result, leftMargin - 58,
+                    topCellStart, topCellEnd, leftMargin, lbc.getCellHeight());
+        }
+
+        int technicalTop = topMargin
+                + ImageDimensionDrawer.px(lbc.getTechnicalCellTop());
+        int technicalBottom = topMargin + ImageDimensionDrawer.px(
+                lbc.getTechnicalCellTop() + lbc.getTechnicalCellHeight());
+        ImageDimensionDrawer.drawVertical(result, leftMargin - 94,
+                technicalTop, technicalBottom, leftMargin,
+                lbc.getTechnicalCellHeight());
+
+        ImageDimensionDrawer.drawHorizontal(result, leftMargin, bodyRight,
+                bodyBottom + 38, bodyBottom, lbc.getWidth());
+        return result;
     }
 
     /**
