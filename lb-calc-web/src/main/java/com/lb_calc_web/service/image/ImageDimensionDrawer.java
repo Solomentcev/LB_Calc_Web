@@ -1,0 +1,108 @@
+package com.lb_calc_web.service.image;
+
+import java.awt.BasicStroke;
+import java.awt.Color;
+import java.awt.Font;
+import java.awt.FontMetrics;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
+
+/** Общие средства отрисовки размерных линий на изображениях модулей. */
+final class ImageDimensionDrawer {
+
+    static final int SCALE = 3;
+    private static final int MILLIMETERS_PER_PIXEL = 10;
+    private static final int FONT_SIZE = 12;
+    private static final int ARROW_SIZE = 5;
+    private static final Color DIMENSION_COLOR = Color.BLACK;
+
+    private ImageDimensionDrawer() {
+    }
+
+    static BufferedImage addMargins(
+            BufferedImage source, int left, int top, int right, int bottom) {
+        BufferedImage result = new BufferedImage(
+                source.getWidth() + left + right,
+                source.getHeight() + top + bottom,
+                BufferedImage.TYPE_INT_ARGB);
+        Graphics2D graphics = result.createGraphics();
+        graphics.drawImage(source, left, top, null);
+        graphics.dispose();
+        return result;
+    }
+
+    static void drawHorizontal(
+            BufferedImage image, int x1, int x2, int y, int objectY, int valueMm) {
+        if (valueMm <= 0 || x2 <= x1) {
+            return;
+        }
+        Graphics2D graphics = prepare(image);
+        graphics.setColor(DIMENSION_COLOR);
+        graphics.setStroke(new BasicStroke(1f));
+        graphics.drawLine(x1, objectY, x1, y);
+        graphics.drawLine(x2, objectY, x2, y);
+        graphics.drawLine(x1, y, x2, y);
+        drawArrow(graphics, x1, y, 1, 0);
+        drawArrow(graphics, x2, y, -1, 0);
+        String label = valueMm + " мм";
+        FontMetrics metrics = graphics.getFontMetrics();
+        int labelWidth = metrics.stringWidth(label);
+        int center = (x1 + x2) / 2;
+        graphics.setColor(Color.WHITE);
+        graphics.fillRect(center - labelWidth / 2 - 3, y - metrics.getAscent() - 3,
+                labelWidth + 6, metrics.getHeight() + 2);
+        graphics.setColor(DIMENSION_COLOR);
+        graphics.drawString(label, center - labelWidth / 2, y - 4);
+        graphics.dispose();
+    }
+
+    static void drawVertical(
+            BufferedImage image, int x, int y1, int y2, int objectX, int valueMm) {
+        if (valueMm <= 0 || y2 <= y1) {
+            return;
+        }
+        Graphics2D graphics = prepare(image);
+        graphics.setColor(DIMENSION_COLOR);
+        graphics.setStroke(new BasicStroke(1f));
+        graphics.drawLine(objectX, y1, x, y1);
+        graphics.drawLine(objectX, y2, x, y2);
+        graphics.drawLine(x, y1, x, y2);
+        drawArrow(graphics, x, y1, 0, 1);
+        drawArrow(graphics, x, y2, 0, -1);
+
+        String label = valueMm + " мм";
+        FontMetrics metrics = graphics.getFontMetrics();
+        int labelWidth = metrics.stringWidth(label);
+        int centerY = (y1 + y2) / 2;
+        graphics.setColor(Color.WHITE);
+        graphics.fillRect(x - labelWidth / 2 - 3, centerY - metrics.getAscent(),
+                labelWidth + 6, metrics.getHeight());
+        graphics.setColor(DIMENSION_COLOR);
+        graphics.drawString(label, x - labelWidth / 2, centerY + metrics.getAscent() / 2);
+        graphics.dispose();
+    }
+
+    static int px(int millimeters) {
+        return (int) Math.round((double) millimeters / MILLIMETERS_PER_PIXEL * SCALE);
+    }
+
+    private static Graphics2D prepare(BufferedImage image) {
+        Graphics2D graphics = image.createGraphics();
+        graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
+                RenderingHints.VALUE_ANTIALIAS_ON);
+        graphics.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,
+                RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        graphics.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, FONT_SIZE));
+        return graphics;
+    }
+
+    private static void drawArrow(Graphics2D graphics, int x, int y, int dx, int dy) {
+        int sideX = -dy;
+        int sideY = dx;
+        graphics.drawLine(x, y, x + dx * ARROW_SIZE + sideX * 3,
+                y + dy * ARROW_SIZE + sideY * 3);
+        graphics.drawLine(x, y, x + dx * ARROW_SIZE - sideX * 3,
+                y + dy * ARROW_SIZE - sideY * 3);
+    }
+}
