@@ -75,11 +75,16 @@ final class ImageDimensionDrawer {
         FontMetrics metrics = graphics.getFontMetrics();
         int labelWidth = metrics.stringWidth(label);
         int centerY = (y1 + y2) / 2;
-        graphics.setColor(Color.WHITE);
-        graphics.fillRect(x - labelWidth / 2 - 3, centerY - metrics.getAscent(),
-                labelWidth + 6, metrics.getHeight());
-        graphics.setColor(DIMENSION_COLOR);
-        graphics.drawString(label, x - labelWidth / 2, centerY + metrics.getAscent() / 2);
+        Graphics2D labelGraphics = (Graphics2D) graphics.create();
+        int labelCenterX = x - 12;
+        labelGraphics.rotate(-Math.PI / 2, labelCenterX, centerY);
+        labelGraphics.setColor(Color.WHITE);
+        labelGraphics.fillRect(labelCenterX - labelWidth / 2 - 3,
+                centerY - metrics.getAscent(), labelWidth + 6, metrics.getHeight());
+        labelGraphics.setColor(DIMENSION_COLOR);
+        labelGraphics.drawString(label, labelCenterX - labelWidth / 2,
+                centerY + metrics.getAscent() / 2);
+        labelGraphics.dispose();
         graphics.dispose();
     }
 
