@@ -1,12 +1,11 @@
 package com.lb_calc_web.service.export;
 
-import com.lb_calc_web.dto.ALSDTO;
 import com.lb_calc_web.domain.model.ALS;
+import com.lb_calc_web.domain.model.LB;
+import com.lb_calc_web.domain.model.LBC;
+import com.lb_calc_web.domain.model.LC;
+import com.lb_calc_web.domain.model.Module;
 import com.lb_calc_web.domain.model.Project;
-import com.lb_calc_web.mapper.dto.ProjectDtoMapper;
-import com.lb_calc_web.dto.LBCDTO;
-import com.lb_calc_web.dto.LBDTO;
-import com.lb_calc_web.dto.ProjectDTO;
 import com.lb_calc_web.service.image.ALSImageService;
 import com.lb_calc_web.service.validation.size.SizeBounds;
 import org.apache.poi.ss.usermodel.*;
@@ -19,11 +18,21 @@ import org.springframework.stereotype.Service;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.Map;
 
 /** Формирует Excel-представление проекта и его конфигурации. */
 @Service
 public class ProjectExcelExportService {
+
+    private static final Logger logger =
+            LoggerFactory.getLogger(ProjectExcelExportService.class);
+
+    private static final DateTimeFormatter DATE_FORMAT =
+            DateTimeFormatter.ofPattern("dd.MM.yyyy");
+
+    private static final int COLUMN_COUNT = 8;
+    private static final int IMAGE_ROW_RESERVE = 32;
 
     private final SizeBounds sizeBounds;
 
@@ -31,758 +40,353 @@ public class ProjectExcelExportService {
         this.sizeBounds = sizeBounds;
     }
 
-    private static final Logger logger =
-            LoggerFactory.getLogger(ProjectExcelExportService.class);
+    /**
+     * Формирует Excel-файл с той же информацией о проекте и составе АКХ,
+     * которая отображается в HTML-представлении проекта.
+     *
+     * @param project доменная модель проекта
+     * @return содержимое Excel-файла
+     */
+    public ByteArrayInputStream exportToExcel(Project project) {
+        try (XSSFWorkbook workbook = new XSSFWorkbook();
+             ByteArrayOutputStream output = new ByteArrayOutputStream()) {
 
-    private static final DateTimeFormatter DF =
-            DateTimeFormatter.ofPattern("dd.MM.yyyy");
-
-    /** Формирует Excel-файл с проектом, составом ALS и параметрами модулей. */
-    public ByteArrayInputStream exportToExcel(Project domainProject) {
-        ProjectDTO project = ProjectDtoMapper.toDto(domainProject);
-
-        try (XSSFWorkbook wb = new XSSFWorkbook();
-             ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-
-            Sheet sheet = wb.createSheet(
-                    project.getName()
-            );
-
+            Sheet sheet = workbook.createSheet(project.getName());
             initColumns(sheet);
-            autosize(sheet, 8);
 
-            Styles s = new Styles(wb);
+            Styles styles = new Styles(workbook);
+            XSSFDrawing drawing = (XSSFDrawing) sheet.createDrawingPatriarch();
 
-            XSSFDrawing drawing =
-                    (XSSFDrawing)
-                            sheet.createDrawingPatriarch();
-
-            int r = 0;
-
-            // ===== TITLE =====
-
-            Row titleRow =
-                    sheet.createRow(r++);
-
-            createCell(
-                    titleRow,
-                    0,
-                    project.getName(),
-                    s.title
-            );
-
-            sheet.addMergedRegion(
-                    new CellRangeAddress(
-                            0,
-                            0,
-                            0,
-                            7
-                    )
-            );
-
-            r++;
-
-            // ===== PROJECT INFO =====
-
-            r = section(
-                    sheet,
-                    "ОБЩАЯ ИНФОРМАЦИЯ",
-                    s,
-                    r
-            );
-
-            r = info(
-                    sheet,
-                    "Заказчик",
-                    project.getCompany(),
-                    s,
-                    r
-            );
-
-            r = info(
-                    sheet,
-                    "Описание",
-                    project.getDescription(),
-                    s,
-                    r
-            );
-
-            String createdBy =
-                    project.getCreatedBy() == null
-                            ? ""
-                            : project.getCreatedBy().getLastName()
-                              + " "
-                              + project.getCreatedBy().getFirstName();
-
-            r = info(
-                    sheet,
-                    "Создал",
-                    createdBy,
-                    s,
-                    r
-            );
-
-            r = info(
-                    sheet,
-                    "Дата",
-                    project.getCreatedAt() == null
-                            ? ""
-                            : project.getCreatedAt().format(DF),
-                    s,
-                    r
-            );
-
-            r += 2;
-
-            // ===== ALS =====
+            int row = 0;
+            row = addProjectTitle(sheet, project, styles, row);
+            row = addProjectInformation(sheet, project, styles, row);
+            row += 1;
 
             int index = 1;
-
-            var domainEntries = domainProject.getQuantityALS().entrySet().iterator();
-            for (Map.Entry<ALSDTO, Integer> entry : project.getQuantityALS().entrySet()) {
-                Map.Entry<ALS, Integer> domainEntry = domainEntries.next();
-                r = alsBlock(
+            for (Map.Entry<ALS, Integer> entry : project.getQuantityALS().entrySet()) {
+                row = addAlsBlock(
                         sheet,
-                        wb,
+                        workbook,
                         drawing,
                         entry.getKey(),
-                        domainEntry.getKey(),
                         entry.getValue(),
                         index++,
-                        s,
-                        r,
-                        sizeBounds
+                        styles,
+                        row
                 );
             }
 
-            autosize(sheet, 8);
-
-            wb.write(out);
-
-            return new ByteArrayInputStream(
-                    out.toByteArray()
-            );
-
-        } catch (Exception e) {
-
-            logger.error(
-                    "Не удалось создать Excel файл",
-                    e
-            );
-
-            throw new RuntimeException(
-                    "Ошибка создания Excel файла",
-                    e
-            );
+            workbook.write(output);
+            return new ByteArrayInputStream(output.toByteArray());
+        } catch (Exception exception) {
+            logger.error("Не удалось создать Excel-файл проекта", exception);
+            throw new RuntimeException("Ошибка создания Excel-файла проекта", exception);
         }
     }
 
-    // ================= ALS BLOCK =================
-
-    private static int alsBlock(
-            Sheet sheet,
-            Workbook wb,
-            XSSFDrawing drawing,
-            ALSDTO als,
-            ALS domainAls,
-            Integer qty,
-            int index,
-            Styles s,
-            int r,
-            SizeBounds sizeBounds
-    ) {
-
-        r = alsHeader(
-                sheet,
-                als,
-                index,
-                s,
-                r
-        );
-
-        r = alsInfo(
-                sheet,
-                als,
-                qty,
-                index,
-                s,
-                r
-        );
-
-        r = alsLbTable(
-                sheet,
-                als,
-                s,
-                r
-        );
-
-        r = addImage(
-                sheet,
-                wb,
-                drawing,
-                domainAls,
-                sizeBounds,
-                r++,
-                1,
-                8
-        );
-
-        return r + 2;
+    private int addProjectTitle(Sheet sheet, Project project, Styles styles, int rowIndex) {
+        Row row = sheet.createRow(rowIndex++);
+        createCell(row, 0, project.getName(), styles.title);
+        merge(sheet, row.getRowNum(), 0, COLUMN_COUNT - 1);
+        row.setHeightInPoints(30);
+        return rowIndex + 1;
     }
 
-    private static int alsHeader(
+    private int addProjectInformation(
             Sheet sheet,
-            ALSDTO als,
-            int index,
-            Styles s,
-            int r
+            Project project,
+            Styles styles,
+            int rowIndex
     ) {
-
-        Row row = sheet.createRow(r++);
-
-        createCell(
-                row,
-                0,
-                "ALS #" + index + " — " + als.getName(),
-                s.section
-        );
-
-        sheet.addMergedRegion(
-                new CellRangeAddress(
-                        row.getRowNum(),
-                        row.getRowNum(),
-                        0,
-                        7
-                )
-        );
-
-        return r;
+        rowIndex = addSection(sheet, "ОБЩАЯ ИНФОРМАЦИЯ", styles, rowIndex);
+        rowIndex = addInfo(sheet, "ID проекта", value(project.getId()), styles, rowIndex);
+        rowIndex = addInfo(sheet, "Компания", project.getCompany(), styles, rowIndex);
+        rowIndex = addInfo(sheet, "Описание", project.getDescription(), styles, rowIndex);
+        rowIndex = addInfo(sheet, "Создал",
+                employeeName(project.getCreatedBy()), styles, rowIndex);
+        rowIndex = addInfo(sheet, "Дата создания",
+                formatDate(project.getCreatedAt()), styles, rowIndex);
+        rowIndex = addInfo(sheet, "Изменил",
+                employeeName(project.getUpdatedBy()), styles, rowIndex);
+        rowIndex = addInfo(sheet, "Дата изменения",
+                formatDate(project.getUpdatedAt()), styles, rowIndex);
+        return rowIndex + 1;
     }
 
-    private static int alsInfo(
+    private int addAlsBlock(
             Sheet sheet,
-            ALSDTO als,
-            Integer qty,
-            int index,
-            Styles s,
-            int r
-    ) {
-
-        Row row = sheet.createRow(r++);
-
-        row.setHeightInPoints(90);
-
-        createCell(
-                row,
-                0,
-                String.valueOf(index),
-                s.cell
-        );
-
-        createCell(
-                row,
-                1,
-                als.getDescription(),
-                s.wrap
-        );
-
-        sheet.addMergedRegion(
-                new CellRangeAddress(
-                        row.getRowNum(),
-                        row.getRowNum(),
-                        1,
-                        3
-                )
-        );
-
-        createCell(
-                row,
-                4,
-                String.valueOf(qty),
-                s.cell
-        );
-
-        return r;
-    }
-
-    private static int alsLbTable(
-            Sheet sheet,
-            ALSDTO als,
-            Styles s,
-            int r
-    ) {
-
-        r = lbHeader(
-                sheet,
-                s,
-                r
-        );
-
-        int i = 1;
-
-        if (als.getLBC() != null) {
-            r = lbcRow(
-                    sheet,
-                    als.getLBC(),
-                    1,
-                    i++,
-                    s,
-                    r
-            );
-        }
-
-        for (LBDTO lb : als.getLbList()) {
-            r = lbRow(
-                    sheet,
-                    lb,
-                    1,
-                    i++,
-                    s,
-                    r
-            );
-        }
-
-        return r + 1;
-    }
-
-    private static int lbcRow(
-            Sheet sheet,
-            LBCDTO lbc,
-            Integer qty,
-            int index,
-            Styles s,
-            int r
-    ) {
-        Row row =
-                sheet.createRow(r++);
-
-        createCell(
-                row,
-                1,
-                "LBC " + index,
-                s.cell
-        );
-
-        createCell(
-                row,
-                2,
-                lbc.getDescription(),
-                s.wrap
-        );
-
-        sheet.addMergedRegion(
-                new CellRangeAddress(
-                        row.getRowNum(),
-                        row.getRowNum(),
-                        2,
-                        3
-                )
-        );
-
-        createCell(
-                row,
-                4,
-                String.valueOf(qty),
-                s.cell
-        );
-
-        return r;
-    }
-
-    private static int lbRow(
-            Sheet sheet,
-            LBDTO lb,
-            Integer qty,
-            int index,
-            Styles s,
-            int r
-    ) {
-
-        Row row =
-                sheet.createRow(r++);
-
-        createCell(
-                row,
-                1,
-                String.valueOf(index),
-                s.cell
-        );
-
-        createCell(
-                row,
-                2,
-                lb.getDescription(),
-                s.wrap
-        );
-
-        sheet.addMergedRegion(
-                new CellRangeAddress(
-                        row.getRowNum(),
-                        row.getRowNum(),
-                        2,
-                        3
-                )
-        );
-
-        createCell(
-                row,
-                4,
-                String.valueOf(qty),
-                s.cell
-        );
-
-        return r;
-    }
-
-    // ================= LB TABLE =================
-
-    private static int lbHeader(
-            Sheet sheet,
-            Styles s,
-            int r
-    ) {
-
-        Row row =
-                sheet.createRow(r++);
-
-        createCell(
-                row,
-                1,
-                "Модуль",
-                s.tableHeader
-        );
-
-        createCell(
-                row,
-                2,
-                "Описание",
-                s.tableHeader
-        );
-
-        sheet.addMergedRegion(
-                new CellRangeAddress(
-                        row.getRowNum(),
-                        row.getRowNum(),
-                        2,
-                        3
-                )
-        );
-
-        createCell(
-                row,
-                4,
-                "Кол-во",
-                s.tableHeader
-        );
-
-        return r;
-    }
-
-    // ================= IMAGE =================
-
-    private static int addImage(
-            Sheet sheet,
-            Workbook wb,
+            Workbook workbook,
             XSSFDrawing drawing,
             ALS als,
-            SizeBounds sizeBounds,
-            int row,
-            int col1,
-            int col2
+            int quantity,
+            int index,
+            Styles styles,
+            int rowIndex
     ) {
-
-        byte[] img =
-                ALSImageService.getBytesArrayALSImage(als, sizeBounds);
-
-        int id =
-                wb.addPicture(
-                        img,
-                        Workbook.PICTURE_TYPE_PNG
-                );
-
-        int rows = 32;
-
-        Row row1 =
-                sheet.createRow(row);
-
-        row1.createCell(col1)
-                .getCellStyle()
-                .setVerticalAlignment(
-                        VerticalAlignment.BOTTOM
-                );
-
-        XSSFClientAnchor anchor =
-                new XSSFClientAnchor();
-
-        anchor.setCol1(col1);
-        anchor.setRow1(row);
-
-        anchor.setAnchorType(
-                ClientAnchor.AnchorType.MOVE_AND_RESIZE
+        rowIndex = addSection(
+                sheet,
+                "АКХ №" + index + " — " + als.getName(),
+                styles,
+                rowIndex
         );
 
-        Picture picture =
-                drawing.createPicture(
-                        anchor,
-                        id
-                );
+        rowIndex = addAlsInformation(sheet, als, quantity, styles, rowIndex);
+        rowIndex = addModuleTable(sheet, als, styles, rowIndex);
+        rowIndex = addImage(sheet, workbook, drawing, als, rowIndex);
 
-        picture.resize();
-
-        return row + rows;
+        return rowIndex + 2;
     }
 
-    // ================= COMMON =================
-
-    private static int section(
+    private int addAlsInformation(
             Sheet sheet,
-            String title,
-            Styles s,
-            int r
+            ALS als,
+            int quantity,
+            Styles styles,
+            int rowIndex
     ) {
+        List<Module> modules = als.getModules();
 
-        Row row =
-                sheet.createRow(r++);
+        Row identityRow = sheet.createRow(rowIndex++);
+        createCell(identityRow, 0, "ID АКХ", styles.label);
+        createCell(identityRow, 1, value(als.getId()), styles.cell);
+        createCell(identityRow, 2, "Количество", styles.label);
+        createCell(identityRow, 3, quantity + " шт.", styles.cell);
+        createCell(identityRow, 4, "Ячеек", styles.label);
+        createCell(identityRow, 5, value(als.getCountCells()), styles.cell);
+        createCell(identityRow, 6, "Модулей", styles.label);
+        createCell(identityRow, 7, value(modules.size()), styles.cell);
 
+        Row dimensionsRow = sheet.createRow(rowIndex++);
+        createCell(dimensionsRow, 0, "Габариты", styles.label);
         createCell(
-                row,
-                0,
-                title,
-                s.section
-        );
-
-        sheet.addMergedRegion(
-                new CellRangeAddress(
-                        row.getRowNum(),
-                        row.getRowNum(),
-                        0,
-                        7
-                )
-        );
-
-        return r;
-    }
-
-    private static int info(
-            Sheet sheet,
-            String key,
-            String value,
-            Styles s,
-            int r
-    ) {
-
-        Row row =
-                sheet.createRow(r++);
-
-        createCell(
-                row,
+                dimensionsRow,
                 1,
-                key,
-                s.label
+                als.getHeight() + " × " + als.getWidth() + " × " + als.getDepth() + " мм",
+                styles.cell
         );
-
+        merge(sheet, dimensionsRow.getRowNum(), 1, 4);
+        createCell(dimensionsRow, 5, "Модуль управления", styles.label);
         createCell(
-                row,
-                2,
-                value,
-                s.wrap
+                dimensionsRow,
+                6,
+                als.getPositionControlModule().name(),
+                styles.cell
         );
+        merge(sheet, dimensionsRow.getRowNum(), 6, 7);
 
-        return r;
+        return rowIndex;
     }
 
-    private static void createCell(
-            Row row,
-            int col,
-            String value,
-            CellStyle style
+    /**
+     * Формирует перечень модулей в том же порядке и с теми же названиями,
+     * что и HTML-шаблон: LC, LBC, затем LB.
+     */
+    private int addModuleTable(
+            Sheet sheet,
+            ALS als,
+            Styles styles,
+            int rowIndex
     ) {
+        Row header = sheet.createRow(rowIndex++);
+        createCell(header, 0, "№", styles.tableHeader);
+        createCell(header, 1, "Модуль", styles.tableHeader);
+        createCell(header, 2, "Описание", styles.tableHeader);
+        merge(sheet, header.getRowNum(), 2, COLUMN_COUNT - 1);
 
-        Cell cell =
-                row.createCell(col);
+        List<Module> modules = als.getModules();
+        int moduleIndex = 1;
 
-        cell.setCellValue(
-                value != null
-                        ? value
-                        : ""
-        );
+        for (Module module : modules) {
+            if (module instanceof LC) {
+                rowIndex = addModuleRow(
+                        sheet, moduleIndex++, "Модуль управления (LC)",
+                        module.getDescription(), styles, rowIndex
+                );
+            }
+        }
 
+        for (Module module : modules) {
+            if (module instanceof LBC) {
+                rowIndex = addModuleRow(
+                        sheet, moduleIndex++, "Комбинированный модуль (LBC)",
+                        module.getDescription(), styles, rowIndex
+                );
+            }
+        }
+
+        int storageIndex = 1;
+        for (Module module : modules) {
+            if (module instanceof LB) {
+                rowIndex = addModuleRow(
+                        sheet, moduleIndex++, "Модуль хранения (LB " + storageIndex++ + ")",
+                        module.getDescription(), styles, rowIndex
+                );
+            }
+        }
+
+        return rowIndex + 1;
+    }
+
+    private int addModuleRow(
+            Sheet sheet,
+            int index,
+            String moduleName,
+            String description,
+            Styles styles,
+            int rowIndex
+    ) {
+        Row row = sheet.createRow(rowIndex++);
+        row.setHeightInPoints(42);
+        createCell(row, 0, value(index), styles.cell);
+        createCell(row, 1, moduleName, styles.wrap);
+        createCell(row, 2, description, styles.wrap);
+        merge(sheet, row.getRowNum(), 2, COLUMN_COUNT - 1);
+        return rowIndex;
+    }
+
+    private int addImage(
+            Sheet sheet,
+            Workbook workbook,
+            XSSFDrawing drawing,
+            ALS als,
+            int rowIndex
+    ) {
+        byte[] image = ALSImageService.getBytesArrayALSImage(als, sizeBounds);
+        int pictureIndex = workbook.addPicture(image, Workbook.PICTURE_TYPE_PNG);
+
+        Row imageRow = sheet.createRow(rowIndex);
+        imageRow.setHeightInPoints(20);
+
+        XSSFClientAnchor anchor = new XSSFClientAnchor();
+        anchor.setCol1(0);
+        anchor.setRow1(rowIndex);
+        anchor.setCol2(COLUMN_COUNT);
+        anchor.setRow2(rowIndex + IMAGE_ROW_RESERVE);
+        anchor.setAnchorType(ClientAnchor.AnchorType.MOVE_AND_RESIZE);
+
+        drawing.createPicture(anchor, pictureIndex);
+
+        return rowIndex + IMAGE_ROW_RESERVE;
+    }
+
+    private int addSection(Sheet sheet, String title, Styles styles, int rowIndex) {
+        Row row = sheet.createRow(rowIndex++);
+        createCell(row, 0, title, styles.section);
+        merge(sheet, row.getRowNum(), 0, COLUMN_COUNT - 1);
+        row.setHeightInPoints(22);
+        return rowIndex;
+    }
+
+    private int addInfo(
+            Sheet sheet,
+            String label,
+            String value,
+            Styles styles,
+            int rowIndex
+    ) {
+        Row row = sheet.createRow(rowIndex++);
+        createCell(row, 0, label, styles.label);
+        merge(sheet, row.getRowNum(), 0, 1);
+        createCell(row, 2, value, styles.wrap);
+        merge(sheet, row.getRowNum(), 2, COLUMN_COUNT - 1);
+        row.setHeightInPoints(label.equals("Описание") ? 60 : 24);
+        return rowIndex;
+    }
+
+    private static void createCell(Row row, int column, String value, CellStyle style) {
+        Cell cell = row.createCell(column);
+        cell.setCellValue(value == null ? "" : value);
         cell.setCellStyle(style);
     }
 
-    private static void initColumns(
-            Sheet sheet
-    ) {
-
-        sheet.setColumnWidth(
-                0,
-                4000
-        );
-
-        sheet.setColumnWidth(
-                1,
-                9000
-        );
-
-        for (
-                int i = 2;
-                i < 8;
-                i++
-        ) {
-
-            sheet.setColumnWidth(
-                    i,
-                    4000
-            );
+    private static void merge(Sheet sheet, int row, int firstColumn, int lastColumn) {
+        if (firstColumn < lastColumn) {
+            sheet.addMergedRegion(new CellRangeAddress(
+                    row, row, firstColumn, lastColumn
+            ));
         }
     }
 
-    private static void autosize(
-            Sheet sheet,
-            int count
-    ) {
-
-        for (
-                int i = 0;
-                i < count;
-                i++
-        ) {
-
-            sheet.autoSizeColumn(i);
-        }
+    private static void initColumns(Sheet sheet) {
+        sheet.setColumnWidth(0, 5200);
+        sheet.setColumnWidth(1, 8500);
+        sheet.setColumnWidth(2, 5200);
+        sheet.setColumnWidth(3, 4200);
+        sheet.setColumnWidth(4, 4200);
+        sheet.setColumnWidth(5, 5200);
+        sheet.setColumnWidth(6, 5200);
+        sheet.setColumnWidth(7, 5200);
+        sheet.createFreezePane(0, 1);
     }
 
-    // ================= STYLES =================
+    private static String employeeName(com.lb_calc_web.domain.model.Employee employee) {
+        if (employee == null) {
+            return "";
+        }
+        return employee.getFirstName() + " " + employee.getLastName();
+    }
+
+    private static String formatDate(java.time.LocalDate date) {
+        return date == null ? "" : date.format(DATE_FORMAT);
+    }
+
+    private static String value(Object value) {
+        return value == null ? "" : String.valueOf(value);
+    }
 
     private static class Styles {
 
-        final CellStyle bigTitle;
-        final CellStyle title;
-        final CellStyle section;
-        final CellStyle label;
-        final CellStyle wrap;
-        final CellStyle tableHeader;
-        final CellStyle cell;
+        private final CellStyle title;
+        private final CellStyle section;
+        private final CellStyle label;
+        private final CellStyle wrap;
+        private final CellStyle tableHeader;
+        private final CellStyle cell;
 
-        Styles(Workbook wb) {
-
-            Font bold =
-                    wb.createFont();
-
+        private Styles(Workbook workbook) {
+            Font bold = workbook.createFont();
             bold.setBold(true);
 
-            Font big =
-                    wb.createFont();
+            Font titleFont = workbook.createFont();
+            titleFont.setBold(true);
+            titleFont.setFontHeightInPoints((short) 16);
 
-            big.setBold(true);
+            title = base(workbook);
+            title.setFont(titleFont);
+            title.setAlignment(HorizontalAlignment.CENTER);
 
-            big.setFontHeightInPoints(
-                    (short) 16
-            );
-
-            bigTitle =
-                    base(wb);
-
-            bigTitle.setFont(big);
-
-            bigTitle.setAlignment(
-                    HorizontalAlignment.CENTER
-            );
-
-            title =
-                    base(wb);
-
-            title.setFont(bold);
-
-            title.setAlignment(
-                    HorizontalAlignment.CENTER
-            );
-
-            section =
-                    base(wb);
-
+            section = base(workbook);
             section.setFont(bold);
+            section.setFillForegroundColor(IndexedColors.GREY_40_PERCENT.getIndex());
+            section.setFillPattern(FillPatternType.SOLID_FOREGROUND);
 
-            section.setFillForegroundColor(
-                    IndexedColors.GREY_40_PERCENT
-                            .getIndex()
-            );
-
-            section.setFillPattern(
-                    FillPatternType.SOLID_FOREGROUND
-            );
-
-            label =
-                    base(wb);
-
+            label = base(workbook);
             label.setFont(bold);
+            label.setFillForegroundColor(IndexedColors.GREY_25_PERCENT.getIndex());
+            label.setFillPattern(FillPatternType.SOLID_FOREGROUND);
 
-            label.setFillForegroundColor(
-                    IndexedColors.GREY_25_PERCENT
-                            .getIndex()
-            );
-
-            label.setFillPattern(
-                    FillPatternType.SOLID_FOREGROUND
-            );
-
-            wrap =
-                    base(wb);
-
+            wrap = base(workbook);
             wrap.setWrapText(true);
+            wrap.setAlignment(HorizontalAlignment.LEFT);
+            wrap.setVerticalAlignment(VerticalAlignment.TOP);
 
-            wrap.setAlignment(
-                    HorizontalAlignment.LEFT
-            );
-
-            wrap.setVerticalAlignment(
-                    VerticalAlignment.TOP
-            );
-
-            tableHeader =
-                    base(wb);
-
+            tableHeader = base(workbook);
             tableHeader.setFont(bold);
+            tableHeader.setAlignment(HorizontalAlignment.CENTER);
+            tableHeader.setFillForegroundColor(IndexedColors.GREY_25_PERCENT.getIndex());
+            tableHeader.setFillPattern(FillPatternType.SOLID_FOREGROUND);
 
-            tableHeader.setAlignment(
-                    HorizontalAlignment.CENTER
-            );
-
-            cell =
-                    base(wb);
-
-            cell.setAlignment(
-                    HorizontalAlignment.LEFT
-            );
+            cell = base(workbook);
+            cell.setAlignment(HorizontalAlignment.LEFT);
         }
 
-        private CellStyle base(
-                Workbook wb
-        ) {
-
-            CellStyle style =
-                    wb.createCellStyle();
-
-            style.setBorderTop(
-                    BorderStyle.THIN
-            );
-
-            style.setBorderBottom(
-                    BorderStyle.THIN
-            );
-
-            style.setBorderLeft(
-                    BorderStyle.THIN
-            );
-
-            style.setBorderRight(
-                    BorderStyle.THIN
-            );
-
-            style.setVerticalAlignment(
-                    VerticalAlignment.CENTER
-            );
-
+        private CellStyle base(Workbook workbook) {
+            CellStyle style = workbook.createCellStyle();
+            style.setBorderTop(BorderStyle.THIN);
+            style.setBorderBottom(BorderStyle.THIN);
+            style.setBorderLeft(BorderStyle.THIN);
+            style.setBorderRight(BorderStyle.THIN);
+            style.setVerticalAlignment(VerticalAlignment.CENTER);
             return style;
         }
     }
