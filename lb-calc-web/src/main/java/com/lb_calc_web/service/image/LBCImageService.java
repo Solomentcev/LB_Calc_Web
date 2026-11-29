@@ -55,7 +55,7 @@ public final class LBCImageService {
             int topCellStart = topMargin
                     + ImageDimensionDrawer.px(lbc.getUpperFrame());
             int topCellEnd = topMargin + ImageDimensionDrawer.px(
-                    lbc.getTechnicalCellTop() - lbc.getShelfThickness());
+                    lbc.getUpperFrame() + lbc.getCellHeight());
             ImageDimensionDrawer.drawVertical(result, leftMargin - 58,
                     topCellStart, topCellEnd, leftMargin, lbc.getCellHeight());
         }
