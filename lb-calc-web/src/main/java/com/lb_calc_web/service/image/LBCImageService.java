@@ -51,11 +51,17 @@ public final class LBCImageService {
         ImageDimensionDrawer.drawVertical(result, leftMargin - 22,
                 topMargin, bodyBottom, leftMargin, lbc.getHeight());
 
-        if (lbc.getStorageCellsAbove() > 0) {
-            int topCellStart = topMargin
-                    + ImageDimensionDrawer.px(lbc.getUpperFrame());
-            int topCellEnd = topMargin + ImageDimensionDrawer.px(
-                    lbc.getUpperFrame() + lbc.getCellHeight());
+        if (lbc.getCountCells() > 0) {
+            int topCellStartMm;
+            if (lbc.getStorageCellsAbove() > 0) {
+                topCellStartMm = lbc.getUpperFrame();
+            } else {
+                topCellStartMm = lbc.getTechnicalCellTop()
+                        + lbc.getTechnicalCellHeight() + lbc.getShelfThickness();
+            }
+            int topCellStart = topMargin + ImageDimensionDrawer.px(topCellStartMm);
+            int topCellEnd = topMargin
+                    + ImageDimensionDrawer.px(topCellStartMm + lbc.getCellHeight());
             ImageDimensionDrawer.drawVertical(result, leftMargin - 58,
                     topCellStart, topCellEnd, leftMargin, lbc.getCellHeight());
         }
