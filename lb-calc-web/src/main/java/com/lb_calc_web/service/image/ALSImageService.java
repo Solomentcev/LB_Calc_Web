@@ -32,8 +32,8 @@ public final class ALSImageService {
 
     static Image createALSImage(ALS als, SizeBounds bounds) {
         BufferedImage image = new BufferedImage(
-                als.getWidth() / MILLIMETERS_PER_PIXEL + 1,
-                als.getHeight() / MILLIMETERS_PER_PIXEL + 1,
+                als.getWidth() / MILLIMETERS_PER_PIXEL + 1 + 70,
+                als.getHeight() / MILLIMETERS_PER_PIXEL + 1 + 45,
                 BufferedImage.TYPE_INT_ARGB
         );
         AffineTransform transform = new AffineTransform();
@@ -48,6 +48,23 @@ public final class ALSImageService {
                 BufferedImage.TYPE_INT_ARGB);
         BufferedImage result = scaleOperation.filter(image, scaledImage);
         drawCellNumbers(result, als);
+
+        int bodyWidth = (als.getWidth() / MILLIMETERS_PER_PIXEL + 1) * IMAGE_SCALE;
+        int bodyHeight = (als.getHeight() / MILLIMETERS_PER_PIXEL + 1) * IMAGE_SCALE;
+        ImageDimensionDrawer.drawVertical(result, bodyWidth + 34,
+                0, bodyHeight - 3, bodyWidth, als.getHeight());
+
+        int moduleX = 0;
+        for (Module module : als.getModules()) {
+            int moduleStart = ImageDimensionDrawer.px(moduleX);
+            moduleX += module.getWidth();
+            int moduleEnd = ImageDimensionDrawer.px(moduleX);
+            ImageDimensionDrawer.drawHorizontal(result, moduleStart, moduleEnd,
+                    bodyHeight + 34, bodyHeight, module.getWidth());
+        }
+        ImageDimensionDrawer.drawHorizontal(result, 0,
+                ImageDimensionDrawer.px(als.getWidth()),
+                bodyHeight + 78, bodyHeight, als.getWidth());
         return result;
     }
 
