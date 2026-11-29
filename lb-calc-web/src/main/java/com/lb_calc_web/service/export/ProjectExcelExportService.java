@@ -181,6 +181,10 @@ public class ProjectExcelExportService {
      * Формирует перечень модулей в том же порядке и с теми же названиями,
      * что и HTML-шаблон: LC, LBC, затем LB.
      */
+    /**
+     * Формирует перечень модулей в том же порядке и с теми же названиями,
+     * что и HTML-шаблон: LC, LBC, затем LB.
+     */
     private int addModuleTable(
             Sheet sheet,
             ALS als,
@@ -188,18 +192,17 @@ public class ProjectExcelExportService {
             int rowIndex
     ) {
         Row header = sheet.createRow(rowIndex++);
-        createCell(header, 0, "№", styles.tableHeader);
-        createCell(header, 1, "Модуль", styles.tableHeader);
+        createCell(header, 0, "Модуль", styles.tableHeader);
+        merge(sheet, header.getRowNum(), 0, 1);
         createCell(header, 2, "Описание", styles.tableHeader);
         merge(sheet, header.getRowNum(), 2, COLUMN_COUNT - 1);
 
         List<Module> modules = als.getModules();
-        int moduleIndex = 1;
 
         for (Module module : modules) {
             if (module instanceof LC) {
                 rowIndex = addModuleRow(
-                        sheet, moduleIndex++, "Модуль управления (LC)",
+                        sheet, "Модуль управления (LC)",
                         module.getDescription(), styles, rowIndex
                 );
             }
@@ -208,7 +211,7 @@ public class ProjectExcelExportService {
         for (Module module : modules) {
             if (module instanceof LBC) {
                 rowIndex = addModuleRow(
-                        sheet, moduleIndex++, "Комбинированный модуль (LBC)",
+                        sheet, "Комбинированный модуль (LBC)",
                         module.getDescription(), styles, rowIndex
                 );
             }
@@ -218,7 +221,7 @@ public class ProjectExcelExportService {
         for (Module module : modules) {
             if (module instanceof LB) {
                 rowIndex = addModuleRow(
-                        sheet, moduleIndex++, "Модуль хранения (LB " + storageIndex++ + ")",
+                        sheet, "Модуль хранения (LB " + storageIndex++ + ")",
                         module.getDescription(), styles, rowIndex
                 );
             }
@@ -229,7 +232,6 @@ public class ProjectExcelExportService {
 
     private int addModuleRow(
             Sheet sheet,
-            int index,
             String moduleName,
             String description,
             Styles styles,
@@ -237,8 +239,8 @@ public class ProjectExcelExportService {
     ) {
         Row row = sheet.createRow(rowIndex++);
         row.setHeightInPoints(42);
-        createCell(row, 0, value(index), styles.cell);
-        createCell(row, 1, moduleName, styles.wrap);
+        createCell(row, 0, moduleName, styles.wrap);
+        merge(sheet, row.getRowNum(), 0, 1);
         createCell(row, 2, description, styles.wrap);
         merge(sheet, row.getRowNum(), 2, COLUMN_COUNT - 1);
         return rowIndex;
