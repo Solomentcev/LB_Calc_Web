@@ -60,7 +60,27 @@ static Image createLBImage(
                         scaledImg
                 );
 
-        return scaledImg;
+        int leftMargin = 90;
+        int topMargin = 15;
+        int bottomMargin = 75;
+        BufferedImage result = ImageDimensionDrawer.addMargins(
+                scaledImg, leftMargin, topMargin, 15, bottomMargin);
+
+        int bodyRight = leftMargin + scaledImg.getWidth();
+        int bodyBottom = topMargin + scaledImg.getHeight();
+        int topCellBottom = topMargin + ImageDimensionDrawer.px(
+                lb.getUpperFrame() + lb.getCellHeight());
+
+        ImageDimensionDrawer.drawVertical(result, leftMargin - 22,
+                topMargin, bodyBottom, leftMargin, lb.getHeight());
+        if (lb.getCountCells() > 0) {
+            ImageDimensionDrawer.drawVertical(result, leftMargin - 58,
+                    topMargin + ImageDimensionDrawer.px(lb.getUpperFrame()),
+                    topCellBottom, leftMargin, lb.getCellHeight());
+        }
+        ImageDimensionDrawer.drawHorizontal(result, leftMargin, bodyRight,
+                bodyBottom + 38, bodyBottom, lb.getWidth());
+        return result;
     }
 
     static void drawLB(
