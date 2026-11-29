@@ -45,7 +45,20 @@ public final class LCImageService {
                 image.getHeight() * IMAGE_SCALE,
                 BufferedImage.TYPE_INT_ARGB
         );
-        return scaleOperation.filter(image, scaledImage);
+        BufferedImage scaled = scaleOperation.filter(image, scaledImage);
+        int leftMargin = 48;
+        int topMargin = 15;
+        int bottomMargin = 65;
+        BufferedImage result = ImageDimensionDrawer.addMargins(
+                scaled, leftMargin, topMargin, 15, bottomMargin);
+        int bodyRight = leftMargin + scaled.getWidth();
+        int bodyBottom = topMargin + scaled.getHeight();
+
+        ImageDimensionDrawer.drawVertical(result, leftMargin - 22,
+                topMargin, bodyBottom, leftMargin, lc.getHeight());
+        ImageDimensionDrawer.drawHorizontal(result, leftMargin, bodyRight,
+                bodyBottom + 38, bodyBottom, lc.getWidth());
+        return result;
     }
 
     /**
