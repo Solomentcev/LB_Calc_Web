@@ -343,9 +343,6 @@
                             <input type="hidden" th:field="*{lbList[__${lbStat.index}__].depth}">
                             <input type="hidden" th:field="*{lbList[__${lbStat.index}__].upperFrame}">
                             <input type="hidden" th:field="*{lbList[__${lbStat.index}__].bottomFrame}">
-                            <input type="hidden" th:field="*{lbList[__${lbStat.index}__].shelfThick}">
-                            <input type="hidden" th:field="*{lbList[__${lbStat.index}__].deltaWidth}">
-                            <input type="hidden" th:field="*{lbList[__${lbStat.index}__].serviceZoneWidth}">
                             <input type="hidden" th:field="*{lbList[__${lbStat.index}__].doorThickness}">
                             <input type="hidden" th:field="*{lbList[__${lbStat.index}__].countCells}">
                             <input type="hidden" th:field="*{lbList[__${lbStat.index}__].heightCell}">
@@ -369,7 +366,6 @@
                                         <div class="col-sm-3"><span class="text-muted small">Количество ячеек</span><strong th:text="${lb.countCells}"></strong></div>
                                         <div class="col-sm-3"><span class="text-muted small">Размер ячейки (В × Ш × Г)</span><strong th:text="|${lb.heightCell} × ${lb.widthCell} × ${lb.depthCell} мм|"></strong></div>
                                         <div class="col-sm-3"><span class="text-muted small">Толщина дверцы</span><strong th:text="|${lb.doorThickness} мм|"></strong></div>
-                                        <div class="col-sm-3"><span class="text-muted small">Толщина полки</span><strong th:text="|${lb.shelfThick} мм|"></strong></div>
                                         <div class="col-sm-3"><span class="text-muted small">Конструктивный тип</span><strong th:text="${lb.type}"></strong></div>
                                     </div>
                                     <div class="module-card-layout__actions">
