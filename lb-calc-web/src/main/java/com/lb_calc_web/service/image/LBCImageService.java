@@ -68,10 +68,10 @@ public final class LBCImageService {
         int technicalBottom = topMargin
                 + ImageDimensionDrawer.px(lbc.getTechnicalCellTop())
                 + ImageDimensionDrawer.px(lbc.getTechnicalCellHeight());
-        ImageDimensionDrawer.drawVertical(result, leftMargin - 58,
+        ImageDimensionDrawer.drawVertical(result, leftMargin - 22,
                 technicalTop, technicalBottom, leftMargin,
                 lbc.getTechnicalCellHeight());
-        ImageDimensionDrawer.drawVertical(result, leftMargin - 94,
+        ImageDimensionDrawer.drawVertical(result, leftMargin - 58,
                 topMargin, bodyBottom, leftMargin, lbc.getHeight());
 
         ImageDimensionDrawer.drawHorizontal(result, leftMargin, bodyRight,
