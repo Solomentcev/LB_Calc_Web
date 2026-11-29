@@ -28,9 +28,11 @@ class ALSImageServiceTest {
         int leftModuleTopY = cellTopY(leftModule);
         int rightModuleTopY = cellTopY(rightModule);
 
-        int leftModuleRightEdge = leftModule.getWidth() / 10
+        int leftModuleRightEdge = ALS_LEFT_MARGIN_FOR_TEST
+                + leftModule.getWidth() / 10
                 - leftModule.getServiceZoneWidth() / 10;
-        int rightModuleX = modules.subList(0, modules.size() - 1).stream()
+        int rightModuleX = ALS_LEFT_MARGIN_FOR_TEST
+                + modules.subList(0, modules.size() - 1).stream()
                 .mapToInt(module -> module.getWidth() / 10)
                 .sum();
         int rightModuleLeftEdge = rightModuleX
@@ -74,6 +76,8 @@ class ALSImageServiceTest {
                     "Верхняя ячейка должна иметь меньший номер, чем нижняя");
         }
     }
+
+    private static final int ALS_LEFT_MARGIN_FOR_TEST = 70 * 3;
 
     private int cellTopY(StorageModule module) {
         int topCellIndex = module.getCells().size() - 1;
