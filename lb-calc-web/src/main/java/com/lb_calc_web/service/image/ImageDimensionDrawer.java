@@ -89,7 +89,7 @@ final class ImageDimensionDrawer {
     }
 
     static int px(int millimeters) {
-        return (int) Math.round((double) millimeters / MILLIMETERS_PER_PIXEL * SCALE);
+        return millimeters / MILLIMETERS_PER_PIXEL * SCALE;
     }
 
     private static Graphics2D prepare(BufferedImage image) {
