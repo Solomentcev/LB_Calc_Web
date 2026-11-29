@@ -75,8 +75,8 @@ class LBCImageServiceTest {
         LBC lbc = createLbc(DirectionDoorOpening.LEFT);
         BufferedImage image = LBCImageService.createLBCImage(lbc);
 
-        int technicalCenterX = lbc.getWidth() / 2 / 10 * 3 + 1;
-        int technicalCenterY = (lbc.getTechnicalCellTop()
+        int technicalCenterX = 112 + lbc.getWidth() / 2 / 10 * 3 + 1;
+        int technicalCenterY = 15 + (lbc.getTechnicalCellTop()
                 + lbc.getTechnicalCellHeight() / 2) / 10 * 3 + 1;
 
         // Функциональное назначение дисплея без физического оборудования
@@ -116,9 +116,9 @@ class LBCImageServiceTest {
         );
 
         BufferedImage image = LBCImageService.createLBCImage(lbc);
-        int displayCenterX = ((lbc.getWidth() - display.getWidth()) / 2
+        int displayCenterX = 112 + ((lbc.getWidth() - display.getWidth()) / 2
                 + display.getWidth() / 2) / 10 * 3 + 1;
-        int displayCenterY = (lbc.getDisplayTop() + display.getHeight() / 2)
+        int displayCenterY = 15 + (lbc.getDisplayTop() + display.getHeight() / 2)
                 / 10 * 3 + 1;
 
         assertEquals(Color.GRAY.getRGB(), image.getRGB(displayCenterX, displayCenterY));
@@ -133,9 +133,9 @@ class LBCImageServiceTest {
         BufferedImage rightImage = LBCImageService.createLBCImage(rightOpening);
 
         // Берём точки внутри зон, вдали от скруглённых границ и сглаживания.
-        int y = 15 * 3 + 1;
-        int leftSideX = 2 * 3 + 1;
-        int rightSideX = 48 * 3 + 1;
+        int y = 15 + 15 * 3 + 1;
+        int leftSideX = 112 + 2 * 3 + 1;
+        int rightSideX = 112 + 48 * 3 + 1;
 
         assertEquals(new Color(Colors.White.getRgb()).getRGB(), leftImage.getRGB(leftSideX, y));
         assertEquals(new java.awt.Color(Colors.Blue.getRgb()).getRGB(), leftImage.getRGB(rightSideX, y));
