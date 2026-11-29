@@ -74,7 +74,7 @@ class ALSImageServiceTest {
         }
     }
 
-    private static final int ALS_LEFT_MARGIN_FOR_TEST = 32 * 3;
+    private static final int ALS_LEFT_MARGIN_FOR_TEST = 32;
 
     private boolean isDark(int rgb) {
         int red = (rgb >> 16) & 0xFF;
