@@ -912,7 +912,8 @@ public class ALS {
     }
 
     /**
-     * Нумерует ячейки последовательно слева направо.
+     * Нумерует ячейки последовательно слева направо по модулям
+     * и сверху вниз внутри каждого модуля.
      *
      * <p>Нумерация начинается с единицы и зависит от физического
      * порядка модулей в ALS.</p>
@@ -925,8 +926,9 @@ public class ALS {
                 continue;
             }
 
-            for (StorageCell cell : storageModule.getCells()) {
-                cell.setNumber(number++);
+            List<StorageCell> cells = storageModule.getCells();
+            for (int index = cells.size() - 1; index >= 0; index--) {
+                cells.get(index).setNumber(number++);
             }
         }
     }
