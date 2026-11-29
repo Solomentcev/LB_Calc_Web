@@ -71,13 +71,13 @@ static Image createLBImage(
         int topCellBottom = topMargin + ImageDimensionDrawer.px(
                 lb.getUpperFrame() + lb.getCellHeight());
 
-        ImageDimensionDrawer.drawVertical(result, leftMargin - 22,
-                topMargin, bodyBottom, leftMargin, lb.getHeight());
         if (lb.getCountCells() > 0) {
-            ImageDimensionDrawer.drawVertical(result, leftMargin - 58,
+            ImageDimensionDrawer.drawVertical(result, leftMargin - 22,
                     topMargin + ImageDimensionDrawer.px(lb.getUpperFrame()),
                     topCellBottom, leftMargin, lb.getCellHeight());
         }
+        ImageDimensionDrawer.drawVertical(result, leftMargin - 58,
+                topMargin, bodyBottom, leftMargin, lb.getHeight());
         ImageDimensionDrawer.drawHorizontal(result, leftMargin, bodyRight,
                 bodyBottom + 38, bodyBottom, lb.getWidth());
         return result;
