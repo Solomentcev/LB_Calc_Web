@@ -56,9 +56,9 @@ public final class ALSImageService {
 
         int moduleX = 0;
         for (Module module : als.getModules()) {
-            int moduleStart = ImageDimensionDrawer.px(moduleX);
-            moduleX += module.getWidth();
-            int moduleEnd = ImageDimensionDrawer.px(moduleX);
+            int moduleStart = moduleX * IMAGE_SCALE;
+            moduleX += module.getWidth() / MILLIMETERS_PER_PIXEL;
+            int moduleEnd = moduleX * IMAGE_SCALE;
             ImageDimensionDrawer.drawHorizontal(result, moduleStart, moduleEnd,
                     bodyHeight + 34, bodyHeight, module.getWidth());
         }
