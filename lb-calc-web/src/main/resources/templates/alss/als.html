@@ -154,16 +154,16 @@
 
                 <section class="module-section module-section--als-preview">
                     <div class="module-section__header">
-                        <h2>Визуализация АКХ</h2>
-                        <p>Общий чертёж текущей конфигурации и взаимного расположения модулей.</p>
+                        <h2>Общий вид АКХ</h2>
+                        <p>Общий вид текущей конфигурации и взаимного расположения модулей.</p>
                     </div>
                     <div class="module-visual module-visual--wide" th:if="${als.stringALSImage != null}">
                         <img th:src="|data:image/png;base64,${als.stringALSImage}|"
-                             alt="Общий чертёж автоматической камеры хранения">
+                             alt="Общий вид автоматической камеры хранения">
                     </div>
                     <div class="module-section__body text-muted"
                          th:if="${als.stringALSImage == null}">
-                        Чертёж пока недоступен.
+                        Общий вид пока недоступен.
                     </div>
                 </section>
 
@@ -230,7 +230,7 @@
                             <div class="module-card-layout__drawing" th:if="${als.LC.stringLCImage != null}">
                                 <div class="module-visual module-visual--module">
                                     <img th:src="|data:image/png;base64,${als.LC.stringLCImage}|"
-                                         alt="Чертёж модуля управления LC">
+                                         alt="Общий вид модуля управления LC">
                                 </div>
                             </div>
                         </div>
@@ -314,7 +314,7 @@
                             <div class="module-card-layout__drawing" th:if="${als.LBC.stringLBCImage != null}">
                                 <div class="module-visual module-visual--module">
                                     <img th:src="|data:image/png;base64,${als.LBC.stringLBCImage}|"
-                                         alt="Чертёж совмещённого модуля LBC">
+                                         alt="Общий вид совмещённого модуля LBC">
                                 </div>
                             </div>
                         </div>
@@ -384,7 +384,7 @@
                                 <div class="module-card-layout__drawing" th:if="${lb.stringLBImage != null}">
                                     <div class="module-visual module-visual--module">
                                         <img th:src="|data:image/png;base64,${lb.stringLBImage}|"
-                                             th:alt="|Чертёж модуля хранения ${lb.name}|">
+                                             th:alt="|Общий вид модуля хранения ${lb.name}|">
                                     </div>
                                 </div>
                             </div>
