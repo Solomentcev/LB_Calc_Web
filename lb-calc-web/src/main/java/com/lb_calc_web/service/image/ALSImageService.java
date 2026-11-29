@@ -24,6 +24,7 @@ public final class ALSImageService {
 
     private static final int MILLIMETERS_PER_PIXEL = 10;
     private static final int IMAGE_SCALE = 3;
+    private static final int ALS_LEFT_MARGIN = 70;
     private static final int CELL_NUMBER_FONT_SIZE = 18;
     private static final int CELL_NUMBER_MARGIN = 4;
 
@@ -32,7 +33,7 @@ public final class ALSImageService {
 
     static Image createALSImage(ALS als, SizeBounds bounds) {
         BufferedImage image = new BufferedImage(
-                als.getWidth() / MILLIMETERS_PER_PIXEL + 1 + 70,
+                als.getWidth() / MILLIMETERS_PER_PIXEL + 1 + ALS_LEFT_MARGIN + 15,
                 als.getHeight() / MILLIMETERS_PER_PIXEL + 1 + 45,
                 BufferedImage.TYPE_INT_ARGB
         );
@@ -40,21 +41,22 @@ public final class ALSImageService {
         transform.scale(IMAGE_SCALE, IMAGE_SCALE);
         AffineTransformOp scaleOperation = new AffineTransformOp(
                 transform, AffineTransformOp.TYPE_BILINEAR);
-        drawALS(image, als, bounds);
+        drawALS(image, als, bounds, ALS_LEFT_MARGIN);
 
         BufferedImage scaledImage = new BufferedImage(
                 image.getWidth() * IMAGE_SCALE,
                 image.getHeight() * IMAGE_SCALE,
                 BufferedImage.TYPE_INT_ARGB);
         BufferedImage result = scaleOperation.filter(image, scaledImage);
-        drawCellNumbers(result, als);
+        drawCellNumbers(result, als, ALS_LEFT_MARGIN * IMAGE_SCALE);
 
         int bodyWidth = (als.getWidth() / MILLIMETERS_PER_PIXEL + 1) * IMAGE_SCALE;
         int bodyHeight = (als.getHeight() / MILLIMETERS_PER_PIXEL + 1) * IMAGE_SCALE;
+        int bodyLeft = ALS_LEFT_MARGIN * IMAGE_SCALE;
         ImageDimensionDrawer.drawVertical(result, 34,
-                0, bodyHeight - 3, 0, als.getHeight());
+                0, bodyHeight - 3, bodyLeft, als.getHeight());
 
-        int moduleX = 0;
+        int moduleX = ALS_LEFT_MARGIN;
         for (Module module : als.getModules()) {
             int moduleStart = moduleX * IMAGE_SCALE;
             moduleX += module.getWidth() / MILLIMETERS_PER_PIXEL;
@@ -69,8 +71,8 @@ public final class ALSImageService {
     }
 
     /** Рисует модули ALS в их физическом порядке. */
-    static void drawALS(BufferedImage image, ALS als, SizeBounds bounds) {
-        int x = 0;
+    static void drawALS(BufferedImage image, ALS als, SizeBounds bounds, int leftOffset) {
+        int x = leftOffset;
         for (Module module : als.getModules()) {
             if (module instanceof LB lb) {
                 LBImageService.drawLB(image, lb, x);
@@ -96,7 +98,7 @@ public final class ALSImageService {
      * Порядок номеров берётся из доменной модели ALS и не пересчитывается
      * на уровне визуализации.</p>
      */
-    private static void drawCellNumbers(BufferedImage image, ALS als) {
+    private static void drawCellNumbers(BufferedImage image, ALS als, int leftOffset) {
         Graphics2D graphics = image.createGraphics();
         graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
                 RenderingHints.VALUE_ANTIALIAS_ON);
@@ -105,7 +107,7 @@ public final class ALSImageService {
         graphics.setFont(new Font(Font.SANS_SERIF, Font.BOLD, CELL_NUMBER_FONT_SIZE));
         FontMetrics metrics = graphics.getFontMetrics();
 
-        int moduleX = 0;
+        int moduleX = leftOffset;
         for (Module module : als.getModules()) {
             if (module instanceof StorageModule storageModule) {
                 drawStorageModuleCellNumbers(
