@@ -24,7 +24,7 @@ public final class ALSImageService {
 
     private static final int MILLIMETERS_PER_PIXEL = 10;
     private static final int IMAGE_SCALE = 3;
-    private static final int ALS_LEFT_MARGIN = 70;
+    private static final int ALS_LEFT_MARGIN = 15;
     private static final int CELL_NUMBER_FONT_SIZE = 18;
     private static final int CELL_NUMBER_MARGIN = 4;
 
@@ -48,7 +48,7 @@ public final class ALSImageService {
                 image.getHeight() * IMAGE_SCALE,
                 BufferedImage.TYPE_INT_ARGB);
         BufferedImage result = scaleOperation.filter(image, scaledImage);
-        drawCellNumbers(result, als, ALS_LEFT_MARGIN * IMAGE_SCALE);
+        drawCellNumbers(result, als, ALS_LEFT_MARGIN);
 
         int bodyWidth = (als.getWidth() / MILLIMETERS_PER_PIXEL + 1) * IMAGE_SCALE;
         int bodyHeight = (als.getHeight() / MILLIMETERS_PER_PIXEL + 1) * IMAGE_SCALE;
