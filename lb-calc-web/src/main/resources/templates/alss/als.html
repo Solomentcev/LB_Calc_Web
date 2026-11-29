@@ -253,9 +253,6 @@
                         <input type="hidden" th:field="*{LBC.depth}">
                         <input type="hidden" th:field="*{LBC.upperFrame}">
                         <input type="hidden" th:field="*{LBC.bottomFrame}">
-                        <input type="hidden" th:field="*{LBC.shelfThick}">
-                        <input type="hidden" th:field="*{LBC.deltaWidth}">
-                        <input type="hidden" th:field="*{LBC.serviceZoneWidth}">
                         <input type="hidden" th:field="*{LBC.doorThickness}">
                         <input type="hidden" th:field="*{LBC.countCells}">
                         <input type="hidden" th:field="*{LBC.heightCell}">
@@ -284,7 +281,6 @@
                                     <div class="col-md-3"><span class="text-muted small">Количество ячеек</span><strong th:text="${als.LBC.countCells}"></strong></div>
                                     <div class="col-md-3"><span class="text-muted small">Размер ячейки (В × Ш × Г)</span><strong th:text="|${als.LBC.heightCell} × ${als.LBC.widthCell} × ${als.LBC.depthCell} мм|"></strong></div>
                                     <div class="col-md-3"><span class="text-muted small">Толщина дверцы</span><strong th:text="|${als.LBC.doorThickness} мм|"></strong></div>
-                                    <div class="col-md-3"><span class="text-muted small">Толщина полки</span><strong th:text="|${als.LBC.shelfThick} мм|"></strong></div>
                                     <div class="col-md-3"><span class="text-muted small">Дисплей</span><strong th:text="${als.LBC.functionalConfiguration.display}"></strong></div>
                                     <div class="col-md-3"><span class="text-muted small">Доступ</span><strong th:text="${als.LBC.functionalConfiguration.access}"></strong></div>
                                     <div class="col-md-3"><span class="text-muted small">Оплата</span><strong th:text="${als.LBC.functionalConfiguration.payment}"></strong></div>
