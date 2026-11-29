@@ -25,8 +25,8 @@ class ALSImageServiceTest {
         BufferedImage image = (BufferedImage) ALSImageService.createALSImage(
                 als, TestDataFactory.createSizeBounds());
 
-        int leftModuleCenterY = cellCenterY(leftModule);
-        int rightModuleCenterY = cellCenterY(rightModule);
+        int leftModuleTopY = cellTopY(leftModule);
+        int rightModuleTopY = cellTopY(rightModule);
 
         int leftModuleRightEdge = leftModule.getWidth() / 10
                 - leftModule.getServiceZoneWidth() / 10;
@@ -39,24 +39,55 @@ class ALSImageServiceTest {
         assertTrue(countDarkPixels(
                         image,
                         leftModuleRightEdge * 3 - 20,
-                        leftModuleCenterY - 8,
+                        leftModuleTopY,
                         leftModuleRightEdge * 3,
-                        leftModuleCenterY + 8) > 0,
+                        leftModuleTopY + 22) > 0,
                 "Для двери с открыванием влево номер должен находиться справа от ячейки");
 
         assertTrue(countDarkPixels(
                         image,
                         rightModuleLeftEdge * 3,
-                        rightModuleCenterY - 8,
+                        rightModuleTopY,
                         rightModuleLeftEdge * 3 + 20,
-                        rightModuleCenterY + 8) > 0,
+                        rightModuleTopY + 22) > 0,
                 "Для двери с открыванием вправо номер должен находиться слева от ячейки");
+
+        int bodyHeight = (als.getHeight() / 10 + 1) * 3;
+        assertTrue(isDark(image.getRGB(34, bodyHeight / 2)),
+                "Общая высота АКХ должна отображаться слева от конструкции");
     }
 
-    private int cellCenterY(StorageModule module) {
-        return (int) Math.round(
-                (module.getHeight() - module.getBottomFrame()
-                        - module.getCellHeight() / 2.0) / 10.0 * 3.0);
+    @Test
+    void numbersCellsFromTopToBottomInsideEachStorageModule() {
+        ALS als = TestDataFactory.validALS(902L);
+
+        for (Module module : als.getModules()) {
+            if (!(module instanceof StorageModule storageModule)
+                    || storageModule.getCells().size() < 2) {
+                continue;
+            }
+
+            List<com.lb_calc_web.domain.model.StorageCell> cells =
+                    storageModule.getCells();
+            assertTrue(cells.get(cells.size() - 1).getNumber()
+                            < cells.get(0).getNumber(),
+                    "Верхняя ячейка должна иметь меньший номер, чем нижняя");
+        }
+    }
+
+    private int cellTopY(StorageModule module) {
+        int topCellIndex = module.getCells().size() - 1;
+        double top = module.getHeight() - module.getBottomFrame()
+                - (topCellIndex + 1.0) * module.getCellHeight()
+                - (double) topCellIndex * module.getShelfThickness();
+        return (int) Math.round(top / 10.0 * 3.0);
+    }
+
+    private boolean isDark(int rgb) {
+        int red = (rgb >> 16) & 0xFF;
+        int green = (rgb >> 8) & 0xFF;
+        int blue = rgb & 0xFF;
+        return red < 80 && green < 80 && blue < 80;
     }
 
     private long countDarkPixels(
