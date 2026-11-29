@@ -66,9 +66,9 @@ class LBCControllerTest {
 
         var image = ImageIO.read(new ByteArrayInputStream(
                 Base64.getDecoder().decode(dto.getStringLBCImage())));
-        int displayCenterX = ((configured.getWidth() - display.getWidth()) / 2
+        int displayCenterX = 112 + ((configured.getWidth() - display.getWidth()) / 2
                 + display.getWidth() / 2) / 10 * 3 + 1;
-        int displayCenterY = (configured.getDisplayTop() + display.getHeight() / 2)
+        int displayCenterY = 15 + (configured.getDisplayTop() + display.getHeight() / 2)
                 / 10 * 3 + 1;
 
         assertEquals(Color.GRAY.getRGB(), image.getRGB(displayCenterX, displayCenterY));
