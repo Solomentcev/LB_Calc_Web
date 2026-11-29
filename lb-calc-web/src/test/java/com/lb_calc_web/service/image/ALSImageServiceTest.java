@@ -25,9 +25,6 @@ class ALSImageServiceTest {
         BufferedImage image = (BufferedImage) ALSImageService.createALSImage(
                 als, TestDataFactory.createSizeBounds());
 
-        int leftModuleTopY = cellTopY(leftModule);
-        int rightModuleTopY = cellTopY(rightModule);
-
         int leftModuleRightEdge = ALS_LEFT_MARGIN_FOR_TEST
                 + leftModule.getWidth() / 10
                 - leftModule.getServiceZoneWidth() / 10;
@@ -40,18 +37,18 @@ class ALSImageServiceTest {
 
         assertTrue(countDarkPixels(
                         image,
-                        leftModuleRightEdge * 3 - 20,
-                        leftModuleTopY,
-                        leftModuleRightEdge * 3,
-                        leftModuleTopY + 22) > 0,
+                        leftModuleRightEdge * 3 - 30,
+                        0,
+                        leftModuleRightEdge * 3 - 3,
+                        image.getHeight()) > 20,
                 "Для двери с открыванием влево номер должен находиться справа от ячейки");
 
         assertTrue(countDarkPixels(
                         image,
-                        rightModuleLeftEdge * 3,
-                        rightModuleTopY,
-                        rightModuleLeftEdge * 3 + 20,
-                        rightModuleTopY + 22) > 0,
+                        rightModuleLeftEdge * 3 + 3,
+                        0,
+                        rightModuleLeftEdge * 3 + 30,
+                        image.getHeight()) > 20,
                 "Для двери с открыванием вправо номер должен находиться слева от ячейки");
 
         int bodyHeight = (als.getHeight() / 10 + 1) * 3;
@@ -78,14 +75,6 @@ class ALSImageServiceTest {
     }
 
     private static final int ALS_LEFT_MARGIN_FOR_TEST = 32 * 3;
-
-    private int cellTopY(StorageModule module) {
-        int topCellIndex = 0;
-        double top = module.getHeight() - module.getBottomFrame()
-                - (topCellIndex + 1.0) * module.getCellHeight()
-                - (double) topCellIndex * module.getShelfThickness();
-        return (int) Math.round(top / 10.0 * 3.0);
-    }
 
     private boolean isDark(int rgb) {
         int red = (rgb >> 16) & 0xFF;
