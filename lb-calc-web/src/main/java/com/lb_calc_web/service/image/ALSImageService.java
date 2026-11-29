@@ -64,8 +64,8 @@ public final class ALSImageService {
             ImageDimensionDrawer.drawHorizontal(result, moduleStart, moduleEnd,
                     bodyHeight + 34, bodyHeight, module.getWidth());
         }
-        ImageDimensionDrawer.drawHorizontal(result, 0,
-                ImageDimensionDrawer.px(als.getWidth()),
+        ImageDimensionDrawer.drawHorizontal(result, bodyLeft,
+                bodyLeft + ImageDimensionDrawer.px(als.getWidth()),
                 bodyHeight + 78, bodyHeight, als.getWidth());
         return result;
     }
