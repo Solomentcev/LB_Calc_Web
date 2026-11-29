@@ -55,7 +55,7 @@ class ALSImageServiceTest {
                 "Для двери с открыванием вправо номер должен находиться слева от ячейки");
 
         int bodyHeight = (als.getHeight() / 10 + 1) * 3;
-        assertTrue(isDark(image.getRGB(34, bodyHeight / 2)),
+        assertTrue(isDark(image.getRGB(ALS_LEFT_MARGIN_FOR_TEST - 58, bodyHeight / 2)),
                 "Общая высота АКХ должна отображаться слева от конструкции");
     }
 
@@ -77,7 +77,7 @@ class ALSImageServiceTest {
         }
     }
 
-    private static final int ALS_LEFT_MARGIN_FOR_TEST = 15 * 3;
+    private static final int ALS_LEFT_MARGIN_FOR_TEST = 32 * 3;
 
     private int cellTopY(StorageModule module) {
         int topCellIndex = module.getCells().size() - 1;
