@@ -262,11 +262,10 @@ public class ProjectExcelExportService {
         XSSFClientAnchor anchor = new XSSFClientAnchor();
         anchor.setCol1(0);
         anchor.setRow1(rowIndex);
-        anchor.setCol2(COLUMN_COUNT);
-        anchor.setRow2(rowIndex + IMAGE_ROW_RESERVE);
         anchor.setAnchorType(ClientAnchor.AnchorType.MOVE_AND_RESIZE);
 
-        drawing.createPicture(anchor, pictureIndex);
+        Picture picture = drawing.createPicture(anchor, pictureIndex);
+        picture.resize();
 
         return rowIndex + IMAGE_ROW_RESERVE;
     }
