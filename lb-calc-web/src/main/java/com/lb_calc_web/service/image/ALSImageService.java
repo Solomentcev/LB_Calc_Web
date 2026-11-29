@@ -24,7 +24,7 @@ public final class ALSImageService {
 
     private static final int MILLIMETERS_PER_PIXEL = 10;
     private static final int IMAGE_SCALE = 3;
-    private static final int CELL_NUMBER_FONT_SIZE = 12;
+    private static final int CELL_NUMBER_FONT_SIZE = 18;
     private static final int CELL_NUMBER_MARGIN = 4;
 
     private ALSImageService() {
@@ -51,8 +51,8 @@ public final class ALSImageService {
 
         int bodyWidth = (als.getWidth() / MILLIMETERS_PER_PIXEL + 1) * IMAGE_SCALE;
         int bodyHeight = (als.getHeight() / MILLIMETERS_PER_PIXEL + 1) * IMAGE_SCALE;
-        ImageDimensionDrawer.drawVertical(result, bodyWidth + 34,
-                0, bodyHeight - 3, bodyWidth, als.getHeight());
+        ImageDimensionDrawer.drawVertical(result, 34,
+                0, bodyHeight - 3, 0, als.getHeight());
 
         int moduleX = 0;
         for (Module module : als.getModules()) {
@@ -154,11 +154,11 @@ public final class ALSImageService {
         }
 
         for (int index = 0; index < cells.size(); index++) {
-            double centerY = module.getHeight() - module.getBottomFrame()
-                    - (index + 0.5) * cellHeight
+            double cellTop = module.getHeight() - module.getBottomFrame()
+                    - (index + 1.0) * cellHeight
                     - (double) index * shelfThickness;
             drawCellNumber(graphics, metrics, cells.get(index).getNumber(),
-                    textX, toImageY(centerY), numberOnRight);
+                    textX, toImageY(cellTop), numberOnRight);
         }
     }
 
@@ -180,20 +180,19 @@ public final class ALSImageService {
         int above = lbc.getStorageCellsAbove();
 
         for (int index = 0; index < cells.size(); index++) {
-            double centerY;
+            double cellTop;
             if (index < below) {
-                centerY = lbc.getHeight() - lbc.getBottomFrame()
-                        - (index + 0.5) * cellHeight
+                cellTop = lbc.getHeight() - lbc.getBottomFrame()
+                        - (index + 1.0) * cellHeight
                         - (double) index * shelfThickness;
             } else {
                 int upperIndex = index - below;
-                centerY = lbc.getTechnicalCellTop()
-                        - (upperIndex + 1.0) * shelfThickness
-                        - (upperIndex + 0.5) * cellHeight;
+                cellTop = lbc.getTechnicalCellTop()
+                        - (upperIndex + 1.0) * (shelfThickness + cellHeight);
             }
 
             drawCellNumber(graphics, metrics, cells.get(index).getNumber(),
-                    textX, toImageY(centerY), numberOnRight);
+                    textX, toImageY(cellTop), numberOnRight);
         }
 
         if (below + above != cells.size()) {
@@ -211,7 +210,7 @@ public final class ALSImageService {
             FontMetrics metrics,
             int number,
             int x,
-            int centerY,
+            int cellTopY,
             boolean alignRight
     ) {
         if (number <= 0) {
@@ -222,7 +221,7 @@ public final class ALSImageService {
         int textX = alignRight
                 ? x - metrics.stringWidth(text)
                 : x;
-        int baseline = centerY + (metrics.getAscent() - metrics.getDescent()) / 2;
+        int baseline = cellTopY + metrics.getAscent() + CELL_NUMBER_MARGIN;
 
         // Светлая обводка сохраняет читаемость номера на корпусе любого цвета.
         graphics.setColor(Color.WHITE);
