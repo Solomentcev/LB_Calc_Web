@@ -24,7 +24,7 @@ public final class ALSImageService {
 
     private static final int MILLIMETERS_PER_PIXEL = 10;
     private static final int IMAGE_SCALE = 3;
-    private static final int ALS_LEFT_MARGIN = 15;
+    private static final int ALS_LEFT_MARGIN = 32;
     private static final int CELL_NUMBER_FONT_SIZE = 18;
     private static final int CELL_NUMBER_MARGIN = 4;
 
@@ -53,7 +53,7 @@ public final class ALSImageService {
         int bodyWidth = (als.getWidth() / MILLIMETERS_PER_PIXEL + 1) * IMAGE_SCALE;
         int bodyHeight = (als.getHeight() / MILLIMETERS_PER_PIXEL + 1) * IMAGE_SCALE;
         int bodyLeft = ALS_LEFT_MARGIN * IMAGE_SCALE;
-        ImageDimensionDrawer.drawVertical(result, 34,
+        ImageDimensionDrawer.drawVertical(result, bodyLeft - 58,
                 0, bodyHeight - 3, bodyLeft, als.getHeight());
 
         int moduleX = ALS_LEFT_MARGIN;
