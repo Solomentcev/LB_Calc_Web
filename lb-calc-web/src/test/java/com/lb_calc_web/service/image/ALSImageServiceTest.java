@@ -80,7 +80,7 @@ class ALSImageServiceTest {
     private static final int ALS_LEFT_MARGIN_FOR_TEST = 32 * 3;
 
     private int cellTopY(StorageModule module) {
-        int topCellIndex = module.getCells().size() - 1;
+        int topCellIndex = 0;
         double top = module.getHeight() - module.getBottomFrame()
                 - (topCellIndex + 1.0) * module.getCellHeight()
                 - (double) topCellIndex * module.getShelfThickness();
