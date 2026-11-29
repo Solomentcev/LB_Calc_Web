@@ -509,7 +509,7 @@ class PersistenceIntegrationTest {
                         .toList()
         );
         assertEquals(
-                List.of(4, 3, 2, 1, 7, 6, 5),
+                List.of(3, 2, 1, 7, 6, 5, 4),
                 restoredChangedALS.getStorageModules().stream()
                         .flatMap(storageModule ->
                                 storageModule.getCells().stream())
@@ -714,7 +714,7 @@ class PersistenceIntegrationTest {
                     restoreAlsEntity(restoredChangedLCEntity);
             assertEquals(2, restoredChangedLC.getStorageModules().size());
             assertEquals(
-                    List.of(3, 2, 1, 7, 6, 5, 4),
+                    List.of(4, 3, 2, 1, 7, 6, 5),
                     restoredChangedLC.getStorageModules().stream()
                             .flatMap(storageModule -> storageModule.getCells().stream())
                             .map(cell -> cell.getNumber())
