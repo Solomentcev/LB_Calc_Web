@@ -57,7 +57,11 @@ public final class LBCImageService {
                 topCellStartMm = lbc.getUpperFrame();
             } else {
                 topCellStartMm = lbc.getTechnicalCellTop()
-                        + lbc.getTechnicalCellHeight() + lbc.getShelfThickness();
+                        / MILLIMETERS_PER_PIXEL * MILLIMETERS_PER_PIXEL
+                        + lbc.getTechnicalCellHeight()
+                        / MILLIMETERS_PER_PIXEL * MILLIMETERS_PER_PIXEL
+                        + lbc.getShelfThickness()
+                        / MILLIMETERS_PER_PIXEL * MILLIMETERS_PER_PIXEL;
             }
             int topCellStart = topMargin + ImageDimensionDrawer.px(topCellStartMm);
             int topCellEnd = topMargin
@@ -68,8 +72,9 @@ public final class LBCImageService {
 
         int technicalTop = topMargin
                 + ImageDimensionDrawer.px(lbc.getTechnicalCellTop());
-        int technicalBottom = topMargin + ImageDimensionDrawer.px(
-                lbc.getTechnicalCellTop() + lbc.getTechnicalCellHeight());
+        int technicalBottom = topMargin
+                + ImageDimensionDrawer.px(lbc.getTechnicalCellTop())
+                + ImageDimensionDrawer.px(lbc.getTechnicalCellHeight());
         ImageDimensionDrawer.drawVertical(result, leftMargin - 94,
                 technicalTop, technicalBottom, leftMargin,
                 lbc.getTechnicalCellHeight());
