@@ -69,8 +69,8 @@ pipeline {
                         def gitMetadata = sh(
                             script: """
                                 set -eu
-                                deploy_tags=\$(git tag --points-at "\$DEPLOY_COMMIT" --list 'v[0-9]*' | grep -E '^v[0-9]+\[.][0-9]+\[.][0-9]+$' | paste -sd ',' - || true)
-                                latest_tag=\$(git tag --list 'v[0-9]*' --sort=-v:refname | grep -E '^v[0-9]+\[.][0-9]+\[.][0-9]+$' | head -n 1 || true)
+                                deploy_tags=\$(git tag --points-at "\$DEPLOY_COMMIT" --list 'v[0-9]*' | grep -E '^v[0-9]+[.][0-9]+[.][0-9]+$' | paste -sd ',' - || true)
+                                latest_tag=\$(git tag --list 'v[0-9]*' --sort=-v:refname | grep -E '^v[0-9]+[.][0-9]+[.][0-9]+$' | head -n 1 || true)
                                 tag_timestamp=
                                 if [ -n "\$latest_tag" ]; then
                                     tag_timestamp=\$(git for-each-ref --format='%(taggerdate:unix)' "refs/tags/\$latest_tag")
