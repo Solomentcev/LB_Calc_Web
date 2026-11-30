@@ -27,32 +27,32 @@ MySQL и Kafka запускаются только в Docker. Оба прило�
 ```text
 environments/
 ├── dev/
-│   ├── .env
 │   ├── .env.example
 │   └── docker-compose.yml
-└── test/
-    ├── .env
-    ├── .env.example
-    └── docker-compose.yml
+├── test/
+│   ├── .env.example
+│   └── docker-compose.yml
+└── .secrets/              # локальные файлы, не коммитятся
+    ├── dev.env
+    └── test.env
 ```
 
-Создать локальные файлы:
+Создать локальные файлы с секретами:
 ```bash
-cp environments/dev/.env.example environments/dev/.env
-cp environments/test/.env.example environments/test/.env
+mkdir -p environments/.secrets
+cp environments/dev/.env.example environments/.secrets/dev.env
+cp environments/test/.env.example environments/.secrets/test.env
 ```
 
-В каждом `.env` указывается LAN IP соответствующего ноутбука в `DOCKER_HOST_ADDRESS` (адрес закрепить через DHCP reservation), а также собственные пароли и JWT-секреты. На разных ноутбуках можно использовать одинаковые номера портов.
+В каждом файле указывается LAN IP соответствующего Docker-хоста в `DOCKER_HOST_ADDRESS` (адрес желательно закрепить через DHCP reservation), а также собственные пароли и JWT-секреты. Файлы `environments/.secrets/*.env` не добавляются в Git. На разных ноутбуках можно использовать одинаковые номера портов.
 
 ## Единая адресация приложений
 
-Оба приложения используют одинаковые адреса MySQL и Kafka независимо от запуска из IntelliJ IDEA или Docker:
-- MySQL: `DOCKER_HOST_ADDRESS:MYSQL_PORT`;
-- Kafka: `DOCKER_HOST_ADDRESS:KAFKA_EXTERNAL_PORT`.
+Адреса зависят от способа запуска:
+- приложения из IntelliJ IDEA подключаются к MySQL и Kafka по адресу Docker-хоста: `DOCKER_HOST_ADDRESS:MYSQL_PORT` и `DOCKER_HOST_ADDRESS:KAFKA_EXTERNAL_PORT`;
+- приложения внутри Docker Compose подключаются по внутренним адресам сети Compose: `mysql:3306` и `kafka:9092`.
 
-Имя topic задаётся через `KAFKA_TOPIC_USER_EVENTS`, количество partitions — через `KAFKA_TOPIC_USER_EVENTS_PARTITIONS`. В одноброкерной конфигурации replication factor равен 1.
-
-Compose публикует порты MySQL и Kafka на Docker-хосте. Kafka рекламирует клиентам тот же LAN-адрес. Контейнеры приложений также подключаются к опубликованным портам хоста, а не к Docker DNS-именам `mysql` и `kafka`. Поэтому `application.properties` не меняются при переключении способа запуска.
+Compose публикует внешние порты MySQL и Kafka на Docker-хосте. Kafka использует отдельные INTERNAL и EXTERNAL listeners: контейнеры обращаются к `kafka:9092`, а внешние клиенты — к адресу `DOCKER_HOST_ADDRESS:KAFKA_EXTERNAL_PORT`. Имя topic задаётся через `KAFKA_TOPIC_USER_EVENTS`, число partitions — через `KAFKA_TOPIC_USER_EVENTS_PARTITIONS`. В одноброкерной конфигурации replication factor равен 1.
 
 ## Запуск DEV из Docker
 
@@ -63,32 +63,36 @@ mvn -B clean package -DskipTests
 
 Затем запустить инфраструктуру и приложения:
 ```bash
-cd environments/dev
-docker compose up -d --build
+docker compose --env-file environments/.secrets/dev.env \
+  -f environments/dev/docker-compose.yml up -d --build
 ```
 
 При ручном запуске Compose использует значения по умолчанию `APP_VERSION=0.1.0-SNAPSHOT` и `IMAGE_TAG=local`. Эти параметры не хранятся в `.env`; Jenkins передаёт собственные значения при deployment. Штатное развёртывание TEST выполняет Jenkins на втором ноутбуке и передаёт туда собранные JAR-файлы.
 
 Остановка без удаления данных:
 ```bash
-docker compose down
+docker compose --env-file environments/.secrets/dev.env \
+  -f environments/dev/docker-compose.yml down
 ```
 
 ## Независимый запуск приложений из IntelliJ IDEA
 
 MySQL и Kafka остаются в Docker. Чтобы запустить приложение из IDEA, остановить только его контейнер:
 ```bash
-cd environments/dev
-docker compose stop lb-calc-web
+docker compose --env-file environments/.secrets/dev.env \
+  -f environments/dev/docker-compose.yml stop lb-calc-web
 # или
-docker compose stop notification-service
+docker compose --env-file environments/.secrets/dev.env \
+  -f environments/dev/docker-compose.yml stop notification-service
 ```
 
 Запустить приложение из IDEA, передав переменные из соответствующего `.env` (например, через EnvFile plugin или Environment variables в Run Configuration). Второе приложение и инфраструктура продолжают работать. Для возврата приложения в Docker:
 ```bash
-docker compose up -d lb-calc-web
+docker compose --env-file environments/.secrets/dev.env \
+  -f environments/dev/docker-compose.yml up -d lb-calc-web
 # или
-docker compose up -d notification-service
+docker compose --env-file environments/.secrets/dev.env \
+  -f environments/dev/docker-compose.yml up -d notification-service
 ```
 
 Для подключения контейнеров к LAN IP Docker-хоста опубликованные порты должны быть доступны с Docker bridge-сети и разрешены локальным firewall.
@@ -98,7 +102,7 @@ docker compose up -d notification-service
 - `lb-calc-web/src/main/resources/application.properties` — настройки основного приложения.
 - `notification-service/src/main/resources/application.properties` — настройки notification-service.
 - `lb-calc-web/src/main/resources/size-bounds.properties` — доменные геометрические ограничения, не настройки стенда.
-- Один полный `.env` на стенд содержит параметры обоих приложений и инфраструктуры. Реальные файлы не коммитятся.
+- Локальные файлы `environments/.secrets/dev.env` и `environments/.secrets/test.env` содержат параметры приложений и инфраструктуры; они не коммитятся. Jenkins получает соответствующие файлы из Credentials типа Secret file.
 
 Flyway автоматически применяет миграции при запуске основного приложения. Hibernate использует `ddl-auto=validate`.
 
@@ -117,7 +121,7 @@ DEV использует версию последнего релиза с су�
 
 ## Документация
 
-Документация проекта находится в `docs/` и в отдельном [руководстве по инфраструктуре и эксплуатации](infrastructure/README.md).
+Навигация по документации, назначение каждого документа и правила разделения фактов реализации и целевых требований описаны в [индексе документации](docs/README.md). Инструкции по стендам и эксплуатации находятся в [руководстве по инфраструктуре](infrastructure/README.md).
 
 | Документ | Назначение |
 |---|---|
