@@ -252,11 +252,25 @@ pipeline {
                             remote: remote,
                             command: "mkdir -p '${env.TEST_DEPLOY_DIR}/environments/test'"
                         )
-                        sshPut(
-                            remote: remote,
-                            from: TEST_ENV_FILE,
-                            into: "${env.TEST_DEPLOY_DIR}/environments/test/.env.upload"
-                        )
+                        sh 'umask 077; cp "$TEST_ENV_FILE" test-env.upload'
+                        try {
+                            sshPut(
+                                remote: remote,
+                                from: 'test-env.upload',
+                                into: "${env.TEST_DEPLOY_DIR}/environments/test/"
+                            )
+                            sshCommand(
+                                remote: remote,
+                                command: """
+                                    set -eu
+                                    cd '${env.TEST_DEPLOY_DIR}'
+                                    chmod 600 environments/test/test-env.upload
+                                    mv environments/test/test-env.upload environments/test/.env
+                                """
+                            )
+                        } finally {
+                            sh 'rm -f test-env.upload'
+                        }
                         sshPut(
                             remote: remote,
                             from: 'environments/test/docker-compose.yml',
@@ -267,8 +281,6 @@ pipeline {
                             command: """
                                 set -eu
                                 cd '${env.TEST_DEPLOY_DIR}'
-                                chmod 600 environments/test/.env.upload
-                                mv environments/test/.env.upload environments/test/.env
                                 APP_VERSION='${env.APP_VERSION}' IMAGE_TAG='${env.IMAGE_TAG}' \
                                     docker compose --env-file environments/test/.env \
                                     -f environments/test/docker-compose.yml config -q
@@ -597,6 +609,7 @@ pipeline {
         }
         always {
             junit allowEmptyResults: true, testResults: '**/target/surefire-reports/*.xml, **/target/failsafe-reports/*.xml'
+            deleteDir()
         }
     }
 }
