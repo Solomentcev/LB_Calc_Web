@@ -81,9 +81,9 @@ pipeline {
                         // Обычная строка Groovy: все переменные и символы $ обрабатывает shell, а не Groovy.
                         script: '''
                             set -eu
-                            latest_tag=$(git tag --list 'v[0-9]*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1 || true)
+                            latest_tag=$(git tag --list 'v[0-9]*' --sort=-v:refname | grep -E '^v[0-9]+[.][0-9]+[.][0-9]+$' | head -n 1 || true)
                             if [ -n "$latest_tag" ]; then
-                                printf '%s\n' "${latest_tag#v}"
+                                printf '%s' "${latest_tag#v}"
                             else
                                 mvn -s "$MAVEN_SETTINGS" help:evaluate -Dexpression=revision -q -DforceStdout | sed 's/-SNAPSHOT$//'
                             fi
@@ -92,7 +92,7 @@ pipeline {
                     ).trim()
 
                     // Проверяем SemVer без slashy-регулярного выражения, чтобы избежать неоднозначного экранирования Groovy.
-                    if (!(baseVersion ==~ '[0-9]+\\.[0-9]+\\.[0-9]+')) {
+                    if (!(baseVersion ==~ '[0-9]+[.][0-9]+[.][0-9]+')) {
                         error("Некорректная базовая SemVer-версия: ${baseVersion}")
                     }
 
