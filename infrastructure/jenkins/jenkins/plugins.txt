@@ -6,9 +6,7 @@ credentials-binding
 ssh-credentials
 ssh-steps
 http_request
-docker-workflow
 junit
-junit-attachments
 htmlpublisher
 allure-jenkins-plugin
 timestamper

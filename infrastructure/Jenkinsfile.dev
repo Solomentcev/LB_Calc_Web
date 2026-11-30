@@ -125,9 +125,11 @@ pipeline {
                         CI_DB_URL="${DB_URL_WITHOUT_QUERY%/"$MYSQL_DATABASE"}/$CI_DB_NAME$DB_URL_QUERY"
 
                         mysql_admin() {
-                            printf '%s\n' "$1" | docker exec -i \
-                                -e MYSQL_PWD="$MYSQL_ROOT_PASSWORD" \
-                                lb-calc-dev-mysql mysql -uroot
+                            {
+                                printf '%s\n' "$MYSQL_ROOT_PASSWORD"
+                                printf '%s\n' "$1"
+                            } | docker exec -i lb-calc-dev-mysql \
+                                sh -c 'IFS= read -r MYSQL_PWD; export MYSQL_PWD; exec mysql -uroot'
                         }
 
                         cleanup_ci_database() {
