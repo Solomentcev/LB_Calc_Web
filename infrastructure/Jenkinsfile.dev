@@ -15,6 +15,20 @@ pipeline {
         DEV_COMPOSE = 'environments/dev/docker-compose.yml'
     }
 
+    // Git Parameter формирует выпадающий список реально существующих удалённых веток.
+    // Jenkinsfile при этом всегда загружается из master, а выбранная ветка используется для исходников приложения.
+    parameters {
+        gitParameter(
+            name: 'SOURCE_BRANCH',
+            type: 'PT_BRANCH',
+            branchFilter: 'origin/(.*)',
+            defaultValue: 'master',
+            selectedValue: 'DEFAULT',
+            sortMode: 'ASCENDING_SMART',
+            description: 'Ветка GitHub для сборки DEV. По умолчанию master.'
+        )
+    }
+
     stages {
         // Jenkinsfile всегда загружается из master, а исходный код приложения — из выбранной существующей ветки.
         // Это позволяет менять ветку приложения, не теряя актуальную конфигурацию DEV pipeline.
