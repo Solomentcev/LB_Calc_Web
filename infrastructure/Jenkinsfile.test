@@ -134,7 +134,7 @@ pipeline {
                         def selected = prVersionLevels.max { priority[it.label] }
 
                         def existingTags = sh(
-                            script: '''git tag --points-at '${env.DEPLOY_COMMIT}' --list 'v[0-9]*' | grep -E "^v[0-9]+\\.[0-9]+\\.[0-9]+$" || true''',
+                            script: '''git tag --points-at "$DEPLOY_COMMIT" --list 'v[0-9]*' | grep -E "^v[0-9]+\\.[0-9]+\\.[0-9]+$" || true''',
                             returnStdout: true
                         ).trim().readLines().findAll { it }
 
