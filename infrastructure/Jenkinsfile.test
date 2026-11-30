@@ -270,7 +270,14 @@ pipeline {
 
         stage('Build release') {
             steps {
-                withCredentials([file(credentialsId: 'test-env-file', variable: 'TEST_ENV_FILE')]) {
+                withCredentials([
+                    file(credentialsId: 'test-env-file', variable: 'TEST_ENV_FILE'),
+                    sshUserPrivateKey(
+                        credentialsId: 'test-host-ssh',
+                        keyFileVariable: 'SSH_KEY',
+                        usernameVariable: 'SSH_USER'
+                    )
+                ]) {
                     sh '''
                         set -eu
                         set +x
@@ -278,13 +285,58 @@ pipeline {
                         . "$TEST_ENV_FILE"
                         set +a
 
-                        : "${DOCKER_HOST_ADDRESS:?Не задан DOCKER_HOST_ADDRESS}"
-                        : "${MYSQL_PORT:?Не задан MYSQL_PORT}"
+                        : "${TEST_HOST:?Не задан TEST_HOST в Jenkins}"
+                        : "${MYSQL_ROOT_PASSWORD:?Не задан MYSQL_ROOT_PASSWORD}"
+                        : "${MYSQL_DATABASE:?Не задан MYSQL_DATABASE}"
                         : "${DB_USERNAME:?Не задан DB_USERNAME}"
                         : "${DB_PASSWORD:?Не задан DB_PASSWORD}"
+                        : "${DB_URL:?Не задан DB_URL в test-env-file}"
                         : "${KAFKA_BOOTSTRAP_SERVERS:?Не задан KAFKA_BOOTSTRAP_SERVERS}"
 
-                        : "${DB_URL:?Не задан DB_URL в test-env-file}"
+                        ssh-keygen -F "$TEST_HOST" -f "$TEST_SSH_KNOWN_HOSTS" >/dev/null
+
+                        case "$DB_USERNAME" in
+                            ''|*[!A-Za-z0-9_]*)
+                                echo "DB_USERNAME содержит недопустимые символы для SQL-идентификатора."
+                                exit 1
+                                ;;
+                        esac
+
+                        CI_DB_NAME="lb_calc_web_ci_${BUILD_NUMBER}"
+                        case "$CI_DB_NAME" in
+                            ''|*[!a-z0-9_]*)
+                                echo "Некорректное имя временной CI-базы данных."
+                                exit 1
+                                ;;
+                        esac
+
+                        CI_DB_URL=$(printf '%s\\n' "$DB_URL" | sed -E "s#/${MYSQL_DATABASE}([?].*)?$#/${CI_DB_NAME}\\1#")
+                        if [ "$CI_DB_URL" = "$DB_URL" ]; then
+                            echo "DB_URL не содержит имя MYSQL_DATABASE в ожидаемом формате."
+                            exit 1
+                        fi
+
+                        mysql_admin() {
+                            {
+                                printf '%s\\n' "$MYSQL_ROOT_PASSWORD"
+                                printf '%s\\n' "$1"
+                            } | ssh -i "$SSH_KEY" \\
+                                -o UserKnownHostsFile="$TEST_SSH_KNOWN_HOSTS" \\
+                                -o StrictHostKeyChecking=yes \\
+                                -o BatchMode=yes \\
+                                "$SSH_USER@$TEST_HOST" \\
+                                'IFS= read -r MYSQL_ROOT_PASSWORD; docker exec -i -e MYSQL_PWD="$MYSQL_ROOT_PASSWORD" lb-calc-test-mysql mysql -uroot'
+                        }
+
+                        cleanup_test_database() {
+                            mysql_admin "DROP DATABASE IF EXISTS \`$CI_DB_NAME\`;" || true
+                        }
+                        trap cleanup_test_database EXIT
+
+                        mysql_admin "DROP DATABASE IF EXISTS \`$CI_DB_NAME\`; CREATE DATABASE \`$CI_DB_NAME\` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci; GRANT ALL PRIVILEGES ON \`$CI_DB_NAME\`.* TO '$DB_USERNAME'@'%'; FLUSH PRIVILEGES;"
+
+                        export DB_URL="$CI_DB_URL"
+                        echo "Maven verify выполняется на изолированной схеме $CI_DB_NAME."
                         mvn -s "$MAVEN_SETTINGS" clean verify -Drevision="$APP_VERSION"
                     '''
                 }
