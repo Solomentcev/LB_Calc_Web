@@ -1121,6 +1121,7 @@ public class ALS {
     public int hashCode() {
         return Objects.hash(
                 height,
+                width,
                 depth,
                 upperFrame,
                 bottomFrame,
