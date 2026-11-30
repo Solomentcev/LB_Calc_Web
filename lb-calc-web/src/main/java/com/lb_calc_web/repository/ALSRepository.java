@@ -21,6 +21,7 @@ public interface ALSRepository extends JpaRepository<ALSEntity, Long>, JpaSpecif
             select entity
             from ALSEntity entity
             where entity.height = :height
+              and entity.width = :width
               and entity.depth = :depth
               and entity.upperFrame = :upperFrame
               and entity.bottomFrame = :bottomFrame
@@ -36,6 +37,7 @@ public interface ALSRepository extends JpaRepository<ALSEntity, Long>, JpaSpecif
             """)
     List<ALSEntity> findCandidates(
             @Param("height") int height,
+            @Param("width") int width,
             @Param("depth") int depth,
             @Param("upperFrame") int upperFrame,
             @Param("bottomFrame") int bottomFrame,
