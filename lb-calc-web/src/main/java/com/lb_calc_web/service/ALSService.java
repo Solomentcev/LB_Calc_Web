@@ -226,6 +226,7 @@ public class ALSService {
         ALSEntity entity;
         if (existing.isPresent()) {
             entity = existing.get();
+            alsRepository.setConfigurationReady(entity.getId(), false);
             entity.moveModuleOrdersToTemporary();
             alsRepository.flush();
             ALSEntityMapper.updateEntity(domain, entity, moduleResolver);
@@ -233,6 +234,8 @@ public class ALSService {
             entity = ALSEntityMapper.toEntity(domain, moduleResolver);
         }
         ALSEntity saved = alsRepository.save(entity);
+        alsRepository.flush();
+        alsRepository.setConfigurationReady(saved.getId(), true);
         domain.setId(saved.getId());
         logger.info("АКХ сохранена: id={}", saved.getId());
         return domain;
@@ -524,8 +527,15 @@ public class ALSService {
 
     private Optional<ALSEntity> findDuplicate(ALS domain) {
         return alsRepository.findCandidates(
-                        domain.getHeight(), domain.getDepth(), domain.getUpperFrame(),
-                        domain.getBottomFrame(), domain.getColorBody(), domain.getColorDoor())
+                        domain.getHeight(), domain.getWidth(), domain.getDepth(), domain.getUpperFrame(),
+                        domain.getBottomFrame(), domain.getColorBody(), domain.getColorDoor(),
+                        domain.getFunctionalConfiguration().getDisplay(),
+                        domain.getFunctionalConfiguration().getAccess().contains(com.lb_calc_web.domain.equipment.AccessPurpose.PIN),
+                        domain.getFunctionalConfiguration().getAccess().contains(com.lb_calc_web.domain.equipment.AccessPurpose.RFID),
+                        domain.getFunctionalConfiguration().getAccess().contains(com.lb_calc_web.domain.equipment.AccessPurpose.BAR_CODE),
+                        domain.getFunctionalConfiguration().getAccess().contains(com.lb_calc_web.domain.equipment.AccessPurpose.QR_CODE),
+                        domain.getFunctionalConfiguration().getPayment(),
+                        domain.getFunctionalConfiguration().getPrinter())
                 .stream()
                 .filter(entity -> !Objects.equals(entity.getId(), domain.getId()))
                 .filter(entity -> domain.equals(toDomain(entity)))
@@ -564,7 +574,14 @@ public class ALSService {
             List<LCEntity> candidates = lcRepository.findCandidates(
                     lc.getHeight(), lc.getWidth(), lc.getDepth(),
                     lc.getUpperFrame(), lc.getBottomFrame(),
-                    lc.getColorBody(), lc.getColorDoor());
+                    lc.getColorBody(), lc.getColorDoor(),
+                    lc.getControlConfiguration().getFunctionalConfiguration().getDisplay(),
+                    lc.getControlConfiguration().getFunctionalConfiguration().getAccess().contains(com.lb_calc_web.domain.equipment.AccessPurpose.PIN),
+                    lc.getControlConfiguration().getFunctionalConfiguration().getAccess().contains(com.lb_calc_web.domain.equipment.AccessPurpose.RFID),
+                    lc.getControlConfiguration().getFunctionalConfiguration().getAccess().contains(com.lb_calc_web.domain.equipment.AccessPurpose.BAR_CODE),
+                    lc.getControlConfiguration().getFunctionalConfiguration().getAccess().contains(com.lb_calc_web.domain.equipment.AccessPurpose.QR_CODE),
+                    lc.getControlConfiguration().getFunctionalConfiguration().getPayment(),
+                    lc.getControlConfiguration().getFunctionalConfiguration().getPrinter());
             cache.addAll(candidates);
             for (LCEntity candidate : candidates) {
                 if (domain.equals(LCEntityMapper.toDomain(candidate, sizeBounds))) {
@@ -574,6 +591,8 @@ public class ALSService {
             }
             LCEntity saved = lcRepository.save(
                     LCEntityMapper.toEntity(lc, this::findEquipmentEntity));
+            lcRepository.flush();
+            lcRepository.setConfigurationReady(saved.getId(), true);
             cache.add(saved);
             return saved;
         }
@@ -584,7 +603,14 @@ public class ALSService {
                     lbc.getUpperFrame(), lbc.getBottomFrame(),
                     lbc.getColorBody(), lbc.getColorDoor(), lbc.getTypeLb(),
                     lbc.getDoorThickness(), lbc.getDirectionDoorOpening(),
-                    lbc.getCountCells());
+                    lbc.getCountCells(),
+                    lbc.getControlConfiguration().getFunctionalConfiguration().getDisplay(),
+                    lbc.getControlConfiguration().getFunctionalConfiguration().getAccess().contains(com.lb_calc_web.domain.equipment.AccessPurpose.PIN),
+                    lbc.getControlConfiguration().getFunctionalConfiguration().getAccess().contains(com.lb_calc_web.domain.equipment.AccessPurpose.RFID),
+                    lbc.getControlConfiguration().getFunctionalConfiguration().getAccess().contains(com.lb_calc_web.domain.equipment.AccessPurpose.BAR_CODE),
+                    lbc.getControlConfiguration().getFunctionalConfiguration().getAccess().contains(com.lb_calc_web.domain.equipment.AccessPurpose.QR_CODE),
+                    lbc.getControlConfiguration().getFunctionalConfiguration().getPayment(),
+                    lbc.getControlConfiguration().getFunctionalConfiguration().getPrinter());
             cache.addAll(candidates);
             for (LBCEntity candidate : candidates) {
                 if (domain.equals(LBCEntityMapper.toDomain(candidate, sizeBounds))) {
@@ -594,6 +620,8 @@ public class ALSService {
             }
             LBCEntity saved = lbcRepository.save(
                     LBCEntityMapper.toEntity(lbc, this::findEquipmentEntity));
+            lbcRepository.flush();
+            lbcRepository.setConfigurationReady(saved.getId(), true);
             cache.add(saved);
             return saved;
         }

@@ -226,7 +226,14 @@ public class LCService {
         Optional<LCEntity> duplicate = lcRepository.findCandidates(
                         domain.getHeight(), domain.getWidth(), domain.getDepth(),
                         domain.getUpperFrame(), domain.getBottomFrame(),
-                        domain.getColorBody(), domain.getColorDoor())
+                        domain.getColorBody(), domain.getColorDoor(),
+                        domain.getControlConfiguration().getFunctionalConfiguration().getDisplay(),
+                        domain.getControlConfiguration().getFunctionalConfiguration().getAccess().contains(com.lb_calc_web.domain.equipment.AccessPurpose.PIN),
+                        domain.getControlConfiguration().getFunctionalConfiguration().getAccess().contains(com.lb_calc_web.domain.equipment.AccessPurpose.RFID),
+                        domain.getControlConfiguration().getFunctionalConfiguration().getAccess().contains(com.lb_calc_web.domain.equipment.AccessPurpose.BAR_CODE),
+                        domain.getControlConfiguration().getFunctionalConfiguration().getAccess().contains(com.lb_calc_web.domain.equipment.AccessPurpose.QR_CODE),
+                        domain.getControlConfiguration().getFunctionalConfiguration().getPayment(),
+                        domain.getControlConfiguration().getFunctionalConfiguration().getPrinter())
                 .stream()
                 .filter(entity -> !Objects.equals(entity.getId(), domain.getId()))
                 .filter(entity -> toDomain(entity).equals(domain))
@@ -239,11 +246,15 @@ public class LCService {
         LCEntity entity;
         if (existing.isPresent()) {
             entity = existing.get();
+            lcRepository.setConfigurationReady(entity.getId(), false);
+            lcRepository.flush();
             LCEntityMapper.updateEntity(domain, entity, this::findEquipmentEntity);
         } else {
             entity = LCEntityMapper.toEntity(domain, this::findEquipmentEntity);
         }
         LCEntity saved = lcRepository.save(entity);
+        lcRepository.flush();
+        lcRepository.setConfigurationReady(saved.getId(), true);
         domain.setId(saved.getId());
         logger.info("LC сохранён, id={}", saved.getId());
         return domain;

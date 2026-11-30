@@ -182,6 +182,7 @@ public class ALS {
     public ALS copy() {
         ALS copy = new ALS(
                 height,
+                width,
                 depth,
                 upperFrame,
                 bottomFrame,
@@ -1102,6 +1103,7 @@ public class ALS {
         }
 
         return height == other.height
+                && width == other.width
                 && depth == other.depth
                 && upperFrame == other.upperFrame
                 && bottomFrame == other.bottomFrame

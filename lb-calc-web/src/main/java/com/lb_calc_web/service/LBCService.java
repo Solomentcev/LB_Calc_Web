@@ -212,7 +212,14 @@ public class LBCService {
                         domain.getUpperFrame(), domain.getBottomFrame(),
                         domain.getColorBody(), domain.getColorDoor(),
                         typeLb, domain.getDoorThickness(),
-                        domain.getDirectionDoorOpening(), domain.getCountCells())
+                        domain.getDirectionDoorOpening(), domain.getCountCells(),
+                        domain.getControlConfiguration().getFunctionalConfiguration().getDisplay(),
+                        domain.getControlConfiguration().getFunctionalConfiguration().getAccess().contains(com.lb_calc_web.domain.equipment.AccessPurpose.PIN),
+                        domain.getControlConfiguration().getFunctionalConfiguration().getAccess().contains(com.lb_calc_web.domain.equipment.AccessPurpose.RFID),
+                        domain.getControlConfiguration().getFunctionalConfiguration().getAccess().contains(com.lb_calc_web.domain.equipment.AccessPurpose.BAR_CODE),
+                        domain.getControlConfiguration().getFunctionalConfiguration().getAccess().contains(com.lb_calc_web.domain.equipment.AccessPurpose.QR_CODE),
+                        domain.getControlConfiguration().getFunctionalConfiguration().getPayment(),
+                        domain.getControlConfiguration().getFunctionalConfiguration().getPrinter())
                 .stream()
                 .filter(entity -> !Objects.equals(entity.getId(), domain.getId()))
                 .filter(entity -> toDomain(entity).equals(domain))
@@ -225,11 +232,15 @@ public class LBCService {
         LBCEntity entity;
         if (existing.isPresent()) {
             entity = existing.get();
+            lbcRepository.setConfigurationReady(entity.getId(), false);
+            lbcRepository.flush();
             LBCEntityMapper.updateEntity(domain, entity, this::findEquipmentEntity);
         } else {
             entity = LBCEntityMapper.toEntity(domain, this::findEquipmentEntity);
         }
         LBCEntity saved = lbcRepository.save(entity);
+        lbcRepository.flush();
+        lbcRepository.setConfigurationReady(saved.getId(), true);
         domain.setId(saved.getId());
         logger.info("LBC сохранён, id={}", saved.getId());
         return domain;
