@@ -4,6 +4,7 @@ import com.lb_calc_web.TestDataFactory;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.lang.reflect.Field;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -211,6 +212,19 @@ class ALSDomainTest {
         assertEquals(functional, als.getControlModule()
                 .getControlConfiguration().getFunctionalConfiguration());
         assertEquals(java.util.Map.of(scanner, 1), als.getControlModule().getEquipment());
+    }
+
+
+    @Test
+    void equals_shouldIncludeCalculatedWidth() throws ReflectiveOperationException {
+        ALS original = TestDataFactory.validALS(901L);
+        ALS changed = original.copy();
+
+        Field width = ALS.class.getDeclaredField("width");
+        width.setAccessible(true);
+        width.setInt(changed, changed.getWidth() + 1);
+
+        assertNotEquals(original, changed);
     }
 
 }

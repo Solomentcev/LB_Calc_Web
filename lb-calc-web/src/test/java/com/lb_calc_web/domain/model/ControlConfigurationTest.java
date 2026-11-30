@@ -4,6 +4,7 @@ import com.lb_calc_web.domain.equipment.*;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;
+import java.util.LinkedHashMap;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -327,6 +328,46 @@ class ControlConfigurationTest {
         assertEquals(Map.of(selectedRfid, 3, defaultDisplay, 1, defaultPayment, 1),
                 configuration.getEquipment());
         assertDoesNotThrow(configuration::validateEquipmentRequirements);
+    }
+
+
+    @Test
+    void equalsAndHashCode_shouldCompareEquipmentAndQuantitiesWithoutMapOrder() {
+        Equipment rfid = new Equipment(
+                901L, EquipmentFunctionalType.ACCESS, AccessPurpose.RFID,
+                EquipmentCategory.RFID_READER, "RFID", "", 0, 0, 0);
+        Equipment barcode = new Equipment(
+                902L, EquipmentFunctionalType.ACCESS, AccessPurpose.BAR_CODE,
+                EquipmentCategory.BAR_READER, "Штрихкод", "", 0, 0, 0);
+
+        Equipment sameRfid = new Equipment(
+                901L, EquipmentFunctionalType.ACCESS, AccessPurpose.RFID,
+                EquipmentCategory.RFID_READER, "RFID", "", 0, 0, 0);
+        Equipment sameBarcode = new Equipment(
+                902L, EquipmentFunctionalType.ACCESS, AccessPurpose.BAR_CODE,
+                EquipmentCategory.BAR_READER, "Штрихкод", "", 0, 0, 0);
+
+        FunctionalConfiguration functional = functionalConfiguration(
+                DisplayPurpose.NONE,
+                Set.of(AccessPurpose.RFID, AccessPurpose.BAR_CODE),
+                PaymentPurpose.NONE,
+                PrinterPurpose.ABSENT
+        );
+        Map<Equipment, Integer> firstEquipment = new LinkedHashMap<>();
+        firstEquipment.put(rfid, 2);
+        firstEquipment.put(barcode, 1);
+        Map<Equipment, Integer> reorderedEquipment = new LinkedHashMap<>();
+        reorderedEquipment.put(sameBarcode, 1);
+        reorderedEquipment.put(sameRfid, 2);
+
+        ControlConfiguration first = new ControlConfiguration(functional, firstEquipment);
+        ControlConfiguration reordered = new ControlConfiguration(functional, reorderedEquipment);
+        ControlConfiguration differentQuantity = new ControlConfiguration(
+                functional, Map.of(sameRfid, 1, sameBarcode, 1));
+
+        assertEquals(first, reordered);
+        assertEquals(first.hashCode(), reordered.hashCode());
+        assertNotEquals(first, differentQuantity);
     }
 
 }
