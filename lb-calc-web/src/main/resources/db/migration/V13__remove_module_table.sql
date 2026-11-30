@@ -104,6 +104,20 @@ ALTER TABLE lbc
     MODIFY color_body VARCHAR(50) NOT NULL,
     MODIFY color_door VARCHAR(50) NOT NULL;
 
+-- Временно снимаем внешние ключи дочерних таблиц на LC/LBC.
+-- MySQL не позволяет изменить определение родительского ID, пока на него ссылаются FK.
+ALTER TABLE lc_equipment
+    DROP FOREIGN KEY fk_lc_equipment_lc_v8;
+
+ALTER TABLE lc_access_purpose
+    DROP FOREIGN KEY fk_lc_access_purpose_lc;
+
+ALTER TABLE lbc_equipment
+    DROP FOREIGN KEY fk_lbc_equipment_lbc_v8;
+
+ALTER TABLE lbc_access_purpose
+    DROP FOREIGN KEY fk_lbc_access_purpose_lbc;
+
 -- Каждый тип модуля получает собственный AUTO_INCREMENT ID.
 ALTER TABLE lb
     DROP FOREIGN KEY fk_lb_module,
@@ -116,6 +130,23 @@ ALTER TABLE lc
 ALTER TABLE lbc
     DROP FOREIGN KEY fk_lbc_module,
     MODIFY id BIGINT NOT NULL AUTO_INCREMENT;
+
+-- Восстанавливаем внешние ключи после изменения родительских ID.
+ALTER TABLE lc_equipment
+    ADD CONSTRAINT fk_lc_equipment_lc_v8
+        FOREIGN KEY (lc_id) REFERENCES lc (id) ON DELETE CASCADE;
+
+ALTER TABLE lc_access_purpose
+    ADD CONSTRAINT fk_lc_access_purpose_lc
+        FOREIGN KEY (lc_id) REFERENCES lc (id) ON DELETE CASCADE;
+
+ALTER TABLE lbc_equipment
+    ADD CONSTRAINT fk_lbc_equipment_lbc_v8
+        FOREIGN KEY (lbc_id) REFERENCES lbc (id) ON DELETE CASCADE;
+
+ALTER TABLE lbc_access_purpose
+    ADD CONSTRAINT fk_lbc_access_purpose_lbc
+        FOREIGN KEY (lbc_id) REFERENCES lbc (id) ON DELETE CASCADE;
 
 -- Переводим позиции ALS на типизированные ссылки, сохраняя ID связей и порядок.
 ALTER TABLE als_module
