@@ -6,6 +6,7 @@ import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -50,4 +51,9 @@ public interface LCRepository extends JpaRepository<LCEntity, Long>, JpaSpecific
             @Param("paymentPurpose") com.lb_calc_web.domain.equipment.PaymentPurpose paymentPurpose,
             @Param("printerPurpose") com.lb_calc_web.domain.equipment.PrinterPurpose printerPurpose
     );
+
+    /** Переводит LC в состояние готовности после сохранения состава оборудования. */
+    @Modifying(flushAutomatically = true)
+    @Query(value = "UPDATE lc SET configuration_ready = :ready WHERE id = :id", nativeQuery = true)
+    int setConfigurationReady(@Param("id") Long id, @Param("ready") boolean ready);
 }

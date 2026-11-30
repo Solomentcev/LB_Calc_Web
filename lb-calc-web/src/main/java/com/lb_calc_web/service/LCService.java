@@ -250,11 +250,15 @@ public class LCService {
         LCEntity entity;
         if (existing.isPresent()) {
             entity = existing.get();
+            lcRepository.setConfigurationReady(entity.getId(), false);
+            lcRepository.flush();
             LCEntityMapper.updateEntity(domain, entity, this::findEquipmentEntity);
         } else {
             entity = LCEntityMapper.toEntity(domain, this::findEquipmentEntity);
         }
         LCEntity saved = lcRepository.save(entity);
+        lcRepository.flush();
+        lcRepository.setConfigurationReady(saved.getId(), true);
         domain.setId(saved.getId());
         logger.info("LC сохранён, id={}", saved.getId());
         return domain;
