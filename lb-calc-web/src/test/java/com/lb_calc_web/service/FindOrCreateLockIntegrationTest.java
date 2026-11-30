@@ -14,6 +14,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -141,6 +143,20 @@ class FindOrCreateLockIntegrationTest {
                 "Идентичная LC с тем же составом оборудования должна переиспользоваться");
         assertEquals(lbc.getId(), sameLbc.getId(),
                 "Идентичная LBC с тем же составом оборудования должна переиспользоваться");
+
+        LC differentLcDomain = TestDataFactory.validLC(null);
+        configureEquipment(differentLcDomain);
+        var changedConfiguration = differentLcDomain.getControlConfiguration();
+        Map<com.lb_calc_web.domain.equipment.Equipment, Integer> changedEquipment =
+                new HashMap<>(changedConfiguration.getEquipment());
+        var selectedEquipment = changedEquipment.entrySet().iterator().next();
+        changedEquipment.put(selectedEquipment.getKey(), selectedEquipment.getValue() + 1);
+        changedConfiguration.setEquipment(changedEquipment);
+        differentLcDomain.setControlConfiguration(changedConfiguration);
+
+        LC differentLc = lcService.saveLC(differentLcDomain);
+        assertNotEquals(lc.getId(), differentLc.getId(),
+                "Та же LC с другим количеством оборудования является другой конфигурацией");
     }
 
     @Test
