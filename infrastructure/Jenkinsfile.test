@@ -69,8 +69,8 @@ pipeline {
                         def gitMetadata = sh(
                             script: """
                                 set -eu
-                                deploy_tags=\$(git tag --points-at "\$DEPLOY_COMMIT" --list 'v[0-9]*' | grep -E '^v[0-9]+\\.[0-9]+\\.[0-9]+$' | paste -sd ',' - || true)
-                                latest_tag=\$(git tag --list 'v[0-9]*' --sort=-v:refname | grep -E '^v[0-9]+\\.[0-9]+\\.[0-9]+$' | head -n 1 || true)
+                                deploy_tags=\$(git tag --points-at "\$DEPLOY_COMMIT" --list 'v[0-9]*' | grep -E '^v[0-9]+\[.][0-9]+\[.][0-9]+$' | paste -sd ',' - || true)
+                                latest_tag=\$(git tag --list 'v[0-9]*' --sort=-v:refname | grep -E '^v[0-9]+\[.][0-9]+\[.][0-9]+$' | head -n 1 || true)
                                 tag_timestamp=
                                 if [ -n "\$latest_tag" ]; then
                                     tag_timestamp=\$(git for-each-ref --format='%(taggerdate:unix)' "refs/tags/\$latest_tag")
@@ -80,7 +80,7 @@ pipeline {
                                 fi
                                 base_version=
                                 if [ -z "\$latest_tag" ]; then
-                                    base_version=\$(mvn -s "\$MAVEN_SETTINGS" help:evaluate -Dexpression=revision -q -DforceStdout | sed 's/-SNAPSHOT$//')
+                                    base_version=\$(mvn -s "\$MAVEN_SETTINGS" help:evaluate -Dexpression=revision -q -DforceStdout | sed 's/-SNAPSHOT\$//')
                                 fi
                                 printf 'DEPLOY_TAGS=%s\\n' "\$deploy_tags"
                                 printf 'LATEST_TAG=%s\\n' "\$latest_tag"
@@ -585,29 +585,29 @@ pipeline {
                                 cd '${env.TEST_DEPLOY_DIR}'
                                 compose() {
                                     docker compose --env-file environments/test/.env \
-                                        -f environments/test/docker-compose.yml "$@"
+                                        -f environments/test/docker-compose.yml "\$@"
                                 }
 
-                                WEB_PORT=$(compose port lb-calc-web 8081 2>/dev/null | tail -n 1 | awk -F: '{print $NF}')
-                                if [ -z "$WEB_PORT" ]; then
+                                WEB_PORT=\$(compose port lb-calc-web 8081 2>/dev/null | tail -n 1 | awk -F: '{print \$NF}')
+                                if [ -z "\$WEB_PORT" ]; then
                                     compose logs --tail=100 lb-calc-web notification-service || true
                                     echo "Не удалось определить опубликованный порт TEST web."
                                     exit 1
                                 fi
 
                                 attempt=1
-                                while [ "$attempt" -le 30 ]; do
-                                    echo "[TEST][VERIFY] Попытка $attempt из 30: проверка /login и notification-service."
+                                while [ "\$attempt" -le 30 ]; do
+                                    echo "[TEST][VERIFY] Попытка \$attempt из 30: проверка /login и notification-service."
                                     if curl --fail --silent --connect-timeout 2 --max-time 5 \
-                                        "http://127.0.0.1:$WEB_PORT/login" >/dev/null; then
-                                        NOTIFICATION_STATE=$(docker inspect \
+                                        "http://127.0.0.1:\$WEB_PORT/login" >/dev/null; then
+                                        NOTIFICATION_STATE=\$(docker inspect \
                                             --format='{{.State.Running}}' lb-calc-test-notification 2>/dev/null || true)
-                                        if [ "$NOTIFICATION_STATE" = "true" ]; then
+                                        if [ "\$NOTIFICATION_STATE" = "true" ]; then
                                             echo "TEST web и notification-service доступны."
                                             exit 0
                                         fi
                                     fi
-                                    attempt=$((attempt + 1))
+                                    attempt=\$((attempt + 1))
                                     sleep 2
                                 done
 
