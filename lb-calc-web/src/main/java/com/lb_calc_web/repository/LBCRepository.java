@@ -7,7 +7,6 @@ import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
-import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -32,13 +31,6 @@ public interface LBCRepository extends JpaRepository<LBCEntity, Long>, JpaSpecif
               and entity.doorThickness = :doorThickness
               and entity.directionDoorOpening = :directionDoorOpening
               and entity.countCells = :countCells
-              and entity.displayPurpose = :displayPurpose
-              and entity.accessPin = :accessPin
-              and entity.accessRfid = :accessRfid
-              and entity.accessBarCode = :accessBarCode
-              and entity.accessQrCode = :accessQrCode
-              and entity.paymentPurpose = :paymentPurpose
-              and entity.printerPurpose = :printerPurpose
             """)
     List<LBCEntity> findCandidates(
             @Param("height") int height,
@@ -51,18 +43,6 @@ public interface LBCRepository extends JpaRepository<LBCEntity, Long>, JpaSpecif
             @Param("type") com.lb_calc_web.domain.attributes.TypeLb type,
             @Param("doorThickness") int doorThickness,
             @Param("directionDoorOpening") DirectionDoorOpening directionDoorOpening,
-            @Param("countCells") int countCells,
-            @Param("displayPurpose") com.lb_calc_web.domain.equipment.DisplayPurpose displayPurpose,
-            @Param("accessPin") boolean accessPin,
-            @Param("accessRfid") boolean accessRfid,
-            @Param("accessBarCode") boolean accessBarCode,
-            @Param("accessQrCode") boolean accessQrCode,
-            @Param("paymentPurpose") com.lb_calc_web.domain.equipment.PaymentPurpose paymentPurpose,
-            @Param("printerPurpose") com.lb_calc_web.domain.equipment.PrinterPurpose printerPurpose
+            @Param("countCells") int countCells
     );
-
-    /** Переводит LBC в состояние готовности после сохранения состава оборудования. */
-    @Modifying(flushAutomatically = true)
-    @Query(value = "UPDATE lbc SET configuration_ready = :ready WHERE id = :id", nativeQuery = true)
-    int setConfigurationReady(@Param("id") Long id, @Param("ready") boolean ready);
 }

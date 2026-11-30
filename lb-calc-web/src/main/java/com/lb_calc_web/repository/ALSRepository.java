@@ -6,7 +6,6 @@ import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
-import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -21,39 +20,18 @@ public interface ALSRepository extends JpaRepository<ALSEntity, Long>, JpaSpecif
             select entity
             from ALSEntity entity
             where entity.height = :height
-              and entity.width = :width
               and entity.depth = :depth
               and entity.upperFrame = :upperFrame
               and entity.bottomFrame = :bottomFrame
               and entity.colorBody = :colorBody
               and entity.colorDoor = :colorDoor
-              and entity.displayPurpose = :displayPurpose
-              and entity.accessPin = :accessPin
-              and entity.accessRfid = :accessRfid
-              and entity.accessBarCode = :accessBarCode
-              and entity.accessQrCode = :accessQrCode
-              and entity.paymentPurpose = :paymentPurpose
-              and entity.printerPurpose = :printerPurpose
             """)
     List<ALSEntity> findCandidates(
             @Param("height") int height,
-            @Param("width") int width,
             @Param("depth") int depth,
             @Param("upperFrame") int upperFrame,
             @Param("bottomFrame") int bottomFrame,
             @Param("colorBody") Colors colorBody,
-            @Param("colorDoor") Colors colorDoor,
-            @Param("displayPurpose") com.lb_calc_web.domain.equipment.DisplayPurpose displayPurpose,
-            @Param("accessPin") boolean accessPin,
-            @Param("accessRfid") boolean accessRfid,
-            @Param("accessBarCode") boolean accessBarCode,
-            @Param("accessQrCode") boolean accessQrCode,
-            @Param("paymentPurpose") com.lb_calc_web.domain.equipment.PaymentPurpose paymentPurpose,
-            @Param("printerPurpose") com.lb_calc_web.domain.equipment.PrinterPurpose printerPurpose
+            @Param("colorDoor") Colors colorDoor
     );
-
-    /** Переводит агрегат в состояние готовности после сохранения всех модулей. */
-    @Modifying(flushAutomatically = true)
-    @Query(value = "UPDATE als SET configuration_ready = :ready WHERE id = :id", nativeQuery = true)
-    int setConfigurationReady(@Param("id") Long id, @Param("ready") boolean ready);
 }

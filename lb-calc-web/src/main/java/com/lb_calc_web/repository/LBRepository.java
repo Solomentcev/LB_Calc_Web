@@ -7,7 +7,6 @@ import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
-import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -46,6 +45,4 @@ public interface LBRepository extends JpaRepository<LBEntity, Long>, JpaSpecific
             @Param("colorBody") Colors colorBody,
             @Param("colorDoor") Colors colorDoor
     );
-
-    /** Добавляет уникальность LB по всем полям его конфигурации. */
 }
