@@ -45,31 +45,28 @@ pipeline {
                             returnStdout: true
                         ).trim()
 
-                        // Граница релиза — последний тег, если он входит в текущую историю.
-                        // После переноса ветки истории могут разойтись: в этом случае
-                        // используем их общий commit, чтобы не учитывать старые PR повторно.
-                        def releaseBaselineCommit = null
+                        // Ветка master могла быть заменена историей refactor-main.
+                        // Поэтому границу релиза определяем по времени создания тега,
+                        // а не только по ancestry commit-графа.
+                        def releaseBaselineTimestamp = null
                         if (latestTag) {
-                            def latestTagCommit = sh(
-                                script: "git rev-list -n 1 '${latestTag}'",
+                            def tagTimestamp = sh(
+                                script: "git for-each-ref --format='%(taggerdate:unix)' 'refs/tags/${latestTag}'",
                                 returnStdout: true
                             ).trim()
 
-                            def tagIsInDeployHistory = sh(
-                                script: "git merge-base --is-ancestor '${latestTagCommit}' '${env.DEPLOY_COMMIT}'",
-                                returnStatus: true
-                            ) == 0
-
-                            releaseBaselineCommit = tagIsInDeployHistory
-                                ? latestTagCommit
-                                : sh(
-                                    script: "git merge-base '${latestTagCommit}' '${env.DEPLOY_COMMIT}'",
+                            // Для lightweight-тега используем дату commit, на который он указывает.
+                            if (!tagTimestamp) {
+                                tagTimestamp = sh(
+                                    script: "git show -s --format=%ct '${latestTag}'",
                                     returnStdout: true
                                 ).trim()
-
-                            if (!releaseBaselineCommit) {
-                                error("Не удалось определить границу предыдущего релиза для тега ${latestTag}.")
                             }
+
+                            if (!(tagTimestamp ==~ /\\d+/)) {
+                                error("Не удалось определить дату предыдущего релиза ${latestTag}.")
+                            }
+                            releaseBaselineTimestamp = tagTimestamp.toLong()
                         }
 
                         // Получаем закрытые PR в master постранично: merge-коммит PR
@@ -107,14 +104,10 @@ pipeline {
                                     return
                                 }
 
-                                // Учитываем только PR после общей границы предыдущего релиза
-                                // и текущей истории master.
-                                if (releaseBaselineCommit) {
-                                    def mergeIsAfterRelease = mergeCommit != releaseBaselineCommit && sh(
-                                        script: "git merge-base --is-ancestor '${releaseBaselineCommit}' '${mergeCommit}'",
-                                        returnStatus: true
-                                    ) == 0
-                                    if (!mergeIsAfterRelease) {
+                                // В релиз входят только PR, слитые после предыдущего тега.
+                                if (releaseBaselineTimestamp != null) {
+                                    def mergedAtTimestamp = java.time.Instant.parse(pr.merged_at.toString()).epochSecond
+                                    if (mergedAtTimestamp <= releaseBaselineTimestamp) {
                                         return
                                     }
                                 }
