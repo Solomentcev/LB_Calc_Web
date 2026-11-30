@@ -52,6 +52,23 @@ pipeline {
             steps {
                 withCredentials([string(credentialsId: 'github-api-token', variable: 'GITHUB_API_TOKEN')]) {
                     script {
+                        // Повторный запуск уже выпущенного commit не должен требовать новые merged PR.
+                        // Это позволяет безопасно повторить deploy с INITIALIZE_TEST_DATABASE=true.
+                        def tagsOnDeployCommit = sh(
+                            script: 'git tag --points-at "$DEPLOY_COMMIT" --list \'v[0-9]*\' | grep -E "^v[0-9]+\\.[0-9]+\\.[0-9]+$" || true',
+                            returnStdout: true
+                        ).trim().readLines().findAll { it }
+
+                        if (tagsOnDeployCommit.size() > 1) {
+                            error("На commit ${env.DEPLOY_COMMIT} найдено несколько SemVer-тегов.")
+                        }
+
+                        if (tagsOnDeployCommit.size() == 1) {
+                            env.RELEASE_TAG = tagsOnDeployCommit[0]
+                            env.APP_VERSION = env.RELEASE_TAG.substring(1)
+                            env.IMAGE_TAG = "${env.APP_VERSION}-build-${env.BUILD_NUMBER}"
+                            echo "Повторный запуск уже выпущенного commit: ${env.DEPLOY_COMMIT}, версия ${env.APP_VERSION}. Проверка новых merged PR не требуется."
+                        } else {
                         def latestTag = sh(
                             script: '''git tag --list 'v[0-9]*' --sort=-v:refname | grep -E "^v[0-9]+\\.[0-9]+\\.[0-9]+$" | head -n 1 || true''',
                             returnStdout: true
@@ -216,6 +233,7 @@ pipeline {
                         env.IMAGE_TAG = "${env.APP_VERSION}-build-${env.BUILD_NUMBER}"
                         def selectedPrNumbers = prVersionLevels.collect { "#${it.pr.number}:${it.label}" }.join(', ')
                         echo "PR ${selectedPrNumbers}; выбран уровень ${selected.label}; версия ${env.APP_VERSION}; commit ${env.DEPLOY_COMMIT}"
+                        }
                     }
                 }
             }
