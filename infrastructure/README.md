@@ -32,7 +32,7 @@ DEV и TEST изолированы друг от друга: отдельные 
 | Ресурс | DEV | TEST |
 |---|---|---|
 | Compose | `environments/dev/docker-compose.yml` | `environments/test/docker-compose.yml` |
-| Env-шаблон | `environments/dev/.env.example` | `environments/test/.env.example` |
+| Env-шаблон | `environments/.secrets/dev.env.example` | `environments/.secrets/test.env.example` |
 | MySQL container | `lb-calc-dev-mysql` | `lb-calc-test-mysql` |
 | Kafka container | `lb-calc-dev-kafka` | `lb-calc-test-kafka` |
 | Web container | `lb-calc-dev-web` | `lb-calc-test-web` |
@@ -54,8 +54,8 @@ DEV и TEST изолированы друг от друга: отдельные 
 | `infrastructure/Jenkinsfile.test` | Pipeline сборки, проверки и развёртывания TEST |
 | `environments/dev/docker-compose.yml` | Состав DEV-окружения |
 | `environments/test/docker-compose.yml` | Состав TEST-окружения |
-| `environments/dev/.env.example` | Шаблон переменных DEV без секретов |
-| `environments/test/.env.example` | Шаблон переменных TEST без секретов |
+| `environments/.secrets/dev.env.example` | Шаблон переменных DEV без секретов |
+| `environments/.secrets/test.env.example` | Шаблон переменных TEST без секретов |
 | `infrastructure/docker/` | Dockerfile обоих Java-приложений |
 
 ## 3. Jenkins: установка и запуск
@@ -78,7 +78,7 @@ Compose-конфигурация Jenkins:
 - порт inbound agents: `50000:50000`;
 - постоянный named volume: `jenkins_home:/var/jenkins_home`;
 - Docker socket хоста: `/var/run/docker.sock:/var/run/docker.sock`;
-- локальный DEV env-файл: `/home/denis/JAVA_PROJECTS/LB_Calc_Web/environments/dev/.env:/var/jenkins_env/dev/.env:ro`.
+- bind mount локального DEV env-файла, оставшийся в Jenkins Compose: `/home/denis/JAVA_PROJECTS/LB_Calc_Web/environments/.secrets/dev.env:/var/jenkins_env/dev.env:ro`. Jenkinsfile не читает этот mount: оба pipeline получают DEV/TEST env-файлы через Credentials типа Secret file.
 
 В Compose задан пользователь контейнера `root`; Docker socket даёт Jenkins широкие полномочия на Docker-хосте. Доступ к Jenkins и его Credentials необходимо ограничивать.
 
@@ -167,7 +167,7 @@ TEST pipeline запускается по изменениям `master` и до�
 
 Файлы `dev-env-file` и `test-env-file` формируются на основе соответствующих `.env.example`, но содержат реальные пароли и JWT-секреты. Не добавлять их в Git и не выводить содержимое в Jenkins console log.
 
-В Compose Jenkins также смонтирован каталог хоста `environments/.secrets` в `/var/jenkins_env` только для чтения. Текущие Jenkinsfile получают env-файлы через Credentials типа Secret file; не путать этот mount с источником env-файлов в текущих pipeline.
+Фактический источник env-файлов в pipeline — Credentials `dev-env-file` и `test-env-file`. Bind mount в Jenkins Compose не используется Jenkinsfile и не является источником конфигурации pipeline. При изменении пути локального файла необходимо синхронно проверить bind mount в `infrastructure/jenkins/jenkins/docker-compose.yml`.
 
 ### 4.3. Глобальные настройки Jenkins
 
@@ -233,36 +233,36 @@ ssh-keygen -lf /var/jenkins_home/.ssh/known_hosts
 
 ### 6.1. Локальный запуск через Docker Compose
 
-На DEV-хосте в корне репозитория подготовить локальный файл `environments/dev/.env` на основе `environments/dev/.env.example`. Файл должен содержать актуальный LAN IP Docker-хоста, параметры MySQL/Kafka и уникальные JWT-секреты.
+На DEV-хосте в корне репозитория подготовить локальный файл `environments/.secrets/dev.env` на основе `environments/.secrets/dev.env.example`. Файл должен содержать актуальный LAN IP Docker-хоста, параметры MySQL/Kafka и уникальные JWT-секреты.
 
 Проверить Compose-конфигурацию:
 
 ```bash
-docker compose --env-file environments/dev/.env \
+docker compose --env-file environments/.secrets/dev.env \
   -f environments/dev/docker-compose.yml config -q
 ```
 
 Запустить весь DEV:
 
 ```bash
-docker compose --env-file environments/dev/.env \
+docker compose --env-file environments/.secrets/dev.env \
   -f environments/dev/docker-compose.yml up -d --build
 ```
 
 Проверить контейнеры и логи:
 
 ```bash
-docker compose --env-file environments/dev/.env \
+docker compose --env-file environments/.secrets/dev.env \
   -f environments/dev/docker-compose.yml ps
 
-docker compose --env-file environments/dev/.env \
+docker compose --env-file environments/.secrets/dev.env \
   -f environments/dev/docker-compose.yml logs -f
 ```
 
 Остановить контейнеры, сохранив данные:
 
 ```bash
-docker compose --env-file environments/dev/.env \
+docker compose --env-file environments/.secrets/dev.env \
   -f environments/dev/docker-compose.yml down
 ```
 
@@ -298,7 +298,7 @@ Jenkins не клонирует репозиторий на TEST-хост. Он 
 
 Внутри каталога pipeline размещает:
 
-- `environments/test/.env` — секретный файл из Credential `test-env-file`;
+- `environments/.secrets/test.env` — секретный файл из Credential `test-env-file`;
 - `environments/test/docker-compose.yml`;
 - Dockerfile основного приложения и notification-service;
 - собранные JAR-файлы в каталогах соответствующих модулей.
@@ -312,17 +312,17 @@ Jenkins не клонирует репозиторий на TEST-хост. Он 
 ```bash
 cd ~/lb-calc-test
 
-docker compose --env-file environments/test/.env \
+docker compose --env-file environments/.secrets/test.env \
   -f environments/test/docker-compose.yml ps
 
-docker compose --env-file environments/test/.env \
+docker compose --env-file environments/.secrets/test.env \
   -f environments/test/docker-compose.yml logs -f
 ```
 
 Остановить TEST, сохранив данные:
 
 ```bash
-docker compose --env-file environments/test/.env \
+docker compose --env-file environments/.secrets/test.env \
   -f environments/test/docker-compose.yml down
 ```
 
@@ -386,7 +386,7 @@ docker volume ls | grep -E 'test_mysql_data|test_kafka_data'
 
 ## 10. Состояние и актуализация документа
 
-Документ фиксирует конфигурацию, подтверждённую актуальными файлами репозитория и сведениями о стендах на **25.11.2026**.
+Документ фиксирует конфигурацию, подтверждённую актуальными файлами репозитория и сведениями о стендах на **30.11.2026**.
 
 После изменения любого из следующих элементов обновлять этот документ в том же PR:
 - IP/hostname стендов и пути размещения;
