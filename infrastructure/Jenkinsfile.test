@@ -4,6 +4,17 @@ pipeline {
         disableConcurrentBuilds()
         timestamps()
     }
+
+    parameters {
+        // По умолчанию TEST-база сохраняется между развёртываниями.
+        // Включать только для однократной первичной инициализации схемы.
+        booleanParam(
+            name: 'INITIALIZE_TEST_DATABASE',
+            defaultValue: false,
+            description: 'ОДНОКРАТНО удалить и создать заново lb_calc_web_test. Все данные этой схемы будут потеряны.'
+        )
+    }
+
     triggers {
         pollSCM('H/2 * * * *')
     }
@@ -346,6 +357,88 @@ pipeline {
                         export DB_URL="$CI_DB_URL"
                         echo "Maven verify выполняется на изолированной схеме $CI_DB_NAME."
                         mvn -s "$MAVEN_SETTINGS" clean verify -Drevision="$APP_VERSION"
+                    '''
+                }
+            }
+        }
+
+        stage('Однократная инициализация TEST БД') {
+            when {
+                expression { params.INITIALIZE_TEST_DATABASE }
+            }
+            steps {
+                // Дополнительное подтверждение перед необратимым удалением данных.
+                input(
+                    message: 'ВНИМАНИЕ! Удалить все данные схемы lb_calc_web_test и создать её заново?',
+                    ok: 'Подтверждаю очистку TEST БД'
+                )
+
+                withCredentials([
+                    file(credentialsId: 'test-env-file', variable: 'TEST_ENV_FILE'),
+                    sshUserPrivateKey(
+                        credentialsId: 'test-host-ssh',
+                        keyFileVariable: 'SSH_KEY',
+                        usernameVariable: 'SSH_USER'
+                    )
+                ]) {
+                    echo 'Проверяем параметры TEST БД. Секреты окружения не выводятся в лог.'
+
+                    sh '''
+                        set -eu
+                        set +x
+
+                        # Загружаем настройки TEST из защищённого Jenkins credential.
+                        set -a
+                        . "$TEST_ENV_FILE"
+                        set +a
+
+                        : "${TEST_HOST:?Не задан TEST_HOST в Jenkins}"
+                        : "${MYSQL_ROOT_PASSWORD:?Не задан MYSQL_ROOT_PASSWORD}"
+                        : "${MYSQL_DATABASE:?Не задан MYSQL_DATABASE}"
+                        : "${DB_USERNAME:?Не задан DB_USERNAME}"
+                        : "${DB_URL:?Не задан DB_URL}"
+
+                        # Защита от случайного удаления другой базы данных.
+                        if [ "$MYSQL_DATABASE" != "lb_calc_web_test" ]; then
+                            echo "ОШИБКА: разрешена инициализация только lb_calc_web_test."
+                            exit 1
+                        fi
+
+                        case "$DB_USERNAME" in
+                            ''|*[!A-Za-z0-9_]*)
+                                echo "ОШИБКА: DB_USERNAME содержит недопустимые символы."
+                                exit 1
+                                ;;
+                        esac
+
+                        # Проверяем, что URL приложения указывает на ту же TEST-схему.
+                        DB_URL_WITHOUT_QUERY=${DB_URL%%[?]*}
+                        case "$DB_URL_WITHOUT_QUERY" in
+                            */lb_calc_web_test) ;;
+                            *)
+                                echo "ОШИБКА: DB_URL не указывает на lb_calc_web_test."
+                                exit 1
+                                ;;
+                        esac
+
+                        # Не допускаем подключение к неизвестному SSH-хосту.
+                        ssh-keygen -F "$TEST_HOST" -f "$TEST_SSH_KNOWN_HOSTS" >/dev/null
+
+                        echo "Подключаемся к MySQL на TEST-хосте $TEST_HOST."
+                        echo "Удаляем и создаём заново только схему lb_calc_web_test."
+
+                        # Пароль передаётся через stdin SSH и MYSQL_PWD, не попадая в аргументы процесса или лог.
+                        {
+                            printf '%s\\n' "$MYSQL_ROOT_PASSWORD"
+                            printf '%s\\n' "DROP DATABASE IF EXISTS lb_calc_web_test; CREATE DATABASE lb_calc_web_test CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci; GRANT ALL PRIVILEGES ON lb_calc_web_test.* TO '$DB_USERNAME'@'%'; FLUSH PRIVILEGES;"
+                        } | ssh -i "$SSH_KEY" \\
+                            -o UserKnownHostsFile="$TEST_SSH_KNOWN_HOSTS" \\
+                            -o StrictHostKeyChecking=yes \\
+                            -o BatchMode=yes \\
+                            "$SSH_USER@$TEST_HOST" \\
+                            'IFS= read -r MYSQL_ROOT_PASSWORD; docker exec -i -e MYSQL_PWD="$MYSQL_ROOT_PASSWORD" lb-calc-test-mysql mysql -uroot'
+
+                        echo "Схема lb_calc_web_test создана. Flyway применит миграции при запуске web-приложения."
                     '''
                 }
             }
