@@ -310,11 +310,19 @@ pipeline {
                                 ;;
                         esac
 
-                        CI_DB_URL=$(printf '%s\n' "$DB_URL" | sed -E "s#/${MYSQL_DATABASE}([?].*)?$#/${CI_DB_NAME}\\1#")
-                        if [ "$CI_DB_URL" = "$DB_URL" ]; then
-                            echo "DB_URL не содержит имя MYSQL_DATABASE в ожидаемом формате."
-                            exit 1
+                        DB_URL_WITHOUT_QUERY=${DB_URL%%\?*}
+                        DB_URL_QUERY=
+                        if [ "$DB_URL_WITHOUT_QUERY" != "$DB_URL" ]; then
+                            DB_URL_QUERY="?${DB_URL#*\?}"
                         fi
+                        case "$DB_URL_WITHOUT_QUERY" in
+                            */"$MYSQL_DATABASE") ;;
+                            *)
+                                echo "DB_URL не оканчивается на имя MYSQL_DATABASE перед query-параметрами."
+                                exit 1
+                                ;;
+                        esac
+                        CI_DB_URL="${DB_URL_WITHOUT_QUERY%/"$MYSQL_DATABASE"}/$CI_DB_NAME$DB_URL_QUERY"
 
                         mysql_admin() {
                             {
