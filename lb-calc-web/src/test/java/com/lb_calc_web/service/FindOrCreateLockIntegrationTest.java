@@ -104,23 +104,38 @@ class FindOrCreateLockIntegrationTest {
     }
 
     @Test
-    void saveConfigurations_shouldExecuteLockingCandidateQueries() {
-        ALS als = alsService.saveALS(TestDataFactory.validALS(0L));
-        ALS lbcAls = alsService.saveALS(
-                TestDataFactory.restoreALS(TestDataFactory.validLBCALSDTO(0L))
-        );
+    void saveConfigurations_shouldReuseIdenticalNestedConfigurations() {
+        ALS alsDomain = TestDataFactory.validALS(0L);
+        ALS als = alsService.saveALS(alsDomain);
+        ALS sameAls = alsService.saveALS(alsDomain);
+
+        ALS lbcAlsDomain = TestDataFactory.restoreALS(
+                TestDataFactory.validLBCALSDTO(0L));
+        ALS lbcAls = alsService.saveALS(lbcAlsDomain);
+        ALS sameLbcAls = alsService.saveALS(lbcAlsDomain);
+
         LC lcDomain = TestDataFactory.validLC(0L);
         configureEquipment(lcDomain);
         LC lc = lcService.saveLC(lcDomain);
+        LC sameLc = lcService.saveLC(lcDomain);
 
         LBC lbcDomain = TestDataFactory.validLBC(0L);
         configureEquipment(lbcDomain);
         LBC lbc = lbcService.saveLBC(lbcDomain);
+        LBC sameLbc = lbcService.saveLBC(lbcDomain);
 
         assertNotNull(als);
         assertNotNull(lbcAls);
         assertNotNull(lc);
         assertNotNull(lbc);
+        assertEquals(als.getId(), sameAls.getId(),
+                "Идентичная ALS должна переиспользовать существующую запись");
+        assertEquals(lbcAls.getId(), sameLbcAls.getId(),
+                "Идентичная ALS с LBC должна переиспользовать существующую запись");
+        assertEquals(lc.getId(), sameLc.getId(),
+                "Идентичная LC с тем же составом оборудования должна переиспользоваться");
+        assertEquals(lbc.getId(), sameLbc.getId(),
+                "Идентичная LBC с тем же составом оборудования должна переиспользоваться");
     }
 
     @Test
