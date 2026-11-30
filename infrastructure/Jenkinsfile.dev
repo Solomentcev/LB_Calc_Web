@@ -78,15 +78,204 @@ pipeline {
                 script {
                     // Один shell-вызов получает последний SemVer-тег или Maven revision, если тегов ещё нет.
                     def baseVersion = sh(
-                        script: """
+                        // Обычная строка Groovy: все переменные и символы $ обрабатывает shell, а не Groovy.
+                        script: '''
                             set -eu
-                            latest_tag=\$(git tag --list 'v[0-9]*' --sort=-v:refname | grep -E '^v[0-9]+\\.[0-9]+\\.[0-9]+$' | head -n 1 || true)
-                            if [ -n "\$latest_tag" ]; then
-                                printf '%s\\n' "\${latest_tag#v}"
-                            else
-                                mvn -s "\$MAVEN_SETTINGS" help:evaluate -Dexpression=revision -q -DforceStdout | sed 's/-SNAPSHOT$//'
+                            latest_tag=$(git tag --list 'v[0-9]*' --sort=-v:refname | grep -E '^v[0-9]+\\.[0-9]+\\.[0-9]+
+
+                    if (!(baseVersion ==~ /\d+\.\d+\.\d+/)) {
+                        error("Некорректная базовая SemVer-версия: ${baseVersion}")
+                    }
+
+                    env.APP_VERSION = "${baseVersion}-SNAPSHOT"
+                    env.IMAGE_TAG = "${env.APP_VERSION}-build-${env.BUILD_NUMBER}"
+                    echo "DEV commit: ${env.DEPLOY_COMMIT}"
+                    echo "Application version: ${env.APP_VERSION}"
+                    echo "Docker image tag: ${env.IMAGE_TAG}"
+                }
+            }
+        }
+
+        // Поднимаем только инфраструктурные зависимости. Контейнеры приложения обновляются отдельными этапами.
+        stage('Start DEV infrastructure') {
+            steps {
+                echo '[DEV][INFRA] Проверяем Docker Compose и запускаем MySQL и Kafka.'
+                withCredentials([file(credentialsId: 'dev-env-file', variable: 'DEV_ENV_FILE')]) {
+                    sh '''
+                        set -eu
+                        : "${DEV_ENV_FILE:?Не получен Jenkins credential dev-env-file}"
+                        APP_VERSION="$APP_VERSION" IMAGE_TAG="$IMAGE_TAG" \
+                            docker compose --env-file "$DEV_ENV_FILE" -f "$DEV_COMPOSE" config -q
+                        APP_VERSION="$APP_VERSION" IMAGE_TAG="$IMAGE_TAG" \
+                            docker compose --env-file "$DEV_ENV_FILE" -f "$DEV_COMPOSE" up -d --wait mysql kafka
+                    '''
+                }
+            }
+        }
+
+        // Тесты не должны менять постоянную DEV БД: для каждого build создаётся отдельная CI-схема.
+        // trap гарантирует попытку удаления временной схемы при успехе и при ошибке Maven.
+        stage('Build and test') {
+            steps {
+                echo '[DEV][TEST] Создаём изолированную БД для Maven verify.'
+                withCredentials([file(credentialsId: 'dev-env-file', variable: 'DEV_ENV_FILE')]) {
+                    sh '''
+                        set -eu
+                        set +x
+                        set -a
+                        . "$DEV_ENV_FILE"
+                        set +a
+
+                        : "${MYSQL_ROOT_PASSWORD:?Не задан MYSQL_ROOT_PASSWORD}"
+                        : "${MYSQL_DATABASE:?Не задан MYSQL_DATABASE}"
+                        : "${DB_USERNAME:?Не задан DB_USERNAME}"
+                        : "${DB_PASSWORD:?Не задан DB_PASSWORD}"
+                        : "${DB_URL:?Не задан DB_URL в dev-env-file}"
+                        : "${KAFKA_BOOTSTRAP_SERVERS:?Не задан KAFKA_BOOTSTRAP_SERVERS}"
+
+                        if [ "$MYSQL_DATABASE" != "lb_calc_web_dev" ]; then
+                            echo "Разрешена работа CI только со схемой lb_calc_web_dev."
+                            exit 1
+                        fi
+
+                        case "$DB_USERNAME" in
+                            ''|*[!A-Za-z0-9_]*)
+                                echo "DB_USERNAME содержит недопустимые символы для SQL-идентификатора."
+                                exit 1
+                                ;;
+                        esac
+
+                        CI_DB_NAME="lb_calc_web_ci_${BUILD_NUMBER}"
+                        DB_URL_WITHOUT_QUERY=${DB_URL%%[?]*}
+                        DB_URL_QUERY=
+                        if [ "$DB_URL_WITHOUT_QUERY" != "$DB_URL" ]; then
+                            DB_URL_QUERY="?${DB_URL#*[?]}"
+                        fi
+                        case "$DB_URL_WITHOUT_QUERY" in
+                            */"$MYSQL_DATABASE") ;;
+                            *)
+                                echo "DB_URL не оканчивается на MYSQL_DATABASE перед query-параметрами."
+                                exit 1
+                                ;;
+                        esac
+                        CI_DB_URL="${DB_URL_WITHOUT_QUERY%/"$MYSQL_DATABASE"}/$CI_DB_NAME$DB_URL_QUERY"
+
+                        mysql_admin() {
+                            {
+                                printf '%s\n' "$MYSQL_ROOT_PASSWORD"
+                                printf '%s\n' "$1"
+                            } | docker exec -i lb-calc-dev-mysql \
+                                sh -c 'IFS= read -r MYSQL_PWD; export MYSQL_PWD; exec mysql -uroot'
+                        }
+
+                        cleanup_ci_database() {
+                            mysql_admin "DROP DATABASE IF EXISTS $CI_DB_NAME;" || true
+                        }
+                        trap cleanup_ci_database EXIT
+
+                        echo "[DEV][MYSQL] Создаём временную схему $CI_DB_NAME."
+                        mysql_admin "CREATE DATABASE $CI_DB_NAME CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci; GRANT ALL PRIVILEGES ON $CI_DB_NAME.* TO '$DB_USERNAME'@'%'; FLUSH PRIVILEGES;"
+
+                        export DB_URL="$CI_DB_URL"
+                        echo "[DEV][MAVEN] Запускаем clean verify; постоянная схема $MYSQL_DATABASE не используется."
+                        mvn -s "$MAVEN_SETTINGS" clean verify -Drevision="$APP_VERSION"
+                        echo '[DEV][MAVEN] Компиляция и автоматические тесты завершились успешно.'
+                    '''
+                }
+            }
+        }
+
+        // Собираем новые образы только после успешной компиляции и тестов.
+        stage('Build Docker images') {
+            steps {
+                echo '[DEV][DOCKER] Собираем Docker-образы приложений.'
+                withCredentials([file(credentialsId: 'dev-env-file', variable: 'DEV_ENV_FILE')]) {
+                    sh '''
+                        set -eu
+                        APP_VERSION="$APP_VERSION" IMAGE_TAG="$IMAGE_TAG" \
+                            docker compose --env-file "$DEV_ENV_FILE" -f "$DEV_COMPOSE" build lb-calc-web notification-service
+                    '''
+                }
+            }
+        }
+
+        // Пересоздаём только приложения; MySQL и Kafka не перезапускаются этим этапом.
+        stage('Deploy DEV applications') {
+            steps {
+                echo '[DEV][DEPLOY] Обновляем контейнеры lb-calc-web и notification-service.'
+                withCredentials([file(credentialsId: 'dev-env-file', variable: 'DEV_ENV_FILE')]) {
+                    sh '''
+                        set -eu
+                        APP_VERSION="$APP_VERSION" IMAGE_TAG="$IMAGE_TAG" \
+                            docker compose --env-file "$DEV_ENV_FILE" -f "$DEV_COMPOSE" \
+                            up -d --no-build --force-recreate --no-deps lb-calc-web notification-service
+                    '''
+                }
+            }
+        }
+
+        // Smoke test проверяет HTTP-доступность web и факт работы notification-service.
+        stage('Verify DEV') {
+            steps {
+                echo '[DEV][VERIFY] Проверяем запуск web-приложения и notification-service.'
+                withCredentials([file(credentialsId: 'dev-env-file', variable: 'DEV_ENV_FILE')]) {
+                    sh '''
+                        set -eu
+                        WEB_PORT=$(APP_VERSION="$APP_VERSION" IMAGE_TAG="$IMAGE_TAG" docker compose \
+                            --env-file "$DEV_ENV_FILE" -f "$DEV_COMPOSE" port lb-calc-web 8081 \
+                            | tail -n 1 | awk -F: '{print $NF}')
+
+                        if [ -z "$WEB_PORT" ]; then
+                            echo "Не удалось определить опубликованный порт DEV web."
+                            exit 1
+                        fi
+
+                        for attempt in $(seq 1 30); do
+                            echo "[DEV][VERIFY] Попытка $attempt из 30: проверка /login и notification-service."
+                            if curl --fail --silent --connect-timeout 2 --max-time 5 \
+                                "http://host.docker.internal:$WEB_PORT/login" >/dev/null; then
+                                NOTIFICATION_STATE=$(docker inspect \
+                                    --format='{{.State.Running}}' lb-calc-dev-notification 2>/dev/null || true)
+                                if [ "$NOTIFICATION_STATE" = "true" ]; then
+                                    echo "DEV web и notification-service доступны."
+                                    exit 0
+                                fi
                             fi
-                        """,
+                            sleep 2
+                        done
+
+                        APP_VERSION="$APP_VERSION" IMAGE_TAG="$IMAGE_TAG" docker compose \
+                            --env-file "$DEV_ENV_FILE" -f "$DEV_COMPOSE" \
+                            logs --tail=100 lb-calc-web notification-service
+                        exit 1
+                    '''
+                }
+            }
+        }
+    }
+
+    // Итоговые сообщения и публикация JUnit-отчётов выполняются независимо от результата pipeline.
+    post {
+        success {
+            echo "[DEV][SUCCESS] DEV успешно развёрнут: commit ${env.DEPLOY_COMMIT}, версия ${env.APP_VERSION}, образ ${env.IMAGE_TAG}"
+        }
+        failure {
+            echo '[DEV][FAILURE] Сборка или развёртывание DEV завершились ошибкой. Выше ищите первый упавший этап.'
+        }
+        always {
+            echo '[DEV][CLEANUP] Публикуем JUnit-отчёты и очищаем workspace.'
+            junit allowEmptyResults: true, testResults: '**/target/surefire-reports/*.xml, **/target/failsafe-reports/*.xml'
+            deleteDir()
+        }
+    }
+}
+ | head -n 1 || true)
+                            if [ -n "$latest_tag" ]; then
+                                printf '%s\\n' "${latest_tag#v}"
+                            else
+                                mvn -s "$MAVEN_SETTINGS" help:evaluate -Dexpression=revision -q -DforceStdout | sed 's/-SNAPSHOT$//'
+                            fi
+                        ''',
                         returnStdout: true
                     ).trim()
 
