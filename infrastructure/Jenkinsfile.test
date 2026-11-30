@@ -382,13 +382,13 @@ pipeline {
 
                         mysql_admin() {
                             {
-                                printf '%s\\n' "$MYSQL_ROOT_PASSWORD"
-                                printf '%s\\n' "$1"
-                            } | ssh -i "$SSH_KEY" \\
-                                -o UserKnownHostsFile="$TEST_SSH_KNOWN_HOSTS" \\
-                                -o StrictHostKeyChecking=yes \\
-                                -o BatchMode=yes \\
-                                "$SSH_USER@$TEST_HOST" \\
+                                printf '%s\n' "$MYSQL_ROOT_PASSWORD"
+                                printf '%s\n' "$1"
+                            } | ssh -i "$SSH_KEY" \
+                                -o UserKnownHostsFile="$TEST_SSH_KNOWN_HOSTS" \
+                                -o StrictHostKeyChecking=yes \
+                                -o BatchMode=yes \
+                                "$SSH_USER@$TEST_HOST" \
                                 'IFS= read -r MYSQL_ROOT_PASSWORD; docker exec -i -e MYSQL_PWD="$MYSQL_ROOT_PASSWORD" lb-calc-test-mysql mysql -uroot'
                         }
 
