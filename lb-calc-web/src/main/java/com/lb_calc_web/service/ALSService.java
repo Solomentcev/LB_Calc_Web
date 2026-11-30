@@ -524,7 +524,7 @@ public class ALSService {
 
     private Optional<ALSEntity> findDuplicate(ALS domain) {
         return alsRepository.findCandidates(
-                        domain.getHeight(), domain.getDepth(), domain.getUpperFrame(),
+                        domain.getHeight(), domain.getWidth(), domain.getDepth(), domain.getUpperFrame(),
                         domain.getBottomFrame(), domain.getColorBody(), domain.getColorDoor())
                 .stream()
                 .filter(entity -> !Objects.equals(entity.getId(), domain.getId()))

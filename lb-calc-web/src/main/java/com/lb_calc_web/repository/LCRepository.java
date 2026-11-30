@@ -26,6 +26,13 @@ public interface LCRepository extends JpaRepository<LCEntity, Long>, JpaSpecific
               and entity.bottomFrame = :bottomFrame
               and entity.colorBody = :colorBody
               and entity.colorDoor = :colorDoor
+              and entity.displayPurpose = :displayPurpose
+              and entity.accessPin = :accessPin
+              and entity.accessRfid = :accessRfid
+              and entity.accessBarCode = :accessBarCode
+              and entity.accessQrCode = :accessQrCode
+              and entity.paymentPurpose = :paymentPurpose
+              and entity.printerPurpose = :printerPurpose
             """)
     List<LCEntity> findCandidates(
             @Param("height") int height,
@@ -34,6 +41,13 @@ public interface LCRepository extends JpaRepository<LCEntity, Long>, JpaSpecific
             @Param("upperFrame") int upperFrame,
             @Param("bottomFrame") int bottomFrame,
             @Param("colorBody") Colors colorBody,
-            @Param("colorDoor") Colors colorDoor
+            @Param("colorDoor") Colors colorDoor,
+            @Param("displayPurpose") com.lb_calc_web.domain.equipment.DisplayPurpose displayPurpose,
+            @Param("accessPin") boolean accessPin,
+            @Param("accessRfid") boolean accessRfid,
+            @Param("accessBarCode") boolean accessBarCode,
+            @Param("accessQrCode") boolean accessQrCode,
+            @Param("paymentPurpose") com.lb_calc_web.domain.equipment.PaymentPurpose paymentPurpose,
+            @Param("printerPurpose") com.lb_calc_web.domain.equipment.PrinterPurpose printerPurpose
     );
 }

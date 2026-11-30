@@ -226,7 +226,18 @@ public class LCService {
         Optional<LCEntity> duplicate = lcRepository.findCandidates(
                         domain.getHeight(), domain.getWidth(), domain.getDepth(),
                         domain.getUpperFrame(), domain.getBottomFrame(),
-                        domain.getColorBody(), domain.getColorDoor())
+                        domain.getColorBody(), domain.getColorDoor(),
+                        domain.getFunctionalConfiguration().getDisplay(),
+                        domain.getFunctionalConfiguration().getAccess().contains(
+                                com.lb_calc_web.domain.equipment.AccessPurpose.PIN),
+                        domain.getFunctionalConfiguration().getAccess().contains(
+                                com.lb_calc_web.domain.equipment.AccessPurpose.RFID),
+                        domain.getFunctionalConfiguration().getAccess().contains(
+                                com.lb_calc_web.domain.equipment.AccessPurpose.BAR_CODE),
+                        domain.getFunctionalConfiguration().getAccess().contains(
+                                com.lb_calc_web.domain.equipment.AccessPurpose.QR_CODE),
+                        domain.getFunctionalConfiguration().getPayment(),
+                        domain.getFunctionalConfiguration().getPrinter())
                 .stream()
                 .filter(entity -> !Objects.equals(entity.getId(), domain.getId()))
                 .filter(entity -> toDomain(entity).equals(domain))

@@ -31,6 +31,13 @@ public interface LBCRepository extends JpaRepository<LBCEntity, Long>, JpaSpecif
               and entity.doorThickness = :doorThickness
               and entity.directionDoorOpening = :directionDoorOpening
               and entity.countCells = :countCells
+              and entity.displayPurpose = :displayPurpose
+              and entity.accessPin = :accessPin
+              and entity.accessRfid = :accessRfid
+              and entity.accessBarCode = :accessBarCode
+              and entity.accessQrCode = :accessQrCode
+              and entity.paymentPurpose = :paymentPurpose
+              and entity.printerPurpose = :printerPurpose
             """)
     List<LBCEntity> findCandidates(
             @Param("height") int height,
@@ -43,6 +50,13 @@ public interface LBCRepository extends JpaRepository<LBCEntity, Long>, JpaSpecif
             @Param("type") com.lb_calc_web.domain.attributes.TypeLb type,
             @Param("doorThickness") int doorThickness,
             @Param("directionDoorOpening") DirectionDoorOpening directionDoorOpening,
-            @Param("countCells") int countCells
+            @Param("countCells") int countCells,
+            @Param("displayPurpose") com.lb_calc_web.domain.equipment.DisplayPurpose displayPurpose,
+            @Param("accessPin") boolean accessPin,
+            @Param("accessRfid") boolean accessRfid,
+            @Param("accessBarCode") boolean accessBarCode,
+            @Param("accessQrCode") boolean accessQrCode,
+            @Param("paymentPurpose") com.lb_calc_web.domain.equipment.PaymentPurpose paymentPurpose,
+            @Param("printerPurpose") com.lb_calc_web.domain.equipment.PrinterPurpose printerPurpose
     );
 }
