@@ -226,7 +226,6 @@ public class ALSService {
         ALSEntity entity;
         if (existing.isPresent()) {
             entity = existing.get();
-            alsRepository.setConfigurationReady(entity.getId(), false);
             entity.moveModuleOrdersToTemporary();
             alsRepository.flush();
             ALSEntityMapper.updateEntity(domain, entity, moduleResolver);
@@ -234,8 +233,6 @@ public class ALSService {
             entity = ALSEntityMapper.toEntity(domain, moduleResolver);
         }
         ALSEntity saved = alsRepository.save(entity);
-        alsRepository.flush();
-        alsRepository.setConfigurationReady(saved.getId(), true);
         domain.setId(saved.getId());
         logger.info("АКХ сохранена: id={}", saved.getId());
         return domain;
@@ -592,7 +589,6 @@ public class ALSService {
             LCEntity saved = lcRepository.save(
                     LCEntityMapper.toEntity(lc, this::findEquipmentEntity));
             lcRepository.flush();
-            lcRepository.setConfigurationReady(saved.getId(), true);
             cache.add(saved);
             return saved;
         }
@@ -621,7 +617,6 @@ public class ALSService {
             LBCEntity saved = lbcRepository.save(
                     LBCEntityMapper.toEntity(lbc, this::findEquipmentEntity));
             lbcRepository.flush();
-            lbcRepository.setConfigurationReady(saved.getId(), true);
             cache.add(saved);
             return saved;
         }

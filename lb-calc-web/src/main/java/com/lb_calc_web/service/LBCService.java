@@ -232,15 +232,12 @@ public class LBCService {
         LBCEntity entity;
         if (existing.isPresent()) {
             entity = existing.get();
-            lbcRepository.setConfigurationReady(entity.getId(), false);
             lbcRepository.flush();
             LBCEntityMapper.updateEntity(domain, entity, this::findEquipmentEntity);
         } else {
             entity = LBCEntityMapper.toEntity(domain, this::findEquipmentEntity);
         }
         LBCEntity saved = lbcRepository.save(entity);
-        lbcRepository.flush();
-        lbcRepository.setConfigurationReady(saved.getId(), true);
         domain.setId(saved.getId());
         logger.info("LBC сохранён, id={}", saved.getId());
         return domain;

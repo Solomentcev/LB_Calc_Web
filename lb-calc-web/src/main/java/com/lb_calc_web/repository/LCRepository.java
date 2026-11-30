@@ -50,10 +50,4 @@ public interface LCRepository extends JpaRepository<LCEntity, Long>, JpaSpecific
             @Param("accessQrCode") boolean accessQrCode,
             @Param("paymentPurpose") com.lb_calc_web.domain.equipment.PaymentPurpose paymentPurpose,
             @Param("printerPurpose") com.lb_calc_web.domain.equipment.PrinterPurpose printerPurpose
-    );
-
-    /** Переводит LC в состояние готовности после сохранения оборудования. */
-    @Modifying(flushAutomatically = true)
-    @Query(value = "UPDATE lc SET configuration_ready = :ready WHERE id = :id", nativeQuery = true)
-    int setConfigurationReady(@Param("id") Long id, @Param("ready") boolean ready);
-}
+    );}
