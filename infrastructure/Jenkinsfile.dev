@@ -81,21 +81,30 @@ pipeline {
                         // Обычная строка Groovy: все переменные и символы $ обрабатывает shell, а не Groovy.
                         script: '''
                             set -eu
-                            latest_tag=$(git tag --list 'v[0-9]*' --sort=-v:refname | grep -E '^v[0-9]+\\.[0-9]+\\.[0-9]+
+                            latest_tag=$(git tag --list 'v[0-9]*' --sort=-v:refname | grep -E '^v[0-9]+\\.[0-9]+\\.[0-9]+$' | head -n 1 || true)
+                            if [ -n "$latest_tag" ]; then
+                                printf '%s\\n' "${latest_tag#v}"
+                            else
+                                mvn -s "$MAVEN_SETTINGS" help:evaluate -Dexpression=revision -q -DforceStdout | sed 's/-SNAPSHOT$//'
+                            fi
+                        '''
+                        ,
+                        returnStdout: true
+                    ).trim()
 
-                    if (!(baseVersion ==~ /\d+\.\d+\.\d+/)) {
+                    // Проверяем SemVer без slashy-регулярного выражения, чтобы избежать неоднозначного экранирования Groovy.
+                    if (!(baseVersion ==~ '[0-9]+\\.[0-9]+\\.[0-9]+')) {
                         error("Некорректная базовая SemVer-версия: ${baseVersion}")
                     }
 
                     env.APP_VERSION = "${baseVersion}-SNAPSHOT"
                     env.IMAGE_TAG = "${env.APP_VERSION}-build-${env.BUILD_NUMBER}"
-                    echo "DEV commit: ${env.DEPLOY_COMMIT}"
-                    echo "Application version: ${env.APP_VERSION}"
-                    echo "Docker image tag: ${env.IMAGE_TAG}"
+                    echo "[DEV][VERSION] Commit: ${env.DEPLOY_COMMIT}"
+                    echo "[DEV][VERSION] Версия приложения: ${env.APP_VERSION}"
+                    echo "[DEV][VERSION] Тег Docker-образа: ${env.IMAGE_TAG}"
                 }
             }
         }
-
         // Поднимаем только инфраструктурные зависимости. Контейнеры приложения обновляются отдельными этапами.
         stage('Start DEV infrastructure') {
             steps {
