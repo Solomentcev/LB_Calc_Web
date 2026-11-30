@@ -310,10 +310,10 @@ pipeline {
                                 ;;
                         esac
 
-                        DB_URL_WITHOUT_QUERY=${DB_URL%%\?*}
+                        DB_URL_WITHOUT_QUERY=${DB_URL%%[?]*}
                         DB_URL_QUERY=
                         if [ "$DB_URL_WITHOUT_QUERY" != "$DB_URL" ]; then
-                            DB_URL_QUERY="?${DB_URL#*\?}"
+                            DB_URL_QUERY="?${DB_URL#*[?]}"
                         fi
                         case "$DB_URL_WITHOUT_QUERY" in
                             */"$MYSQL_DATABASE") ;;
