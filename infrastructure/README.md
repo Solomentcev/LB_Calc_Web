@@ -315,14 +315,14 @@ cd ~/lb-calc-test
 docker compose --env-file environments/test/.env \
   -f environments/test/docker-compose.yml ps
 
-docker compose --env-file environments/.secrets/test.env \
+docker compose --env-file environments/test/.env \
   -f environments/test/docker-compose.yml logs -f
 ```
 
 Остановить TEST, сохранив данные:
 
 ```bash
-docker compose --env-file environments/.secrets/test.env \
+docker compose --env-file environments/test/.env \
   -f environments/test/docker-compose.yml down
 ```
 
