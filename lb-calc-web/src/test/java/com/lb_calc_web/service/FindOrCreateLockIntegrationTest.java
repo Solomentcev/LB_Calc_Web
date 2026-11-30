@@ -107,22 +107,27 @@ class FindOrCreateLockIntegrationTest {
     void saveConfigurations_shouldReuseIdenticalNestedConfigurations() {
         ALS alsDomain = TestDataFactory.validALS(0L);
         ALS als = alsService.saveALS(alsDomain);
-        ALS sameAls = alsService.saveALS(alsDomain);
+        ALS sameAls = alsService.saveALS(TestDataFactory.validALS(null));
 
         ALS lbcAlsDomain = TestDataFactory.restoreALS(
                 TestDataFactory.validLBCALSDTO(0L));
         ALS lbcAls = alsService.saveALS(lbcAlsDomain);
-        ALS sameLbcAls = alsService.saveALS(lbcAlsDomain);
+        ALS sameLbcAls = alsService.saveALS(TestDataFactory.restoreALS(
+                TestDataFactory.validLBCALSDTO(null)));
 
         LC lcDomain = TestDataFactory.validLC(0L);
         configureEquipment(lcDomain);
         LC lc = lcService.saveLC(lcDomain);
-        LC sameLc = lcService.saveLC(lcDomain);
+        LC sameLcDomain = TestDataFactory.validLC(null);
+        configureEquipment(sameLcDomain);
+        LC sameLc = lcService.saveLC(sameLcDomain);
 
         LBC lbcDomain = TestDataFactory.validLBC(0L);
         configureEquipment(lbcDomain);
         LBC lbc = lbcService.saveLBC(lbcDomain);
-        LBC sameLbc = lbcService.saveLBC(lbcDomain);
+        LBC sameLbcDomain = TestDataFactory.validLBC(null);
+        configureEquipment(sameLbcDomain);
+        LBC sameLbc = lbcService.saveLBC(sameLbcDomain);
 
         assertNotNull(als);
         assertNotNull(lbcAls);
