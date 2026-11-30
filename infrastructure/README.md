@@ -144,10 +144,10 @@ docker exec -u root -it jenkins bash
 | SCM credentials | `github-ssh` | `github-ssh` |
 | Branch для загрузки Jenkinsfile | `*/master` | `*/master` |
 | Script Path | `infrastructure/Jenkinsfile.dev` | `infrastructure/Jenkinsfile.test` |
-| Параметры | нет | `INITIALIZE_TEST_DATABASE` (по умолчанию `false`) |
+| Параметры | `SOURCE_BRANCH` (Git Parameter, по умолчанию `master`) | `INITIALIZE_TEST_DATABASE` (по умолчанию `false`) |
 | Триггер | ручной запуск | Poll SCM: `H/2 * * * *` |
 
-Оба pipeline загружают Jenkinsfile из `master`. DEV собирает и развёртывает только `master`; TEST дополнительно проверяет merged PR и метки версии. Параметр `INITIALIZE_TEST_DATABASE` разрешает только однократную ручную переинициализацию основной TEST-схемы с отдельным подтверждением.
+Оба pipeline загружают Jenkinsfile из `master`. DEV использует Jenkinsfile и инфраструктурную конфигурацию из `master`, но исходный код приложения получает из ветки `SOURCE_BRANCH`. Параметр должен быть типа **Git Parameter** с типом `PT_BRANCH`, фильтром `origin/(.*)` и значением по умолчанию `master`; в Git SCM Branch Specifier остаётся `*/master`, чтобы Jenkinsfile всегда загружался из основной ветки. TEST работает только с `master`, дополнительно проверяет merged PR и метки версии. Параметр `INITIALIZE_TEST_DATABASE` разрешает только однократную ручную переинициализацию основной TEST-схемы с отдельным подтверждением.
 
 TEST pipeline запускается по изменениям `master` и дополнительно проверяет, что commit получен из merge ровно одного PR в `master`. Тесты обоих pipeline не подключаются к рабочим схемам `lb_calc_web_dev` и `lb_calc_web_test`: для каждой сборки создаётся отдельная схема с номером Jenkins build, после тестов она удаляется. Поэтому в `dev-env-file` и `test-env-file` должны быть заданы `MYSQL_ROOT_PASSWORD`, `MYSQL_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` и `DB_URL`; TEST pipeline дополнительно использует `test-host-ssh` для создания и удаления временной схемы в MySQL-контейнере TEST.
 
@@ -272,8 +272,9 @@ docker compose --env-file environments/.secrets/dev.env \
 
 Job `LB-CALC-DEV`:
 
-1. Получает commit из `master` и Git tags.
-2. Проверяет базовую SemVer-версию по последнему release tag и формирует Maven-версию с суффиксом `-SNAPSHOT`.
+1. Загружает Jenkinsfile из `master`; параметр `SOURCE_BRANCH` по умолчанию выбирает `master`, но позволяет выбрать любую существующую ветку репозитория из списка Git Parameter.
+2. Получает commit выбранной ветки и Git tags.
+3. Проверяет базовую SemVer-версию по последнему release tag и формирует Maven-версию с суффиксом `-SNAPSHOT`.
 3. Формирует Docker tag из версии и номера Jenkins build.
 4. Запускает MySQL и Kafka DEV и ожидает их healthcheck.
 5. Создаёт отдельную временную MySQL-схему `lb_calc_web_ci_<BUILD_NUMBER>`, выдаёт приложению доступ только к этой схеме и выполняет `mvn clean verify` на ней. Схема удаляется после завершения сборки независимо от результата.
