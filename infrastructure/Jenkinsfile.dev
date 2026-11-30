@@ -1,6 +1,9 @@
+// DEV pipeline: проверяет изменения из master и обновляет только DEV-приложения.
+// Основная DEV БД сохраняется; для Maven-проверок используется отдельная временная схема.
 pipeline {
     agent any
 
+    // Не допускаем параллельные развёртывания одного окружения; timestamps добавляет время к каждой строке лога.
     options {
         disableConcurrentBuilds()
         timestamps()
@@ -13,12 +16,15 @@ pipeline {
     }
 
     stages {
+        // Получаем исходный код только из master. Git-теги нужны для вычисления версии SNAPSHOT.
         stage('Checkout master') {
             steps {
+                echo '[DEV][GIT] Получаем исходный код из master и проверяем доступ к Git-тегам.'
                 script {
                     def scmVars = checkout scm
                     env.DEPLOY_COMMIT = scmVars.GIT_COMMIT
                     def checkedOutBranch = scmVars.GIT_BRANCH ?: env.BRANCH_NAME
+                    echo '[DEV][GIT] Checkout завершён; проверяем целевую ветку.'
                     if (!(checkedOutBranch in ['master', 'origin/master'])) {
                         error("DEV pipeline разрешён только для master. Получена ветка: ${checkedOutBranch}")
                     }
@@ -37,8 +43,10 @@ pipeline {
             }
         }
 
+        // DEV использует SNAPSHOT-версию: она показывает, что это сборка разработки, а не релиз.
         stage('Resolve snapshot version') {
             steps {
+                echo '[DEV][VERSION] Определяем базовую SemVer-версию и формируем SNAPSHOT.'
                 script {
                     def latestTag = sh(
                         script: "git tag --list 'v[0-9]*' --sort=-v:refname | grep -E '^v[0-9]+\\.[0-9]+\\.[0-9]+$' | head -n 1 || true",
@@ -65,8 +73,10 @@ pipeline {
             }
         }
 
+        // Поднимаем только инфраструктурные зависимости. Контейнеры приложения обновляются отдельными этапами.
         stage('Start DEV infrastructure') {
             steps {
+                echo '[DEV][INFRA] Проверяем Docker Compose и запускаем MySQL и Kafka.'
                 withCredentials([file(credentialsId: 'dev-env-file', variable: 'DEV_ENV_FILE')]) {
                     sh '''
                         set -eu
@@ -80,8 +90,11 @@ pipeline {
             }
         }
 
+        // Тесты не должны менять постоянную DEV БД: для каждого build создаётся отдельная CI-схема.
+        // trap гарантирует попытку удаления временной схемы при успехе и при ошибке Maven.
         stage('Build and test') {
             steps {
+                echo '[DEV][TEST] Создаём изолированную БД для Maven verify.'
                 withCredentials([file(credentialsId: 'dev-env-file', variable: 'DEV_ENV_FILE')]) {
                     sh '''
                         set -eu
@@ -137,18 +150,22 @@ pipeline {
                         }
                         trap cleanup_ci_database EXIT
 
+                        echo "[DEV][MYSQL] Создаём временную схему $CI_DB_NAME."
                         mysql_admin "CREATE DATABASE `$CI_DB_NAME` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci; GRANT ALL PRIVILEGES ON `$CI_DB_NAME`.* TO '$DB_USERNAME'@'%'; FLUSH PRIVILEGES;"
 
                         export DB_URL="$CI_DB_URL"
-                        echo "Maven verify выполняется на изолированной схеме $CI_DB_NAME."
+                        echo "[DEV][MAVEN] Запускаем clean verify; постоянная схема $MYSQL_DATABASE не используется."
                         mvn -s "$MAVEN_SETTINGS" clean verify -Drevision="$APP_VERSION"
+                        echo '[DEV][MAVEN] Компиляция и автоматические тесты завершились успешно.'
                     '''
                 }
             }
         }
 
+        // Собираем новые образы только после успешной компиляции и тестов.
         stage('Build Docker images') {
             steps {
+                echo '[DEV][DOCKER] Собираем Docker-образы приложений.'
                 withCredentials([file(credentialsId: 'dev-env-file', variable: 'DEV_ENV_FILE')]) {
                     sh '''
                         set -eu
@@ -159,8 +176,10 @@ pipeline {
             }
         }
 
+        // Пересоздаём только приложения; MySQL и Kafka не перезапускаются этим этапом.
         stage('Deploy DEV applications') {
             steps {
+                echo '[DEV][DEPLOY] Обновляем контейнеры lb-calc-web и notification-service.'
                 withCredentials([file(credentialsId: 'dev-env-file', variable: 'DEV_ENV_FILE')]) {
                     sh '''
                         set -eu
@@ -172,8 +191,10 @@ pipeline {
             }
         }
 
+        // Smoke test проверяет HTTP-доступность web и факт работы notification-service.
         stage('Verify DEV') {
             steps {
+                echo '[DEV][VERIFY] Проверяем запуск web-приложения и notification-service.'
                 withCredentials([file(credentialsId: 'dev-env-file', variable: 'DEV_ENV_FILE')]) {
                     sh '''
                         set -eu
@@ -187,6 +208,7 @@ pipeline {
                         fi
 
                         for attempt in $(seq 1 30); do
+                            echo "[DEV][VERIFY] Попытка $attempt из 30: проверка /login и notification-service."
                             if curl --fail --silent --connect-timeout 2 --max-time 5 \
                                 "http://host.docker.internal:$WEB_PORT/login" >/dev/null; then
                                 NOTIFICATION_STATE=$(docker inspect \
@@ -209,14 +231,16 @@ pipeline {
         }
     }
 
+    // Итоговые сообщения и публикация JUnit-отчётов выполняются независимо от результата pipeline.
     post {
         success {
-            echo "DEV успешно развёрнут: commit ${env.DEPLOY_COMMIT}, версия ${env.APP_VERSION}, образ ${env.IMAGE_TAG}"
+            echo "[DEV][SUCCESS] DEV успешно развёрнут: commit ${env.DEPLOY_COMMIT}, версия ${env.APP_VERSION}, образ ${env.IMAGE_TAG}"
         }
         failure {
-            echo 'Сборка или развёртывание DEV завершились ошибкой.'
+            echo '[DEV][FAILURE] Сборка или развёртывание DEV завершились ошибкой. Выше ищите первый упавший этап.'
         }
         always {
+            echo '[DEV][CLEANUP] Публикуем JUnit-отчёты и очищаем workspace.'
             junit allowEmptyResults: true, testResults: '**/target/surefire-reports/*.xml, **/target/failsafe-reports/*.xml'
             deleteDir()
         }
