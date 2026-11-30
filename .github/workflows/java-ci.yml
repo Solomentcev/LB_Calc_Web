@@ -111,11 +111,5 @@ jobs:
             -f environments/dev/docker-compose.yml config -q
           docker compose --env-file environments/test/.env.example \
             -f environments/test/docker-compose.yml config -q
-
-      - name: Разрешить создание триггеров в MySQL
-        run: |
-          container_id=$(docker ps --filter "ancestor=mysql:8.4" --format "{{.ID}}" | head -n 1)
-          docker exec "$container_id" mysql -uroot -proot -e "SET GLOBAL log_bin_trust_function_creators = 1;"
-
       - name: Собрать проект и выполнить тесты
         run: mvn --batch-mode --no-transfer-progress clean verify
