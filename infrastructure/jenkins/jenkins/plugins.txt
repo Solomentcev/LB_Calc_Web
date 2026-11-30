@@ -10,3 +10,4 @@ junit
 htmlpublisher
 allure-jenkins-plugin
 timestamper
+git-parameter
