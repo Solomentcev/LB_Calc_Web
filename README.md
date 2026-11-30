@@ -86,7 +86,7 @@ docker compose --env-file environments/.secrets/dev.env \
   -f environments/dev/docker-compose.yml stop notification-service
 ```
 
-Запустить приложение из IDEA, передав переменные из соответствующего `.env` (например, через EnvFile plugin или Environment variables в Run Configuration). Второе приложение и инфраструктура продолжают работать. Для возврата приложения в Docker:
+Запустить приложение из IDEA, передав переменные из `environments/.secrets/dev.env` (например, через EnvFile plugin или Environment variables в Run Configuration). Второе приложение и инфраструктура продолжают работать. Для возврата приложения в Docker:
 ```bash
 docker compose --env-file environments/.secrets/dev.env \
   -f environments/dev/docker-compose.yml up -d lb-calc-web
