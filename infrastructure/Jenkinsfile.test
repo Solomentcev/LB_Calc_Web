@@ -1,12 +1,16 @@
+// TEST pipeline: проверяет изменения из master, выполняет релизную сборку и развёртывает её на TEST.
+// Основная TEST БД сохраняется при обычных запусках; для CI используется отдельная временная схема.
 pipeline {
     agent any
 
+    // Не допускаем параллельные развёртывания одного TEST-окружения.
     options {
         disableConcurrentBuilds()
         timestamps()
         buildDiscarder(logRotator(numToKeepStr: '30'))
     }
 
+    // Опасная операция выключена по умолчанию и дополнительно защищена ручным подтверждением.
     parameters {
         booleanParam(
             name: 'INITIALIZE_TEST_DATABASE',
@@ -15,6 +19,7 @@ pipeline {
         )
     }
 
+    // Проверяем master примерно каждые две минуты; запуск зависит от обнаружения изменений SCM.
     triggers {
         pollSCM('H/2 * * * *')
     }
@@ -25,12 +30,15 @@ pipeline {
     }
 
     stages {
+        // Получаем код только из master и загружаем Git-теги для определения релизной версии.
         stage('Checkout master') {
             steps {
+                echo '[TEST][GIT] Получаем исходный код из master.'
                 script {
                     def scmVars = checkout scm
                     env.DEPLOY_COMMIT = scmVars.GIT_COMMIT
                     def checkedOutBranch = scmVars.GIT_BRANCH ?: env.BRANCH_NAME
+                    echo '[TEST][GIT] Checkout завершён; проверяем целевую ветку.'
                     if (!(checkedOutBranch in ['master', 'origin/master'])) {
                         error("TEST pipeline разрешён только для master. Получена ветка: ${checkedOutBranch}")
                     }
@@ -49,8 +57,11 @@ pipeline {
             }
         }
 
+        // Версия определяется по merged PR после предыдущего релиза и меткам version:patch/minor/major.
+        // Если commit уже имеет релизный тег, повторный запуск использует его и не увеличивает версию повторно.
         stage('Validate merged PR and resolve version') {
             steps {
+                echo '[TEST][VERSION] Проверяем историю PR и определяем SemVer-версию релиза.'
                 withCredentials([string(credentialsId: 'github-api-token', variable: 'GITHUB_API_TOKEN')]) {
                     script {
                         def tagsOnDeployCommit = sh(
@@ -91,6 +102,7 @@ pipeline {
                             }
 
                             def mergedPrs = []
+                            echo "[TEST][VERSION] Последний релиз: ${latestTag ?: 'не найден'}; ищем merged PR в истории commit."
                             for (int page = 1; page <= 20; page++) {
                                 def response = httpRequest(
                                     httpMode: 'GET',
@@ -139,6 +151,7 @@ pipeline {
                                         error("PR #${pr.number} должен иметь ровно одну метку version:patch, version:minor или version:major.")
                                     }
 
+                                    echo "[TEST][VERSION] Учитывается PR #${pr.number} с меткой ${versionLabels[0]}."
                                     mergedPrs << [number: pr.number, label: versionLabels[0]]
                                 }
 
@@ -157,6 +170,7 @@ pipeline {
                                 'version:major': 3
                             ]
                             def selected = mergedPrs.max { priority[it.label] }
+                            echo "[TEST][VERSION] Выбрана наиболее значимая метка: ${selected.label}."
 
                             def baseVersion = latestTag
                                 ? latestTag.substring(1)
@@ -213,8 +227,11 @@ pipeline {
             }
         }
 
+        // Проверяем SSH host key, передаём конфигурацию и запускаем MySQL/Kafka на TEST-сервере.
+        // Секреты передаются через Jenkins Credentials и не выводятся в консоль.
         stage('Prepare TEST dependencies') {
             steps {
+                echo '[TEST][INFRA] Подготавливаем TEST-сервер и инфраструктурные зависимости.'
                 withCredentials([
                     sshUserPrivateKey(
                         credentialsId: 'test-host-ssh',
@@ -243,6 +260,7 @@ pipeline {
                             retryWaitSec: 5
                         ]
 
+                        echo "[TEST][SSH] Host key подтверждён; подключаемся к TEST-серверу ${env.TEST_HOST}."
                         def remoteHome = sshCommand(remote: remote, command: 'printf "%s" "$HOME"').trim()
                         env.TEST_DEPLOY_DIR = remoteHome.endsWith('/')
                             ? remoteHome + 'lb-calc-test'
@@ -252,6 +270,7 @@ pipeline {
                             remote: remote,
                             command: "mkdir -p '${env.TEST_DEPLOY_DIR}/environments/test'"
                         )
+                        echo '[TEST][CONFIG] Передаём защищённый env-файл и Docker Compose на TEST-сервер.'
                         sh 'umask 077; cp "$TEST_ENV_FILE" test-env.upload'
                         try {
                             sshPut(
@@ -294,8 +313,11 @@ pipeline {
             }
         }
 
+        // Maven выполняется на Jenkins, подключаясь к MySQL TEST-сервера.
+        // Для проверок создаётся CI-схема; основная lb_calc_web_test не используется.
         stage('Build and test release') {
             steps {
+                echo '[TEST][MAVEN] Начинаем релизную сборку и автоматические тесты.'
                 withCredentials([
                     file(credentialsId: 'test-env-file', variable: 'TEST_ENV_FILE'),
                     sshUserPrivateKey(
@@ -359,20 +381,25 @@ pipeline {
                         }
 
                         cleanup_ci_database() {
+                            echo "[TEST][MYSQL] Удаляем временную CI-схему $CI_DB_NAME."
                             mysql_admin "DROP DATABASE IF EXISTS $CI_DB_NAME;" || true
                         }
                         trap cleanup_ci_database EXIT
 
+                        echo "[TEST][MYSQL] Создаём временную CI-схему $CI_DB_NAME на TEST-сервере."
                         mysql_admin "DROP DATABASE IF EXISTS $CI_DB_NAME; CREATE DATABASE $CI_DB_NAME CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci; GRANT ALL PRIVILEGES ON $CI_DB_NAME.* TO '$DB_USERNAME'@'%'; FLUSH PRIVILEGES;"
 
                         export DB_URL="$CI_DB_URL"
-                        echo "Maven verify выполняется на изолированной схеме $CI_DB_NAME."
+                        echo "[TEST][MAVEN] Выполняем clean verify версии $APP_VERSION; основная схема $MYSQL_DATABASE не затрагивается."
                         mvn -s "$MAVEN_SETTINGS" clean verify -Drevision="$APP_VERSION"
+                        echo '[TEST][MAVEN] Релизная сборка и автоматические тесты завершились успешно.'
                     '''
                 }
             }
         }
 
+        // Этап пропускается при INITIALIZE_TEST_DATABASE=false.
+        // При включении параметра требуется отдельное подтверждение; удаляется только lb_calc_web_test.
         stage('Однократная инициализация TEST БД') {
             when {
                 expression { params.INITIALIZE_TEST_DATABASE }
@@ -424,7 +451,7 @@ pipeline {
                         esac
 
                         ssh-keygen -F "$TEST_HOST" -f "$TEST_SSH_KNOWN_HOSTS" >/dev/null
-                        echo "Удаляем и создаём заново только схему lb_calc_web_test."
+                        echo '[TEST][MYSQL][WARNING] Выполняется подтверждённая полная очистка lb_calc_web_test.'
 
                         {
                             printf '%s\n' "$MYSQL_ROOT_PASSWORD"
@@ -436,14 +463,17 @@ pipeline {
                             "$SSH_USER@$TEST_HOST" \
                             "docker exec -i lb-calc-test-mysql sh -c 'IFS= read -r MYSQL_PWD; export MYSQL_PWD; exec mysql -uroot'"
 
-                        echo "Схема lb_calc_web_test создана. Flyway применит миграции при запуске web-приложения."
+                        echo '[TEST][MYSQL] Схема lb_calc_web_test создана; Flyway применит миграции при запуске приложения.'
                     '''
                 }
             }
         }
 
+        // Передаём собранные JAR и Dockerfile, затем пересоздаём только прикладные сервисы.
+        // MySQL и Kafka этим этапом не перезапускаются.
         stage('Deploy TEST applications') {
             steps {
+                echo '[TEST][DEPLOY] Передаём артефакты и обновляем прикладные контейнеры.'
                 withCredentials([sshUserPrivateKey(
                     credentialsId: 'test-host-ssh',
                     keyFileVariable: 'SSH_KEY',
@@ -472,6 +502,7 @@ pipeline {
                             """
                         )
 
+                        echo '[TEST][ARTIFACTS] Передаём Dockerfile и JAR-файлы на TEST-сервер.'
                         sshPut(
                             remote: remote,
                             from: 'infrastructure/docker/lb-calc-web/Dockerfile',
@@ -509,8 +540,10 @@ pipeline {
             }
         }
 
+        // Smoke test проверяет HTTP endpoint /login и состояние notification-service.
         stage('Verify TEST') {
             steps {
+                echo '[TEST][VERIFY] Проверяем доступность web и notification-service.'
                 withCredentials([sshUserPrivateKey(
                     credentialsId: 'test-host-ssh',
                     keyFileVariable: 'SSH_KEY',
@@ -548,6 +581,7 @@ pipeline {
 
                                 attempt=1
                                 while [ "$attempt" -le 30 ]; do
+                                    echo "[TEST][VERIFY] Попытка $attempt из 30: проверка /login и notification-service."
                                     if curl --fail --silent --connect-timeout 2 --max-time 5 \
                                         "http://127.0.0.1:$WEB_PORT/login" >/dev/null; then
                                         NOTIFICATION_STATE=$(docker inspect \
@@ -570,8 +604,10 @@ pipeline {
             }
         }
 
+        // Git-тег фиксирует релизный commit только после успешного развёртывания и smoke test.
         stage('Create release tag') {
             steps {
+                echo "[TEST][GIT] Проверяем и публикуем релизный тег ${env.RELEASE_TAG}."
                 script {
                     if (sh(
                         script: "git show-ref --verify --quiet 'refs/tags/${env.RELEASE_TAG}'",
@@ -594,20 +630,24 @@ pipeline {
                                 git push origin "refs/tags/$RELEASE_TAG"
                             '''
                         }
+                    } else {
+                        echo "[TEST][GIT] Тег ${env.RELEASE_TAG} уже существует; повторно не создаём."
                     }
                 }
             }
         }
     }
 
+    // Публикуем отчёты и очищаем workspace независимо от результата pipeline.
     post {
         success {
-            echo "TEST развёрнут: commit ${env.DEPLOY_COMMIT}, версия ${env.APP_VERSION}, тег ${env.RELEASE_TAG}, образ ${env.IMAGE_TAG}"
+            echo "[TEST][SUCCESS] TEST развёрнут: commit ${env.DEPLOY_COMMIT}, версия ${env.APP_VERSION}, тег ${env.RELEASE_TAG}, образ ${env.IMAGE_TAG}"
         }
         failure {
-            echo 'Развёртывание TEST завершилось ошибкой.'
+            echo '[TEST][FAILURE] Развёртывание TEST завершилось ошибкой. Ищите первую ошибку выше в логе.'
         }
         always {
+            echo '[TEST][CLEANUP] Публикуем JUnit-отчёты и очищаем workspace.'
             junit allowEmptyResults: true, testResults: '**/target/surefire-reports/*.xml, **/target/failsafe-reports/*.xml'
             deleteDir()
         }
