@@ -1,12 +1,8 @@
 name: Java CI
 
 on:
+  # Запускать CI при каждом push в любую ветку, без фильтрации по имени ветки.
   push:
-    branches:
-      - master
-      - refactor-main
-      - refactor/catalog-column-filters
-      - maintenance/master-recovery
   pull_request:
     branches:
       - master
