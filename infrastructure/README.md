@@ -227,7 +227,7 @@ ssh-keygen -lf /var/jenkins_home/.ssh/known_hosts
 
 Не добавлять ключ сервера без предварительной проверки fingerprint по доверенному каналу.
 
-В `infrastructure/Jenkinsfile.test` явное указание файла `known_hosts` и `StrictHostKeyChecking=yes` сейчас используется на этапе `Verify TEST`. На этапах подготовки TEST и передачи файлов SSH/SCP используют стандартные настройки SSH-клиента Jenkins. Поэтому до запуска pipeline необходимо убедиться, что host key TEST-хоста уже находится в `/var/jenkins_home/.ssh/known_hosts`. Проверку подлинности сервера отключать нельзя; в дальнейшем параметры явной проверки следует унифицировать для всех SSH/SCP-команд.
+`infrastructure/Jenkinsfile.test` использует единый файл `/var/jenkins_home/.ssh/known_hosts` для всех SSH- и SCP-подключений к TEST: подготовка инфраструктуры, передача env/Compose/Dockerfile/JAR, развёртывание и smoke-проверка. В каждой команде явно заданы `UserKnownHostsFile` и `StrictHostKeyChecking=yes`; перед первым подключением pipeline проверяет наличие записи командой `ssh-keygen -F`. Если записи нет, pipeline завершится с понятной ошибкой до попытки подключения. Проверку подлинности сервера отключать нельзя.
 
 ## 6. DEV: запуск и развёртывание
 
