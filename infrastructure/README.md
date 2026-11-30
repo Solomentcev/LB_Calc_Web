@@ -32,7 +32,7 @@ DEV и TEST изолированы друг от друга: отдельные 
 | Ресурс | DEV | TEST |
 |---|---|---|
 | Compose | `environments/dev/docker-compose.yml` | `environments/test/docker-compose.yml` |
-| Env-шаблон | `environments/.secrets/dev.env.example` | `environments/.secrets/test.env.example` |
+| Env-шаблон | `environments/dev/.env.example` | `environments/test/.env.example` |
 | MySQL container | `lb-calc-dev-mysql` | `lb-calc-test-mysql` |
 | Kafka container | `lb-calc-dev-kafka` | `lb-calc-test-kafka` |
 | Web container | `lb-calc-dev-web` | `lb-calc-test-web` |
@@ -54,8 +54,8 @@ DEV и TEST изолированы друг от друга: отдельные 
 | `infrastructure/Jenkinsfile.test` | Pipeline сборки, проверки и развёртывания TEST |
 | `environments/dev/docker-compose.yml` | Состав DEV-окружения |
 | `environments/test/docker-compose.yml` | Состав TEST-окружения |
-| `environments/.secrets/dev.env.example` | Шаблон переменных DEV без секретов |
-| `environments/.secrets/test.env.example` | Шаблон переменных TEST без секретов |
+| `environments/dev/.env.example` | Шаблон переменных DEV без секретов |
+| `environments/test/.env.example` | Шаблон переменных TEST без секретов |
 | `infrastructure/docker/` | Dockerfile обоих Java-приложений |
 
 ## 3. Jenkins: установка и запуск
@@ -78,7 +78,7 @@ Compose-конфигурация Jenkins:
 - порт inbound agents: `50000:50000`;
 - постоянный named volume: `jenkins_home:/var/jenkins_home`;
 - Docker socket хоста: `/var/run/docker.sock:/var/run/docker.sock`;
-- bind mount локального DEV env-файла, оставшийся в Jenkins Compose: `/home/denis/JAVA_PROJECTS/LB_Calc_Web/environments/.secrets/dev.env:/var/jenkins_env/dev.env:ro`. Jenkinsfile не читает этот mount: оба pipeline получают DEV/TEST env-файлы через Credentials типа Secret file.
+- bind mount локального DEV env-файла, оставшийся в Jenkins Compose: `/home/denis/JAVA_PROJECTS/LB_Calc_Web/environments/dev/.env:/var/jenkins_env/dev/.env:ro`. Jenkinsfile не читает этот mount: оба pipeline получают DEV/TEST env-файлы через Credentials типа Secret file.
 
 В Compose задан пользователь контейнера `root`; Docker socket даёт Jenkins широкие полномочия на Docker-хосте. Доступ к Jenkins и его Credentials необходимо ограничивать.
 
@@ -233,7 +233,7 @@ ssh-keygen -lf /var/jenkins_home/.ssh/known_hosts
 
 ### 6.1. Локальный запуск через Docker Compose
 
-На DEV-хосте в корне репозитория подготовить локальный файл `environments/.secrets/dev.env` на основе `environments/.secrets/dev.env.example`. Файл должен содержать актуальный LAN IP Docker-хоста, параметры MySQL/Kafka и уникальные JWT-секреты.
+На DEV-хосте в корне репозитория подготовить локальный файл `environments/.secrets/dev.env` на основе `environments/dev/.env.example`. Файл должен содержать актуальный LAN IP Docker-хоста, параметры MySQL/Kafka и уникальные JWT-секреты.
 
 Проверить Compose-конфигурацию:
 
@@ -298,7 +298,7 @@ Jenkins не клонирует репозиторий на TEST-хост. Он 
 
 Внутри каталога pipeline размещает:
 
-- `environments/.secrets/test.env` — секретный файл из Credential `test-env-file`;
+- `environments/test/.env` — секретный файл, переданный Jenkins из Credential `test-env-file`;
 - `environments/test/docker-compose.yml`;
 - Dockerfile основного приложения и notification-service;
 - собранные JAR-файлы в каталогах соответствующих модулей.
@@ -312,7 +312,7 @@ Jenkins не клонирует репозиторий на TEST-хост. Он 
 ```bash
 cd ~/lb-calc-test
 
-docker compose --env-file environments/.secrets/test.env \
+docker compose --env-file environments/test/.env \
   -f environments/test/docker-compose.yml ps
 
 docker compose --env-file environments/.secrets/test.env \
