@@ -142,15 +142,15 @@ pipeline {
                                 ;;
                         esac
 
-                        CI_DB_URL=$(printf '%s\\n' "$DB_URL" | sed -E "s#/${MYSQL_DATABASE}([?].*)?$#/${CI_DB_NAME}\\1#")
+                        CI_DB_URL=$(printf '%s\n' "$DB_URL" | sed -E "s#/${MYSQL_DATABASE}([?].*)?$#/${CI_DB_NAME}\\1#")
                         if [ "$CI_DB_URL" = "$DB_URL" ]; then
                             echo "DB_URL не содержит имя MYSQL_DATABASE в ожидаемом формате."
                             exit 1
                         fi
 
                         mysql_admin() {
-                            printf '%s\\n' "$1" | docker exec -i \\
-                                -e MYSQL_PWD="$MYSQL_ROOT_PASSWORD" \\
+                            printf '%s\n' "$1" | docker exec -i \
+                                -e MYSQL_PWD="$MYSQL_ROOT_PASSWORD" \
                                 lb-calc-dev-mysql mysql -uroot
                         }
 
