@@ -63,7 +63,7 @@ pipeline {
                                 ).trim()
                             }
 
-                            if (!(tagTimestamp ==~ /\\d+/)) {
+                            if (!(tagTimestamp ==~ /[0-9]+/)) {
                                 error("Не удалось определить дату предыдущего релиза ${latestTag}.")
                             }
                             releaseBaselineTimestamp = tagTimestamp.toLong()
