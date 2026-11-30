@@ -1,12 +1,14 @@
 git
 workflow-aggregator
 pipeline-stage-view
-maven-plugin
+credentials
 credentials-binding
 ssh-credentials
-bitbucket
+ssh-steps
+http_request
+docker-workflow
 junit
+junit-attachments
 htmlpublisher
 allure-jenkins-plugin
 timestamper
-blueocean

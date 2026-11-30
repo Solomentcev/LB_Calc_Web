@@ -142,12 +142,12 @@ docker exec -u root -it jenkins bash
 | Настройка | `LB-CALC-DEV` | `LB-CALC-TEST` |
 |---|---|---|
 | SCM credentials | `github-ssh` | `github-ssh` |
-| Branch для загрузки Jenkinsfile | `*/refactor-main` | `*/master` |
+| Branch для загрузки Jenkinsfile | `*/master` | `*/master` |
 | Script Path | `infrastructure/Jenkinsfile.dev` | `infrastructure/Jenkinsfile.test` |
-| Параметры | `SOURCE_BRANCH` | нет |
-| Триггер | ручной запуск с выбранной веткой | Poll SCM: `H/2 * * * *` |
+| Параметры | нет | `INITIALIZE_TEST_DATABASE` (по умолчанию `false`) |
+| Триггер | ручной запуск | Poll SCM: `H/2 * * * *` |
 
-Для DEV параметр `SOURCE_BRANCH` принимает `refactor-main` либо существующую ветку `feature/*`, `refactor/*` или `bugfix/*`.
+Оба pipeline загружают Jenkinsfile из `master`. DEV собирает и развёртывает только `master`; TEST дополнительно проверяет merged PR и метки версии. Параметр `INITIALIZE_TEST_DATABASE` разрешает только однократную ручную переинициализацию основной TEST-схемы с отдельным подтверждением.
 
 TEST pipeline запускается по изменениям `master` и дополнительно проверяет, что commit получен из merge ровно одного PR в `master`. Тесты обоих pipeline не подключаются к рабочим схемам `lb_calc_web_dev` и `lb_calc_web_test`: для каждой сборки создаётся отдельная схема с номером Jenkins build, после тестов она удаляется. Поэтому в `dev-env-file` и `test-env-file` должны быть заданы `MYSQL_ROOT_PASSWORD`, `MYSQL_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` и `DB_URL`; TEST pipeline дополнительно использует `test-host-ssh` для создания и удаления временной схемы в MySQL-контейнере TEST.
 
@@ -227,7 +227,7 @@ ssh-keygen -lf /var/jenkins_home/.ssh/known_hosts
 
 Не добавлять ключ сервера без предварительной проверки fingerprint по доверенному каналу.
 
-`infrastructure/Jenkinsfile.test` использует единый файл `/var/jenkins_home/.ssh/known_hosts` для всех SSH- и SCP-подключений к TEST: подготовка инфраструктуры, передача env/Compose/Dockerfile/JAR, развёртывание и smoke-проверка. В каждой команде явно заданы `UserKnownHostsFile` и `StrictHostKeyChecking=yes`; перед первым подключением pipeline проверяет наличие записи командой `ssh-keygen -F`. Если записи нет, pipeline завершится с понятной ошибкой до попытки подключения. Проверку подлинности сервера отключать нельзя.
+`infrastructure/Jenkinsfile.test` использует SSH Pipeline Steps для удалённых команд и передачи файлов. В конфигурацию подключения передаётся `/var/jenkins_home/.ssh/known_hosts`, `allowAnyHosts=false`, а перед началом работы pipeline проверяет наличие записи через `ssh-keygen -F`. Проверка подлинности TEST-сервера не отключается. Для административных SQL-команд пароль MySQL передаётся через stdin OpenSSH-соединения, не попадая в аргументы команды или Jenkins log.
 
 ## 6. DEV: запуск и развёртывание
 
@@ -272,15 +272,14 @@ docker compose --env-file environments/.secrets/dev.env \
 
 Job `LB-CALC-DEV`:
 
-1. Получает выбранную ветку через `SOURCE_BRANCH`.
-2. Проверяет допустимый формат имени ветки.
-3. Получает последний release tag и формирует Maven-версию с суффиксом `-SNAPSHOT`.
-4. Формирует Docker tag из версии, нормализованного имени ветки и номера Jenkins build.
-5. Запускает MySQL и Kafka DEV и ожидает их healthcheck.
-6. Создаёт отдельную временную MySQL-схему `lb_calc_web_ci_<BUILD_NUMBER>`, выдаёт приложению доступ только к этой схеме и выполняет `mvn clean verify` на ней. Схема удаляется после завершения сборки независимо от результата.
-7. Собирает Docker-образы двух приложений.
-8. Пересоздаёт только приложения, не затрагивая MySQL/Kafka и их volumes.
-9. Проверяет доступность web login endpoint и состояние notification-service.
+1. Получает commit из `master` и Git tags.
+2. Проверяет базовую SemVer-версию по последнему release tag и формирует Maven-версию с суффиксом `-SNAPSHOT`.
+3. Формирует Docker tag из версии и номера Jenkins build.
+4. Запускает MySQL и Kafka DEV и ожидает их healthcheck.
+5. Создаёт отдельную временную MySQL-схему `lb_calc_web_ci_<BUILD_NUMBER>`, выдаёт приложению доступ только к этой схеме и выполняет `mvn clean verify` на ней. Схема удаляется после завершения сборки независимо от результата.
+6. Собирает Docker-образы двух приложений.
+7. Пересоздаёт только приложения, не затрагивая MySQL/Kafka и их volumes.
+8. Проверяет доступность web login endpoint и состояние notification-service.
 
 DEV pipeline не создаёт release tags.
 
@@ -290,7 +289,7 @@ DEV pipeline не создаёт release tags.
 
 TEST-хост: `DENIS-ACER-UBUNTU`, IP `192.168.88.183`, пользователь `denis`.
 
-Jenkins не клонирует репозиторий на TEST-хост. Он передаёт по SSH/SCP только необходимые файлы. Рабочий каталог создаётся автоматически:
+Jenkins не клонирует репозиторий на TEST-хост. Он передаёт необходимые файлы через SSH Pipeline Steps (SFTP). Рабочий каталог создаётся автоматически:
 
 ```text
 /home/denis/lb-calc-test
@@ -334,8 +333,8 @@ Job `LB-CALC-TEST` работает только с `master`.
 
 1. Получает commit из `master` и Git tags.
 2. Через GitHub REST API находит merged PR для commit.
-3. Проверяет, что найден ровно один merged PR в `master`.
-4. Проверяет наличие ровно одной метки: `version:patch`, `version:minor` или `version:major`.
+3. Находит merged PR, входящие в историю deploy commit, и проверяет, что у каждого ровно одна метка: `version:patch`, `version:minor` или `version:major`.
+4. Выбирает наиболее высокий уровень изменения версии среди найденных PR.
 5. Рассчитывает SemVer-версию от последнего release tag.
 6. По SSH создаёт каталог TEST, передаёт env-файл и Compose-конфигурацию.
 7. Запускает MySQL и Kafka TEST и ожидает healthcheck.
@@ -352,8 +351,8 @@ Docker tag TEST содержит релизную версию и номер Jen
 Workflow `.github/workflows/java-ci.yml` выполняет CI-проверки на GitHub Actions: проверку PR и Maven build/test. Он не развёртывает приложения.
 
 Jenkins отвечает за развёртывание:
-- DEV — выбранная рабочая ветка;
-- TEST — только `master` после merge PR и проверки version label.
+- DEV — только `master`, ручной запуск;
+- TEST — только `master` после merge PR и проверки version labels.
 
 Прямые push в `master` не используются. Изменения проходят через PR. Для каждого PR в `master`, который должен попасть в TEST, задаётся ровно одна метка версии.
 

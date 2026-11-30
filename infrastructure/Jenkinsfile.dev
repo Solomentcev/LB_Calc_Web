@@ -1,14 +1,10 @@
 pipeline {
     agent any
 
-    parameters {
-        string(name: 'SOURCE_BRANCH', defaultValue: '',
-            description: 'Ветка refactor-main или feature/*, refactor/*, bugfix/* для сборки DEV')
-    }
-
     options {
         disableConcurrentBuilds()
         timestamps()
+        buildDiscarder(logRotator(numToKeepStr: '20'))
     }
 
     environment {
@@ -17,40 +13,21 @@ pipeline {
     }
 
     stages {
-        stage('Validate selected branch') {
+        stage('Checkout master') {
             steps {
                 script {
-                    def sourceBranch = params.SOURCE_BRANCH?.trim()
-                    if (!sourceBranch ||
-                            !(sourceBranch == 'refactor-main' || sourceBranch ==~ /^(feature|refactor|bugfix)\/[A-Za-z0-9._\/-]+$/) ||
-                            sourceBranch.contains('..') || sourceBranch.contains('//')) {
-                        error('Укажите refactor-main или существующую ветку формата feature/*, refactor/* или bugfix/*.')
+                    def scmVars = checkout scm
+                    env.DEPLOY_COMMIT = scmVars.GIT_COMMIT
+                    def checkedOutBranch = scmVars.GIT_BRANCH ?: env.BRANCH_NAME
+                    if (!(checkedOutBranch in ['master', 'origin/master'])) {
+                        error("DEV pipeline разрешён только для master. Получена ветка: ${checkedOutBranch}")
                     }
-                    env.SOURCE_BRANCH = sourceBranch
-                    env.BRANCH_SLUG = sourceBranch.toLowerCase()
-                            .replaceAll(/[^a-z0-9]+/, '-')
-                            .replaceAll(/^-+|-+$/, '')
                 }
-            }
-        }
-
-        stage('Checkout selected branch') {
-            steps {
-                checkout([
-                    $class: 'GitSCM',
-                    branches: [[name: "*/${env.SOURCE_BRANCH}"]],
-                    userRemoteConfigs: [[
-                        url: 'git@github.com:Solomentcev/LB_Calc_Web.git',
-                        credentialsId: 'github-ssh'
-                    ]]
-                ])
-                withCredentials([
-                    sshUserPrivateKey(
-                        credentialsId: 'github-ssh',
-                        keyFileVariable: 'GITHUB_SSH_KEY',
-                        usernameVariable: 'GITHUB_SSH_USER'
-                    )
-                ]) {
+                withCredentials([sshUserPrivateKey(
+                    credentialsId: 'github-ssh',
+                    keyFileVariable: 'GITHUB_SSH_KEY',
+                    usernameVariable: 'GITHUB_SSH_USER'
+                )]) {
                     sh '''
                         set -eu
                         export GIT_SSH_COMMAND="ssh -i $GITHUB_SSH_KEY -o IdentitiesOnly=yes"
@@ -64,11 +41,12 @@ pipeline {
             steps {
                 script {
                     def latestTag = sh(
-                        script: "git tag --list 'v[0-9]*' --sort=-v:refname | grep -E '^v[0-9]+\\.[0-9]+\\.[0-9]+\$' | head -n 1 || true",
+                        script: "git tag --list 'v[0-9]*' --sort=-v:refname | grep -E '^v[0-9]+\\.[0-9]+\\.[0-9]+$' | head -n 1 || true",
                         returnStdout: true
                     ).trim()
+
                     def baseVersion = latestTag
-                        ? latestTag.replaceFirst(/^v/, '')
+                        ? latestTag.substring(1)
                         : sh(
                             script: 'mvn -s "$MAVEN_SETTINGS" help:evaluate -Dexpression=revision -q -DforceStdout',
                             returnStdout: true
@@ -79,16 +57,8 @@ pipeline {
                     }
 
                     env.APP_VERSION = "${baseVersion}-SNAPSHOT"
-                    def tagPrefix = "${env.APP_VERSION}-"
-                    def tagSuffix = "-build-${env.BUILD_NUMBER}"
-                    def maxBranchSlugLength = 128 - tagPrefix.length() - tagSuffix.length()
-                    if (maxBranchSlugLength < 1) {
-                        error('Не удалось сформировать допустимый Docker tag.')
-                    }
-
-                    env.BRANCH_SLUG = env.BRANCH_SLUG.take(maxBranchSlugLength)
-                    env.IMAGE_TAG = "${tagPrefix}${env.BRANCH_SLUG}${tagSuffix}"
-                    echo "DEV branch: ${env.SOURCE_BRANCH}"
+                    env.IMAGE_TAG = "${env.APP_VERSION}-build-${env.BUILD_NUMBER}"
+                    echo "DEV commit: ${env.DEPLOY_COMMIT}"
                     echo "Application version: ${env.APP_VERSION}"
                     echo "Docker image tag: ${env.IMAGE_TAG}"
                 }
@@ -102,9 +72,9 @@ pipeline {
                         set -eu
                         : "${DEV_ENV_FILE:?Не получен Jenkins credential dev-env-file}"
                         APP_VERSION="$APP_VERSION" IMAGE_TAG="$IMAGE_TAG" \
-                        docker compose --env-file "$DEV_ENV_FILE" -f "$DEV_COMPOSE" config -q
+                            docker compose --env-file "$DEV_ENV_FILE" -f "$DEV_COMPOSE" config -q
                         APP_VERSION="$APP_VERSION" IMAGE_TAG="$IMAGE_TAG" \
-                        docker compose --env-file "$DEV_ENV_FILE" -f "$DEV_COMPOSE" up -d --wait mysql kafka
+                            docker compose --env-file "$DEV_ENV_FILE" -f "$DEV_COMPOSE" up -d --wait mysql kafka
                     '''
                 }
             }
@@ -127,6 +97,11 @@ pipeline {
                         : "${DB_URL:?Не задан DB_URL в dev-env-file}"
                         : "${KAFKA_BOOTSTRAP_SERVERS:?Не задан KAFKA_BOOTSTRAP_SERVERS}"
 
+                        if [ "$MYSQL_DATABASE" != "lb_calc_web_dev" ]; then
+                            echo "Разрешена работа CI только со схемой lb_calc_web_dev."
+                            exit 1
+                        fi
+
                         case "$DB_USERNAME" in
                             ''|*[!A-Za-z0-9_]*)
                                 echo "DB_USERNAME содержит недопустимые символы для SQL-идентификатора."
@@ -135,18 +110,19 @@ pipeline {
                         esac
 
                         CI_DB_NAME="lb_calc_web_ci_${BUILD_NUMBER}"
-                        case "$CI_DB_NAME" in
-                            ''|*[!a-z0-9_]*)
-                                echo "Некорректное имя временной CI-базы данных."
+                        DB_URL_WITHOUT_QUERY=${DB_URL%%[?]*}
+                        DB_URL_QUERY=
+                        if [ "$DB_URL_WITHOUT_QUERY" != "$DB_URL" ]; then
+                            DB_URL_QUERY="?${DB_URL#*[?]}"
+                        fi
+                        case "$DB_URL_WITHOUT_QUERY" in
+                            */"$MYSQL_DATABASE") ;;
+                            *)
+                                echo "DB_URL не оканчивается на MYSQL_DATABASE перед query-параметрами."
                                 exit 1
                                 ;;
                         esac
-
-                        CI_DB_URL=$(printf '%s\n' "$DB_URL" | sed -E "s#/${MYSQL_DATABASE}([?].*)?$#/${CI_DB_NAME}\\1#")
-                        if [ "$CI_DB_URL" = "$DB_URL" ]; then
-                            echo "DB_URL не содержит имя MYSQL_DATABASE в ожидаемом формате."
-                            exit 1
-                        fi
+                        CI_DB_URL="${DB_URL_WITHOUT_QUERY%/"$MYSQL_DATABASE"}/$CI_DB_NAME$DB_URL_QUERY"
 
                         mysql_admin() {
                             printf '%s\n' "$1" | docker exec -i \
@@ -154,12 +130,12 @@ pipeline {
                                 lb-calc-dev-mysql mysql -uroot
                         }
 
-                        cleanup_test_database() {
-                            mysql_admin "DROP DATABASE IF EXISTS \`$CI_DB_NAME\`;" || true
+                        cleanup_ci_database() {
+                            mysql_admin "DROP DATABASE IF EXISTS `$CI_DB_NAME`;" || true
                         }
-                        trap cleanup_test_database EXIT
+                        trap cleanup_ci_database EXIT
 
-                        mysql_admin "DROP DATABASE IF EXISTS \`$CI_DB_NAME\`; CREATE DATABASE \`$CI_DB_NAME\` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci; GRANT ALL PRIVILEGES ON \`$CI_DB_NAME\`.* TO '$DB_USERNAME'@'%'; FLUSH PRIVILEGES;"
+                        mysql_admin "CREATE DATABASE `$CI_DB_NAME` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci; GRANT ALL PRIVILEGES ON `$CI_DB_NAME`.* TO '$DB_USERNAME'@'%'; FLUSH PRIVILEGES;"
 
                         export DB_URL="$CI_DB_URL"
                         echo "Maven verify выполняется на изолированной схеме $CI_DB_NAME."
@@ -175,7 +151,7 @@ pipeline {
                     sh '''
                         set -eu
                         APP_VERSION="$APP_VERSION" IMAGE_TAG="$IMAGE_TAG" \
-                        docker compose --env-file "$DEV_ENV_FILE" -f "$DEV_COMPOSE" build lb-calc-web notification-service
+                            docker compose --env-file "$DEV_ENV_FILE" -f "$DEV_COMPOSE" build lb-calc-web notification-service
                     '''
                 }
             }
@@ -187,7 +163,7 @@ pipeline {
                     sh '''
                         set -eu
                         APP_VERSION="$APP_VERSION" IMAGE_TAG="$IMAGE_TAG" \
-                        docker compose --env-file "$DEV_ENV_FILE" -f "$DEV_COMPOSE" \
+                            docker compose --env-file "$DEV_ENV_FILE" -f "$DEV_COMPOSE" \
                             up -d --no-build --force-recreate --no-deps lb-calc-web notification-service
                     '''
                 }
@@ -202,17 +178,19 @@ pipeline {
                         WEB_PORT=$(APP_VERSION="$APP_VERSION" IMAGE_TAG="$IMAGE_TAG" docker compose \
                             --env-file "$DEV_ENV_FILE" -f "$DEV_COMPOSE" port lb-calc-web 8081 \
                             | tail -n 1 | awk -F: '{print $NF}')
+
                         if [ -z "$WEB_PORT" ]; then
                             echo "Не удалось определить опубликованный порт DEV web."
                             exit 1
                         fi
 
                         for attempt in $(seq 1 30); do
-                            if curl --fail --silent "http://host.docker.internal:$WEB_PORT/login" >/dev/null; then
+                            if curl --fail --silent --connect-timeout 2 --max-time 5 \
+                                "http://host.docker.internal:$WEB_PORT/login" >/dev/null; then
                                 NOTIFICATION_STATE=$(docker inspect \
                                     --format='{{.State.Running}}' lb-calc-dev-notification 2>/dev/null || true)
                                 if [ "$NOTIFICATION_STATE" = "true" ]; then
-                                    echo "DEV web и notification-service запущены."
+                                    echo "DEV web и notification-service доступны."
                                     exit 0
                                 fi
                             fi
@@ -231,10 +209,13 @@ pipeline {
 
     post {
         success {
-            echo "DEV успешно развёрнут: ${env.SOURCE_BRANCH}, ${env.APP_VERSION}, ${env.IMAGE_TAG}"
+            echo "DEV успешно развёрнут: commit ${env.DEPLOY_COMMIT}, версия ${env.APP_VERSION}, образ ${env.IMAGE_TAG}"
         }
         failure {
             echo 'Сборка или развёртывание DEV завершились ошибкой.'
+        }
+        always {
+            junit allowEmptyResults: true, testResults: '**/target/surefire-reports/*.xml, **/target/failsafe-reports/*.xml'
         }
     }
 }

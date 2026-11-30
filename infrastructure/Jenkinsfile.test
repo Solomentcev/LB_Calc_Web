@@ -1,13 +1,13 @@
 pipeline {
     agent any
+
     options {
         disableConcurrentBuilds()
         timestamps()
+        buildDiscarder(logRotator(numToKeepStr: '30'))
     }
 
     parameters {
-        // По умолчанию TEST-база сохраняется между развёртываниями.
-        // Включать только для однократной первичной инициализации схемы.
         booleanParam(
             name: 'INITIALIZE_TEST_DATABASE',
             defaultValue: false,
@@ -18,6 +18,7 @@ pipeline {
     triggers {
         pollSCM('H/2 * * * *')
     }
+
     environment {
         MAVEN_SETTINGS = '/var/jenkins_home/.m2/settings.xml'
         TEST_SSH_KNOWN_HOSTS = '/var/jenkins_home/.ssh/known_hosts'
@@ -52,8 +53,6 @@ pipeline {
             steps {
                 withCredentials([string(credentialsId: 'github-api-token', variable: 'GITHUB_API_TOKEN')]) {
                     script {
-                        // Повторный запуск уже выпущенного commit не должен требовать новые merged PR.
-                        // Это позволяет безопасно повторить deploy с INITIALIZE_TEST_DATABASE=true.
                         def tagsOnDeployCommit = sh(
                             script: 'git tag --points-at "$DEPLOY_COMMIT" --list \'v[0-9]*\' | grep -E "^v[0-9]+\\.[0-9]+\\.[0-9]+$" || true',
                             returnStdout: true
@@ -66,124 +65,99 @@ pipeline {
                         if (tagsOnDeployCommit.size() == 1) {
                             env.RELEASE_TAG = tagsOnDeployCommit[0]
                             env.APP_VERSION = env.RELEASE_TAG.substring(1)
-                            env.IMAGE_TAG = "${env.APP_VERSION}-build-${env.BUILD_NUMBER}"
-                            echo "Повторный запуск уже выпущенного commit: ${env.DEPLOY_COMMIT}, версия ${env.APP_VERSION}. Проверка новых merged PR не требуется."
+                            echo "Повторный запуск уже выпущенного commit: ${env.DEPLOY_COMMIT}, версия ${env.APP_VERSION}."
                         } else {
-                        def latestTag = sh(
-                            script: '''git tag --list 'v[0-9]*' --sort=-v:refname | grep -E "^v[0-9]+\\.[0-9]+\\.[0-9]+$" | head -n 1 || true''',
-                            returnStdout: true
-                        ).trim()
-
-                        // Ветка master могла быть заменена историей refactor-main.
-                        // Поэтому границу релиза определяем по времени создания тега,
-                        // а не только по ancestry commit-графа.
-                        def releaseBaselineTimestamp = null
-                        if (latestTag) {
-                            def tagTimestamp = sh(
-                                script: "git for-each-ref --format='%(taggerdate:unix)' 'refs/tags/${latestTag}'",
+                            def latestTag = sh(
+                                script: "git tag --list 'v[0-9]*' --sort=-v:refname | grep -E '^v[0-9]+\\.[0-9]+\\.[0-9]+$' | head -n 1 || true",
                                 returnStdout: true
                             ).trim()
 
-                            // Для lightweight-тега используем дату commit, на который он указывает.
-                            if (!tagTimestamp) {
-                                tagTimestamp = sh(
-                                    script: "git show -s --format=%ct '${latestTag}'",
+                            Long releaseBaselineTimestamp = null
+                            if (latestTag) {
+                                def tagTimestamp = sh(
+                                    script: "git for-each-ref --format='%(taggerdate:unix)' 'refs/tags/${latestTag}'",
                                     returnStdout: true
                                 ).trim()
+                                if (!tagTimestamp) {
+                                    tagTimestamp = sh(
+                                        script: "git show -s --format=%ct '${latestTag}'",
+                                        returnStdout: true
+                                    ).trim()
+                                }
+                                if (!(tagTimestamp ==~ /[0-9]+/)) {
+                                    error("Не удалось определить дату предыдущего релиза ${latestTag}.")
+                                }
+                                releaseBaselineTimestamp = tagTimestamp.toLong()
                             }
 
-                            if (!(tagTimestamp ==~ /[0-9]+/)) {
-                                error("Не удалось определить дату предыдущего релиза ${latestTag}.")
-                            }
-                            releaseBaselineTimestamp = tagTimestamp.toLong()
-                        }
+                            def mergedPrs = []
+                            for (int page = 1; page <= 20; page++) {
+                                def response = httpRequest(
+                                    httpMode: 'GET',
+                                    url: "https://api.github.com/repos/Solomentcev/LB_Calc_Web/pulls?state=closed&base=master&per_page=100&page=${page}",
+                                    customHeaders: [
+                                        [name: 'Accept', value: 'application/vnd.github+json'],
+                                        [name: 'Authorization', value: "Bearer ${GITHUB_API_TOKEN}", maskValue: true],
+                                        [name: 'X-GitHub-Api-Version', value: '2022-11-28']
+                                    ],
+                                    validResponseCodes: '200',
+                                    consoleLogResponseBody: false,
+                                    quiet: true,
+                                    timeout: 30
+                                )
 
-                        // Получаем закрытые PR в master постранично: merge-коммит PR
-                        // может быть предком deploy commit, а не самим deploy commit.
-                        def mergedPrs = []
-                        for (int page = 1; page <= 20; page++) {
-                            def response = sh(
-                                script: """
-                                    set +x
-                                    curl --fail --silent --show-error \
-                                        -H "Accept: application/vnd.github+json" \
-                                        -H "Authorization: Bearer \$GITHUB_API_TOKEN" \
-                                        -H "X-GitHub-Api-Version: 2022-11-28" \
-                                        "https://api.github.com/repos/Solomentcev/LB_Calc_Web/pulls?state=closed&base=master&per_page=100&page=${page}"
-                                """,
-                                returnStdout: true
-                            ).trim()
-
-                            def pagePullRequests = new groovy.json.JsonSlurperClassic().parseText(response)
-                            if (!pagePullRequests || pagePullRequests.isEmpty()) {
-                                break
-                            }
-
-                            pagePullRequests.each { pr ->
-                                if (!pr.merged_at || !pr.merge_commit_sha) {
-                                    return
+                                def pullRequests = new groovy.json.JsonSlurperClassic().parseText(response.content)
+                                if (!pullRequests || pullRequests.isEmpty()) {
+                                    break
                                 }
 
-                                def mergeCommit = pr.merge_commit_sha.toString()
-                                def mergeIsInDeployHistory = sh(
-                                    script: "git merge-base --is-ancestor '${mergeCommit}' '${env.DEPLOY_COMMIT}'",
-                                    returnStatus: true
-                                ) == 0
-                                if (!mergeIsInDeployHistory) {
-                                    return
-                                }
-
-                                // В релиз входят только PR, слитые после предыдущего тега.
-                                if (releaseBaselineTimestamp != null) {
-                                    def mergedAtTimestamp = java.time.Instant.parse(pr.merged_at.toString()).epochSecond
-                                    if (mergedAtTimestamp <= releaseBaselineTimestamp) {
-                                        return
+                                for (def pr : pullRequests) {
+                                    if (!pr.merged_at || !pr.merge_commit_sha) {
+                                        continue
                                     }
+
+                                    def mergeCommit = pr.merge_commit_sha.toString()
+                                    def isInDeployHistory = sh(
+                                        script: "git merge-base --is-ancestor '${mergeCommit}' '${env.DEPLOY_COMMIT}'",
+                                        returnStatus: true
+                                    ) == 0
+                                    if (!isInDeployHistory) {
+                                        continue
+                                    }
+
+                                    if (releaseBaselineTimestamp != null) {
+                                        def mergedAt = java.time.Instant.parse(pr.merged_at.toString()).epochSecond
+                                        if (mergedAt <= releaseBaselineTimestamp) {
+                                            continue
+                                        }
+                                    }
+
+                                    def versionLabels = (pr.labels ?: []).collect { it.name }.findAll {
+                                        it in ['version:patch', 'version:minor', 'version:major']
+                                    }
+                                    if (versionLabels.size() != 1) {
+                                        error("PR #${pr.number} должен иметь ровно одну метку version:patch, version:minor или version:major.")
+                                    }
+
+                                    mergedPrs << [number: pr.number, label: versionLabels[0]]
                                 }
 
-                                mergedPrs << pr
+                                if (pullRequests.size() < 100) {
+                                    break
+                                }
                             }
 
-                            if (pagePullRequests.size() < 100) {
-                                break
+                            if (mergedPrs.isEmpty()) {
+                                error("В истории commit ${env.DEPLOY_COMMIT} не найдено merged PR в master после последнего релиза.")
                             }
-                        }
 
-                        if (mergedPrs.isEmpty()) {
-                            error("В истории commit ${env.DEPLOY_COMMIT} не найдено ни одного merged PR в master после последнего релиза.")
-                        }
+                            def priority = [
+                                'version:patch': 1,
+                                'version:minor': 2,
+                                'version:major': 3
+                            ]
+                            def selected = mergedPrs.max { priority[it.label] }
 
-                        def versionLabels = ['version:patch', 'version:minor', 'version:major']
-                        def prVersionLevels = mergedPrs.collect { pr ->
-                            def labels = (pr.labels ?: []).collect { it.name }.findAll {
-                                it in versionLabels
-                            }
-                            if (labels.size() != 1) {
-                                error("PR #${pr.number} должен иметь ровно одну метку version:patch, version:minor или version:major.")
-                            }
-                            [pr: pr, label: labels[0]]
-                        }
-
-                        def priority = [
-                            'version:patch': 1,
-                            'version:minor': 2,
-                            'version:major': 3
-                        ]
-                        def selected = prVersionLevels.max { priority[it.label] }
-
-                        def existingTags = sh(
-                            script: '''git tag --points-at "$DEPLOY_COMMIT" --list 'v[0-9]*' | grep -E "^v[0-9]+\\.[0-9]+\\.[0-9]+$" || true''',
-                            returnStdout: true
-                        ).trim().readLines().findAll { it }
-
-                        if (existingTags.size() > 1) {
-                            error("На commit ${env.DEPLOY_COMMIT} найдено несколько SemVer-тегов.")
-                        }
-
-                        if (existingTags.size() == 1) {
-                            env.RELEASE_TAG = existingTags[0]
-                            env.APP_VERSION = env.RELEASE_TAG.substring(1)
-                        } else {
                             def baseVersion = latestTag
                                 ? latestTag.substring(1)
                                 : sh(
@@ -213,8 +187,10 @@ pipeline {
                                     patch++
                                     break
                             }
+
                             env.APP_VERSION = "${major}.${minor}.${patch}"
                             env.RELEASE_TAG = "v${env.APP_VERSION}"
+                            echo "PR ${mergedPrs.collect { "#${it.number}:${it.label}" }.join(', ')}; версия ${env.APP_VERSION}."
                         }
 
                         if (sh(
@@ -231,13 +207,12 @@ pipeline {
                         }
 
                         env.IMAGE_TAG = "${env.APP_VERSION}-build-${env.BUILD_NUMBER}"
-                        def selectedPrNumbers = prVersionLevels.collect { "#${it.pr.number}:${it.label}" }.join(', ')
-                        echo "PR ${selectedPrNumbers}; выбран уровень ${selected.label}; версия ${env.APP_VERSION}; commit ${env.DEPLOY_COMMIT}"
-                        }
+                        echo "Release commit: ${env.DEPLOY_COMMIT}; version: ${env.APP_VERSION}; image: ${env.IMAGE_TAG}"
                     }
                 }
             }
         }
+
         stage('Prepare TEST dependencies') {
             steps {
                 withCredentials([
@@ -249,55 +224,65 @@ pipeline {
                     file(credentialsId: 'test-env-file', variable: 'TEST_ENV_FILE')
                 ]) {
                     script {
-                        def hostKeyStatus = sh(
+                        if (sh(
                             script: 'ssh-keygen -F "$TEST_HOST" -f "$TEST_SSH_KNOWN_HOSTS" >/dev/null',
                             returnStatus: true
-                        )
-                        if (hostKeyStatus != 0) {
-                            error("Host key TEST-сервера $TEST_HOST не найден в $TEST_SSH_KNOWN_HOSTS. Добавьте проверенный ED25519 host key в known_hosts Jenkins.")
+                        ) != 0) {
+                            error("Host key TEST-сервера ${env.TEST_HOST} не найден в ${env.TEST_SSH_KNOWN_HOSTS}.")
                         }
 
-                        def remoteHome = sh(
-                            script: 'ssh -i "$SSH_KEY" -o UserKnownHostsFile="$TEST_SSH_KNOWN_HOSTS" -o StrictHostKeyChecking=yes -o BatchMode=yes "$SSH_USER@$TEST_HOST" \'printf "%s" "$HOME"\'',
-                            returnStdout: true
-                        ).trim()
+                        def remote = [
+                            name: 'test-server',
+                            host: env.TEST_HOST,
+                            user: SSH_USER,
+                            identityFile: SSH_KEY,
+                            knownHosts: env.TEST_SSH_KNOWN_HOSTS,
+                            allowAnyHosts: false,
+                            timeoutSec: 30,
+                            retryCount: 2,
+                            retryWaitSec: 5
+                        ]
+
+                        def remoteHome = sshCommand(remote: remote, command: 'printf "%s" "$HOME"').trim()
                         env.TEST_DEPLOY_DIR = remoteHome.endsWith('/')
                             ? remoteHome + 'lb-calc-test'
                             : remoteHome + '/lb-calc-test'
+
+                        sshCommand(
+                            remote: remote,
+                            command: "mkdir -p '${env.TEST_DEPLOY_DIR}/environments/test'"
+                        )
+                        sshPut(
+                            remote: remote,
+                            from: TEST_ENV_FILE,
+                            into: "${env.TEST_DEPLOY_DIR}/environments/test/.env.upload"
+                        )
+                        sshPut(
+                            remote: remote,
+                            from: 'environments/test/docker-compose.yml',
+                            into: "${env.TEST_DEPLOY_DIR}/environments/test/"
+                        )
+                        sshCommand(
+                            remote: remote,
+                            command: """
+                                set -eu
+                                cd '${env.TEST_DEPLOY_DIR}'
+                                chmod 600 environments/test/.env.upload
+                                mv environments/test/.env.upload environments/test/.env
+                                APP_VERSION='${env.APP_VERSION}' IMAGE_TAG='${env.IMAGE_TAG}' \
+                                    docker compose --env-file environments/test/.env \
+                                    -f environments/test/docker-compose.yml config -q
+                                APP_VERSION='${env.APP_VERSION}' IMAGE_TAG='${env.IMAGE_TAG}' \
+                                    docker compose --env-file environments/test/.env \
+                                    -f environments/test/docker-compose.yml up -d --wait mysql kafka
+                            """
+                        )
                     }
-                    sh '''
-                        set -eu
-                        set +x
-                        : "${TEST_HOST:?Задайте TEST_HOST в Jenkins}"
-                        ssh-keygen -F "$TEST_HOST" -f "$TEST_SSH_KNOWN_HOSTS" >/dev/null
-                        : "${TEST_ENV_FILE:?Не получен Jenkins credential test-env-file}"
-                        : "${TEST_DEPLOY_DIR:?Не определён каталог TEST}"
-
-                        ssh -i "$SSH_KEY" -o UserKnownHostsFile="$TEST_SSH_KNOWN_HOSTS" -o StrictHostKeyChecking=yes -o BatchMode=yes "$SSH_USER@$TEST_HOST" \
-                            "mkdir -p '$TEST_DEPLOY_DIR/environments/test'"
-
-                        scp -i "$SSH_KEY" -o UserKnownHostsFile="$TEST_SSH_KNOWN_HOSTS" -o StrictHostKeyChecking=yes -o BatchMode=yes "$TEST_ENV_FILE" \
-                            "$SSH_USER@$TEST_HOST:$TEST_DEPLOY_DIR/environments/test/.env.upload"
-                        ssh -i "$SSH_KEY" -o UserKnownHostsFile="$TEST_SSH_KNOWN_HOSTS" -o StrictHostKeyChecking=yes -o BatchMode=yes "$SSH_USER@$TEST_HOST" \
-                            "chmod 600 '$TEST_DEPLOY_DIR/environments/test/.env.upload' && \
-                             mv '$TEST_DEPLOY_DIR/environments/test/.env.upload' \
-                                '$TEST_DEPLOY_DIR/environments/test/.env'"
-
-                        scp -i "$SSH_KEY" -o UserKnownHostsFile="$TEST_SSH_KNOWN_HOSTS" -o StrictHostKeyChecking=yes -o BatchMode=yes environments/test/docker-compose.yml \
-                            "$SSH_USER@$TEST_HOST:$TEST_DEPLOY_DIR/environments/test/"
-
-                        ssh -i "$SSH_KEY" -o UserKnownHostsFile="$TEST_SSH_KNOWN_HOSTS" -o StrictHostKeyChecking=yes -o BatchMode=yes "$SSH_USER@$TEST_HOST" \
-                            "cd '$TEST_DEPLOY_DIR' && \
-                             APP_VERSION='$APP_VERSION' IMAGE_TAG='$IMAGE_TAG' \
-                             docker compose --env-file environments/test/.env -f environments/test/docker-compose.yml config -q && \
-                             APP_VERSION='$APP_VERSION' IMAGE_TAG='$IMAGE_TAG' \
-                             docker compose --env-file environments/test/.env -f environments/test/docker-compose.yml up -d --wait mysql kafka"
-                    '''
                 }
             }
         }
 
-        stage('Build release') {
+        stage('Build and test release') {
             steps {
                 withCredentials([
                     file(credentialsId: 'test-env-file', variable: 'TEST_ENV_FILE'),
@@ -314,7 +299,7 @@ pipeline {
                         . "$TEST_ENV_FILE"
                         set +a
 
-                        : "${TEST_HOST:?Не задан TEST_HOST в Jenkins}"
+                        : "${TEST_HOST:?Не задан TEST_HOST}"
                         : "${MYSQL_ROOT_PASSWORD:?Не задан MYSQL_ROOT_PASSWORD}"
                         : "${MYSQL_DATABASE:?Не задан MYSQL_DATABASE}"
                         : "${DB_USERNAME:?Не задан DB_USERNAME}"
@@ -322,7 +307,10 @@ pipeline {
                         : "${DB_URL:?Не задан DB_URL в test-env-file}"
                         : "${KAFKA_BOOTSTRAP_SERVERS:?Не задан KAFKA_BOOTSTRAP_SERVERS}"
 
-                        ssh-keygen -F "$TEST_HOST" -f "$TEST_SSH_KNOWN_HOSTS" >/dev/null
+                        if [ "$MYSQL_DATABASE" != "lb_calc_web_test" ]; then
+                            echo "Разрешена работа CI только со схемой lb_calc_web_test."
+                            exit 1
+                        fi
 
                         case "$DB_USERNAME" in
                             ''|*[!A-Za-z0-9_]*)
@@ -332,13 +320,6 @@ pipeline {
                         esac
 
                         CI_DB_NAME="lb_calc_web_ci_${BUILD_NUMBER}"
-                        case "$CI_DB_NAME" in
-                            ''|*[!a-z0-9_]*)
-                                echo "Некорректное имя временной CI-базы данных."
-                                exit 1
-                                ;;
-                        esac
-
                         DB_URL_WITHOUT_QUERY=${DB_URL%%[?]*}
                         DB_URL_QUERY=
                         if [ "$DB_URL_WITHOUT_QUERY" != "$DB_URL" ]; then
@@ -347,7 +328,7 @@ pipeline {
                         case "$DB_URL_WITHOUT_QUERY" in
                             */"$MYSQL_DATABASE") ;;
                             *)
-                                echo "DB_URL не оканчивается на имя MYSQL_DATABASE перед query-параметрами."
+                                echo "DB_URL не оканчивается на MYSQL_DATABASE перед query-параметрами."
                                 exit 1
                                 ;;
                         esac
@@ -365,10 +346,10 @@ pipeline {
                                 'IFS= read -r MYSQL_ROOT_PASSWORD; docker exec -i -e MYSQL_PWD="$MYSQL_ROOT_PASSWORD" lb-calc-test-mysql mysql -uroot'
                         }
 
-                        cleanup_test_database() {
+                        cleanup_ci_database() {
                             mysql_admin "DROP DATABASE IF EXISTS $CI_DB_NAME;" || true
                         }
-                        trap cleanup_test_database EXIT
+                        trap cleanup_ci_database EXIT
 
                         mysql_admin "DROP DATABASE IF EXISTS $CI_DB_NAME; CREATE DATABASE $CI_DB_NAME CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci; GRANT ALL PRIVILEGES ON $CI_DB_NAME.* TO '$DB_USERNAME'@'%'; FLUSH PRIVILEGES;"
 
@@ -385,12 +366,10 @@ pipeline {
                 expression { params.INITIALIZE_TEST_DATABASE }
             }
             steps {
-                // Дополнительное подтверждение перед необратимым удалением данных.
                 input(
                     message: 'ВНИМАНИЕ! Удалить все данные схемы lb_calc_web_test и создать её заново?',
                     ok: 'Подтверждаю очистку TEST БД'
                 )
-
                 withCredentials([
                     file(credentialsId: 'test-env-file', variable: 'TEST_ENV_FILE'),
                     sshUserPrivateKey(
@@ -399,29 +378,23 @@ pipeline {
                         usernameVariable: 'SSH_USER'
                     )
                 ]) {
-                    echo 'Проверяем параметры TEST БД. Секреты окружения не выводятся в лог.'
-
                     sh '''
                         set -eu
                         set +x
-
-                        # Загружаем настройки TEST из защищённого Jenkins credential.
                         set -a
                         . "$TEST_ENV_FILE"
                         set +a
 
-                        : "${TEST_HOST:?Не задан TEST_HOST в Jenkins}"
+                        : "${TEST_HOST:?Не задан TEST_HOST}"
                         : "${MYSQL_ROOT_PASSWORD:?Не задан MYSQL_ROOT_PASSWORD}"
                         : "${MYSQL_DATABASE:?Не задан MYSQL_DATABASE}"
                         : "${DB_USERNAME:?Не задан DB_USERNAME}"
                         : "${DB_URL:?Не задан DB_URL}"
 
-                        # Защита от случайного удаления другой базы данных.
                         if [ "$MYSQL_DATABASE" != "lb_calc_web_test" ]; then
                             echo "ОШИБКА: разрешена инициализация только lb_calc_web_test."
                             exit 1
                         fi
-
                         case "$DB_USERNAME" in
                             ''|*[!A-Za-z0-9_]*)
                                 echo "ОШИБКА: DB_USERNAME содержит недопустимые символы."
@@ -429,7 +402,6 @@ pipeline {
                                 ;;
                         esac
 
-                        # Проверяем, что URL приложения указывает на ту же TEST-схему.
                         DB_URL_WITHOUT_QUERY=${DB_URL%%[?]*}
                         case "$DB_URL_WITHOUT_QUERY" in
                             */lb_calc_web_test) ;;
@@ -439,13 +411,9 @@ pipeline {
                                 ;;
                         esac
 
-                        # Не допускаем подключение к неизвестному SSH-хосту.
                         ssh-keygen -F "$TEST_HOST" -f "$TEST_SSH_KNOWN_HOSTS" >/dev/null
-
-                        echo "Подключаемся к MySQL на TEST-хосте $TEST_HOST."
                         echo "Удаляем и создаём заново только схему lb_calc_web_test."
 
-                        # Пароль передаётся через stdin SSH и MYSQL_PWD, не попадая в аргументы процесса или лог.
                         {
                             printf '%s\n' "$MYSQL_ROOT_PASSWORD"
                             printf '%s\n' "DROP DATABASE IF EXISTS lb_calc_web_test; CREATE DATABASE lb_calc_web_test CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci; GRANT ALL PRIVILEGES ON lb_calc_web_test.* TO '$DB_USERNAME'@'%'; FLUSH PRIVILEGES;"
@@ -469,34 +437,62 @@ pipeline {
                     keyFileVariable: 'SSH_KEY',
                     usernameVariable: 'SSH_USER'
                 )]) {
-                    sh '''
-                        set -eu
-                        : "${TEST_HOST:?Задайте TEST_HOST в Jenkins}"
-                        : "${TEST_DEPLOY_DIR:?Не определён каталог TEST}"
+                    script {
+                        def remote = [
+                            name: 'test-server',
+                            host: env.TEST_HOST,
+                            user: SSH_USER,
+                            identityFile: SSH_KEY,
+                            knownHosts: env.TEST_SSH_KNOWN_HOSTS,
+                            allowAnyHosts: false,
+                            timeoutSec: 30,
+                            retryCount: 2,
+                            retryWaitSec: 5
+                        ]
 
-                        ssh -i "$SSH_KEY" -o UserKnownHostsFile="$TEST_SSH_KNOWN_HOSTS" -o StrictHostKeyChecking=yes -o BatchMode=yes "$SSH_USER@$TEST_HOST" \
-                            "mkdir -p '$TEST_DEPLOY_DIR/infrastructure/docker/lb-calc-web' \
-                                '$TEST_DEPLOY_DIR/infrastructure/docker/notification-service' \
-                                '$TEST_DEPLOY_DIR/lb-calc-web/target' \
-                                '$TEST_DEPLOY_DIR/notification-service/target'"
+                        sshCommand(
+                            remote: remote,
+                            command: """
+                                mkdir -p '${env.TEST_DEPLOY_DIR}/infrastructure/docker/lb-calc-web' \
+                                    '${env.TEST_DEPLOY_DIR}/infrastructure/docker/notification-service' \
+                                    '${env.TEST_DEPLOY_DIR}/lb-calc-web/target' \
+                                    '${env.TEST_DEPLOY_DIR}/notification-service/target'
+                            """
+                        )
 
-                        scp -i "$SSH_KEY" -o UserKnownHostsFile="$TEST_SSH_KNOWN_HOSTS" -o StrictHostKeyChecking=yes -o BatchMode=yes infrastructure/docker/lb-calc-web/Dockerfile \
-                            "$SSH_USER@$TEST_HOST:$TEST_DEPLOY_DIR/infrastructure/docker/lb-calc-web/"
-                        scp -i "$SSH_KEY" -o UserKnownHostsFile="$TEST_SSH_KNOWN_HOSTS" -o StrictHostKeyChecking=yes -o BatchMode=yes infrastructure/docker/notification-service/Dockerfile \
-                            "$SSH_USER@$TEST_HOST:$TEST_DEPLOY_DIR/infrastructure/docker/notification-service/"
-                        scp -i "$SSH_KEY" -o UserKnownHostsFile="$TEST_SSH_KNOWN_HOSTS" -o StrictHostKeyChecking=yes -o BatchMode=yes \
-                            "lb-calc-web/target/lb-calc-web-$APP_VERSION.jar" \
-                            "$SSH_USER@$TEST_HOST:$TEST_DEPLOY_DIR/lb-calc-web/target/"
-                        scp -i "$SSH_KEY" -o UserKnownHostsFile="$TEST_SSH_KNOWN_HOSTS" -o StrictHostKeyChecking=yes -o BatchMode=yes \
-                            "notification-service/target/notification-service-$APP_VERSION.jar" \
-                            "$SSH_USER@$TEST_HOST:$TEST_DEPLOY_DIR/notification-service/target/"
+                        sshPut(
+                            remote: remote,
+                            from: 'infrastructure/docker/lb-calc-web/Dockerfile',
+                            into: "${env.TEST_DEPLOY_DIR}/infrastructure/docker/lb-calc-web/"
+                        )
+                        sshPut(
+                            remote: remote,
+                            from: 'infrastructure/docker/notification-service/Dockerfile',
+                            into: "${env.TEST_DEPLOY_DIR}/infrastructure/docker/notification-service/"
+                        )
+                        sshPut(
+                            remote: remote,
+                            from: "lb-calc-web/target/lb-calc-web-${env.APP_VERSION}.jar",
+                            into: "${env.TEST_DEPLOY_DIR}/lb-calc-web/target/"
+                        )
+                        sshPut(
+                            remote: remote,
+                            from: "notification-service/target/notification-service-${env.APP_VERSION}.jar",
+                            into: "${env.TEST_DEPLOY_DIR}/notification-service/target/"
+                        )
 
-                        ssh -i "$SSH_KEY" -o UserKnownHostsFile="$TEST_SSH_KNOWN_HOSTS" -o StrictHostKeyChecking=yes -o BatchMode=yes "$SSH_USER@$TEST_HOST" \
-                            "cd '$TEST_DEPLOY_DIR' && \
-                             APP_VERSION='$APP_VERSION' IMAGE_TAG='$IMAGE_TAG' \
-                             docker compose --env-file environments/test/.env -f environments/test/docker-compose.yml \
-                                 up -d --build --force-recreate --no-deps lb-calc-web notification-service"
-                    '''
+                        sshCommand(
+                            remote: remote,
+                            command: """
+                                set -eu
+                                cd '${env.TEST_DEPLOY_DIR}'
+                                APP_VERSION='${env.APP_VERSION}' IMAGE_TAG='${env.IMAGE_TAG}' \
+                                    docker compose --env-file environments/test/.env \
+                                    -f environments/test/docker-compose.yml \
+                                    up -d --build --force-recreate --no-deps lb-calc-web notification-service
+                            """
+                        )
+                    }
                 }
             }
         }
@@ -508,62 +504,60 @@ pipeline {
                     keyFileVariable: 'SSH_KEY',
                     usernameVariable: 'SSH_USER'
                 )]) {
-                    sh '''
-                        set -eu
-                        : "${TEST_HOST:?Задайте TEST_HOST в Jenkins}"
-                        : "${TEST_DEPLOY_DIR:?Не определён каталог TEST}"
-                        ssh-keygen -F "$TEST_HOST" -f "$TEST_SSH_KNOWN_HOSTS" >/dev/null
+                    script {
+                        def remote = [
+                            name: 'test-server',
+                            host: env.TEST_HOST,
+                            user: SSH_USER,
+                            identityFile: SSH_KEY,
+                            knownHosts: env.TEST_SSH_KNOWN_HOSTS,
+                            allowAnyHosts: false,
+                            timeoutSec: 40,
+                            retryCount: 2,
+                            retryWaitSec: 5
+                        ]
 
-                        ssh -i "$SSH_KEY" \
-                            -o UserKnownHostsFile="$TEST_SSH_KNOWN_HOSTS" \
-                            -o StrictHostKeyChecking=yes \
-                            -o BatchMode=yes \
-                            "$SSH_USER@$TEST_HOST" bash -s -- "$TEST_DEPLOY_DIR" <<'REMOTE'
-                        set -eu
+                        sshCommand(
+                            remote: remote,
+                            command: """
+                                set -eu
+                                cd '${env.TEST_DEPLOY_DIR}'
+                                compose() {
+                                    docker compose --env-file environments/test/.env \
+                                        -f environments/test/docker-compose.yml "$@"
+                                }
 
-                        TEST_DEPLOY_DIR=$1
-                        cd "$TEST_DEPLOY_DIR"
-
-                        compose() {
-                            docker compose \
-                                --env-file environments/test/.env \
-                                -f environments/test/docker-compose.yml "$@"
-                        }
-
-                        WEB_PORT=$(compose port lb-calc-web 8081 2>/dev/null \
-                            | tail -n 1 | awk -F: '{print $NF}')
-
-                        if [ -z "$WEB_PORT" ]; then
-                            echo "Не удалось определить опубликованный порт TEST web."
-                            compose logs --tail=100 lb-calc-web notification-service || true
-                            exit 1
-                        fi
-
-                        attempt=1
-                        while [ "$attempt" -le 30 ]; do
-                            if curl --fail --silent --connect-timeout 2 --max-time 5 \
-                                "http://127.0.0.1:$WEB_PORT/login" >/dev/null; then
-                                NOTIFICATION_STATE=$(docker inspect \
-                                    --format='{{.State.Running}}' \
-                                    lb-calc-test-notification 2>/dev/null || true)
-
-                                if [ "$NOTIFICATION_STATE" = "true" ]; then
-                                    echo "TEST web и notification-service доступны."
-                                    exit 0
+                                WEB_PORT=$(compose port lb-calc-web 8081 2>/dev/null | tail -n 1 | awk -F: '{print $NF}')
+                                if [ -z "$WEB_PORT" ]; then
+                                    compose logs --tail=100 lb-calc-web notification-service || true
+                                    echo "Не удалось определить опубликованный порт TEST web."
+                                    exit 1
                                 fi
-                            fi
 
-                            attempt=$((attempt + 1))
-                            sleep 2
-                        done
+                                attempt=1
+                                while [ "$attempt" -le 30 ]; do
+                                    if curl --fail --silent --connect-timeout 2 --max-time 5 \
+                                        "http://127.0.0.1:$WEB_PORT/login" >/dev/null; then
+                                        NOTIFICATION_STATE=$(docker inspect \
+                                            --format='{{.State.Running}}' lb-calc-test-notification 2>/dev/null || true)
+                                        if [ "$NOTIFICATION_STATE" = "true" ]; then
+                                            echo "TEST web и notification-service доступны."
+                                            exit 0
+                                        fi
+                                    fi
+                                    attempt=$((attempt + 1))
+                                    sleep 2
+                                done
 
-                        compose logs --tail=100 lb-calc-web notification-service || true
-                        exit 1
-REMOTE
-                    '''
+                                compose logs --tail=100 lb-calc-web notification-service || true
+                                exit 1
+                            """
+                        )
+                    }
                 }
             }
         }
+
         stage('Create release tag') {
             steps {
                 script {
@@ -584,7 +578,7 @@ REMOTE
                         )]) {
                             sh '''
                                 set -eu
-                                export GIT_SSH_COMMAND="ssh -i $GITHUB_SSH_KEY -o IdentitiesOnly=yes"
+                                export GIT_SSH_COMMAND="ssh -i "$GITHUB_SSH_KEY" -o IdentitiesOnly=yes"
                                 git push origin "refs/tags/$RELEASE_TAG"
                             '''
                         }
@@ -600,6 +594,9 @@ REMOTE
         }
         failure {
             echo 'Развёртывание TEST завершилось ошибкой.'
+        }
+        always {
+            junit allowEmptyResults: true, testResults: '**/target/surefire-reports/*.xml, **/target/failsafe-reports/*.xml'
         }
     }
 }
