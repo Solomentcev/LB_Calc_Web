@@ -147,7 +147,7 @@ public class LCEntity extends ModuleEntity {
                 "id=" + getId() +
                 ", name='" + getName() + '\'' +
                 ", displayPurpose=" + displayPurpose +
-                ", accessPurposes=" + accessPurposes +
+                ", accessPurposes=" + getAccessPurposes() +
                 ", paymentPurpose=" + paymentPurpose +
                 ", printerPurpose=" + printerPurpose +
                 ", equipment=" + equipment +
