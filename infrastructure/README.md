@@ -158,8 +158,8 @@ TEST pipeline запускается по изменениям `master` и до�
 | ID | Тип Jenkins Credential | Назначение |
 |---|---|---|
 | `github-ssh` | SSH Username with private key | Checkout/fetch репозитория и публикация release tags |
-| `github-api-token` | Secret text | GitHub REST API: чтение PR и меток |
-| `test-host-ssh` | SSH Username with private key | SSH/SCP с DEV/Jenkins на TEST-хост |
+| `github-api-token` | Secret text | HTTP Request plugin: GitHub REST API, чтение PR и меток |
+| `test-host-ssh` | SSH Username with private key | SSH Pipeline Steps (SFTP/команды) и защищённые SQL-команды по SSH на TEST-хосте |
 | `dev-env-file` | Secret file | Переменные окружения DEV |
 | `test-env-file` | Secret file | Переменные окружения TEST |
 
