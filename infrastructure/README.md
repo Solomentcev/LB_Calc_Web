@@ -149,7 +149,7 @@ docker exec -u root -it jenkins bash
 
 Для DEV параметр `SOURCE_BRANCH` принимает `refactor-main` либо существующую ветку `feature/*`, `refactor/*` или `bugfix/*`.
 
-TEST pipeline запускается по изменениям `master` и дополнительно проверяет, что commit получен из merge ровно одного PR в `master`.
+TEST pipeline запускается по изменениям `master` и дополнительно проверяет, что commit получен из merge ровно одного PR в `master`. Тесты обоих pipeline не подключаются к рабочим схемам `lb_calc_web_dev` и `lb_calc_web_test`: для каждой сборки создаётся отдельная схема с номером Jenkins build, после тестов она удаляется. Поэтому в `dev-env-file` и `test-env-file` должны быть заданы `MYSQL_ROOT_PASSWORD`, `MYSQL_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` и `DB_URL`; TEST pipeline дополнительно использует `test-host-ssh` для создания и удаления временной схемы в MySQL-контейнере TEST.
 
 ### 4.2. Credentials
 
@@ -277,7 +277,7 @@ Job `LB-CALC-DEV`:
 3. Получает последний release tag и формирует Maven-версию с суффиксом `-SNAPSHOT`.
 4. Формирует Docker tag из версии, нормализованного имени ветки и номера Jenkins build.
 5. Запускает MySQL и Kafka DEV и ожидает их healthcheck.
-6. Выполняет `mvn clean verify` с параметрами подключения к DEV.
+6. Создаёт отдельную временную MySQL-схему `lb_calc_web_ci_<BUILD_NUMBER>`, выдаёт приложению доступ только к этой схеме и выполняет `mvn clean verify` на ней. Схема удаляется после завершения сборки независимо от результата.
 7. Собирает Docker-образы двух приложений.
 8. Пересоздаёт только приложения, не затрагивая MySQL/Kafka и их volumes.
 9. Проверяет доступность web login endpoint и состояние notification-service.
@@ -339,7 +339,7 @@ Job `LB-CALC-TEST` работает только с `master`.
 5. Рассчитывает SemVer-версию от последнего release tag.
 6. По SSH создаёт каталог TEST, передаёт env-файл и Compose-конфигурацию.
 7. Запускает MySQL и Kafka TEST и ожидает healthcheck.
-8. Выполняет `mvn clean verify` с параметрами TEST.
+8. Через SSH выполняет административные SQL-команды в контейнере `lb-calc-test-mysql`: создаёт отдельную временную схему `lb_calc_web_ci_<BUILD_NUMBER>`, выдаёт `DB_USERNAME` доступ только к ней и запускает `mvn clean verify` с URL этой схемы. Временная схема удаляется после сборки независимо от результата.
 9. Передаёт Dockerfile и собранные JAR-файлы на TEST.
 10. Пересоздаёт приложения без пересоздания MySQL/Kafka.
 11. Проверяет HTTP-доступность web endpoint `/login` и состояние `notification-service` (контейнер должен быть запущен; отдельная HTTP health-проверка сервиса в pipeline не выполняется).
