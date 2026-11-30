@@ -2,6 +2,7 @@ package com.lb_calc_web.repository.specification;
 
 import org.springframework.data.jpa.domain.Specification;
 import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.SetJoin;
 import com.lb_calc_web.domain.equipment.AccessPurpose;
 import java.util.List;
 
