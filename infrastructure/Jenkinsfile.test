@@ -578,7 +578,7 @@ pipeline {
                         )]) {
                             sh '''
                                 set -eu
-                                export GIT_SSH_COMMAND="ssh -i "$GITHUB_SSH_KEY" -o IdentitiesOnly=yes"
+                                export GIT_SSH_COMMAND="ssh -i $GITHUB_SSH_KEY -o IdentitiesOnly=yes"
                                 git push origin "refs/tags/$RELEASE_TAG"
                             '''
                         }
