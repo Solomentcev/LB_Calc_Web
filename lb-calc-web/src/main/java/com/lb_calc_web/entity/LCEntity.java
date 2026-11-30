@@ -18,6 +18,24 @@ import java.util.Objects;
 @Table(name = "lc")
 public class LCEntity extends ModuleEntity {
 
+    @BatchSize(size = 50)
+    @ElementCollection(fetch = FetchType.LAZY)
+    @CollectionTable(
+            name = "lc_equipment",
+            joinColumns = @JoinColumn(name = "lc_id"),
+            uniqueConstraints = @UniqueConstraint(
+                    name = "uk_lc_equipment",
+                    columnNames = {"lc_id", "equipment_id"}
+            )
+    )
+    private Set<EquipmentQuantityEmbeddable> equipment = new HashSet<>();
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "display_purpose", nullable = false, length = 50)
+    private DisplayPurpose displayPurpose = DisplayPurpose.NONE;
+
+
+
     @Column(name = "access_pin", nullable = false)
     private boolean accessPin;
 
