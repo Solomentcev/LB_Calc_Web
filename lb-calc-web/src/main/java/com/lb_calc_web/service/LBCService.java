@@ -126,8 +126,8 @@ public class LBCService {
         specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.integerRange(
                 "countCells", filter.countCellsMin(), filter.countCellsMax()));
         specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.equal("displayPurpose", filter.displayPurpose()));
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.collectionContains(
-                "accessPurposes", filter.accessPurpose()));
+        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.accessPurpose(
+                filter.accessPurpose()));
         specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.equal("paymentPurpose", filter.paymentPurpose()));
         specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.equal("printerPurpose", filter.printerPurpose()));
         specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.equal("colorBody", filter.colorBody()));

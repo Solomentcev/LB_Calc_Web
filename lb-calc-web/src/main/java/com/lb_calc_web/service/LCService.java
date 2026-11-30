@@ -123,15 +123,8 @@ public class LCService {
         addEqual(specifications, "printerPurpose", filter.printerPurpose());
         addEqual(specifications, "colorBody", filter.colorBody());
         addEqual(specifications, "colorDoor", filter.colorDoor());
-        if (filter.accessPurpose() != null) {
-            specifications.add((root, query, builder) -> {
-                var subquery = query.subquery(Integer.class);
-                var correlated = subquery.correlate(root);
-                SetJoin<LCEntity, AccessPurpose> access = correlated.joinSet("accessPurposes");
-                subquery.select(builder.literal(1)).where(builder.equal(access, filter.accessPurpose()));
-                return builder.exists(subquery);
-            });
-        }
+        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.accessPurpose(
+                filter.accessPurpose()));
         Specification<LCEntity> specification = specifications.stream()
                 .reduce(Specification::and)
                 .orElse((root, query, builder) -> builder.conjunction());

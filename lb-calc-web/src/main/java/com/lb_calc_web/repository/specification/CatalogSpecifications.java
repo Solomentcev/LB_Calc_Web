@@ -2,7 +2,7 @@ package com.lb_calc_web.repository.specification;
 
 import org.springframework.data.jpa.domain.Specification;
 import jakarta.persistence.criteria.Root;
-import jakarta.persistence.criteria.SetJoin;
+import com.lb_calc_web.domain.equipment.AccessPurpose;
 import java.util.List;
 
 /** Общие предикаты для фильтрации строковых, числовых и коллекционных полей каталогов. */
@@ -63,6 +63,18 @@ public final class CatalogSpecifications {
             subquery.select(builder.literal(1)).where(builder.equal(element, value));
             return builder.exists(subquery);
         };
+    }
+
+    /** Создаёт спецификацию проверки выбранного назначения доступа по булевому полю сущности. */
+    public static <T> Specification<T> accessPurpose(AccessPurpose value) {
+        if (value == null) return null;
+        String field = switch (value) {
+            case PIN -> "accessPin";
+            case RFID -> "accessRfid";
+            case BAR_CODE -> "accessBarCode";
+            case QR_CODE -> "accessQrCode";
+        };
+        return (root, query, builder) -> builder.isTrue(root.<Boolean>get(field));
     }
 
     /** Объединяет непустые спецификации логическим AND. */

@@ -18,36 +18,24 @@ import java.util.Objects;
 @Table(name = "lbc")
 public class LBCEntity extends StorageModuleEntity {
 
-    @BatchSize(size = 50)
-    @ElementCollection(fetch = FetchType.LAZY)
-    @CollectionTable(
-            name = "lbc_equipment",
-            joinColumns = @JoinColumn(name = "lbc_id"),
-            uniqueConstraints = @UniqueConstraint(
-                    name = "uk_lbc_equipment",
-                    columnNames = {"lbc_id", "equipment_id"}
-            )
-    )
-    private Set<EquipmentQuantityEmbeddable> equipment = new HashSet<>();
+    @Column(name = "access_pin", nullable = false)
+    private boolean accessPin;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "display_purpose", nullable = false, length = 50)
-    private DisplayPurpose displayPurpose = DisplayPurpose.NONE;
+    @Column(name = "access_rfid", nullable = false)
+    private boolean accessRfid;
 
-    @BatchSize(size = 50)
-    @ElementCollection
-    @CollectionTable(
-            name = "lbc_access_purpose",
-            joinColumns = @JoinColumn(name = "lbc_id")
-    )
-    @Enumerated(EnumType.STRING)
-    @Column(name = "access_purpose", nullable = false, length = 50)
-    private Set<AccessPurpose> accessPurposes = EnumSet.noneOf(AccessPurpose.class);
+    @Column(name = "access_bar_code", nullable = false)
+    private boolean accessBarCode;
+
+    @Column(name = "access_qr_code", nullable = false)
+    private boolean accessQrCode;
 
     /** Стабильное строковое представление набора Access для сортировки каталога. */
     @org.hibernate.annotations.Formula(
-            "(select group_concat(ap.access_purpose order by ap.access_purpose separator ', ') "
-                    + "from lbc_access_purpose ap where ap.lbc_id = {alias}.id)"
+            "(concat_ws(', ', if(access_pin = 1, 'PIN', null), "
+                    + "if(access_rfid = 1, 'RFID', null), "
+                    + "if(access_bar_code = 1, 'BAR_CODE', null), "
+                    + "if(access_qr_code = 1, 'QR_CODE', null)))"
     )
     private String accessSort;
 
@@ -102,15 +90,21 @@ public class LBCEntity extends StorageModuleEntity {
     }
 
     public Set<AccessPurpose> getAccessPurposes() {
-        return Set.copyOf(accessPurposes);
+        Set<AccessPurpose> purposes = EnumSet.noneOf(AccessPurpose.class);
+        if (accessPin) purposes.add(AccessPurpose.PIN);
+        if (accessRfid) purposes.add(AccessPurpose.RFID);
+        if (accessBarCode) purposes.add(AccessPurpose.BAR_CODE);
+        if (accessQrCode) purposes.add(AccessPurpose.QR_CODE);
+        return Set.copyOf(purposes);
     }
 
     public void setAccessPurposes(Set<AccessPurpose> accessPurposes) {
         Objects.requireNonNull(accessPurposes, "Назначения доступа не должны быть null");
-        this.accessPurposes.clear();
-        this.accessPurposes.addAll(accessPurposes);
+        this.accessPin = accessPurposes.contains(AccessPurpose.PIN);
+        this.accessRfid = accessPurposes.contains(AccessPurpose.RFID);
+        this.accessBarCode = accessPurposes.contains(AccessPurpose.BAR_CODE);
+        this.accessQrCode = accessPurposes.contains(AccessPurpose.QR_CODE);
     }
-
     public PaymentPurpose getPaymentPurpose() {
         return paymentPurpose;
     }
