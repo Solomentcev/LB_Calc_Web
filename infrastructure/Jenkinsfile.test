@@ -429,13 +429,13 @@ pipeline {
 
                         # Пароль передаётся через stdin SSH и MYSQL_PWD, не попадая в аргументы процесса или лог.
                         {
-                            printf '%s\\n' "$MYSQL_ROOT_PASSWORD"
-                            printf '%s\\n' "DROP DATABASE IF EXISTS lb_calc_web_test; CREATE DATABASE lb_calc_web_test CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci; GRANT ALL PRIVILEGES ON lb_calc_web_test.* TO '$DB_USERNAME'@'%'; FLUSH PRIVILEGES;"
-                        } | ssh -i "$SSH_KEY" \\
-                            -o UserKnownHostsFile="$TEST_SSH_KNOWN_HOSTS" \\
-                            -o StrictHostKeyChecking=yes \\
-                            -o BatchMode=yes \\
-                            "$SSH_USER@$TEST_HOST" \\
+                            printf '%s\n' "$MYSQL_ROOT_PASSWORD"
+                            printf '%s\n' "DROP DATABASE IF EXISTS lb_calc_web_test; CREATE DATABASE lb_calc_web_test CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci; GRANT ALL PRIVILEGES ON lb_calc_web_test.* TO '$DB_USERNAME'@'%'; FLUSH PRIVILEGES;"
+                        } | ssh -i "$SSH_KEY" \
+                            -o UserKnownHostsFile="$TEST_SSH_KNOWN_HOSTS" \
+                            -o StrictHostKeyChecking=yes \
+                            -o BatchMode=yes \
+                            "$SSH_USER@$TEST_HOST" \
                             'IFS= read -r MYSQL_ROOT_PASSWORD; docker exec -i -e MYSQL_PWD="$MYSQL_ROOT_PASSWORD" lb-calc-test-mysql mysql -uroot'
 
                         echo "Схема lb_calc_web_test создана. Flyway применит миграции при запуске web-приложения."
