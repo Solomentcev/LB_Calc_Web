@@ -11,7 +11,9 @@ import com.lb_calc_web.mapper.entity.ALSEntityMapper;
 import com.lb_calc_web.mapper.entity.ModuleEntityMapper;
 import com.lb_calc_web.repository.ALSRepository;
 import com.lb_calc_web.repository.EquipmentRepository;
-import com.lb_calc_web.repository.ModuleEntityRepository;
+import com.lb_calc_web.repository.LBRepository;
+import com.lb_calc_web.repository.LCRepository;
+import com.lb_calc_web.repository.LBCRepository;
 import com.lb_calc_web.repository.ProjectALSRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -26,7 +28,9 @@ class ALSServiceTest {
 
     private ALSRepository alsRepository;
     private ProjectALSRepository projectALSRepository;
-    private ModuleEntityRepository moduleRepository;
+    private LBRepository lbRepository;
+    private LCRepository lcRepository;
+    private LBCRepository lbcRepository;
     private LBService lbService;
     private LCService lcService;
     private LBCService lbcService;
@@ -39,7 +43,9 @@ class ALSServiceTest {
     void setUp() {
         alsRepository = mock(ALSRepository.class);
         projectALSRepository = mock(ProjectALSRepository.class);
-        moduleRepository = mock(ModuleEntityRepository.class);
+        lbRepository = mock(LBRepository.class);
+        lcRepository = mock(LCRepository.class);
+        lbcRepository = mock(LBCRepository.class);
         lbService = mock(LBService.class);
         lcService = mock(LCService.class);
         lbcService = mock(LBCService.class);
@@ -65,7 +71,7 @@ class ALSServiceTest {
                 any(ControlConfiguration.class), nullable(ControlConfiguration.class), anyBoolean());
 
         service = new ALSService(
-                alsRepository, projectALSRepository, moduleRepository,
+                alsRepository, projectALSRepository, lbRepository, lcRepository, lbcRepository,
                 lbService, lcService, lbcService, lockService,
                 TestDataFactory.createSizeValidator(), equipmentRepository,
                 equipmentCatalogService, TestDataFactory.createSizeBounds());
@@ -161,9 +167,22 @@ class ALSServiceTest {
         when(alsRepository.findById(77L)).thenReturn(Optional.of(existing));
         when(alsRepository.findCandidates(anyInt(), anyInt(), anyInt(), anyInt(), any(), any()))
                 .thenReturn(List.of());
-        when(moduleRepository.findCandidates(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(),
+        when(lbRepository.findCandidates(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(),
+                any(TypeLb.class), anyInt(),
+                any(com.lb_calc_web.domain.attributes.DirectionDoorOpening.class), anyInt(),
                 any(com.lb_calc_web.domain.attributes.Colors.class),
-                any(com.lb_calc_web.domain.attributes.Colors.class))).thenReturn(modules);
+                any(com.lb_calc_web.domain.attributes.Colors.class)))
+                .thenReturn(modules.stream()
+                        .filter(com.lb_calc_web.entity.LBEntity.class::isInstance)
+                        .map(com.lb_calc_web.entity.LBEntity.class::cast)
+                        .toList());
+        when(lcRepository.findCandidates(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(),
+                any(com.lb_calc_web.domain.attributes.Colors.class),
+                any(com.lb_calc_web.domain.attributes.Colors.class)))
+                .thenReturn(modules.stream()
+                        .filter(com.lb_calc_web.entity.LCEntity.class::isInstance)
+                        .map(com.lb_calc_web.entity.LCEntity.class::cast)
+                        .toList());
         when(alsRepository.save(any(ALSEntity.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 

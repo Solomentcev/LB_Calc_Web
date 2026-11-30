@@ -121,10 +121,10 @@ public class ALSEntity {
     /** Общее количество ячеек во всех модулях хранения ALS. */
     @org.hibernate.annotations.Formula(
             "((select coalesce(sum(lb_module.count_cells), 0) "
-                    + "from als_module am join lb lb_module on lb_module.id = am.module_id "
+                    + "from als_module am join lb lb_module on lb_module.id = am.lb_id "
                     + "where am.als_id = {alias}.id) "
                     + "+ (select coalesce(sum(lbc_module.count_cells), 0) "
-                    + "from als_module am join lbc lbc_module on lbc_module.id = am.module_id "
+                    + "from als_module am join lbc lbc_module on lbc_module.id = am.lbc_id "
                     + "where am.als_id = {alias}.id))"
     )
     private int countCells;
@@ -136,11 +136,11 @@ public class ALSEntity {
                     + "then 'CENTER' "
                     + "when (select min(am.module_order) from als_module am "
                     + "where am.als_id = {alias}.id "
-                    + "and am.module_id in (select lc_module.id from lc lc_module union select lbc_module.id from lbc lbc_module)) = 0 "
+                    + "and (am.lc_id is not null or am.lbc_id is not null)) = 0 "
                     + "then 'LEFT' "
                     + "when (select min(am.module_order) from als_module am "
                     + "where am.als_id = {alias}.id "
-                    + "and am.module_id in (select id from lc union select id from lbc)) = "
+                    + "and (am.lc_id is not null or am.lbc_id is not null)) = "
                     + "(select count(*) - 1 from als_module am where am.als_id = {alias}.id) "
                     + "then 'RIGHT' else 'CENTER' end)"
     )
@@ -389,9 +389,7 @@ public class ALSEntity {
             ALSModuleEntity association = unmatched.stream()
                     .filter(candidate -> {
                         ModuleEntity current = candidate.getModule();
-                        return current == module
-                                || (current.getId() != null
-                                && current.getId().equals(module.getId()));
+                        return isSameModuleIdentity(current, module);
                     })
                     .findFirst()
                     .orElse(null);
@@ -418,6 +416,23 @@ public class ALSEntity {
         }
 
         modules.sort(Comparator.comparingInt(ALSModuleEntity::getModuleOrder));
+    }
+
+    /**
+     * Сравнивает идентичность модулей с учётом того, что ID теперь уникален
+     * только внутри таблицы конкретного типа.
+     */
+    private boolean isSameModuleIdentity(ModuleEntity current, ModuleEntity desired) {
+        if (current == desired) {
+            return true;
+        }
+        if (current == null || desired == null || current.getId() == null) {
+            return false;
+        }
+        boolean sameType = (current instanceof LBEntity && desired instanceof LBEntity)
+                || (current instanceof LCEntity && desired instanceof LCEntity)
+                || (current instanceof LBCEntity && desired instanceof LBCEntity);
+        return sameType && current.getId().equals(desired.getId());
     }
 
     @Override

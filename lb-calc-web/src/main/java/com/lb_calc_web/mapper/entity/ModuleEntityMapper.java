@@ -12,12 +12,11 @@ import com.lb_calc_web.entity.LBEntity;
 import com.lb_calc_web.entity.LBCEntity;
 import com.lb_calc_web.entity.LCEntity;
 import com.lb_calc_web.entity.ModuleEntity;
-import org.hibernate.Hibernate;
 
 import java.util.Objects;
 import java.util.function.Function;
 
-/** Преобразует полиморфную иерархию модулей между доменной и persistence-моделями. */
+/** Преобразует конкретные типы модулей между доменной и persistence-моделями. */
 public final class ModuleEntityMapper {
 
     private ModuleEntityMapper() {
@@ -29,7 +28,7 @@ public final class ModuleEntityMapper {
             return null;
         }
 
-        ModuleEntity concreteEntity = (ModuleEntity) Hibernate.unproxy(entity);
+        ModuleEntity concreteEntity = entity;
         if (concreteEntity instanceof LBCEntity lbcEntity) {
             return LBCEntityMapper.toDomain(lbcEntity, bounds);
         }

@@ -14,6 +14,7 @@ import java.util.Objects;
 
 /** JPA-сущность модуля управления LC. */
 @Entity
+@BatchSize(size = 50)
 @Table(name = "lc")
 public class LCEntity extends ModuleEntity {
 

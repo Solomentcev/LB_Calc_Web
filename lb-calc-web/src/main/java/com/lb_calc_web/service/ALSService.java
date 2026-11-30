@@ -17,10 +17,15 @@ import com.lb_calc_web.entity.LBCEntity;
 import com.lb_calc_web.entity.LCEntity;
 import com.lb_calc_web.entity.ModuleEntity;
 import com.lb_calc_web.mapper.entity.ALSEntityMapper;
+import com.lb_calc_web.mapper.entity.LBEntityMapper;
+import com.lb_calc_web.mapper.entity.LBCEntityMapper;
+import com.lb_calc_web.mapper.entity.LCEntityMapper;
 import com.lb_calc_web.mapper.entity.ModuleEntityMapper;
 import com.lb_calc_web.repository.ALSRepository;
 import com.lb_calc_web.repository.EquipmentRepository;
-import com.lb_calc_web.repository.ModuleEntityRepository;
+import com.lb_calc_web.repository.LBRepository;
+import com.lb_calc_web.repository.LBCRepository;
+import com.lb_calc_web.repository.LCRepository;
 import com.lb_calc_web.repository.ProjectALSRepository;
 import com.lb_calc_web.service.validation.ValidationSizeException;
 import com.lb_calc_web.service.validation.size.SizeValidator;
@@ -47,7 +52,9 @@ public class ALSService {
     private final FindOrCreateLockService findOrCreateLockService;
     private final ALSRepository alsRepository;
     private final ProjectALSRepository projectALSRepository;
-    private final ModuleEntityRepository moduleRepository;
+    private final LBRepository lbRepository;
+    private final LCRepository lcRepository;
+    private final LBCRepository lbcRepository;
     private final LBService lbService;
     private final LCService lcService;
     private final LBCService lbcService;
@@ -59,7 +66,9 @@ public class ALSService {
     public ALSService(
             ALSRepository alsRepository,
             ProjectALSRepository projectALSRepository,
-            ModuleEntityRepository moduleRepository,
+            LBRepository lbRepository,
+            LCRepository lcRepository,
+            LBCRepository lbcRepository,
             LBService lbService,
             LCService lcService,
             LBCService lbcService,
@@ -71,7 +80,9 @@ public class ALSService {
     ) {
         this.alsRepository = Objects.requireNonNull(alsRepository);
         this.projectALSRepository = Objects.requireNonNull(projectALSRepository);
-        this.moduleRepository = Objects.requireNonNull(moduleRepository);
+        this.lbRepository = Objects.requireNonNull(lbRepository);
+        this.lcRepository = Objects.requireNonNull(lcRepository);
+        this.lbcRepository = Objects.requireNonNull(lbcRepository);
         this.lbService = Objects.requireNonNull(lbService);
         this.lcService = Objects.requireNonNull(lcService);
         this.lbcService = Objects.requireNonNull(lbcService);
@@ -476,6 +487,7 @@ public class ALSService {
             if (currentModule.getId() != null) {
                 for (int index = 0; index < previousModules.size(); index++) {
                     if (!matchedPreviousModules[index]
+                            && previousModules.get(index).getClass() == currentModule.getClass()
                             && Objects.equals(previousModules.get(index).getId(), currentModule.getId())) {
                         previousIndex = index;
                         break;
@@ -521,30 +533,73 @@ public class ALSService {
     }
 
     private ModuleEntity resolveModule(Module domain, List<ModuleEntity> cache) {
+        Objects.requireNonNull(domain, "Доменный модуль не должен быть null");
+        Objects.requireNonNull(cache, "Кэш модулей не должен быть null");
+
         for (ModuleEntity entity : cache) {
-            if (isSameModuleType(domain, entity)
-                    && domain.equals(toDomain(entity))) {
+            if (isSameModuleType(domain, entity) && domain.equals(toDomain(entity))) {
                 return entity;
             }
         }
 
-        List<ModuleEntity> candidates = moduleRepository.findCandidates(
-                domain.getHeight(), domain.getWidth(), domain.getDepth(),
-                domain.getUpperFrame(), domain.getBottomFrame(),
-                domain.getColorBody(), domain.getColorDoor());
-        cache.addAll(candidates);
-
-        for (ModuleEntity entity : candidates) {
-            if (isSameModuleType(domain, entity)
-                    && domain.equals(toDomain(entity))) {
-                return entity;
+        if (domain instanceof LB lb) {
+            List<LBEntity> candidates = lbRepository.findCandidates(
+                    lb.getHeight(), lb.getWidth(), lb.getDepth(),
+                    lb.getUpperFrame(), lb.getBottomFrame(), lb.getTypeLb(),
+                    lb.getDoorThickness(), lb.getDirectionDoorOpening(),
+                    lb.getCountCells(), lb.getColorBody(), lb.getColorDoor());
+            cache.addAll(candidates);
+            for (LBEntity candidate : candidates) {
+                if (domain.equals(LBEntityMapper.toDomain(candidate, sizeBounds))) {
+                    cache.add(candidate);
+                    return candidate;
+                }
             }
+            LBEntity saved = lbRepository.save(LBEntityMapper.toEntity(lb));
+            cache.add(saved);
+            return saved;
         }
 
-        ModuleEntity created = ModuleEntityMapper.toEntity(domain, this::findEquipmentEntity);
-        ModuleEntity saved = moduleRepository.save(created);
-        cache.add(saved);
-        return saved;
+        if (domain instanceof LC lc) {
+            List<LCEntity> candidates = lcRepository.findCandidates(
+                    lc.getHeight(), lc.getWidth(), lc.getDepth(),
+                    lc.getUpperFrame(), lc.getBottomFrame(),
+                    lc.getColorBody(), lc.getColorDoor());
+            cache.addAll(candidates);
+            for (LCEntity candidate : candidates) {
+                if (domain.equals(LCEntityMapper.toDomain(candidate, sizeBounds))) {
+                    cache.add(candidate);
+                    return candidate;
+                }
+            }
+            LCEntity saved = lcRepository.save(
+                    LCEntityMapper.toEntity(lc, this::findEquipmentEntity));
+            cache.add(saved);
+            return saved;
+        }
+
+        if (domain instanceof LBC lbc) {
+            List<LBCEntity> candidates = lbcRepository.findCandidates(
+                    lbc.getHeight(), lbc.getWidth(), lbc.getDepth(),
+                    lbc.getUpperFrame(), lbc.getBottomFrame(),
+                    lbc.getColorBody(), lbc.getColorDoor(), lbc.getTypeLb(),
+                    lbc.getDoorThickness(), lbc.getDirectionDoorOpening(),
+                    lbc.getCountCells());
+            cache.addAll(candidates);
+            for (LBCEntity candidate : candidates) {
+                if (domain.equals(LBCEntityMapper.toDomain(candidate, sizeBounds))) {
+                    cache.add(candidate);
+                    return candidate;
+                }
+            }
+            LBCEntity saved = lbcRepository.save(
+                    LBCEntityMapper.toEntity(lbc, this::findEquipmentEntity));
+            cache.add(saved);
+            return saved;
+        }
+
+        throw new IllegalArgumentException(
+                "Неподдерживаемый тип доменного модуля: " + domain.getClass().getName());
     }
 
     private boolean isSameModuleType(Module domain, ModuleEntity entity) {

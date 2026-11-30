@@ -5,12 +5,11 @@ import jakarta.persistence.*;
 import java.util.Objects;
 
 /**
- * Связь между ALS и модулем.
+ * Связь между ALS и конкретным типом модуля.
  *
- * <p>Хранит положение конкретного модуля внутри конкретной ALS.</p>
- *
- * <p>Один и тот же модуль может входить в несколько ALS
- * и иметь в каждой из них своё положение.</p>
+ * <p>Для каждой позиции заполнена ровно одна ссылка: LB, LC или LBC.
+ * Положение модуля хранится независимо от самого модуля, поэтому одна
+ * конфигурация модуля может использоваться в нескольких ALS.</p>
  */
 @Entity
 @Table(
@@ -24,45 +23,41 @@ import java.util.Objects;
 )
 public class ALSModuleEntity {
 
-    /**
-     * Идентификатор связи.
-     */
+    /** Идентификатор связи. */
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    /**
-     * ALS, в которую входит модуль.
-     */
+    /** ALS, в которую входит модуль. */
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(
-            name = "als_id",
-            nullable = false
-    )
+    @JoinColumn(name = "als_id", nullable = false)
     private ALSEntity als;
 
-    /**
-     * Модуль.
-     */
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(
-            name = "module_id",
-            nullable = false
-    )
-    private ModuleEntity module;
+    /** Ссылка на модуль хранения LB; заполнена только для позиции типа LB. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "lb_id")
+    private LBEntity lb;
+
+    /** Ссылка на модуль управления LC; заполнена только для позиции типа LC. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "lc_id")
+    private LCEntity lc;
+
+    /** Ссылка на комбинированный модуль LBC; заполнена только для позиции типа LBC. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "lbc_id")
+    private LBCEntity lbc;
 
     /**
      * Порядковый номер модуля внутри ALS.
      *
-     * <p>Нумерация начинается с нуля и соответствует
-     * физическому расположению слева направо.</p>
+     * <p>Нумерация начинается с нуля и соответствует физическому расположению
+     * слева направо.</p>
      */
     @Column(name = "module_order", nullable = false)
     private int moduleOrder;
 
-    /**
-     * Конструктор для JPA.
-     */
+    /** Конструктор для JPA. */
     public ALSModuleEntity() {
     }
 
@@ -75,21 +70,55 @@ public class ALSModuleEntity {
     }
 
     public void setAls(ALSEntity als) {
-        this.als = Objects.requireNonNull(
-                als,
-                "ALS не должна быть null"
-        );
+        this.als = Objects.requireNonNull(als, "ALS не должна быть null");
     }
 
+    /**
+     * Возвращает модуль, на который ссылается позиция ALS.
+     *
+     * @return единственный связанный модуль
+     * @throws IllegalStateException если заполнено не ровно одно поле связи
+     */
     public ModuleEntity getModule() {
-        return module;
+        int references = (lb == null ? 0 : 1)
+                + (lc == null ? 0 : 1)
+                + (lbc == null ? 0 : 1);
+        if (references != 1) {
+            throw new IllegalStateException(
+                    "Позиция ALS должна ссылаться ровно на один модуль LB, LC или LBC");
+        }
+        if (lb != null) {
+            return lb;
+        }
+        if (lc != null) {
+            return lc;
+        }
+        return lbc;
     }
 
+    /**
+     * Устанавливает ссылку на модуль и очищает ссылки остальных типов.
+     *
+     * @param module модуль LB, LC или LBC
+     */
     public void setModule(ModuleEntity module) {
-        this.module = Objects.requireNonNull(
-                module,
-                "Модуль не должен быть null"
-        );
+        Objects.requireNonNull(module, "Модуль не должен быть null");
+        if (module instanceof LBEntity lbEntity) {
+            lb = lbEntity;
+            lc = null;
+            lbc = null;
+        } else if (module instanceof LCEntity lcEntity) {
+            lb = null;
+            lc = lcEntity;
+            lbc = null;
+        } else if (module instanceof LBCEntity lbcEntity) {
+            lb = null;
+            lc = null;
+            lbc = lbcEntity;
+        } else {
+            throw new IllegalArgumentException(
+                    "Неподдерживаемый тип модуля: " + module.getClass().getName());
+        }
     }
 
     public int getModuleOrder() {
@@ -99,10 +128,8 @@ public class ALSModuleEntity {
     public void setModuleOrder(int moduleOrder) {
         if (moduleOrder < 0) {
             throw new IllegalArgumentException(
-                    "Порядковый номер модуля не может быть отрицательным"
-            );
+                    "Порядковый номер модуля не может быть отрицательным");
         }
-
         this.moduleOrder = moduleOrder;
     }
 
@@ -111,18 +138,11 @@ public class ALSModuleEntity {
         if (this == o) {
             return true;
         }
-
         if (o == null || getClass() != o.getClass()) {
             return false;
         }
-
         ALSModuleEntity that = (ALSModuleEntity) o;
-
-        if (id == null || that.id == null) {
-            return false;
-        }
-
-        return id.equals(that.id);
+        return id != null && id.equals(that.id);
     }
 
     @Override
@@ -134,12 +154,10 @@ public class ALSModuleEntity {
     public String toString() {
         return "ALSModuleEntity{" +
                 "id=" + id +
-                ", alsId=" + (
-                als == null ? null : als.getId()
-        ) +
-                ", moduleId=" + (
-                module == null ? null : module.getId()
-        ) +
+                ", alsId=" + (als == null ? null : als.getId()) +
+                ", moduleId=" + (lb != null ? lb.getId()
+                : lc != null ? lc.getId()
+                : lbc != null ? lbc.getId() : null) +
                 ", moduleOrder=" + moduleOrder +
                 '}';
     }

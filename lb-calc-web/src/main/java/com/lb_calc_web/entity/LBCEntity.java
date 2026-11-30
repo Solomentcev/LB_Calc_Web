@@ -14,6 +14,7 @@ import java.util.Objects;
 
 /** JPA-сущность комбинированного модуля LBC. */
 @Entity
+@BatchSize(size = 50)
 @Table(name = "lbc")
 public class LBCEntity extends StorageModuleEntity {
 

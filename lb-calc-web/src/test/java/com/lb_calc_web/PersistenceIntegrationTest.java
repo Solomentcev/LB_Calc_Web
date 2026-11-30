@@ -30,6 +30,7 @@ import com.lb_calc_web.service.ALSService;
 import com.lb_calc_web.service.EquipmentCatalogService;
 import com.lb_calc_web.entity.ALSEntity;
 import com.lb_calc_web.entity.EmployeeEntity;
+import com.lb_calc_web.entity.LBEntity;
 import com.lb_calc_web.entity.LCEntity;
 import com.lb_calc_web.entity.LBCEntity;
 import com.lb_calc_web.entity.EquipmentEntity;
@@ -38,17 +39,20 @@ import com.lb_calc_web.entity.ProjectEntity;
 import com.lb_calc_web.mapper.dto.ALSDtoMapper;
 import com.lb_calc_web.mapper.entity.ALSEntityMapper;
 import com.lb_calc_web.mapper.entity.EmployeeEntityMapper;
-import com.lb_calc_web.mapper.entity.ModuleEntityMapper;
+import com.lb_calc_web.mapper.entity.LBEntityMapper;
+import com.lb_calc_web.mapper.entity.LBCEntityMapper;
+import com.lb_calc_web.mapper.entity.LCEntityMapper;
 import com.lb_calc_web.mapper.entity.EquipmentEntityMapper;
 import com.lb_calc_web.mapper.entity.ProjectEntityMapper;
 import com.lb_calc_web.repository.ALSRepository;
 import com.lb_calc_web.repository.EmployeeRepository;
 import com.lb_calc_web.repository.EquipmentRepository;
-import com.lb_calc_web.repository.ModuleEntityRepository;
+import com.lb_calc_web.repository.LBRepository;
+import com.lb_calc_web.repository.LCRepository;
+import com.lb_calc_web.repository.LBCRepository;
 import com.lb_calc_web.repository.ProjectRepository;
 import com.lb_calc_web.domain.attributes.Role;
 import jakarta.persistence.EntityManager;
-import org.hibernate.Hibernate;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -81,7 +85,13 @@ class PersistenceIntegrationTest {
     private EmployeeRepository employeeRepository;
 
     @Autowired
-    private ModuleEntityRepository moduleRepository;
+    private LBRepository lbRepository;
+
+    @Autowired
+    private LCRepository lcRepository;
+
+    @Autowired
+    private LBCRepository lbcRepository;
 
     @Autowired
     private EquipmentRepository equipmentRepository;
@@ -101,10 +111,26 @@ class PersistenceIntegrationTest {
     @Autowired
     private ALSService alsService;
 
+
+    private ModuleEntity saveModule(Module module) {
+        if (module instanceof LB lb) {
+            return lbRepository.saveAndFlush(LBEntityMapper.toEntity(lb));
+        }
+        if (module instanceof com.lb_calc_web.domain.model.LC lc) {
+            return lcRepository.saveAndFlush(LCEntityMapper.toEntity(
+                    lc, equipment -> equipmentRepository.findById(equipment.getId()).orElseThrow()));
+        }
+        if (module instanceof com.lb_calc_web.domain.model.LBC lbc) {
+            return lbcRepository.saveAndFlush(LBCEntityMapper.toEntity(
+                    lbc, equipment -> equipmentRepository.findById(equipment.getId()).orElseThrow()));
+        }
+        throw new IllegalArgumentException("Неподдерживаемый тип модуля: " + module.getClass().getName());
+    }
+
     @Test
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void saveAls_shouldRollbackWhenEquipmentIdCannotBeResolved() {
-        long moduleCountBefore = moduleRepository.count();
+        long moduleCountBefore = lbRepository.count() + lcRepository.count() + lbcRepository.count();
         long alsCountBefore = alsRepository.count();
 
         ALS domainALS = restoreAlsDto(TestDataFactory.validLBCALSDTO(2L));
@@ -131,7 +157,7 @@ class PersistenceIntegrationTest {
                 () -> alsService.saveALS(domainALS)
         );
 
-        assertEquals(moduleCountBefore, moduleRepository.count(),
+        assertEquals(moduleCountBefore, lbRepository.count() + lcRepository.count() + lbcRepository.count(),
                 "Модули, сохранённые до ошибки, должны откатиться вместе с транзакцией");
         assertEquals(alsCountBefore, alsRepository.count(),
                 "ALS не должна сохраняться при ошибке разрешения оборудования");
@@ -179,9 +205,7 @@ class PersistenceIntegrationTest {
                 domainALS,
                 module -> resolvedModules.computeIfAbsent(
                         module,
-                        candidate -> moduleRepository.saveAndFlush(
-                                ModuleEntityMapper.toEntity(candidate, equipment -> equipmentRepository.findById(equipment.getId()).orElseThrow())
-                        )
+                        candidate -> saveModule(candidate)
                 )
         );
         alsRepository.saveAndFlush(alsEntity);
@@ -235,9 +259,7 @@ class PersistenceIntegrationTest {
                 domainALS,
                 module -> resolvedModules.computeIfAbsent(
                         module,
-                        candidate -> moduleRepository.saveAndFlush(
-                                ModuleEntityMapper.toEntity(candidate, equipment -> equipmentRepository.findById(equipment.getId()).orElseThrow())
-                        )
+                        candidate -> saveModule(candidate)
                 )
         );
         alsEntity = alsRepository.saveAndFlush(alsEntity);
@@ -301,7 +323,7 @@ class PersistenceIntegrationTest {
 
         LCEntity restoredLC = restoredALSEntity.getModules().stream()
                 .map(association ->
-                        (ModuleEntity) Hibernate.unproxy(association.getModule()))
+                        association.getModule())
                 .filter(LCEntity.class::isInstance)
                 .map(LCEntity.class::cast)
                 .findFirst()
@@ -341,9 +363,7 @@ class PersistenceIntegrationTest {
                 domainALS,
                 module -> resolvedModules.computeIfAbsent(
                         module,
-                        candidate -> moduleRepository.saveAndFlush(
-                                ModuleEntityMapper.toEntity(candidate, equipment -> equipmentRepository.findById(equipment.getId()).orElseThrow())
-                        )
+                        candidate -> saveModule(candidate)
                 )
         );
         Long alsId = alsRepository.saveAndFlush(alsEntity).getId();
@@ -352,9 +372,7 @@ class PersistenceIntegrationTest {
 
         ALSEntity restoredEntity = alsRepository.findById(alsId).orElseThrow();
         ALS restoredALS = restoreAlsEntity(restoredEntity);
-        LBCEntity restoredLBC = (LBCEntity) Hibernate.unproxy(
-                restoredEntity.getModules().get(0).getModule()
-        );
+        LBCEntity restoredLBC = (LBCEntity) restoredEntity.getModules().get(0).getModule();
 
         assertEquals(domainALS, restoredALS);
         assertEquals(3, restoredLBC.getEquipment().size());
@@ -394,9 +412,7 @@ class PersistenceIntegrationTest {
         java.util.function.Function<Module, ModuleEntity> moduleResolver =
                 module -> resolvedModules.computeIfAbsent(
                         module,
-                        candidate -> moduleRepository.saveAndFlush(
-                                ModuleEntityMapper.toEntity(candidate, equipment -> equipmentRepository.findById(equipment.getId()).orElseThrow())
-                        )
+                        candidate -> saveModule(candidate)
                 );
 
         ALSEntity originalEntity = alsRepository.saveAndFlush(

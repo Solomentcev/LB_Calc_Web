@@ -2,6 +2,7 @@ package com.lb_calc_web.entity;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.BatchSize;
 
 /**
  * JPA-сущность модуля хранения LB.
@@ -17,6 +18,7 @@ import jakarta.persistence.Table;
  * {@code ALSModuleEntity}.</p>
  */
 @Entity
+@BatchSize(size = 50)
 @Table(name = "lb")
 public class LBEntity extends StorageModuleEntity {
 

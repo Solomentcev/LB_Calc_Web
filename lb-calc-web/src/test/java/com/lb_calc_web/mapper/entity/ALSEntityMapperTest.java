@@ -4,6 +4,7 @@ import com.lb_calc_web.TestDataFactory;
 import com.lb_calc_web.domain.model.ALS;
 import com.lb_calc_web.entity.ALSEntity;
 import com.lb_calc_web.entity.LBEntity;
+import com.lb_calc_web.entity.LCEntity;
 import com.lb_calc_web.entity.ModuleEntity;
 
 import java.lang.reflect.Field;
@@ -202,6 +203,23 @@ class ALSEntityMapperTest {
         entity.synchronizeModules(List.of(proxyModule));
 
         assertSame(originalAssociation, entity.getModules().get(0));
+    }
+
+    @Test
+    void synchronizeModules_shouldNotReuseAssociationForDifferentTypesWithSameId() throws Exception {
+        ALSEntity entity = new ALSEntity();
+        LBEntity storedLb = new LBEntity();
+        LCEntity replacementLc = LCEntity.create();
+        setModuleId(storedLb, 17L);
+        setModuleId(replacementLc, 17L);
+        entity.addModule(storedLb, 0);
+        var originalAssociation = entity.getModules().get(0);
+
+        entity.synchronizeModules(List.of(replacementLc));
+
+        assertEquals(1, entity.getModules().size());
+        assertNotSame(originalAssociation, entity.getModules().get(0));
+        assertInstanceOf(LCEntity.class, entity.getModules().get(0).getModule());
     }
 
     private static void setModuleId(ModuleEntity module, Long id) throws Exception {

@@ -6,16 +6,13 @@ import jakarta.persistence.*;
 import java.util.Objects;
 
 /**
- * Базовая JPA-сущность модуля ALS.
+ * Общие persistence-поля модулей.
  *
- * <p>Общие свойства модулей хранятся в таблице {@code module}.
- * Конкретные типы модулей имеют собственные таблицы:
- * {@link LCEntity}, {@link LBEntity} и {@link LBCEntity}.</p>
+ * <p>Класс не является самостоятельной JPA-сущностью и не создаёт таблицу.
+ * Его поля сохраняются непосредственно в таблицах {@link LCEntity},
+ * {@link LBEntity} и {@link LBCEntity}.</p>
  */
-@Entity
-@org.hibernate.annotations.BatchSize(size = 50)
-@Table(name = "module")
-@Inheritance(strategy = InheritanceType.JOINED)
+@MappedSuperclass
 public abstract class ModuleEntity {
 
     /**
