@@ -45,11 +45,32 @@ pipeline {
                             returnStdout: true
                         ).trim()
 
-                        def latestTagIsAncestor = latestTag &&
-                            sh(
-                                script: "git merge-base --is-ancestor '${latestTag}' '${env.DEPLOY_COMMIT}'",
+                        // Граница релиза — последний тег, если он входит в текущую историю.
+                        // После переноса ветки истории могут разойтись: в этом случае
+                        // используем их общий commit, чтобы не учитывать старые PR повторно.
+                        def releaseBaselineCommit = null
+                        if (latestTag) {
+                            def latestTagCommit = sh(
+                                script: "git rev-list -n 1 '${latestTag}'",
+                                returnStdout: true
+                            ).trim()
+
+                            def tagIsInDeployHistory = sh(
+                                script: "git merge-base --is-ancestor '${latestTagCommit}' '${env.DEPLOY_COMMIT}'",
                                 returnStatus: true
                             ) == 0
+
+                            releaseBaselineCommit = tagIsInDeployHistory
+                                ? latestTagCommit
+                                : sh(
+                                    script: "git merge-base '${latestTagCommit}' '${env.DEPLOY_COMMIT}'",
+                                    returnStdout: true
+                                ).trim()
+
+                            if (!releaseBaselineCommit) {
+                                error("Не удалось определить границу предыдущего релиза для тега ${latestTag}.")
+                            }
+                        }
 
                         // Получаем закрытые PR в master постранично: merge-коммит PR
                         // может быть предком deploy commit, а не самим deploy commit.
@@ -86,16 +107,11 @@ pipeline {
                                     return
                                 }
 
-                                // После появления релизного тега учитываем только PR после него.
-                                // При первом релизе после переноса истории старый тег может быть
-                                // не предком master — тогда учитываем PR текущей истории.
-                                if (latestTagIsAncestor) {
-                                    def latestTagCommit = sh(
-                                        script: "git rev-list -n 1 '${latestTag}'",
-                                        returnStdout: true
-                                    ).trim()
-                                    def mergeIsAfterRelease = mergeCommit != latestTagCommit && sh(
-                                        script: "git merge-base --is-ancestor '${latestTag}' '${mergeCommit}'",
+                                // Учитываем только PR после общей границы предыдущего релиза
+                                // и текущей истории master.
+                                if (releaseBaselineCommit) {
+                                    def mergeIsAfterRelease = mergeCommit != releaseBaselineCommit && sh(
+                                        script: "git merge-base --is-ancestor '${releaseBaselineCommit}' '${mergeCommit}'",
                                         returnStatus: true
                                     ) == 0
                                     if (!mergeIsAfterRelease) {
