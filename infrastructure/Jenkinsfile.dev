@@ -16,19 +16,19 @@ pipeline {
     }
 
     stages {
-        // Получаем исходный код только из master. Git-теги нужны для вычисления версии SNAPSHOT.
-        stage('Checkout master') {
+        // Jenkinsfile всегда загружается из master, а исходный код приложения — из выбранной существующей ветки.
+        // Это позволяет менять ветку приложения, не теряя актуальную конфигурацию DEV pipeline.
+        stage('Checkout source branch') {
             steps {
-                echo '[DEV][GIT] Получаем исходный код из master и проверяем доступ к Git-тегам.'
+                echo "[DEV][GIT] Подготавливаем исходный код ветки: ${params.SOURCE_BRANCH}"
                 script {
-                    def scmVars = checkout scm
-                    env.DEPLOY_COMMIT = scmVars.GIT_COMMIT
-                    def checkedOutBranch = scmVars.GIT_BRANCH ?: env.BRANCH_NAME
-                    echo '[DEV][GIT] Checkout завершён; проверяем целевую ветку.'
-                    if (!(checkedOutBranch in ['master', 'origin/master'])) {
-                        error("DEV pipeline разрешён только для master. Получена ветка: ${checkedOutBranch}")
+                    def sourceBranch = (params.SOURCE_BRANCH ?: 'master').trim()
+                    if (!sourceBranch || sourceBranch.contains('..') || sourceBranch.startsWith('-')) {
+                        error("Некорректное имя ветки SOURCE_BRANCH: '${sourceBranch}'")
                     }
+                    env.SOURCE_BRANCH = sourceBranch
                 }
+                checkout scm
                 withCredentials([sshUserPrivateKey(
                     credentialsId: 'github-ssh',
                     keyFileVariable: 'GITHUB_SSH_KEY',
@@ -37,8 +37,22 @@ pipeline {
                     sh '''
                         set -eu
                         export GIT_SSH_COMMAND="ssh -i $GITHUB_SSH_KEY -o IdentitiesOnly=yes"
-                        git fetch --tags origin
+
+                        git check-ref-format --branch "$SOURCE_BRANCH" >/dev/null
+                        if ! git ls-remote --exit-code --heads origin "refs/heads/$SOURCE_BRANCH" >/dev/null; then
+                            echo "[DEV][GIT][ERROR] Ветка '$SOURCE_BRANCH' отсутствует в origin."
+                            exit 1
+                        fi
+
+                        echo "[DEV][GIT] Получаем выбранную ветку и Git-теги."
+                        git fetch --tags origin \
+                            "refs/heads/$SOURCE_BRANCH:refs/remotes/origin/$SOURCE_BRANCH"
+                        git checkout --force -B "$SOURCE_BRANCH" "origin/$SOURCE_BRANCH"
                     '''
+                }
+                script {
+                    env.DEPLOY_COMMIT = sh(script: 'git rev-parse HEAD', returnStdout: true).trim()
+                    echo "[DEV][GIT] Используется ветка ${env.SOURCE_BRANCH}, commit ${env.DEPLOY_COMMIT}."
                 }
             }
         }
