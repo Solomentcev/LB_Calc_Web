@@ -235,7 +235,8 @@ class LBCServiceTest {
         LBCEntity saved = spy(LBCEntityMapper.toEntity(domain, equipmentModel -> equipmentRepository.findById(equipmentModel.getId()).orElseThrow()));
         doReturn(100L).when(saved).getId();
         when(repository.findCandidates(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(),
-                any(), any(), any(TypeLb.class), anyInt(), any(), anyInt())).thenReturn(List.of());
+                any(), any(), any(TypeLb.class), anyInt(), any(), anyInt(), any(),
+                anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(), any(), any())).thenReturn(List.of());
         when(repository.save(any(LBCEntity.class))).thenReturn(saved);
 
         LBC result = service.saveLBC(domain);

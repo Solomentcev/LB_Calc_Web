@@ -142,7 +142,9 @@ class ALSServiceTest {
                 TestDataFactory.validALS(77L),
                 module -> ModuleEntityMapper.toEntity(module, equipment -> null)));
         doReturn(77L).when(existing).getId();
-        when(alsRepository.findCandidates(anyInt(), anyInt(), anyInt(), anyInt(), any(), any()))
+        when(alsRepository.findCandidates(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(),
+                any(), any(), any(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(),
+                any(), any()))
                 .thenReturn(List.of(existing));
 
         ALS result = service.saveALS(domain);
@@ -165,7 +167,9 @@ class ALSServiceTest {
                 .toList();
 
         when(alsRepository.findById(77L)).thenReturn(Optional.of(existing));
-        when(alsRepository.findCandidates(anyInt(), anyInt(), anyInt(), anyInt(), any(), any()))
+        when(alsRepository.findCandidates(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(),
+                any(), any(), any(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(),
+                any(), any()))
                 .thenReturn(List.of());
         when(lbRepository.findCandidates(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(),
                 any(TypeLb.class), anyInt(),
@@ -178,7 +182,8 @@ class ALSServiceTest {
                         .toList());
         when(lcRepository.findCandidates(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(),
                 any(com.lb_calc_web.domain.attributes.Colors.class),
-                any(com.lb_calc_web.domain.attributes.Colors.class)))
+                any(com.lb_calc_web.domain.attributes.Colors.class),
+                any(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(), any(), any()))
                 .thenReturn(modules.stream()
                         .filter(com.lb_calc_web.entity.LCEntity.class::isInstance)
                         .map(com.lb_calc_web.entity.LCEntity.class::cast)

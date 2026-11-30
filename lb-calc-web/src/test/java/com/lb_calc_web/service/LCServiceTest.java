@@ -315,8 +315,9 @@ class LCServiceTest {
         stubEquipment(equipment);
         LCEntity saved = spy(LCEntityMapper.toEntity(domain, equipmentModel -> equipmentRepository.findById(equipmentModel.getId()).orElseThrow()));
         doReturn(99L).when(saved).getId();
-        when(repository.findCandidates(anyInt(), anyInt(), anyInt(), anyInt(),
-                anyInt(), any(), any())).thenReturn(List.of());
+        when(repository.findCandidates(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(),
+                any(), any(), any(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(),
+                any(), any())).thenReturn(List.of());
         when(repository.save(any(LCEntity.class))).thenReturn(saved);
 
         LC result = service.saveLC(domain);
