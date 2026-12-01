@@ -163,7 +163,6 @@ public class ALSController extends BaseCatalogController {
                             @ModelAttribute("lb") LBDTO lb, Model model) {
         model.addAttribute("pageContext", "ALS_CATALOG");
         ALS als = alsService.findById(alsId);
-        alsService.findModuleInALS(als, lbId, LB.class);
         lb.setId(lbId);
         try {
             LB replacement = LBDtoMapper.toDomain(lb, sizeBounds);
@@ -190,7 +189,6 @@ public class ALSController extends BaseCatalogController {
         model.addAttribute("pageContext", "ALS_CATALOG");
         try {
             ALS als = alsService.findById(alsId);
-            alsService.findModuleInALS(als, lbId, LB.class);
             lb.setId(lbId);
 
             LB replacement = LBDtoMapper.toDomain(lb, sizeBounds);
@@ -243,7 +241,6 @@ public class ALSController extends BaseCatalogController {
         model.addAttribute("pageContext", "ALS_CATALOG");
         try {
             com.lb_calc_web.domain.model.ALS als = alsService.findById(alsId);
-            alsService.findModuleInALS(als, lcId, LC.class);
             lc.setId(lcId);
 
             LC replacement = LCDtoMapper.toDomain(
@@ -274,7 +271,6 @@ public class ALSController extends BaseCatalogController {
                             @ModelAttribute("lc") LCDTO lc, Model model) {
         model.addAttribute("pageContext", "ALS_CATALOG");
         com.lb_calc_web.domain.model.ALS source = alsService.findById(alsId);
-        alsService.findModuleInALS(source, lcId, LC.class);
         lc.setId(lcId);
         try {
             LC replacement = LCDtoMapper.toDomain(
@@ -352,7 +348,6 @@ public class ALSController extends BaseCatalogController {
                              @ModelAttribute("lbc") LBCDTO lbc, Model model) {
         model.addAttribute("pageContext", "ALS_CATALOG");
         com.lb_calc_web.domain.model.ALS source = alsService.findById(alsId);
-        alsService.findModuleInALS(source, lbcId, com.lb_calc_web.domain.model.LBC.class);
         lbc.setId(lbcId);
         try {
             LBC replacement = LBCDtoMapper.toDomain(lbc, equipmentService::findById, sizeBounds);
