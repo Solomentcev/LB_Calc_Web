@@ -85,16 +85,12 @@ public final class ALSDtoMapper {
     /** Восстанавливает ALS с настройками физической геометрии LC и LBC. */
     public static ALS toDomain(
             ALSDTO dto,
-            Function<LBDTO, TypeLb> lbTypeResolver,
-            Function<LBCDTO, TypeLb> lbcTypeResolver,
             Function<Long, com.lb_calc_web.domain.equipment.Equipment> equipmentLookup,
             SizeBounds bounds
     ) {
         if (dto == null) {
             return null;
         }
-        Objects.requireNonNull(lbTypeResolver, "lbTypeResolver не должен быть null");
-        Objects.requireNonNull(lbcTypeResolver, "lbcTypeResolver не должен быть null");
         Objects.requireNonNull(equipmentLookup, "equipmentLookup не должен быть null");
 
         if (dto.getLC() != null && dto.getLBC() != null) {
@@ -105,12 +101,8 @@ public final class ALSDtoMapper {
         }
 
         List<Module> modules = dto.getModuleOrder() == null
-                ? restoreLegacyOrder(
-                        dto, lbTypeResolver, lbcTypeResolver, equipmentLookup,
-                        bounds)
-                : restoreExplicitOrder(
-                        dto, lbTypeResolver, lbcTypeResolver, equipmentLookup,
-                        bounds);
+                ? restoreLegacyOrder(dto, equipmentLookup, bounds)
+                : restoreExplicitOrder(dto, equipmentLookup, bounds);
 
         ALS domain = new ALS(
                 dto.getHeight(),
@@ -146,8 +138,6 @@ public final class ALSDtoMapper {
 
     private static List<Module> restoreLegacyOrder(
             ALSDTO dto,
-            Function<LBDTO, TypeLb> lbTypeResolver,
-            Function<LBCDTO, TypeLb> lbcTypeResolver,
             Function<Long, com.lb_calc_web.domain.equipment.Equipment> equipmentLookup,
             SizeBounds bounds
     ) {
@@ -157,11 +147,11 @@ public final class ALSDtoMapper {
             if (lbDto == null) {
                 throw new IllegalStateException("Список LB содержит пустой элемент");
             }
-            modules.add(LBDtoMapper.toDomain(lbDto, lbTypeResolver.apply(lbDto), bounds));
+            modules.add(LBDtoMapper.toDomain(lbDto, TypeLb.valueOf(lbDto.getType()), bounds));
         }
 
         Module control = dto.getLBC() != null
-                ? LBCDtoMapper.toDomain(dto.getLBC(), lbcTypeResolver.apply(dto.getLBC()), equipmentLookup, bounds)
+                ? LBCDtoMapper.toDomain(dto.getLBC(), TypeLb.valueOf(dto.getLBC().getType()), equipmentLookup, bounds)
                 : LCDtoMapper.toDomain(
                         dto.getLC(), equipmentLookup,
                         bounds);
@@ -170,8 +160,6 @@ public final class ALSDtoMapper {
 
     private static List<Module> restoreExplicitOrder(
             ALSDTO dto,
-            Function<LBDTO, TypeLb> lbTypeResolver,
-            Function<LBCDTO, TypeLb> lbcTypeResolver,
             Function<Long, com.lb_calc_web.domain.equipment.Equipment> equipmentLookup,
             SizeBounds bounds
     ) {
@@ -196,7 +184,7 @@ public final class ALSDtoMapper {
                         throw new IllegalStateException("Список LB содержит пустой элемент");
                     }
                     usedLbIndexes[index] = true;
-                    modules.add(LBDtoMapper.toDomain(lbDto, lbTypeResolver.apply(lbDto), bounds));
+                    modules.add(LBDtoMapper.toDomain(lbDto, TypeLb.valueOf(lbDto.getType()), bounds));
                 }
                 case "LC" -> {
                     if (item.getIndex() != 0 || dto.getLC() == null || controlModuleUsed) {
@@ -213,7 +201,7 @@ public final class ALSDtoMapper {
                     }
                     controlModuleUsed = true;
                     modules.add(LBCDtoMapper.toDomain(
-                            dto.getLBC(), lbcTypeResolver.apply(dto.getLBC()), equipmentLookup,
+                            dto.getLBC(), TypeLb.valueOf(dto.getLBC().getType()), equipmentLookup,
                             bounds));
                 }
                 default -> throw new IllegalStateException(

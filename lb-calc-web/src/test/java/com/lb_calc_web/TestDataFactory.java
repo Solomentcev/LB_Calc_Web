@@ -288,7 +288,7 @@ return als;
     public static ALS restoreALS(ALSDTO dto) {
         return ALSDtoMapper.toDomain(
                 dto,
-                                equipmentId -> {
+                equipmentId -> {
                     throw new IllegalStateException("Оборудование в тестовой конфигурации не загружается");
                 },
                 createSizeBounds()

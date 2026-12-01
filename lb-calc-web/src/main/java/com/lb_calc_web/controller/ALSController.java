@@ -80,7 +80,7 @@ public class ALSController extends BaseCatalogController {
             }
             ALS restored = ALSDtoMapper.toDomain(
                     als,
-                                        equipmentService::findById,
+                    equipmentService::findById,
                     sizeBounds
             );
             restored = alsService.prepareConfiguration(existing, restored, als.isEquipmentSelectionProvided());
@@ -114,7 +114,7 @@ public class ALSController extends BaseCatalogController {
 
             ALS restored = ALSDtoMapper.toDomain(
                     als,
-                                        equipmentService::findById,
+                    equipmentService::findById,
                     sizeBounds
             );
             ALS domain = alsService.prepareConfiguration(existing, restored, als.isEquipmentSelectionProvided());
@@ -248,7 +248,7 @@ public class ALSController extends BaseCatalogController {
             lc.setId(lcId);
 
             LC replacement = LCDtoMapper.toDomain(
-                    lc, equipmentService::findById, sizeBounds);
+            lc, equipmentService::findById, sizeBounds);
             com.lb_calc_web.domain.model.ALS saved =
                     alsService.replaceControlModuleAndSaveALS(als, replacement, lc.isEquipmentProvided());
             return "redirect:/alss/" + saved.getId();
@@ -279,7 +279,7 @@ public class ALSController extends BaseCatalogController {
         lc.setId(lcId);
         try {
             LC replacement = LCDtoMapper.toDomain(
-                    lc, equipmentService::findById, sizeBounds);
+            lc, equipmentService::findById, sizeBounds);
             alsService.prepareForReplacement(source, replacement, lc.isEquipmentProvided());
             source = alsService.replaceControlModule(source.copy(), replacement);
             lc = LCDtoMapper.toDto(replacement, sizeBounds);

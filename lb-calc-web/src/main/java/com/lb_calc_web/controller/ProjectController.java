@@ -167,7 +167,7 @@ public class ProjectController
                                 ? alsService.findById(dto.getId()) : null;
                         ALS restored = ALSDtoMapper.toDomain(
                                 dto,
-                                                                equipmentService::findById,
+                                equipmentService::findById,
                                 sizeBounds
                         );
                         return alsService.prepareConfiguration(existing, restored, dto.isEquipmentSelectionProvided());
@@ -208,7 +208,7 @@ public class ProjectController
                                 ? alsService.findById(dto.getId()) : null;
                         ALS restored = ALSDtoMapper.toDomain(
                                 dto,
-                                                                equipmentService::findById,
+                                equipmentService::findById,
                                 sizeBounds
                         );
                         return alsService.prepareConfiguration(existing, restored, dto.isEquipmentSelectionProvided());
@@ -368,7 +368,7 @@ public class ProjectController
         try {
             ALS restored = ALSDtoMapper.toDomain(
                     als,
-                                        equipmentService::findById,
+                    equipmentService::findById,
                     sizeBounds
             );
             replacement = alsService.prepareConfiguration(persistedALS, restored, als.isEquipmentSelectionProvided());
@@ -410,7 +410,7 @@ public class ProjectController
             als.setLBC(persisted.getLBC());
             ALS restored = ALSDtoMapper.toDomain(
                     als,
-                                        equipmentService::findById,
+                    equipmentService::findById,
                     sizeBounds
             );
             replacement = alsService.prepareConfiguration(persistedALS, restored, als.isEquipmentSelectionProvided());
@@ -502,7 +502,7 @@ public class ProjectController
         LCDTO lcForm = lc;
         try {
             com.lb_calc_web.domain.model.LC replacement = LCDtoMapper.toDomain(
-                    lc, equipmentService::findById,
+            lc, equipmentService::findById,
                     sizeBounds);
             alsService.prepareForReplacement(sourceALS, replacement, lc.isEquipmentProvided());
             ALS candidateALS = alsService.replaceControlModule(sourceALS.copy(), replacement);
@@ -542,7 +542,7 @@ public class ProjectController
             lc.setId(lcId);
             projectService.findLCInProject(projectId, alsId, lcId);
             replacement = LCDtoMapper.toDomain(
-                    lc, equipmentService::findById,
+            lc, equipmentService::findById,
                     sizeBounds);
             ALS savedALS = projectService.saveControlModuleAtProject(
                     projectId,
@@ -980,7 +980,7 @@ public class ProjectController
                             ? alsService.findById(als.getId()) : null;
                     ALS restored = ALSDtoMapper.toDomain(
                             als,
-                                                        equipmentService::findById,
+                            equipmentService::findById,
                             sizeBounds
                     );
                     restored = alsService.prepareConfiguration(existing, restored, als.isEquipmentSelectionProvided());
