@@ -45,7 +45,7 @@ public class ModuleSizeValidator {
             long max,
             String fieldLabel
     ) {
-        logger.debug("Выполнение validateRange: resultId={}, fieldName={}, value={}, min={}, max={}, fieldLabel={}", result == null ? null : result.getId(), fieldName, value, min, max, fieldLabel);
+        logger.debug("Выполнение validateRange: resultId={}, fieldName={}, value={}, min={}, max={}, fieldLabel={}", result == null ? null : result.getObjectId(), fieldName, value, min, max, fieldLabel);
 
         if (value < min) {
             result.addError( fieldName, fieldLabel + " меньше допустимой",
@@ -180,7 +180,7 @@ public class ModuleSizeValidator {
             ValidationResult result,
             StorageModule module
     ) {
-        logger.debug("Выполнение validateLBCellCount: resultId={}, moduleId={}", result == null ? null : result.getId(), module == null ? null : module.getId());
+        logger.debug("Выполнение validateLBCellCount: resultId={}, moduleId={}", result == null ? null : result.getObjectId(), module == null ? null : module.getId());
 
         if (module == null) {
             result.addError( "module",
@@ -316,7 +316,7 @@ public class ModuleSizeValidator {
             int countCells,
             int shelfThickness
     ) {
-        logger.debug("Выполнение validateLBCellCount: resultId={}, height={}, upperFrame={}, bottomFrame={}, countCells={}, shelfThickness={}", result == null ? null : result.getId(), height, upperFrame, bottomFrame, countCells, shelfThickness);
+        logger.debug("Выполнение validateLBCellCount: resultId={}, height={}, upperFrame={}, bottomFrame={}, countCells={}, shelfThickness={}", result == null ? null : result.getObjectId(), height, upperFrame, bottomFrame, countCells, shelfThickness);
 
         long usableHeight = (long) height - upperFrame - bottomFrame;
         if (usableHeight <= 0) {
@@ -350,7 +350,7 @@ public class ModuleSizeValidator {
             int deltaWidth,
             int serviceZoneWidth
     ) {
-        logger.debug("Выполнение validateStorageCellDimensions: resultId={}, height={}, depth={}, upperFrame={}, bottomFrame={}, width={}, doorThickness={}, countCells={}, shelfThickness={}, deltaWidth={}, serviceZoneWidth={}", result == null ? null : result.getId(), height, depth, upperFrame, bottomFrame, width, doorThickness, countCells, shelfThickness, deltaWidth, serviceZoneWidth);
+        logger.debug("Выполнение validateStorageCellDimensions: resultId={}, height={}, depth={}, upperFrame={}, bottomFrame={}, width={}, doorThickness={}, countCells={}, shelfThickness={}, deltaWidth={}, serviceZoneWidth={}", result == null ? null : result.getObjectId(), height, depth, upperFrame, bottomFrame, width, doorThickness, countCells, shelfThickness, deltaWidth, serviceZoneWidth);
 
         if (countCells > 0) {
             long usableHeight = (long) height - upperFrame - bottomFrame
@@ -397,7 +397,7 @@ public class ModuleSizeValidator {
             int upperFrame,
             int bottomFrame
     ) {
-        logger.debug("Выполнение validateLBCGeometry: resultId={}, lbcId={}, height={}, depth={}, upperFrame={}, bottomFrame={}", result == null ? null : result.getId(), lbc == null ? null : lbc.getId(), height, depth, upperFrame, bottomFrame);
+        logger.debug("Выполнение validateLBCGeometry: resultId={}, lbcId={}, height={}, depth={}, upperFrame={}, bottomFrame={}", result == null ? null : result.getObjectId(), lbc == null ? null : lbc.getId(), height, depth, upperFrame, bottomFrame);
 
         int count = lbc.getCountCells();
         validateRange(result, "countCells", count,
@@ -456,7 +456,7 @@ public class ModuleSizeValidator {
             int upperFrame,
             int bottomFrame
     ) {
-        logger.debug("Выполнение validateFrames: resultId={}, upperFrame={}, bottomFrame={}", result == null ? null : result.getId(), upperFrame, bottomFrame);
+        logger.debug("Выполнение validateFrames: resultId={}, upperFrame={}, bottomFrame={}", result == null ? null : result.getObjectId(), upperFrame, bottomFrame);
 
         validateRange(result, "upperFrame", upperFrame,
                 bounds.getUpperFrameMin(), bounds.getUpperFrameMax(),

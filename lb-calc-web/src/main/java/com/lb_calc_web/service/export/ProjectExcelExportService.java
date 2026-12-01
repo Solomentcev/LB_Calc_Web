@@ -376,9 +376,7 @@ public class ProjectExcelExportService {
         private final CellStyle cell;
 
         private Styles(Workbook workbook) {
-        logger.debug("Выполнение метода Styles");
-
-            Font bold = workbook.createFont();
+                    Font bold = workbook.createFont();
             bold.setBold(true);
 
             Font titleFont = workbook.createFont();

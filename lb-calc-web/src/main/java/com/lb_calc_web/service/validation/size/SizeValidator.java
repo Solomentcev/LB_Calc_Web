@@ -53,7 +53,7 @@ public class SizeValidator {
             long max,
             String fieldLabel
     ) {
-        logger.debug("Выполнение validateRange: resultId={}, fieldName={}, value={}, min={}, max={}, fieldLabel={}", result == null ? null : result.getId(), fieldName, value, min, max, fieldLabel);
+        logger.debug("Выполнение validateRange: resultId={}, fieldName={}, value={}, min={}, max={}, fieldLabel={}", result == null ? null : result.getObjectId(), fieldName, value, min, max, fieldLabel);
 
         moduleValidator.validateRange(
                 result, fieldName, value, min, max, fieldLabel
@@ -65,7 +65,7 @@ public class SizeValidator {
             ValidationResult result,
             StorageModule module
     ) {
-        logger.debug("Выполнение validateLBCellCount: resultId={}, moduleId={}", result == null ? null : result.getId(), module == null ? null : module.getId());
+        logger.debug("Выполнение validateLBCellCount: resultId={}, moduleId={}", result == null ? null : result.getObjectId(), module == null ? null : module.getId());
 
         moduleValidator.validateLBCellCount(result, module);
     }
