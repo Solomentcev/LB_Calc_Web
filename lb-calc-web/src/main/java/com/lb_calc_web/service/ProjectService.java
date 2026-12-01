@@ -2,6 +2,7 @@ package com.lb_calc_web.service;
 
 import com.lb_calc_web.domain.attributes.Role;
 import com.lb_calc_web.domain.model.ALS;
+import com.lb_calc_web.domain.model.ControlModule;
 import com.lb_calc_web.domain.model.Employee;
 import com.lb_calc_web.domain.model.LB;
 import com.lb_calc_web.domain.model.LBC;
@@ -386,64 +387,28 @@ return projectRepository.findAllWithUsers()
      * Сохраняет LC конкретного ALS конкретного проекта.
      */
     @Transactional
-    public ALS saveLCAtProject(
-            Long projectId,
-            Long alsId,
-            Long lcId,
-            LC replacement,
-            boolean equipmentSelectionProvided
-    ) {
-        Objects.requireNonNull(
-                replacement,
-                "LC не должен быть null"
-        );
-
-        Project domain = findById(projectId);
-        ALS original = findDomainALS(domain, alsId);
-        LC current = original.getLC();
-        if (current == null || !Objects.equals(current.getId(), lcId)) {
-            throw new NoSuchElementException(
-                    "LC с id " + lcId + " не найден в ALS " + alsId
-            );
-        }
-
-        replacement.setId(lcId);
-        alsService.prepareForReplacement(original, replacement, equipmentSelectionProvided);
-        ALS updated = alsService.replaceLC(original.copy(), replacement);
-        replaceProjectConfiguration(domain, original, updated);
-
-        Project savedProject = saveDomainProject(domain);
-        return findDomainALS(savedProject, updated);
-    }
-
     /**
-     * Сохраняет LBC конкретного ALS конкретного проекта.
+     * Сохраняет модуль управления конкретного ALS конкретного проекта.
      */
     @Transactional
-    public ALS saveLBCAtProject(
+    public ALS saveControlModuleAtProject(
             Long projectId,
             Long alsId,
-            Long lbcId,
-            LBC replacement,
+            Long controlModuleId,
+            ControlModule replacement,
             boolean equipmentSelectionProvided
     ) {
-        Objects.requireNonNull(
-                replacement,
-                "LBC не должен быть null"
-        );
+        Objects.requireNonNull(replacement, "Модуль управления не должен быть null");
+        if (!(replacement instanceof com.lb_calc_web.domain.model.Module replacementModule)) {
+            throw new IllegalArgumentException("Управляющий модуль должен быть модулем ALS");
+        }
 
         Project domain = findById(projectId);
         ALS original = findDomainALS(domain, alsId);
-        LBC current = original.getLBC();
-        if (current == null || !Objects.equals(current.getId(), lbcId)) {
-            throw new NoSuchElementException(
-                    "LBC с id " + lbcId + " не найден в ALS " + alsId
-            );
-        }
+        replacementModule.setId(controlModuleId);
 
-        replacement.setId(lbcId);
         alsService.prepareForReplacement(original, replacement, equipmentSelectionProvided);
-        ALS updated = alsService.replaceLBC(original.copy(), replacement);
+        ALS updated = alsService.replaceControlModule(original.copy(), replacement);
         replaceProjectConfiguration(domain, original, updated);
 
         Project savedProject = saveDomainProject(domain);

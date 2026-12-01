@@ -1,7 +1,6 @@
 package com.lb_calc_web.service.image;
 
 import com.lb_calc_web.domain.equipment.Equipment;
-import com.lb_calc_web.domain.equipment.EquipmentFunctionalType;
 import com.lb_calc_web.domain.model.LC;
 import com.lb_calc_web.service.validation.size.SizeBounds;
 
@@ -123,7 +122,7 @@ public final class LCImageService {
 
     /** Размещает дисплей по рассчитанной доменом физической координате. */
     private static void drawDisplay(Graphics2D graphics, LC lc, int x, SizeBounds bounds) {
-        Equipment display = findDisplay(lc);
+        Equipment display = lc.getDisplay();
         if (display == null || display.getWidth() <= 0 || display.getHeight() <= 0) {
             return;
         }
@@ -153,13 +152,6 @@ public final class LCImageService {
         graphics.drawRoundRect(
                 displayX, displayY, displayWidth, displayHeight, 1, 1
         );
-    }
-
-    private static Equipment findDisplay(LC lc) {
-        return lc.getEquipment().keySet().stream()
-                .filter(item -> item.getFunctionalType() == EquipmentFunctionalType.DISPLAY)
-                .findFirst()
-                .orElse(null);
     }
 
     private static int toPixels(int millimeters) {

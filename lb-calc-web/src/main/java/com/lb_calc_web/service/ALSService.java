@@ -275,29 +275,20 @@ public class ALSService {
         return lbc;
     }
 
-    /** Заменяет управляющий модуль LC и синхронизирует функциональные назначения ALS. */
-    public ALS replaceLC(ALS als, LC replacement) {
+    /** Заменяет модуль управления ALS, проверяя его тип и идентификатор. */
+    public ALS replaceControlModule(ALS als, ControlModule replacement) {
         Objects.requireNonNull(als, "ALS не должен быть null");
-        Objects.requireNonNull(replacement, "Новый LC не должен быть null");
-        ControlModule current = als.getControlModule();
-        if (!(current instanceof LC currentLC)
-                || !Objects.equals(currentLC.getId(), replacement.getId())) {
-            throw new NoSuchElementException(
-                    "LC с id " + replacement.getId() + " не найден в ALS " + als.getId());
+        Objects.requireNonNull(replacement, "Новый модуль управления не должен быть null");
+        if (!(replacement instanceof Module replacementModule)) {
+            throw new IllegalArgumentException("Управляющий модуль должен быть модулем ALS");
         }
-        als.replaceControlModule(replacement);
-        return als;
-    }
-
-    /** Заменяет комбинированный модуль LBC и синхронизирует функциональные назначения ALS. */
-    public ALS replaceLBC(ALS als, LBC replacement) {
-        Objects.requireNonNull(als, "ALS не должен быть null");
-        Objects.requireNonNull(replacement, "Новый LBC не должен быть null");
         ControlModule current = als.getControlModule();
-        if (!(current instanceof LBC currentLBC)
-                || !Objects.equals(currentLBC.getId(), replacement.getId())) {
+        if (!(current instanceof Module currentModule)
+                || current.getClass() != replacement.getClass()
+                || !Objects.equals(currentModule.getId(), replacementModule.getId())) {
             throw new NoSuchElementException(
-                    "LBC с id " + replacement.getId() + " не найден в ALS " + als.getId());
+                    "Модуль управления с id " + replacementModule.getId()
+                            + " не найден в ALS " + als.getId());
         }
         als.replaceControlModule(replacement);
         return als;
@@ -363,18 +354,13 @@ public class ALSService {
         return saveALS(deleteLB(findById(alsId), lbId));
     }
 
-    /** Заменяет LC в ALS и сохраняет обновлённую конфигурацию. */
+    /** Заменяет модуль управления в ALS и сохраняет обновлённую конфигурацию. */
     @Transactional
-    public ALS replaceLCandSaveALS(ALS als, LC replacement, boolean equipmentSelectionProvided) {
+    public ALS replaceControlModuleAndSaveALS(
+            ALS als, ControlModule replacement, boolean equipmentSelectionProvided
+    ) {
         prepareForReplacement(als, replacement, equipmentSelectionProvided);
-        return saveALS(replaceLC(als, replacement));
-    }
-
-    /** Заменяет LBC в ALS и сохраняет обновлённую конфигурацию. */
-    @Transactional
-    public ALS replaceLBCandSaveALS(ALS als, LBC replacement, boolean equipmentSelectionProvided) {
-        prepareForReplacement(als, replacement, equipmentSelectionProvided);
-        return saveALS(replaceLBC(als, replacement));
+        return saveALS(replaceControlModule(als, replacement));
     }
 
     /** Заменяет управляющий модуль на новый LBC и сохраняет ALS. */
@@ -403,40 +389,32 @@ public class ALSService {
     }
 
     /**
-     * Подготавливает LC для замены в ALS: согласует комплектацию и проверяет
-     * физические требования и геометрию перед сохранением агрегата.
+     * Подготавливает модуль управления к замене в ALS: согласует физическую
+     * комплектацию и проверяет требования конкретного типа модуля.
      */
     public void prepareForReplacement(
-            ALS existing, LC domain, boolean equipmentSelectionProvided
+            ALS existing, ControlModule domain, boolean equipmentSelectionProvided
     ) {
         Objects.requireNonNull(existing, "Исходная ALS не должна быть null");
+        Objects.requireNonNull(domain, "Новый модуль управления не должен быть null");
+
         ControlConfiguration configuration = domain.getControlConfiguration();
         configuration.prepareFunctionalEquipment(
                 existing.getControlModule().getControlConfiguration(),
-                equipmentSelectionProvided, equipmentService.findAll(), equipmentService.findDefaultModels());
-            domain.setControlConfiguration(configuration);
-        lcService.validateForSave(domain);
+                equipmentSelectionProvided,
+                equipmentService.findAll(),
+                equipmentService.findDefaultModels()
+        );
+        domain.setControlConfiguration(configuration);
+
+        if (domain instanceof LC lc) {
+            lcService.validateForSave(lc);
+        } else if (domain instanceof LBC lbc) {
+            lbcService.validateForSave(lbc);
+        } else {
+            throw new IllegalArgumentException("Неподдерживаемый тип модуля управления");
+        }
     }
-
-
-
-    /**
-     * Подготавливает LBC для замены в ALS: согласует комплектацию и проверяет
-     * физические требования и геометрию перед сохранением агрегата.
-     */
-    public void prepareForReplacement(
-            ALS existing, LBC domain, boolean equipmentSelectionProvided
-    ) {
-        Objects.requireNonNull(existing, "Исходная ALS не должна быть null");
-        ControlConfiguration configuration = domain.getControlConfiguration();
-        configuration.prepareFunctionalEquipment(
-                existing.getControlModule().getControlConfiguration(),
-                equipmentSelectionProvided, equipmentService.findAll(), equipmentService.findDefaultModels());
-            domain.setControlConfiguration(configuration);
-        lbcService.validateForSave(domain);
-    }
-
-
 
     /**
      * Сохраняет идентичность и пользовательские тексты неизменённых модулей

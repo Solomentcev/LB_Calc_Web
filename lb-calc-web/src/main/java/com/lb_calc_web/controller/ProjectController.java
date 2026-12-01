@@ -511,7 +511,7 @@ public class ProjectController
                     lc, equipmentService::findById,
                     sizeBounds);
             alsService.prepareForReplacement(sourceALS, replacement, lc.isEquipmentProvided());
-            ALS candidateALS = alsService.replaceLC(sourceALS.copy(), replacement);
+            ALS candidateALS = alsService.replaceControlModule(sourceALS.copy(), replacement);
             preview = projectService.previewALSReplacement(projectId, alsId, candidateALS);
             updatedALS = candidateALS;
             lcForm = toDtoWithImage(replacement);
@@ -551,7 +551,7 @@ public class ProjectController
             replacement = LCDtoMapper.toDomain(
                     lc, equipmentService::findById,
                     sizeBounds);
-            ALS savedALS = projectService.saveLCAtProject(
+            ALS savedALS = projectService.saveControlModuleAtProject(
                     projectId,
                     alsId,
                     lcId,
@@ -656,7 +656,7 @@ public class ProjectController
                     equipmentService::findById,
                     sizeBounds);
             alsService.prepareForReplacement(sourceALS, replacement, lbc.isEquipmentProvided());
-            ALS candidateALS = alsService.replaceLBC(sourceALS.copy(), replacement);
+            ALS candidateALS = alsService.replaceControlModule(sourceALS.copy(), replacement);
             preview = projectService.previewALSReplacement(projectId, alsId, candidateALS);
             updatedALS = candidateALS;
             lbcForm = toDtoWithImage(replacement);
@@ -697,7 +697,7 @@ public class ProjectController
                     lbc, TypeLb.valueOf(lbc.getType()),
                     equipmentService::findById,
                     sizeBounds);
-            ALS savedALS = projectService.saveLBCAtProject(
+            ALS savedALS = projectService.saveControlModuleAtProject(
                     projectId,
                     alsId,
                     lbcId,

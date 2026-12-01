@@ -310,7 +310,7 @@ public class ALSController extends BaseCatalogController {
             LC replacement = LCDtoMapper.toDomain(
                     lc, equipmentService::findById, sizeBounds);
             com.lb_calc_web.domain.model.ALS saved =
-                    alsService.replaceLCandSaveALS(als, replacement, lc.isEquipmentProvided());
+                    alsService.replaceControlModuleAndSaveALS(als, replacement, lc.isEquipmentProvided());
             return "redirect:/alss/" + saved.getId();
         } catch (ValidationSizeException e) {
             model.addAttribute("errors", ValidationErrorFormatter.format(e.getValidationResult()));
@@ -344,7 +344,7 @@ public class ALSController extends BaseCatalogController {
             LC replacement = LCDtoMapper.toDomain(
                     lc, equipmentService::findById, sizeBounds);
             alsService.prepareForReplacement(source, replacement, lc.isEquipmentProvided());
-            source = alsService.replaceLC(source.copy(), replacement);
+            source = alsService.replaceControlModule(source.copy(), replacement);
             lc = toDtoWithImage(replacement);
         } catch (ValidationSizeException exception) {
             model.addAttribute("errors", ValidationErrorFormatter.format(exception.getValidationResult()));
@@ -397,7 +397,7 @@ public class ALSController extends BaseCatalogController {
                     lbc, TypeLb.valueOf(lbc.getType()),
                     equipmentService::findById, sizeBounds);
             com.lb_calc_web.domain.model.ALS saved =
-                    alsService.replaceLBCandSaveALS(als, replacement, lbc.isEquipmentProvided());
+                    alsService.replaceControlModuleAndSaveALS(als, replacement, lbc.isEquipmentProvided());
             return "redirect:/alss/" + saved.getId();
         } catch (ValidationSizeException e) {
             model.addAttribute("errors", ValidationErrorFormatter.format(e.getValidationResult()));
@@ -429,7 +429,7 @@ public class ALSController extends BaseCatalogController {
                     lbc, TypeLb.valueOf(lbc.getType()),
                     equipmentService::findById, sizeBounds);
             alsService.prepareForReplacement(source, replacement, lbc.isEquipmentProvided());
-            source = alsService.replaceLBC(source.copy(), replacement);
+            source = alsService.replaceControlModule(source.copy(), replacement);
             lbc = toDtoWithImage(replacement);
         } catch (ValidationSizeException exception) {
             model.addAttribute("errors", ValidationErrorFormatter.format(exception.getValidationResult()));

@@ -129,7 +129,7 @@ public class LC extends Module implements ControlModule {
      *         рассчитанная по габаритам дисплея и параметрам конфигурации
      */
     public int getRequiredWidth() {
-        Equipment display = findDisplay();
+        Equipment display = getDisplay();
         if (display == null) {
             return bounds.getLcMinimumWidth();
         }
@@ -151,13 +151,13 @@ public class LC extends Module implements ControlModule {
      * его габаритами, боковыми зазорами и шагом округления.</p>
      */
     private int calculateWidth() {
-        if (findDisplay() == null) {
+        if (getDisplay() == null) {
             return bounds.getLcMinimumWidth();
         }
         return getRequiredWidth();
     }
 
-    private Equipment findDisplay() {
+    public Equipment getDisplay() {
         return controlConfiguration.getEquipment().keySet().stream()
                 .filter(item -> item.getFunctionalType() == EquipmentFunctionalType.DISPLAY)
                 .findFirst()

@@ -468,7 +468,7 @@ public class ProjectRestController {
             lc.setId(lcId);
             LC replacement = LCDtoMapper.toDomain(
                     lc, equipmentService::findById, sizeBounds);
-            ALS savedALS = projectService.saveLCAtProject(
+            ALS savedALS = projectService.saveControlModuleAtProject(
                     projectId,
                     alsId,
                     lcId,
@@ -561,7 +561,7 @@ public class ProjectRestController {
                     lbc,
                     TypeLb.valueOf(lbc.getType()),
                     equipmentService::findById, sizeBounds);
-            ALS savedALS = projectService.saveLBCAtProject(
+            ALS savedALS = projectService.saveControlModuleAtProject(
                     projectId,
                     alsId,
                     lbcId,
