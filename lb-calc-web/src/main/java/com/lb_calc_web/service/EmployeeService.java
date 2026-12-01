@@ -66,6 +66,17 @@ public class EmployeeService implements UserDetailsService {
         );
     }
 
+    /** Разрешает доменного сотрудника в JPA-сущность для сохранения связей проекта. */
+    @Transactional(readOnly = true)
+    public EmployeeEntity findEmployeeEntity(Employee employee) {
+        if (employee == null || employee.getId() == null || employee.getId() <= 0) {
+            throw new IllegalArgumentException("Сотрудник должен иметь положительный идентификатор");
+        }
+        return employeeRepository.findById(employee.getId())
+                .orElseThrow(() -> new NoSuchElementException(
+                        "Сотрудник с ID " + employee.getId() + " не найден"));
+    }
+
     /** Загружает доменного сотрудника по числовому идентификатору. */
     public Employee loadUserById(int id) {
         return loadUserById((long) id);
