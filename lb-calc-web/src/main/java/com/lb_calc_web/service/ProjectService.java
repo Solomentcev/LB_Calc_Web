@@ -314,14 +314,7 @@ return projectRepository.findAllWithUsers()
      */
     @Transactional(readOnly = true)
     public LC findLCInProject(Long projectId, Long alsId, Long lcId) {
-        ALS als = findALSInProject(projectId, alsId);
-        LC lc = als.getLC();
-        if (lc == null || !Objects.equals(lc.getId(), lcId)) {
-            throw new NoSuchElementException(
-                    "LC с id " + lcId + " не найден в ALS " + alsId
-            );
-        }
-        return lc;
+        return alsService.findModuleInALS(findALSInProject(projectId, alsId), lcId, LC.class);
     }
 
     /**
@@ -329,7 +322,7 @@ return projectRepository.findAllWithUsers()
      */
     @Transactional(readOnly = true)
     public LBC findLBCInProject(Long projectId, Long alsId, Long lbcId) {
-        return alsService.findLBCInALS(findALSInProject(projectId, alsId), lbcId);
+        return alsService.findModuleInALS(findALSInProject(projectId, alsId), lbcId, LBC.class);
     }
 
     /**
@@ -337,15 +330,7 @@ return projectRepository.findAllWithUsers()
      */
     @Transactional(readOnly = true)
     public LB findLBInProject(Long projectId, Long alsId, Long lbId) {
-        ALS als = findALSInProject(projectId, alsId);
-        return als.getStorageModules().stream()
-                .filter(LB.class::isInstance)
-                .map(LB.class::cast)
-                .filter(lb -> Objects.equals(lb.getId(), lbId))
-                .findFirst()
-                .orElseThrow(() -> new NoSuchElementException(
-                        "LB с id " + lbId + " не найден в ALS " + alsId
-                ));
+        return alsService.findModuleInALS(findALSInProject(projectId, alsId), lbId, LB.class);
     }
 
     /**
