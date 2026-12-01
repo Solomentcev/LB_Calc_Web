@@ -74,7 +74,7 @@ public class ALSController extends BaseCatalogController {
             ALS existing = als.getId() != null && als.getId() > 0
                     ? alsService.findById(als.getId()) : null;
             if (existing != null) {
-                ALSDTO persisted = ALSDtoMapper.toDto(existing);
+                ALSDTO persisted = ALSDtoMapper.toDto(existing, sizeBounds);
                 als.setLC(persisted.getLC());
                 als.setLBC(persisted.getLBC());
             }
@@ -107,7 +107,7 @@ public class ALSController extends BaseCatalogController {
             ALS existing = als.getId() != null && als.getId() > 0
                     ? alsService.findById(als.getId()) : null;
             if (existing != null) {
-                ALSDTO persisted = ALSDtoMapper.toDto(existing);
+                ALSDTO persisted = ALSDtoMapper.toDto(existing, sizeBounds);
                 als.setLC(persisted.getLC());
                 als.setLBC(persisted.getLBC());
             }
@@ -134,7 +134,7 @@ public class ALSController extends BaseCatalogController {
     /** Добавляет новый модуль хранения LB в редактируемую ALS. */
     @PostMapping("/{alsId}/addLB")
     public String addLB(@PathVariable Long alsId) {
-        ALSDTO als = ALSDtoMapper.toDto(alsService.addNewLBandSaveALS(alsId));
+        ALS als = alsService.addNewLBandSaveALS(alsId);
         return "redirect:/alss/" + als.getId();
     }
 
@@ -397,7 +397,7 @@ public class ALSController extends BaseCatalogController {
             @PathVariable Long alsId,
             @PathVariable Long lbId
     ) {
-        ALSDTO als = ALSDtoMapper.toDto(alsService.deleteLBandSaveALS(alsId, lbId));
+        ALS als = alsService.deleteLBandSaveALS(alsId, lbId);
         return "redirect:/alss/" + als.getId();
     }
 

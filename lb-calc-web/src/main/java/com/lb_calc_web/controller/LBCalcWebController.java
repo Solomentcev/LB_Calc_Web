@@ -66,7 +66,7 @@ public class LBCalcWebController extends BaseCatalogController {
                 "upperFrame", "bottomFrame", "positionControlModule", "displayPurpose",
                 "accessSort", "paymentPurpose", "printerPurpose", "colorBody", "colorDoor");
         Pageable pageable = CatalogPageSupport.pageable(page, size, sort, direction, "id", allowedSorts);
-        var result = alsService.findPage(filter, pageable).map(als -> ALSDtoMapper.toDto(als, sizeBounds));
+        var result = alsService.findPage(filter, pageable).map(als -> ALSDtoMapper.toDto(als, null));
         model.addAttribute("alss", result.getContent());
         model.addAttribute("filters", filter);
         CatalogPageSupport.addModelAttributes(model, result, pageable, "/alss", CatalogPageSupport.sortOptions());
@@ -102,7 +102,7 @@ public class LBCalcWebController extends BaseCatalogController {
         LCCatalogFilter filter = new LCCatalogFilter(
                 id, name, heightMin, heightMax, widthMin, widthMax, depthMin, depthMax,
                 displayPurpose, accessPurpose, paymentPurpose, printerPurpose, colorBody, colorDoor);
-        var result = lcService.findPage(filter, pageable).map(lc -> LCDtoMapper.toDto(lc, sizeBounds));
+        var result = lcService.findPage(filter, pageable).map(lc -> LCDtoMapper.toDto(lc, null));
         model.addAttribute("lcs", result.getContent());
         model.addAttribute("filters", filter);
         CatalogPageSupport.addModelAttributes(model, result, pageable, "/lcs", CatalogPageSupport.sortOptions());

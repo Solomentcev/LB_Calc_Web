@@ -360,7 +360,7 @@ public class ProjectController
         als.setId(alsId);
         // Состав управляющего модуля редактируется в отдельной форме.
         // Не восстанавливаем его состояние из скрытых полей страницы ALS.
-        ALSDTO persisted = ALSDtoMapper.toDto(persistedALS);
+        ALSDTO persisted = ALSDtoMapper.toDto(persistedALS, sizeBounds);
         als.setLC(persisted.getLC());
         als.setLBC(persisted.getLBC());
         com.lb_calc_web.domain.model.Project preview =
@@ -406,7 +406,7 @@ public class ProjectController
             als.setId(alsId);
             // Состав управляющего модуля редактируется в отдельной форме.
             // Сохраняем актуальную серверную конфигурацию, а не скрытые поля формы ALS.
-            ALSDTO persisted = ALSDtoMapper.toDto(persistedALS);
+            ALSDTO persisted = ALSDtoMapper.toDto(persistedALS, sizeBounds);
             als.setLC(persisted.getLC());
             als.setLBC(persisted.getLBC());
             ALS restored = ALSDtoMapper.toDomain(
