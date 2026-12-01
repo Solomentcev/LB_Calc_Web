@@ -206,4 +206,20 @@ public class LBService {
     }
 
 
+    /** Удаляет LB, если он не используется ни в одной конфигурации ALS. */
+    @Transactional
+    public void deleteLB(Long id) {
+        if (id == null || id <= 0) {
+            throw new NoSuchElementException("LB с id=" + id + " не найден");
+        }
+        LBEntity entity = lbRepository.findById(id)
+                .orElseThrow(() -> new NoSuchElementException("LB с id=" + id + " не найден"));
+        if (lbRepository.existsInALS(id)) {
+            throw new IllegalStateException(
+                    "Нельзя удалить LB с id=" + id + ": модуль используется в конфигурациях ALS");
+        }
+        lbRepository.delete(entity);
+        logger.info("LB удалён: id={}", id);
+    }
+
 }
