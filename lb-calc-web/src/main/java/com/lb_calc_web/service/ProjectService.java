@@ -384,10 +384,6 @@ return projectRepository.findAllWithUsers()
     }
 
     /**
-     * Сохраняет LC конкретного ALS конкретного проекта.
-     */
-    @Transactional
-    /**
      * Сохраняет модуль управления конкретного ALS конкретного проекта.
      */
     @Transactional

@@ -23,9 +23,10 @@ public final class CatalogSpecifications {
         String pattern = "%" + value.trim().toLowerCase(java.util.Locale.ROOT) + "%";
         return (root, query, builder) -> {
             int separator = field.indexOf('.');
-            var path = separator < 0
-                    ? root.get(field)
-                    : root.join(field.substring(0, separator)).get(field.substring(separator + 1));
+            jakarta.persistence.criteria.Expression<String> path = separator < 0
+                    ? root.<String>get(field)
+                    : root.join(field.substring(0, separator))
+                            .<String>get(field.substring(separator + 1));
             return builder.like(builder.lower(path), pattern);
         };
     }
