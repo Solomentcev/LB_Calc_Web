@@ -3,7 +3,7 @@ package com.lb_calc_web.controller;
 import com.lb_calc_web.domain.attributes.TypeLb;
 import com.lb_calc_web.dto.ALSDTO;
 import com.lb_calc_web.mapper.dto.EquipmentDtoMapper;
-import com.lb_calc_web.service.EquipmentCatalogService;
+import com.lb_calc_web.service.EquipmentService;
 import com.lb_calc_web.domain.model.ALS;
 import com.lb_calc_web.domain.model.LB;
 import com.lb_calc_web.domain.model.LC;
@@ -59,20 +59,20 @@ public class ProjectController
     private final ProjectService projectService;
     private final ALSService alsService;
     private final ProjectExcelExportService projectExcelExportService;
-    private final EquipmentCatalogService equipmentCatalogService;
+    private final EquipmentService equipmentService;
     private final SizeBounds sizeBounds;
 
     public ProjectController(
             ProjectService projectService,
             ALSService alsService,
             ProjectExcelExportService projectExcelExportService,
-            EquipmentCatalogService equipmentCatalogService,
+            EquipmentService equipmentService,
             SizeBounds sizeBounds
     ) {
         this.projectService = projectService;
         this.alsService = alsService;
         this.projectExcelExportService = projectExcelExportService;
-        this.equipmentCatalogService = equipmentCatalogService;
+        this.equipmentService = equipmentService;
         this.sizeBounds = sizeBounds;
     }
 
@@ -172,7 +172,7 @@ public class ProjectController
                                 dto,
                                 candidate -> TypeLb.valueOf(candidate.getType()),
                                 candidate -> TypeLb.valueOf(candidate.getType()),
-                                equipmentCatalogService::findById,
+                                equipmentService::findById,
                                 sizeBounds
                         );
                         return alsService.prepareConfiguration(existing, restored, dto.isEquipmentSelectionProvided());
@@ -215,7 +215,7 @@ public class ProjectController
                                 dto,
                                 candidate -> TypeLb.valueOf(candidate.getType()),
                                 candidate -> TypeLb.valueOf(candidate.getType()),
-                                equipmentCatalogService::findById,
+                                equipmentService::findById,
                                 sizeBounds
                         );
                         return alsService.prepareConfiguration(existing, restored, dto.isEquipmentSelectionProvided());
@@ -378,7 +378,7 @@ public class ProjectController
                     als,
                     candidate -> TypeLb.valueOf(candidate.getType()),
                     candidate -> TypeLb.valueOf(candidate.getType()),
-                    equipmentCatalogService::findById,
+                    equipmentService::findById,
                     sizeBounds
             );
             ALS replacement = alsService.prepareConfiguration(persistedALS, restored, als.isEquipmentSelectionProvided());
@@ -419,7 +419,7 @@ public class ProjectController
                     als,
                     candidate -> TypeLb.valueOf(candidate.getType()),
                     candidate -> TypeLb.valueOf(candidate.getType()),
-                    equipmentCatalogService::findById,
+                    equipmentService::findById,
                     sizeBounds
             );
             ALS replacement = alsService.prepareConfiguration(persistedALS, restored, als.isEquipmentSelectionProvided());
@@ -487,7 +487,7 @@ public class ProjectController
         model.addAttribute("als", addALSImage(als));
         LCDTO lcForm = toDtoWithImage(lcDomain);
         model.addAttribute("lc", lcForm);
-        model.addAttribute("equipmentList", equipmentCatalogService.findAll().stream()
+        model.addAttribute("equipmentList", equipmentService.findAll().stream()
                 .map(EquipmentDtoMapper::toDto).toList());
         model.addAttribute("projectId", projectId);
         model.addAttribute("alsId", alsId);
@@ -508,7 +508,7 @@ public class ProjectController
         LCDTO lcForm = lc;
         try {
             com.lb_calc_web.domain.model.LC replacement = LCDtoMapper.toDomain(
-                    lc, equipmentCatalogService::findById,
+                    lc, equipmentService::findById,
                     sizeBounds);
             alsService.prepareForReplacement(sourceALS, replacement, lc.isEquipmentProvided());
             ALS candidateALS = alsService.replaceLC(sourceALS.copy(), replacement);
@@ -523,7 +523,7 @@ public class ProjectController
         model.addAttribute("project", addALSImages(ProjectDtoMapper.toDto(preview)));
         model.addAttribute("als", toDtoWithImages(updatedALS));
         model.addAttribute("lc", lcForm);
-        model.addAttribute("equipmentList", equipmentCatalogService.findAll().stream()
+        model.addAttribute("equipmentList", equipmentService.findAll().stream()
                 .map(EquipmentDtoMapper::toDto).toList());
         model.addAttribute("projectId", projectId);
         model.addAttribute("alsId", alsId);
@@ -549,7 +549,7 @@ public class ProjectController
             lc.setId(lcId);
             projectService.findLCInProject(projectId, alsId, lcId);
             replacement = LCDtoMapper.toDomain(
-                    lc, equipmentCatalogService::findById,
+                    lc, equipmentService::findById,
                     sizeBounds);
             ALS savedALS = projectService.saveLCAtProject(
                     projectId,
@@ -583,7 +583,7 @@ public class ProjectController
 
             LCDTO lcForm = replacement == null ? lc : toDtoWithImage(replacement);
             model.addAttribute("lc", lcForm);
-        model.addAttribute("equipmentList", equipmentCatalogService.findAll().stream()
+        model.addAttribute("equipmentList", equipmentService.findAll().stream()
                 .map(EquipmentDtoMapper::toDto).toList());
 
             model.addAttribute(
@@ -631,7 +631,7 @@ public class ProjectController
         model.addAttribute("als", addALSImage(als));
         LBCDTO lbcForm = toDtoWithImage(lbcDomain);
         model.addAttribute("lbc", lbcForm);
-        model.addAttribute("equipmentList", equipmentCatalogService.findAll().stream()
+        model.addAttribute("equipmentList", equipmentService.findAll().stream()
                 .map(EquipmentDtoMapper::toDto).toList());
         model.addAttribute("projectId", projectId);
         model.addAttribute("alsId", alsId);
@@ -653,7 +653,7 @@ public class ProjectController
         try {
             com.lb_calc_web.domain.model.LBC replacement = LBCDtoMapper.toDomain(
                     lbc, TypeLb.valueOf(lbc.getType()),
-                    equipmentCatalogService::findById,
+                    equipmentService::findById,
                     sizeBounds);
             alsService.prepareForReplacement(sourceALS, replacement, lbc.isEquipmentProvided());
             ALS candidateALS = alsService.replaceLBC(sourceALS.copy(), replacement);
@@ -668,7 +668,7 @@ public class ProjectController
         model.addAttribute("project", addALSImages(ProjectDtoMapper.toDto(preview)));
         model.addAttribute("als", toDtoWithImages(updatedALS));
         model.addAttribute("lbc", lbcForm);
-        model.addAttribute("equipmentList", equipmentCatalogService.findAll().stream()
+        model.addAttribute("equipmentList", equipmentService.findAll().stream()
                 .map(EquipmentDtoMapper::toDto).toList());
         model.addAttribute("projectId", projectId);
         model.addAttribute("alsId", alsId);
@@ -695,7 +695,7 @@ public class ProjectController
             projectService.findLBCInProject(projectId, alsId, lbcId);
             replacement = LBCDtoMapper.toDomain(
                     lbc, TypeLb.valueOf(lbc.getType()),
-                    equipmentCatalogService::findById,
+                    equipmentService::findById,
                     sizeBounds);
             ALS savedALS = projectService.saveLBCAtProject(
                     projectId,
@@ -722,7 +722,7 @@ public class ProjectController
 
             LBCDTO lbcForm = replacement == null ? lbc : toDtoWithImage(replacement);
             model.addAttribute("lbc", lbcForm);
-        model.addAttribute("equipmentList", equipmentCatalogService.findAll().stream()
+        model.addAttribute("equipmentList", equipmentService.findAll().stream()
                 .map(EquipmentDtoMapper::toDto).toList());
 
             model.addAttribute("projectId", projectId);
@@ -991,7 +991,7 @@ public class ProjectController
                             als,
                             candidate -> TypeLb.valueOf(candidate.getType()),
                             candidate -> TypeLb.valueOf(candidate.getType()),
-                            equipmentCatalogService::findById,
+                            equipmentService::findById,
                             sizeBounds
                     );
                     restored = alsService.prepareConfiguration(existing, restored, als.isEquipmentSelectionProvided());
@@ -1014,7 +1014,7 @@ public class ProjectController
                     dto,
                     candidate -> TypeLb.valueOf(candidate.getType()),
                     candidate -> TypeLb.valueOf(candidate.getType()),
-                    equipmentCatalogService::findById,
+                    equipmentService::findById,
                     sizeBounds
             );
             return toDtoWithImages(alsService.prepareConfiguration(existing, restored, dto.isEquipmentSelectionProvided()));
