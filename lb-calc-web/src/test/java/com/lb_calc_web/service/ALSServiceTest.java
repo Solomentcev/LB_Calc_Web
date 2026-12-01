@@ -20,7 +20,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -96,7 +95,7 @@ class ALSServiceTest {
     @Test
     void deleteALS_shouldRejectConfigurationUsedByProject() {
         ALSEntity entity = mock(ALSEntity.class);
-        when(alsRepository.findById(15L)).thenReturn(Optional.of(entity));
+        when(alsRepository.findEntityById(15L)).thenReturn(entity);
         when(projectALSRepository.existsByAls_Id(15L)).thenReturn(true);
 
         IllegalStateException exception = assertThrows(
@@ -112,7 +111,7 @@ class ALSServiceTest {
                 TestDataFactory.validALS(15L),
                 module -> ModuleEntityMapper.toEntity(module, equipment -> null)));
         doReturn(15L).when(entity).getId();
-        when(alsRepository.findById(15L)).thenReturn(Optional.of(entity));
+        when(alsRepository.findEntityById(15L)).thenReturn(entity);
 
         ALS result = service.findById(15L);
 
@@ -150,7 +149,7 @@ class ALSServiceTest {
                 .map(com.lb_calc_web.entity.ALSModuleEntity::getModule)
                 .toList();
 
-        when(alsRepository.findById(77L)).thenReturn(Optional.of(existing));
+        when(alsRepository.findEntityById(77L)).thenReturn(existing);
         when(alsRepository.findCandidates(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(),
                 any(), any(), any(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(),
                 any(), any()))
@@ -199,7 +198,7 @@ class ALSServiceTest {
             module.getModule().setName("Сохранённое название модуля");
             module.getModule().setDescription("Сохранённое описание модуля");
         });
-        when(alsRepository.findById(15L)).thenReturn(Optional.of(entity));
+        when(alsRepository.findEntityById(15L)).thenReturn(entity);
 
         ALS existing = service.findById(15L);
         var dto = com.lb_calc_web.mapper.dto.ALSDtoMapper.toDto(existing);
@@ -227,7 +226,7 @@ class ALSServiceTest {
             module.getModule().setName("Сохранённое название модуля");
             module.getModule().setDescription("Сохранённое описание модуля");
         });
-        when(alsRepository.findById(16L)).thenReturn(Optional.of(entity));
+        when(alsRepository.findEntityById(16L)).thenReturn(entity);
 
         ALS existing = service.findById(16L);
         var dto = com.lb_calc_web.mapper.dto.ALSDtoMapper.toDto(existing);
