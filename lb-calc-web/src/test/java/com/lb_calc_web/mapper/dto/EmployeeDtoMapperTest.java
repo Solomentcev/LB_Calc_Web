@@ -13,22 +13,6 @@ import static org.junit.jupiter.api.Assertions.*;
 class EmployeeDtoMapperTest {
 
     @Test
-    void toDomain_shouldPreserveEmployeeId() {
-        EmployeeDTO dto = new EmployeeDTO();
-        dto.setId(42L);
-        dto.setFirstName("Иван");
-        dto.setLastName("Иванов");
-        dto.setEmail("ivanov@example.com");
-        dto.setRegistrationDate(LocalDate.of(2026, 1, 10));
-        dto.setRole(Role.ROLE_MANAGER);
-
-        Employee domain = EmployeeDtoMapper.toDomain(dto);
-
-        assertEquals(42L, domain.getId());
-        assertEquals("ivanov@example.com", domain.getEmail());
-    }
-
-    @Test
     void toDto_shouldPreserveEmployeeId() {
         Employee domain = employee(42L);
 

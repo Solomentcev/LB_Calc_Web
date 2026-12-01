@@ -15,22 +15,6 @@ public final class EmployeeDtoMapper {
     private EmployeeDtoMapper() {
     }
 
-    /** Преобразует DTO сотрудника в доменную модель. */
-    public static Employee toDomain(EmployeeDTO dto) {
-        if (dto == null) {
-            return null;
-        }
-
-        return new Employee(
-                dto.getId(),
-                dto.getFirstName(),
-                dto.getLastName(),
-                dto.getEmail(),
-                dto.getRegistrationDate(),
-                dto.getRole()
-        );
-    }
-
     /** Преобразует доменную модель сотрудника в DTO. */
     public static EmployeeDTO toDto(Employee domain) {
         if (domain == null) {
