@@ -2,39 +2,29 @@ package com.lb_calc_web.controller;
 
 import com.lb_calc_web.domain.attributes.TypeLb;
 import com.lb_calc_web.service.validation.size.SizeBounds;
-import com.lb_calc_web.domain.attributes.Colors;
-import com.lb_calc_web.domain.attributes.DirectionDoorOpening;
 import com.lb_calc_web.domain.model.LB;
 import com.lb_calc_web.dto.LBDTO;
 import com.lb_calc_web.mapper.dto.LBDtoMapper;
 import com.lb_calc_web.service.validation.ValidationSizeException;
 import com.lb_calc_web.service.LBService;
-import com.lb_calc_web.service.image.LBImageService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.Arrays;
 import java.util.List;
 
 /** MVC-контроллер каталога и редактирования модулей хранения LB. */
 @Controller
 @RequestMapping("/lbs")
-public class LBController {
+public class LBController extends BaseCatalogController {
 
     private static final Logger logger =
             LoggerFactory.getLogger(LBController.class);
 
     private final LBService lbService;
     private final SizeBounds sizeBounds;
-
-    private final List<Colors> colorsList =
-            Arrays.asList(Colors.values());
-
-    private final List<DirectionDoorOpening> directionDoorOpeningList =
-            Arrays.asList(DirectionDoorOpening.values());
 
     public LBController(LBService lbService, SizeBounds sizeBounds) {
         this.lbService = lbService;
@@ -50,7 +40,7 @@ public class LBController {
 
         logger.debug("Открытие страницы создания LB");
 
-        LBDTO lb = toDtoWithImage(lbService.createLB());
+        LBDTO lb = LBDtoMapper.toDto(lbService.createLB());
 
         model.addAttribute("lb", lb);
 
@@ -72,7 +62,7 @@ public class LBController {
                 id
         );
 
-        LBDTO lb = toDtoWithImage(lbService.findById(id));
+        LBDTO lb = LBDtoMapper.toDto(lbService.findById(id));
 
         model.addAttribute("lb", lb);
 
@@ -86,7 +76,7 @@ public class LBController {
     public String refreshLB(@ModelAttribute("lb") LBDTO lb, Model model) {
         model.addAttribute("pageContext", "CATALOG");
         try {
-            lb = toDtoWithImage(LBDtoMapper.toDomain(lb, TypeLb.valueOf(lb.getType()), sizeBounds));
+            lb = LBDtoMapper.toDto(LBDtoMapper.toDomain(lb, TypeLb.valueOf(lb.getType()), sizeBounds));
         } catch (IllegalArgumentException exception) {
             model.addAttribute("errors", List.of("Проверьте введённые параметры модуля."));
         }
@@ -138,44 +128,5 @@ public class LBController {
         }
     }
 
-    private LBDTO toDtoWithImage(LB domain) {
-        LBDTO dto = LBDtoMapper.toDto(domain);
-        dto.setStringLBImage(LBImageService.getStringLBImage(domain));
-        return dto;
-    }
 
-    /**
-     * Список доступных типов LB.
-     *
-     * <p>Допустимые типы определяются перечислением TypeLb.</p>
-     */
-    @ModelAttribute("typeLbList")
-    public List<String> typeLbList() {
-
-        return Arrays.stream(TypeLb.values()).map(Enum::name).toList();
-    }
-
-    /**
-     * Совместимость с текущим шаблоном.
-     */
-    @ModelAttribute("typeList")
-    public List<String> typeList() {
-        return typeLbList();
-    }
-
-    /**
-     * Цвета корпуса и дверей.
-     */
-    @ModelAttribute("colorsList")
-    public List<Colors> colorsList() {
-        return colorsList;
-    }
-
-    /**
-     * Направления открытия дверей.
-     */
-    @ModelAttribute("directionDoorOpeningList")
-    public List<DirectionDoorOpening> directionDoorOpeningList() {
-        return directionDoorOpeningList;
-    }
 }
