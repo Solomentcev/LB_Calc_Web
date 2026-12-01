@@ -63,8 +63,7 @@ public class LBCController extends BaseCatalogController {
         var result = lbcService.findPage(filter, pageable).map(lbc -> LBCDtoMapper.toDto(lbc, null));
         model.addAttribute("lbcs", result.getContent());
         model.addAttribute("filters", filter);
-        CatalogPageSupport.addModelAttributes(
-                model, result, pageable, "/lbcs", CatalogPageSupport.sortOptions());
+        CatalogPageSupport.addModelAttributes(model, result, pageable);
         return "lbcs/lbcs";
     }
 
