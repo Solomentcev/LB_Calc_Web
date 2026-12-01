@@ -4,7 +4,6 @@ import com.lb_calc_web.domain.model.Employee;
 import com.lb_calc_web.dto.EmployeeDTO;
 import com.lb_calc_web.dto.ProfileDTO;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 

@@ -72,6 +72,13 @@ public class ProjectController
         this.sizeBounds = sizeBounds;
     }
 
+    /** Удаляет проект с проверкой прав текущего сотрудника. */
+    @PostMapping("/{id}/delete")
+    public String deleteProject(@PathVariable Long id) {
+        projectService.deleteById(id);
+        return "redirect:/projects";
+    }
+
     /**
      * Список всех проектов.
      */

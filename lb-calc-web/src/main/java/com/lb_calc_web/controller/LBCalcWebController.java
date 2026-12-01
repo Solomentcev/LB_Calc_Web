@@ -10,7 +10,6 @@ import com.lb_calc_web.mapper.dto.LBDtoMapper;
 import com.lb_calc_web.mapper.dto.LCDtoMapper;
 import com.lb_calc_web.service.ALSService;
 import com.lb_calc_web.service.LBService;
-import com.lb_calc_web.service.ProjectService;
 import com.lb_calc_web.service.validation.size.SizeBounds;
 import com.lb_calc_web.service.LCService;
 import com.lb_calc_web.service.LCCatalogFilter;
@@ -20,7 +19,6 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
-import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
@@ -34,30 +32,18 @@ public class LBCalcWebController extends BaseCatalogController {
     private final ALSService alsService;
     private final LCService lcService;
     private final LBService lbService;
-    private final ProjectService projectService;
     private final SizeBounds sizeBounds;
 
     public LBCalcWebController(
             ALSService alsService,
             LCService lcService,
             LBService lbService,
-            ProjectService projectService,
             SizeBounds sizeBounds
     ) {
         this.alsService = alsService;
         this.lcService = lcService;
         this.lbService = lbService;
-        this.projectService = projectService;
         this.sizeBounds = sizeBounds;
-    }
-
-    /** Удаляет проект с проверкой прав текущего сотрудника. */
-    @PostMapping("/projects/{id}/delete")
-    public String deleteProject(
-            @org.springframework.web.bind.annotation.PathVariable Long id
-    ) {
-        projectService.deleteById(id);
-        return "redirect:/projects";
     }
 
     /** Отображает главную страницу приложения. */
@@ -143,17 +129,4 @@ public class LBCalcWebController extends BaseCatalogController {
         return "lbs/lbs";
     }
 
-    /** Удаляет LB из каталога, если он не используется в ALS. */
-    @PostMapping("/lbs/{id}/delete")
-    public String deleteLB(@org.springframework.web.bind.annotation.PathVariable Long id) {
-        lbService.deleteLB(id);
-        return "redirect:/lbs";
-    }
-
-    /** Удаляет LC из каталога, если он не используется в ALS. */
-    @PostMapping("/lcs/{id}/delete")
-    public String deleteLC(@org.springframework.web.bind.annotation.PathVariable Long id) {
-        lcService.deleteLC(id);
-        return "redirect:/lcs";
-    }
 }

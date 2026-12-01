@@ -15,7 +15,6 @@ import com.lb_calc_web.domain.model.FunctionalConfiguration;
 import com.lb_calc_web.dto.ALSModuleOrderDTO;
 import com.lb_calc_web.dto.LBDTO;
 import com.lb_calc_web.service.image.ALSImageService;
-import com.lb_calc_web.service.image.LCImageService;
 import com.lb_calc_web.dto.LBCDTO;
 
 import java.util.ArrayList;
@@ -84,7 +83,7 @@ public final class ALSDtoMapper {
         dto.setStringALSImage(ALSImageService.getStringALSImage(domain, bounds));
         for (Module module : domain.getModules()) {
             if (module instanceof LC lc) {
-                dto.getLC().setStringLCImage(LCImageService.getStringLCImage(lc, bounds));
+                dto.setLC(LCDtoMapper.toDto(lc, bounds));
             }
         }
         return dto;

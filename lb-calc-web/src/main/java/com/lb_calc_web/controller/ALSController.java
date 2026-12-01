@@ -153,7 +153,7 @@ public class ALSController extends BaseCatalogController {
     ) {
         model.addAttribute("pageContext", "ALS_CATALOG");
         ALS als = alsService.findById(alsId);
-        LB lb = findLBInALS(als, lbId);
+        LB lb = alsService.findModuleInALS(als, lbId, LB.class);
 
         model.addAttribute("als", ALSDtoMapper.toDto(als, sizeBounds));
         model.addAttribute("lb", LBDtoMapper.toDto(lb));
@@ -168,7 +168,7 @@ public class ALSController extends BaseCatalogController {
                             @ModelAttribute("lb") LBDTO lb, Model model) {
         model.addAttribute("pageContext", "ALS_CATALOG");
         ALS als = alsService.findById(alsId);
-        findLBInALS(als, lbId);
+        alsService.findModuleInALS(als, lbId, LB.class);
         lb.setId(lbId);
         try {
             LB replacement = LBDtoMapper.toDomain(lb, TypeLb.valueOf(lb.getType()), sizeBounds);
@@ -195,7 +195,7 @@ public class ALSController extends BaseCatalogController {
         model.addAttribute("pageContext", "ALS_CATALOG");
         try {
             ALS als = alsService.findById(alsId);
-            findLBInALS(als, lbId);
+            alsService.findModuleInALS(als, lbId, LB.class);
             lb.setId(lbId);
 
             LB replacement = LBDtoMapper.toDomain(lb, TypeLb.valueOf(lb.getType()), sizeBounds);
@@ -214,16 +214,6 @@ public class ALSController extends BaseCatalogController {
             model.addAttribute("lb", lb);
             return "lbs/lb";
         }
-    }
-
-    private LB findLBInALS(ALS als, Long lbId) {
-        return als.getModules().stream()
-                .filter(LB.class::isInstance)
-                .map(LB.class::cast)
-                .filter(candidate -> Objects.equals(candidate.getId(), lbId))
-                .findFirst()
-                .orElseThrow(() -> new NoSuchElementException(
-                        "LB с id " + lbId + " не найден в ALS " + als.getId()));
     }
 
     /**
