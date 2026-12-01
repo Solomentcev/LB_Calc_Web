@@ -11,6 +11,7 @@ import com.lb_calc_web.dto.LBCDTO;
 import com.lb_calc_web.service.image.LBCImageService;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.function.Function;
 
 /** Преобразует LBC между транспортной и доменной моделями. */

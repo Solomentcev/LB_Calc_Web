@@ -1,6 +1,5 @@
 package com.lb_calc_web.controller.api;
 
-import com.lb_calc_web.domain.attributes.TypeLb;
 import com.lb_calc_web.controller.api.response.ApiResponse;
 import com.lb_calc_web.dto.ALSDTO;
 import com.lb_calc_web.mapper.dto.ALSDtoMapper;
@@ -303,7 +302,6 @@ ALSDtoMapper.toDto(alsService.createALS(), sizeBounds)
 
             LBC replacement = LBCDtoMapper.toDomain(
                     lbc,
-                    TypeLb.valueOf(lbc.getType()),
                     equipmentService::findById,
                     sizeBounds
             );
