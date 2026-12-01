@@ -16,7 +16,6 @@ import com.lb_calc_web.service.EquipmentService;
 import com.lb_calc_web.service.validation.size.SizeBounds;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
-import com.lb_calc_web.service.image.ALSImageService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -141,7 +140,9 @@ public class ALSRestController {
     public ResponseEntity<ApiResponse<List<ALSDTO>>> getAllALS() {
 
         List<ALSDTO> alsList =
-                alsService.findAll().stream().map(this::toDto).toList();
+                alsService.findAll().stream()
+                .map(domain -> ALSDtoMapper.toDto(domain, sizeBounds))
+                .toList();
 
         return ResponseEntity.ok(
                 ApiResponse.success(
@@ -160,7 +161,7 @@ public class ALSRestController {
             @PathVariable @Positive Long id
     ) {
 
-            ALSDTO als = toDto(alsService.findById(id));
+            ALSDTO als = ALSDtoMapper.toDto(alsService.findById(id), sizeBounds);
 
             return ResponseEntity.ok(
                     ApiResponse.success(als)
@@ -177,7 +178,7 @@ public class ALSRestController {
 
         return ResponseEntity.ok(
                 ApiResponse.success(
-toDto(alsService.createALS())
+ALSDtoMapper.toDto(alsService.createALS(), sizeBounds)
                 )
         );
     }
@@ -201,7 +202,7 @@ toDto(alsService.createALS())
             );
             restored = alsService.prepareConfiguration(null, restored, dto.isEquipmentSelectionProvided());
             ALS savedDomain = alsService.saveALS(restored);
-            ALSDTO saved = toDto(savedDomain);
+            ALSDTO saved = ALSDtoMapper.toDto(savedDomain, sizeBounds);
 
             return ResponseEntity.status(
                             HttpStatus.CREATED
@@ -234,7 +235,7 @@ toDto(alsService.createALS())
             );
             restored = alsService.prepareConfiguration(existing, restored, dto.isEquipmentSelectionProvided());
             ALS savedDomain = alsService.saveALS(restored);
-            ALSDTO saved = toDto(savedDomain);
+            ALSDTO saved = ALSDtoMapper.toDto(savedDomain, sizeBounds);
 
             return ResponseEntity.ok(
                     ApiResponse.success(saved)
@@ -327,7 +328,7 @@ toDto(alsService.createALS())
     ) {
 
             ALS saved = alsService.replaceWithNewLBCandSaveALS(alsId);
-            return ResponseEntity.ok(ApiResponse.success(toDto(saved)));
+            return ResponseEntity.ok(ApiResponse.success(ALSDtoMapper.toDto(saved, sizeBounds)));
 
     }
 
@@ -341,7 +342,7 @@ toDto(alsService.createALS())
             @PathVariable @Positive Long alsId
     ) {
 
-            ALSDTO saved = toDto(alsService.addNewLBandSaveALS(alsId));
+            ALSDTO saved = ALSDtoMapper.toDto(alsService.addNewLBandSaveALS(alsId), sizeBounds);
             return ResponseEntity.status(HttpStatus.CREATED)
                     .body(ApiResponse.success(saved));
 
@@ -358,15 +359,8 @@ toDto(alsService.createALS())
     ) {
 
             ALS saved = alsService.deleteLBandSaveALS(alsId, lbId);
-            return ResponseEntity.ok(ApiResponse.success(toDto(saved)));
+            return ResponseEntity.ok(ApiResponse.success(ALSDtoMapper.toDto(saved, sizeBounds)));
 
-    }
-
-    /** Преобразует доменную ALS в DTO и формирует изображение для ответа API. */
-    private ALSDTO toDto(com.lb_calc_web.domain.model.ALS domain) {
-        ALSDTO dto = ALSDtoMapper.toDto(domain);
-        dto.setStringALSImage(ALSImageService.getStringALSImage(domain, sizeBounds));
-        return dto;
     }
 
 }
