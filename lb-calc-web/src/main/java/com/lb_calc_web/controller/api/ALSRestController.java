@@ -278,7 +278,7 @@ toDto(alsService.createALS())
             ALS als = alsService.findById(alsId);
             return ResponseEntity.ok(
                     ApiResponse.success(
-                            LBCDtoMapper.toDto(alsService.findLBCInALS(als, lbcId))
+                            LBCDtoMapper.toDto(alsService.findModuleInALS(als, lbcId, com.lb_calc_web.domain.model.LBC.class))
                     )
             );
 
