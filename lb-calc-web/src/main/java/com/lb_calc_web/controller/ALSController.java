@@ -156,7 +156,7 @@ public class ALSController extends BaseCatalogController {
         LB lb = findLBInALS(als, lbId);
 
         model.addAttribute("als", ALSDtoMapper.toDto(als, sizeBounds));
-        model.addAttribute("lb", LBDtoMapper.toDto(lb, sizeBounds));
+        model.addAttribute("lb", LBDtoMapper.toDto(lb));
         return "lbs/lb";
     }
 
@@ -370,7 +370,7 @@ public class ALSController extends BaseCatalogController {
             return "lbcs/lbc";
         } catch (IllegalArgumentException | IllegalStateException | NoSuchElementException exception) {
             model.addAttribute("errors", List.of(exception.getMessage()));
-            model.addAttribute("als", ALSDtoMapper.toDto(alsService.findById(alsId)));
+            model.addAttribute("als", ALSDtoMapper.toDto(alsService.findById(alsId), sizeBounds));
             model.addAttribute("lbc", lbc);
             model.addAttribute("equipmentList", equipmentService.findAll().stream()
                 .map(EquipmentDtoMapper::toDto).toList());
