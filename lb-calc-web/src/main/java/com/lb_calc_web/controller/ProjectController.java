@@ -36,6 +36,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.NoSuchElementException;
 
@@ -271,6 +272,29 @@ public class ProjectController
             dto.setAlsList(persisted.getAlsList());
         } else if (dto.getAlsList() == null || dto.getAlsList().isEmpty()) {
             dto.setAlsList(List.of(ALSDtoMapper.toDto(alsService.createALS(), sizeBounds)));
+        } else {
+            List<ALSDTO> preparedAlsList = new ArrayList<>(dto.getAlsList().size());
+            for (ALSDTO alsDto : dto.getAlsList()) {
+                try {
+                    ALS existing = alsDto.getId() != null && alsDto.getId() > 0
+                            ? alsService.findById(alsDto.getId()) : null;
+                    ALS restored = ALSDtoMapper.toDomain(
+                            alsDto,
+                            equipmentService::findById,
+                            sizeBounds
+                    );
+                    ALS prepared = alsService.prepareConfiguration(
+                            existing,
+                            restored,
+                            alsDto.isEquipmentSelectionProvided()
+                    );
+                    preparedAlsList.add(ALSDtoMapper.toDto(prepared, sizeBounds));
+                } catch (ValidationSizeException | IllegalArgumentException
+                         | IllegalStateException | NoSuchElementException exception) {
+                    preparedAlsList.add(alsDto);
+                }
+            }
+            dto.setAlsList(preparedAlsList);
         }
         ProjectDtoMapper.recalculateQuantityALS(dto);
     }
@@ -290,7 +314,7 @@ public class ProjectController
          */
         if (id == null || id <= 0) {
             draft.getAlsList().add(ALSDtoMapper.toDto(alsService.createALS(), sizeBounds));
-            ProjectDtoMapper.recalculateQuantityALS(draft);
+            populateProjectComposition(draft, id);
             model.addAttribute("project", draft);
             return "projects/project";
         }
