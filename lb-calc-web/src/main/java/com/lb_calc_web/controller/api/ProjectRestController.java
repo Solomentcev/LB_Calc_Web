@@ -601,11 +601,13 @@ public class ProjectRestController {
             lb.setId(lbId);
 
             ALS currentALS = projectService.findALSInProject(projectId, alsId);
-            var storageModules = currentALS.getStorageModules();
+            List<LB> lbModules = currentALS.getModules().stream()
+                    .filter(LB.class::isInstance)
+                    .map(LB.class::cast)
+                    .toList();
             int lbIndex = -1;
-            for (int index = 0; index < storageModules.size(); index++) {
-                if (storageModules.get(index) instanceof LB currentLB
-                        && Objects.equals(currentLB.getId(), lbId)) {
+            for (int index = 0; index < lbModules.size(); index++) {
+                if (Objects.equals(lbModules.get(index).getId(), lbId)) {
                     lbIndex = index;
                     break;
                 }
@@ -623,7 +625,11 @@ public class ProjectRestController {
                     lbId,
                     replacement
             );
-            LB savedLB = (LB) savedALS.getStorageModules().get(lbIndex);
+            LB savedLB = savedALS.getModules().stream()
+                    .filter(LB.class::isInstance)
+                    .map(LB.class::cast)
+                    .toList()
+                    .get(lbIndex);
             LBDTO saved = LBDtoMapper.toDto(savedLB, null);
 
             return ResponseEntity.ok(
