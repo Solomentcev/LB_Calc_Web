@@ -85,8 +85,7 @@ public class LCService {
         FunctionalConfiguration functional = sizeBounds.getLcDefaultFunctionalConfiguration();
 
         ControlConfiguration controlConfiguration = new ControlConfiguration(functional, Map.of());
-        controlConfiguration.prepareFunctionalEquipment(
-                null, false, equipmentService.findAll(), equipmentService.findDefaultModels());
+        equipmentService.prepareFunctionalConfiguration(controlConfiguration, null, false);
 
         return new LC(
                 height,

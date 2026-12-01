@@ -417,9 +417,7 @@ public class ALSService {
         ControlConfiguration fallback = existing == null ? null
                 : existing.getControlModule().getControlConfiguration();
         ControlConfiguration configuration = restored.getControlModule().getControlConfiguration();
-        configuration.prepareFunctionalEquipment(
-                fallback, equipmentSelectionProvided,
-                equipmentService.findAll(), equipmentService.findDefaultModels());
+        equipmentService.prepareFunctionalConfiguration(configuration, fallback, equipmentSelectionProvided);
         restored.setControlConfiguration(configuration);
         return preserveExistingModules(existing, restored);
     }
@@ -437,12 +435,8 @@ public class ALSService {
         Objects.requireNonNull(domain, "Новый модуль управления не должен быть null");
 
         ControlConfiguration configuration = domain.getControlConfiguration();
-        configuration.prepareFunctionalEquipment(
-                existing.getControlModule().getControlConfiguration(),
-                equipmentSelectionProvided,
-                equipmentService.findAll(),
-                equipmentService.findDefaultModels()
-        );
+        equipmentService.prepareFunctionalConfiguration(
+                configuration, existing.getControlModule().getControlConfiguration(), equipmentSelectionProvided);
         domain.setControlConfiguration(configuration);
 
         if (!(domain instanceof LC) && !(domain instanceof LBC)) {

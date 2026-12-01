@@ -117,9 +117,7 @@ public class LBCController extends BaseCatalogController {
             var fallback = domain.getId() == null ? null
                     : lbcService.findById(domain.getId()).getControlConfiguration();
             var preparedConfiguration = domain.getControlConfiguration();
-            preparedConfiguration.prepareFunctionalEquipment(
-                    fallback, lbc.isEquipmentProvided(),
-                    equipmentService.findAll(), equipmentService.findDefaultModels());
+            equipmentService.prepareFunctionalConfiguration(preparedConfiguration, fallback, lbc.isEquipmentProvided());
             domain.setControlConfiguration(preparedConfiguration);
             lbcService.validateForSave(domain);
             lbc = LBCDtoMapper.toDto(domain);
@@ -149,9 +147,7 @@ public class LBCController extends BaseCatalogController {
             var fallback = domain.getId() == null ? null
                     : lbcService.findById(domain.getId()).getControlConfiguration();
             var preparedConfiguration = domain.getControlConfiguration();
-            preparedConfiguration.prepareFunctionalEquipment(
-                    fallback, lbc.isEquipmentProvided(),
-                    equipmentService.findAll(), equipmentService.findDefaultModels());
+            equipmentService.prepareFunctionalConfiguration(preparedConfiguration, fallback, lbc.isEquipmentProvided());
             domain.setControlConfiguration(preparedConfiguration);
             LBC saved = lbcService.saveLBC(domain);
 

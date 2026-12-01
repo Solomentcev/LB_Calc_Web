@@ -1,6 +1,7 @@
 package com.lb_calc_web.service;
 
 import com.lb_calc_web.domain.equipment.Equipment;
+import com.lb_calc_web.domain.model.ControlConfiguration;
 import com.lb_calc_web.domain.equipment.EquipmentFunctionalType;
 import com.lb_calc_web.entity.EquipmentEntity;
 import com.lb_calc_web.mapper.entity.EquipmentEntityMapper;
@@ -87,6 +88,23 @@ public class EquipmentService {
                 .filter(EquipmentEntity::isDefaultModel)
                 .map(EquipmentEntityMapper::toDomain)
                 .collect(Collectors.toUnmodifiableSet());
+    }
+
+    /**
+     * Подготавливает физическое оборудование для функциональной конфигурации,
+     * используя каталог и модели, выбранные по умолчанию.
+     */
+    @Transactional(readOnly = true)
+    public void prepareFunctionalConfiguration(
+            ControlConfiguration configuration,
+            ControlConfiguration fallback,
+            boolean equipmentSelectionProvided
+    ) {
+        Objects.requireNonNull(configuration, "Конфигурация управления не должна быть null");
+        logger.debug("Подготовка комплектации: fallbackPresent={}, selectionProvided={}",
+                fallback != null, equipmentSelectionProvided);
+        configuration.prepareFunctionalEquipment(
+                fallback, equipmentSelectionProvided, findAll(), findDefaultModels());
     }
 
     /** Находит модель оборудования по идентификатору. */

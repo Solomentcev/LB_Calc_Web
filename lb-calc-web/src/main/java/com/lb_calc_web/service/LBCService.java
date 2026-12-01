@@ -90,8 +90,7 @@ public class LBCService {
         FunctionalConfiguration functional = sizeBounds.getLbcDefaultFunctionalConfiguration();
 
         ControlConfiguration controlConfiguration = new ControlConfiguration(functional, Map.of());
-        controlConfiguration.prepareFunctionalEquipment(
-                null, false, equipmentService.findAll(), equipmentService.findDefaultModels());
+        equipmentService.prepareFunctionalConfiguration(controlConfiguration, null, false);
 
         return new LBC(
                 height,
