@@ -9,21 +9,28 @@ import com.lb_calc_web.domain.model.ControlConfiguration;
 
 import com.lb_calc_web.domain.model.FunctionalConfiguration;
 import com.lb_calc_web.domain.model.LC;
-import com.lb_calc_web.repository.domain.LCStore;
-import com.lb_calc_web.repository.LCRepository;
 import com.lb_calc_web.entity.LCEntity;
+import com.lb_calc_web.entity.EquipmentEntity;
+import com.lb_calc_web.mapper.entity.LCEntityMapper;
+import com.lb_calc_web.repository.LCRepository;
 import com.lb_calc_web.service.validation.ValidationResult;
 import com.lb_calc_web.service.validation.ValidationSizeException;
 import com.lb_calc_web.service.validation.size.SizeValidator;
 import com.lb_calc_web.service.validation.size.SizeBounds;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.List;
+import jakarta.persistence.criteria.SetJoin;
 import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.Objects;
+import java.util.Optional;
 
 /** Сервис создания, восстановления, поиска, проверки и сохранения доменных конфигураций LC. */
 @Service
@@ -32,21 +39,18 @@ public class LCService {
     private static final Logger logger = LoggerFactory.getLogger(LCService.class);
 
     private final FindOrCreateLockService findOrCreateLockService;
-    private final LCStore lcStore;
     private final LCRepository lcRepository;
     private final SizeValidator sizeValidator;
     private final SizeBounds sizeBounds;
     private final EquipmentService equipmentService;
 
     public LCService(
-            LCStore lcStore,
             LCRepository lcRepository,
             FindOrCreateLockService findOrCreateLockService,
             SizeValidator sizeValidator,
             SizeBounds sizeBounds,
             EquipmentService equipmentService
     ) {
-        this.lcStore = Objects.requireNonNull(lcStore);
         this.lcRepository = Objects.requireNonNull(lcRepository);
         this.findOrCreateLockService = Objects.requireNonNull(findOrCreateLockService);
         this.sizeValidator = Objects.requireNonNull(sizeValidator);
@@ -92,22 +96,71 @@ public class LCService {
         );
     }
 
-    /** Возвращает страницу доменных конфигураций LC с серверной фильтрацией. */
+    /**
+     * Возвращает страницу LC с фильтрами по информационным столбцам.
+     * Access проверяется через EXISTS, чтобы не размножать строки из-за ElementCollection.
+     */
     @Transactional(readOnly = true)
     public org.springframework.data.domain.Page<LC> findPage(
             LCCatalogFilter filter, org.springframework.data.domain.Pageable pageable
     ) {
-        return lcStore.findPage(filter, pageable);
+        java.util.List<Specification<LCEntity>> specifications = new java.util.ArrayList<>();
+        if (filter.id() != null) {
+            specifications.add((root, query, builder) -> builder.equal(root.get("id"), filter.id()));
+        }
+        if (filter.name() != null && !filter.name().isBlank()) {
+            String pattern = "%" + filter.name().trim().toLowerCase(java.util.Locale.ROOT) + "%";
+            specifications.add((root, query, builder) -> builder.like(builder.lower(root.get("name")), pattern));
+        }
+        addRange(specifications, "height", filter.heightMin(), filter.heightMax());
+        addRange(specifications, "width", filter.widthMin(), filter.widthMax());
+        addRange(specifications, "depth", filter.depthMin(), filter.depthMax());
+        addEqual(specifications, "displayPurpose", filter.displayPurpose());
+        addEqual(specifications, "paymentPurpose", filter.paymentPurpose());
+        addEqual(specifications, "printerPurpose", filter.printerPurpose());
+        addEqual(specifications, "colorBody", filter.colorBody());
+        addEqual(specifications, "colorDoor", filter.colorDoor());
+        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.accessPurpose(
+                filter.accessPurpose()));
+        Specification<LCEntity> specification =
+                com.lb_calc_web.repository.specification.CatalogSpecifications.all(specifications);
+        return lcRepository.findAll(specification, pageable).map(entity -> LCEntityMapper.toDomain(entity, sizeBounds));
+    }
+
+    private void addRange(
+            java.util.List<Specification<LCEntity>> specifications,
+            String field, Integer minimum, Integer maximum
+    ) {
+        if (minimum != null) {
+            specifications.add((root, query, builder) ->
+                    builder.greaterThanOrEqualTo(root.<Integer>get(field), minimum));
+        }
+        if (maximum != null) {
+            specifications.add((root, query, builder) ->
+                    builder.lessThanOrEqualTo(root.<Integer>get(field), maximum));
+        }
+    }
+
+    private <V> void addEqual(
+            java.util.List<Specification<LCEntity>> specifications, String field, V value
+    ) {
+        if (value != null) {
+            specifications.add((root, query, builder) -> builder.equal(root.get(field), value));
+        }
     }
 
     /** Возвращает все сохранённые управляющие модули LC. */
     @Transactional(readOnly = true)
     public List<LC> findAll() {
         logger.debug("Получение списка LC");
-        return lcStore.findAll();
+        return lcRepository.findAll().stream()
+                .sorted(Comparator.comparing(LCEntity::getId,
+                        Comparator.nullsLast(Comparator.naturalOrder())))
+                .map(entity -> LCEntityMapper.toDomain(entity, sizeBounds))
+                .toList();
     }
 
-    /** Временная операция связывания LC с ALS; будет перенесена в persistence-адаптер ALS. */
+    /** Возвращает JPA-сущность LC для связывания с ALS. */
     @Transactional(readOnly = true)
     public LCEntity findEntityById(Long id) {
         return lcRepository.findEntityById(id);
@@ -116,8 +169,7 @@ public class LCService {
     /** Находит доменную модель управляющего модуля LC по идентификатору. */
     @Transactional(readOnly = true)
     public LC findById(Long id) {
-        return lcStore.findById(id).orElseThrow(() ->
-                new java.util.NoSuchElementException("LC с id=" + id + " не найден"));
+        return LCEntityMapper.toDomain(lcRepository.findEntityById(id), sizeBounds);
     }
 
     /** Проверяет комплектацию и геометрию LC перед сохранением в каталоге или составе ALS. */
@@ -136,15 +188,52 @@ public class LCService {
         }
     }
 
-    /** Проверяет и сохраняет доменную конфигурацию LC через порт хранилища. */
+    /** Проверяет и сохраняет доменную конфигурацию LC. */
     @Transactional
     public LC saveLC(LC domain) {
         validateForSave(domain);
         logger.info("Сохранение LC: id={}, name={}", domain.getId(), domain.getName());
+
         findOrCreateLockService.acquire();
-        LC saved = lcStore.save(domain);
+        Optional<LCEntity> existing = domain.getId() == null
+                ? Optional.empty()
+                : lcRepository.findById(domain.getId());
+        if (domain.getId() != null && existing.isEmpty()) {
+            throw new NoSuchElementException("LC с id=" + domain.getId() + " не найден");
+        }
+
+        Optional<LCEntity> duplicate = lcRepository.findCandidates(
+                        domain.getHeight(), domain.getWidth(), domain.getDepth(),
+                        domain.getUpperFrame(), domain.getBottomFrame(),
+                        domain.getColorBody(), domain.getColorDoor(),
+                        domain.getControlConfiguration().getFunctionalConfiguration().getDisplay(),
+                        domain.getControlConfiguration().getFunctionalConfiguration().getAccess().contains(com.lb_calc_web.domain.equipment.AccessPurpose.PIN),
+                        domain.getControlConfiguration().getFunctionalConfiguration().getAccess().contains(com.lb_calc_web.domain.equipment.AccessPurpose.RFID),
+                        domain.getControlConfiguration().getFunctionalConfiguration().getAccess().contains(com.lb_calc_web.domain.equipment.AccessPurpose.BAR_CODE),
+                        domain.getControlConfiguration().getFunctionalConfiguration().getAccess().contains(com.lb_calc_web.domain.equipment.AccessPurpose.QR_CODE),
+                        domain.getControlConfiguration().getFunctionalConfiguration().getPayment(),
+                        domain.getControlConfiguration().getFunctionalConfiguration().getPrinter())
+                .stream()
+                .filter(entity -> !Objects.equals(entity.getId(), domain.getId()))
+                .filter(entity -> LCEntityMapper.toDomain(entity, sizeBounds).equals(domain))
+                .findFirst();
+
+        if (duplicate.isPresent()) {
+            return LCEntityMapper.toDomain(duplicate.get(), sizeBounds);
+        }
+
+        LCEntity entity;
+        if (existing.isPresent()) {
+            entity = existing.get();
+            lcRepository.flush();
+            LCEntityMapper.updateEntity(domain, entity, equipmentService::findEquipmentEntity);
+        } else {
+            entity = LCEntityMapper.toEntity(domain, equipmentService::findEquipmentEntity);
+        }
+        LCEntity saved = lcRepository.save(entity);
+        domain.setId(saved.getId());
         logger.info("LC сохранён, id={}", saved.getId());
-        return saved;
+        return domain;
     }
 
     private ValidationSizeException createMappingValidationException(
@@ -159,7 +248,16 @@ public class LCService {
     /** Удаляет LC, если он не используется ни в одной конфигурации ALS. */
     @Transactional
     public void deleteLC(Long id) {
-        lcStore.delete(id);
+        if (id == null || id <= 0) {
+            throw new NoSuchElementException("LC с id=" + id + " не найден");
+        }
+        LCEntity entity = lcRepository.findById(id)
+                .orElseThrow(() -> new NoSuchElementException("LC с id=" + id + " не найден"));
+        if (lcRepository.existsInALS(id)) {
+            throw new IllegalStateException(
+                    "Нельзя удалить LC с id=" + id + ": модуль используется в конфигурациях ALS");
+        }
+        lcRepository.delete(entity);
         logger.info("LC удалён: id={}", id);
     }
 

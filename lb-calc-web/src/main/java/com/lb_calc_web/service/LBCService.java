@@ -13,7 +13,7 @@ import com.lb_calc_web.domain.model.FunctionalConfiguration;
 import com.lb_calc_web.domain.model.LBC;
 import com.lb_calc_web.entity.LBCEntity;
 import com.lb_calc_web.entity.EquipmentEntity;
-import com.lb_calc_web.repository.domain.LBCStore;
+import com.lb_calc_web.mapper.entity.LBCEntityMapper;
 import com.lb_calc_web.repository.LBCRepository;
 import com.lb_calc_web.service.validation.ValidationResult;
 import com.lb_calc_web.service.validation.ValidationSizeException;
@@ -24,11 +24,13 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Objects;
+import java.util.Optional;
 
 /** Сервис создания, восстановления, поиска, проверки и сохранения доменных конфигураций LBC. */
 @Service
@@ -38,21 +40,18 @@ public class LBCService {
 
     private final FindOrCreateLockService findOrCreateLockService;
     private final LBCRepository lbcRepository;
-    private final LBCStore lbcStore;
     private final SizeValidator sizeValidator;
     private final SizeBounds sizeBounds;
     private final EquipmentService equipmentService;
 
     public LBCService(
             LBCRepository lbcRepository,
-            LBCStore lbcStore,
             FindOrCreateLockService findOrCreateLockService,
             SizeValidator sizeValidator,
             SizeBounds sizeBounds,
             EquipmentService equipmentService
     ) {
         this.lbcRepository = Objects.requireNonNull(lbcRepository);
-        this.lbcStore = Objects.requireNonNull(lbcStore);
         this.findOrCreateLockService = Objects.requireNonNull(findOrCreateLockService);
         this.sizeValidator = Objects.requireNonNull(sizeValidator);
         this.sizeBounds = Objects.requireNonNull(sizeBounds);
@@ -104,19 +103,45 @@ public class LBCService {
         );
     }
 
-    /** Возвращает страницу доменных моделей LBC с фильтрацией в хранилище. */
+    /** Возвращает страницу LBC с фильтрами по столбцам до пагинации. */
     @Transactional(readOnly = true)
     public org.springframework.data.domain.Page<LBC> findPage(
             ModuleCatalogFilter filter, org.springframework.data.domain.Pageable pageable
     ) {
-        return lbcStore.findPage(filter, pageable);
+        java.util.List<org.springframework.data.jpa.domain.Specification<LBCEntity>> specifications =
+                new java.util.ArrayList<>();
+        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.id(filter.id()));
+        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.containsIgnoreCase("name", filter.name()));
+        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.equal("type", filter.type() == null || filter.type().isBlank()
+                ? null : TypeLb.valueOf(filter.type())));
+        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.integerRange(
+                "height", filter.heightMin(), filter.heightMax()));
+        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.integerRange(
+                "width", filter.widthMin(), filter.widthMax()));
+        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.integerRange(
+                "depth", filter.depthMin(), filter.depthMax()));
+        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.integerRange(
+                "countCells", filter.countCellsMin(), filter.countCellsMax()));
+        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.equal("displayPurpose", filter.displayPurpose()));
+        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.accessPurpose(
+                filter.accessPurpose()));
+        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.equal("paymentPurpose", filter.paymentPurpose()));
+        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.equal("printerPurpose", filter.printerPurpose()));
+        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.equal("colorBody", filter.colorBody()));
+        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.equal("colorDoor", filter.colorDoor()));
+        var specification = com.lb_calc_web.repository.specification.CatalogSpecifications.all(specifications);
+        return lbcRepository.findAll(specification, pageable).map(entity -> LBCEntityMapper.toDomain(entity, sizeBounds));
     }
 
     /** Возвращает все сохранённые комбинированные модули LBC. */
     @Transactional(readOnly = true)
     public List<LBC> findAll() {
         logger.debug("Получение списка LBC");
-        return lbcStore.findAll();
+        return lbcRepository.findAll().stream()
+                .sorted(Comparator.comparing(LBCEntity::getId,
+                        Comparator.nullsLast(Comparator.naturalOrder())))
+                .map(entity -> LBCEntityMapper.toDomain(entity, sizeBounds))
+                .toList();
     }
 
     /** Возвращает JPA-сущность модуля по идентификатору для связывания с ALS. */
@@ -129,11 +154,16 @@ public class LBCService {
                 new NoSuchElementException("LBC с id=" + id + " не найден"));
     }
 
-    /** Находит комбинированный модуль LBC по идентификатору. */
+        /** Находит комбинированный модуль LBC по идентификатору. */
     @Transactional(readOnly = true)
     public LBC findById(Long id) {
-        return lbcStore.findById(id).orElseThrow(() ->
-                new NoSuchElementException("LBC с id=" + id + " не найден"));
+        if (id == null || id <= 0) {
+            throw new NoSuchElementException("LBC с id=" + id + " не найден");
+        }
+        LBCEntity entity = lbcRepository.findById(id)
+                .orElseThrow(() -> new NoSuchElementException(
+                        "Комбинированный модуль LBC с id=" + id + " не найден"));
+        return LBCEntityMapper.toDomain(entity, sizeBounds);
     }
 
     /** Проверяет комплектацию и геометрию LBC перед сохранением в каталоге или составе ALS. */
@@ -152,13 +182,55 @@ public class LBCService {
         }
     }
 
-    /** Проверяет и сохраняет доменную конфигурацию LBC через порт хранилища. */
+    /** Проверяет и сохраняет доменную конфигурацию LBC. */
     @Transactional
     public LBC saveLBC(LBC domain) {
         validateForSave(domain);
         logger.info("Сохранение LBC: id={}, type={}", domain.getId(), domain.getTypeLb().getType());
+
         findOrCreateLockService.acquire();
-        return lbcStore.save(domain);
+        Optional<LBCEntity> existing = domain.getId() == null
+                ? Optional.empty()
+                : lbcRepository.findById(domain.getId());
+        if (domain.getId() != null && existing.isEmpty()) {
+            throw new NoSuchElementException("LBC с id=" + domain.getId() + " не найден");
+        }
+
+        TypeLb typeLb = domain.getTypeLb();
+        Optional<LBCEntity> duplicate = lbcRepository.findCandidates(
+                        domain.getHeight(), domain.getWidth(), domain.getDepth(),
+                        domain.getUpperFrame(), domain.getBottomFrame(),
+                        domain.getColorBody(), domain.getColorDoor(),
+                        typeLb, domain.getDoorThickness(),
+                        domain.getDirectionDoorOpening(), domain.getCountCells(),
+                        domain.getControlConfiguration().getFunctionalConfiguration().getDisplay(),
+                        domain.getControlConfiguration().getFunctionalConfiguration().getAccess().contains(com.lb_calc_web.domain.equipment.AccessPurpose.PIN),
+                        domain.getControlConfiguration().getFunctionalConfiguration().getAccess().contains(com.lb_calc_web.domain.equipment.AccessPurpose.RFID),
+                        domain.getControlConfiguration().getFunctionalConfiguration().getAccess().contains(com.lb_calc_web.domain.equipment.AccessPurpose.BAR_CODE),
+                        domain.getControlConfiguration().getFunctionalConfiguration().getAccess().contains(com.lb_calc_web.domain.equipment.AccessPurpose.QR_CODE),
+                        domain.getControlConfiguration().getFunctionalConfiguration().getPayment(),
+                        domain.getControlConfiguration().getFunctionalConfiguration().getPrinter())
+                .stream()
+                .filter(entity -> !Objects.equals(entity.getId(), domain.getId()))
+                .filter(entity -> LBCEntityMapper.toDomain(entity, sizeBounds).equals(domain))
+                .findFirst();
+
+        if (duplicate.isPresent()) {
+            return LBCEntityMapper.toDomain(duplicate.get(), sizeBounds);
+        }
+
+        LBCEntity entity;
+        if (existing.isPresent()) {
+            entity = existing.get();
+            lbcRepository.flush();
+            LBCEntityMapper.updateEntity(domain, entity, equipmentService::findEquipmentEntity);
+        } else {
+            entity = LBCEntityMapper.toEntity(domain, equipmentService::findEquipmentEntity);
+        }
+        LBCEntity saved = lbcRepository.save(entity);
+        domain.setId(saved.getId());
+        logger.info("LBC сохранён, id={}", saved.getId());
+        return domain;
     }
 
     private ValidationSizeException createMappingValidationException(
@@ -173,7 +245,16 @@ public class LBCService {
     /** Удаляет LBC, если он не используется ни в одной конфигурации ALS. */
     @Transactional
     public void deleteLBC(Long id) {
-        lbcStore.delete(id);
+        if (id == null || id <= 0) {
+            throw new NoSuchElementException("LBC с id=" + id + " не найден");
+        }
+        LBCEntity entity = lbcRepository.findById(id)
+                .orElseThrow(() -> new NoSuchElementException("LBC с id=" + id + " не найден"));
+        if (lbcRepository.existsInALS(id)) {
+            throw new IllegalStateException(
+                    "Нельзя удалить LBC с id=" + id + ": модуль используется в конфигурациях ALS");
+        }
+        lbcRepository.delete(entity);
         logger.info("LBC удалён: id={}", id);
     }
 
