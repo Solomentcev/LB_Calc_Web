@@ -6,7 +6,6 @@ import com.lb_calc_web.mapper.dto.EquipmentDtoMapper;
 import com.lb_calc_web.service.EquipmentService;
 import com.lb_calc_web.dto.LBCDTO;
 import com.lb_calc_web.mapper.dto.LBCDtoMapper;
-import com.lb_calc_web.service.image.LBCImageService;
 import com.lb_calc_web.service.validation.ValidationSizeException;
 import com.lb_calc_web.service.LBCService;
 import com.lb_calc_web.service.ModuleCatalogFilter;
@@ -62,7 +61,7 @@ public class LBCController extends BaseCatalogController {
                 "depth", "displayPurpose", "accessSort", "paymentPurpose", "printerPurpose",
                 "colorBody", "colorDoor");
         Pageable pageable = CatalogPageSupport.pageable(page, size, sort, direction, "id", allowedSorts);
-        var result = lbcService.findPage(filter, pageable).map(this::toDtoWithImage);
+        var result = lbcService.findPage(filter, pageable).map(LBCDtoMapper::toDto);
         model.addAttribute("lbcs", result.getContent());
         model.addAttribute("page", result);
         model.addAttribute("filters", filter);
@@ -82,7 +81,7 @@ public class LBCController extends BaseCatalogController {
         logger.debug("Открытие страницы создания LBC");
 
         LBC domain = lbcService.createLBC();
-        LBCDTO lbc = toDtoWithImage(domain);
+        LBCDTO lbc = LBCDtoMapper.toDto(domain);
         model.addAttribute("lbc", lbc);
         model.addAttribute("equipmentList", equipmentService.findAll().stream()
                 .map(EquipmentDtoMapper::toDto).toList());
@@ -104,7 +103,7 @@ public class LBCController extends BaseCatalogController {
                 id
         );
 
-        LBCDTO lbc = toDtoWithImage(lbcService.findById(id));
+        LBCDTO lbc = LBCDtoMapper.toDto(lbcService.findById(id));
         model.addAttribute("lbc", lbc);
         model.addAttribute("equipmentList", equipmentService.findAll().stream()
                 .map(EquipmentDtoMapper::toDto).toList());
@@ -128,7 +127,7 @@ public class LBCController extends BaseCatalogController {
                     equipmentService.findAll(), equipmentService.findDefaultModels());
             domain.setControlConfiguration(preparedConfiguration);
             lbcService.validateForSave(domain);
-            lbc = toDtoWithImage(domain);
+            lbc = LBCDtoMapper.toDto(domain);
         } catch (ValidationSizeException exception) {
             model.addAttribute("errors", ValidationErrorFormatter.format(exception.getValidationResult()));
         } catch (IllegalArgumentException | NoSuchElementException exception) {
@@ -182,13 +181,6 @@ public class LBCController extends BaseCatalogController {
             return "lbcs/lbc";
         }
     }
-
-    private LBCDTO toDtoWithImage(LBC domain) {
-        LBCDTO dto = LBCDtoMapper.toDto(domain);
-        dto.setStringLBCImage(LBCImageService.getStringLBCImage(domain));
-        return dto;
-    }
-
 
     /** Удаляет LBC из каталога, если он не используется в ALS. */
     @PostMapping("/{id}/delete")
