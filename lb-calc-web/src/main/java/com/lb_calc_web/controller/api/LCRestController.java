@@ -191,6 +191,7 @@ public class LCRestController {
         domain.getControlConfiguration().prepareFunctionalEquipment(
                 fallback, dto.isEquipmentProvided(),
                 equipmentService.findAll(), equipmentService.findDefaultModels());
+            domain.setControlConfiguration(domain.getControlConfiguration());
         LCDTO saved = LCDtoMapper.toDto(lcService.saveLC(domain));
         return ResponseEntity.status(HttpStatus.CREATED).body(
                 ApiResponse.success("LC успешно сохранён", saved)
