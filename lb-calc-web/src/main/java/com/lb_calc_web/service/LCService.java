@@ -1,18 +1,14 @@
 package com.lb_calc_web.service;
 
 import com.lb_calc_web.domain.attributes.Colors;
-import com.lb_calc_web.domain.equipment.AccessPurpose;
-import com.lb_calc_web.domain.equipment.DisplayPurpose;
-import com.lb_calc_web.domain.equipment.PaymentPurpose;
-import com.lb_calc_web.domain.equipment.PrinterPurpose;
 import com.lb_calc_web.domain.model.ControlConfiguration;
 
 import com.lb_calc_web.domain.model.FunctionalConfiguration;
 import com.lb_calc_web.domain.model.LC;
 import com.lb_calc_web.entity.LCEntity;
-import com.lb_calc_web.entity.EquipmentEntity;
 import com.lb_calc_web.mapper.entity.LCEntityMapper;
 import com.lb_calc_web.repository.LCRepository;
+import com.lb_calc_web.repository.EquipmentRepository;
 import com.lb_calc_web.service.validation.ValidationResult;
 import com.lb_calc_web.service.validation.ValidationSizeException;
 import com.lb_calc_web.service.validation.size.SizeValidator;
@@ -24,9 +20,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Comparator;
-import java.util.EnumSet;
 import java.util.List;
-import jakarta.persistence.criteria.SetJoin;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Objects;
@@ -43,19 +37,22 @@ public class LCService {
     private final SizeValidator sizeValidator;
     private final SizeBounds sizeBounds;
     private final EquipmentService equipmentService;
+    private final EquipmentRepository equipmentRepository;
 
     public LCService(
             LCRepository lcRepository,
             FindOrCreateLockService findOrCreateLockService,
             SizeValidator sizeValidator,
             SizeBounds sizeBounds,
-            EquipmentService equipmentService
+            EquipmentService equipmentService,
+            EquipmentRepository equipmentRepository
     ) {
         this.lcRepository = Objects.requireNonNull(lcRepository);
         this.findOrCreateLockService = Objects.requireNonNull(findOrCreateLockService);
         this.sizeValidator = Objects.requireNonNull(sizeValidator);
         this.sizeBounds = Objects.requireNonNull(sizeBounds);
         this.equipmentService = Objects.requireNonNull(equipmentService);
+        this.equipmentRepository = Objects.requireNonNull(equipmentRepository);
     }
 
     /** Создаёт несохранённый LC с параметрами по умолчанию. */
@@ -160,12 +157,6 @@ public class LCService {
                 .toList();
     }
 
-    /** Возвращает JPA-сущность LC для связывания с ALS. */
-    @Transactional(readOnly = true)
-    public LCEntity findEntityById(Long id) {
-        return lcRepository.findEntityById(id);
-    }
-
     /** Находит доменную модель управляющего модуля LC по идентификатору. */
     @Transactional(readOnly = true)
     public LC findById(Long id) {
@@ -226,7 +217,7 @@ public class LCService {
         if (existing.isPresent()) {
             entity = existing.get();
             lcRepository.flush();
-            LCEntityMapper.updateEntity(domain, entity, equipmentService::findEquipmentEntity);
+            LCEntityMapper.updateEntity(domain, entity, equipment -> equipmentRepository.findEntityById(equipment.getId()));
         } else {
             entity = LCEntityMapper.toEntity(domain, equipmentService::findEquipmentEntity);
         }

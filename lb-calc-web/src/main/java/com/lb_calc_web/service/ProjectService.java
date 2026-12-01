@@ -14,6 +14,9 @@ import com.lb_calc_web.entity.EmployeeEntity;
 import com.lb_calc_web.entity.ProjectEntity;
 import com.lb_calc_web.service.validation.ValidationSizeException;
 import com.lb_calc_web.mapper.entity.ProjectEntityMapper;
+import com.lb_calc_web.mapper.entity.ALSEntityMapper;
+import com.lb_calc_web.repository.ALSRepository;
+import com.lb_calc_web.repository.EmployeeRepository;
 import com.lb_calc_web.repository.ProjectRepository;
 import com.lb_calc_web.service.validation.size.SizeValidator;
 import com.lb_calc_web.service.validation.size.SizeBounds;
@@ -44,6 +47,8 @@ public class ProjectService {
 
 
     private final ProjectRepository projectRepository;
+    private final ALSRepository alsRepository;
+    private final EmployeeRepository employeeRepository;
     private final ALSService alsService;
     private final EmployeeService employeeService;
     private final SizeValidator sizeValidator;
@@ -51,12 +56,16 @@ public class ProjectService {
 
     public ProjectService(
             ProjectRepository projectRepository,
+            ALSRepository alsRepository,
+            EmployeeRepository employeeRepository,
             ALSService alsService,
             EmployeeService employeeService,
             SizeValidator sizeValidator,
             SizeBounds sizeBounds
     ) {
         this.projectRepository = projectRepository;
+        this.alsRepository = alsRepository;
+        this.employeeRepository = employeeRepository;
         this.alsService = alsService;
         this.employeeService = employeeService;
         this.sizeValidator = sizeValidator;
@@ -111,7 +120,7 @@ public class ProjectService {
                 .orElse((root, query, builder) -> builder.conjunction());
 
         return projectRepository.findAll(specification, pageable)
-                .map(entity -> ProjectEntityMapper.toDomain(entity, alsService::restoreDomain));
+                .map(entity -> ProjectEntityMapper.toDomain(entity, entity -> ALSEntityMapper.toDomain(entity, sizeBounds)));
     }
 
     private void addTextFilter(
@@ -746,7 +755,7 @@ return projectRepository.findAllWithUsers()
         if (existing == null) {
             entity = ProjectEntityMapper.toEntity(
                     domain,
-                    employeeService::findEmployeeEntity,
+                    employee -> employeeRepository.findEntityById(employee.getId()),
                     alsResolver
             );
         } else {
@@ -860,7 +869,8 @@ return projectRepository.findAllWithUsers()
             ids.add(id);
         }
 
-        Map<Long, ALSEntity> entitiesById = alsService.findEntitiesByIds(ids);
+        Map<Long, ALSEntity> entitiesById = alsRepository.findAllById(ids).stream()
+                .collect(java.util.stream.Collectors.toMap(ALSEntity::getId, entity -> entity));
 
         for (Long id : ids) {
             if (!entitiesById.containsKey(id)) {

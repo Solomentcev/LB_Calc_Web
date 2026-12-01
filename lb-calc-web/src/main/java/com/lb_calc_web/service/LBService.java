@@ -127,16 +127,6 @@ public class LBService {
                 .toList();
     }
 
-    /** Возвращает JPA-сущность модуля по идентификатору для связывания с ALS. */
-    @Transactional(readOnly = true)
-    public LBEntity findEntityById(Long id) {
-        if (id == null || id <= 0) {
-            throw new NoSuchElementException("LB с id=" + id + " не найден");
-        }
-        return lbRepository.findById(id).orElseThrow(() ->
-                new NoSuchElementException("LB с id=" + id + " не найден"));
-    }
-
         /** Возвращает LB по идентификатору. */
     @Transactional(readOnly = true)
     public LB findById(Long id) {
@@ -144,8 +134,7 @@ public class LBService {
         if (id == null || id <= 0) {
             throw new NoSuchElementException("LB с id=" + id + " не найден");
         }
-        LBEntity entity = lbRepository.findById(id).orElseThrow(() ->
-                new NoSuchElementException("Модуль хранения LB с id=" + id + " не найден"));
+        LBEntity entity = lbRepository.findEntityById(id);
         return LBEntityMapper.toDomain(entity, sizeBounds);
     }
 
@@ -212,8 +201,7 @@ public class LBService {
         if (id == null || id <= 0) {
             throw new NoSuchElementException("LB с id=" + id + " не найден");
         }
-        LBEntity entity = lbRepository.findById(id)
-                .orElseThrow(() -> new NoSuchElementException("LB с id=" + id + " не найден"));
+        LBEntity entity = lbRepository.findEntityById(id);
         if (lbRepository.existsInALS(id)) {
             throw new IllegalStateException(
                     "Нельзя удалить LB с id=" + id + ": модуль используется в конфигурациях ALS");

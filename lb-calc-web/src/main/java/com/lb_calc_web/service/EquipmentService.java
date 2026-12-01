@@ -128,18 +128,6 @@ public class EquipmentService {
                 .collect(Collectors.toUnmodifiableSet());
     }
 
-    /** Разрешает доменную модель оборудования в JPA-сущность для сохранения связей. */
-    @Transactional(readOnly = true)
-    public EquipmentEntity findEquipmentEntity(Equipment equipment) {
-        Objects.requireNonNull(equipment, "Оборудование не должно быть null");
-        Long id = equipment.getId();
-        if (id == null || id <= 0) {
-            throw new IllegalArgumentException(
-                    "Модель оборудования должна иметь положительный идентификатор");
-        }
-        return findEntity(id);
-    }
-
     /** Находит модель оборудования по идентификатору. */
     @Transactional(readOnly = true)
     public Equipment findById(Long id) {
@@ -241,8 +229,6 @@ public class EquipmentService {
         if (id == null || id <= 0) {
             throw new NoSuchElementException("Модель оборудования с id=" + id + " не найдена");
         }
-        return equipmentRepository.findById(id)
-                .orElseThrow(() -> new NoSuchElementException(
-                        "Модель оборудования с id=" + id + " не найдена"));
+        return equipmentRepository.findEntityById(id);
     }
 }

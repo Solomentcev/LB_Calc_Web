@@ -12,9 +12,19 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import java.util.NoSuchElementException;
 
 /** Репозиторий комбинированных модулей LBC с запросами поиска кандидатов на совпадение конфигурации. */
 public interface LBCRepository extends JpaRepository<LBCEntity, Long>, JpaSpecificationExecutor<LBCEntity> {
+
+    /** Находит сохранённую сущность LBC или сообщает, что модуль не найден. */
+    default LBCEntity findEntityById(Long id) {
+        if (id == null || id <= 0) {
+            throw new NoSuchElementException("Модуль LBC с id=" + id + " не найден");
+        }
+        return findById(id).orElseThrow(() ->
+                new NoSuchElementException("Модуль LBC с id=" + id + " не найден"));
+    }
 
     /** Находит LBC-кандидаты с совпадающими конструктивными параметрами под блокирующей блокировкой. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)

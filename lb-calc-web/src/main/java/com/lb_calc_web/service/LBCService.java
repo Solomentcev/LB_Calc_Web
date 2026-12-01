@@ -3,16 +3,12 @@ package com.lb_calc_web.service;
 import com.lb_calc_web.domain.attributes.Colors;
 import com.lb_calc_web.domain.attributes.DirectionDoorOpening;
 import com.lb_calc_web.domain.attributes.TypeLb;
-import com.lb_calc_web.domain.equipment.AccessPurpose;
-import com.lb_calc_web.domain.equipment.DisplayPurpose;
-import com.lb_calc_web.domain.equipment.PaymentPurpose;
-import com.lb_calc_web.domain.equipment.PrinterPurpose;
 import com.lb_calc_web.domain.model.ControlConfiguration;
 
 import com.lb_calc_web.domain.model.FunctionalConfiguration;
 import com.lb_calc_web.domain.model.LBC;
 import com.lb_calc_web.entity.LBCEntity;
-import com.lb_calc_web.entity.EquipmentEntity;
+import com.lb_calc_web.repository.EquipmentRepository;
 import com.lb_calc_web.mapper.entity.LBCEntityMapper;
 import com.lb_calc_web.repository.LBCRepository;
 import com.lb_calc_web.service.validation.ValidationResult;
@@ -25,7 +21,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Comparator;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
@@ -43,19 +38,22 @@ public class LBCService {
     private final SizeValidator sizeValidator;
     private final SizeBounds sizeBounds;
     private final EquipmentService equipmentService;
+    private final EquipmentRepository equipmentRepository;
 
     public LBCService(
             LBCRepository lbcRepository,
             FindOrCreateLockService findOrCreateLockService,
             SizeValidator sizeValidator,
             SizeBounds sizeBounds,
-            EquipmentService equipmentService
+            EquipmentService equipmentService,
+            EquipmentRepository equipmentRepository
     ) {
         this.lbcRepository = Objects.requireNonNull(lbcRepository);
         this.findOrCreateLockService = Objects.requireNonNull(findOrCreateLockService);
         this.sizeValidator = Objects.requireNonNull(sizeValidator);
         this.sizeBounds = Objects.requireNonNull(sizeBounds);
         this.equipmentService = Objects.requireNonNull(equipmentService);
+        this.equipmentRepository = Objects.requireNonNull(equipmentRepository);
     }
 
     /** Создаёт несохранённый LBC с параметрами по умолчанию. */
@@ -144,25 +142,13 @@ public class LBCService {
                 .toList();
     }
 
-    /** Возвращает JPA-сущность модуля по идентификатору для связывания с ALS. */
-    @Transactional(readOnly = true)
-    public LBCEntity findEntityById(Long id) {
-        if (id == null || id <= 0) {
-            throw new NoSuchElementException("LBC с id=" + id + " не найден");
-        }
-        return lbcRepository.findById(id).orElseThrow(() ->
-                new NoSuchElementException("LBC с id=" + id + " не найден"));
-    }
-
         /** Находит комбинированный модуль LBC по идентификатору. */
     @Transactional(readOnly = true)
     public LBC findById(Long id) {
         if (id == null || id <= 0) {
             throw new NoSuchElementException("LBC с id=" + id + " не найден");
         }
-        LBCEntity entity = lbcRepository.findById(id)
-                .orElseThrow(() -> new NoSuchElementException(
-                        "Комбинированный модуль LBC с id=" + id + " не найден"));
+        LBCEntity entity = lbcRepository.findEntityById(id);
         return LBCEntityMapper.toDomain(entity, sizeBounds);
     }
 
@@ -223,7 +209,7 @@ public class LBCService {
         if (existing.isPresent()) {
             entity = existing.get();
             lbcRepository.flush();
-            LBCEntityMapper.updateEntity(domain, entity, equipmentService::findEquipmentEntity);
+            LBCEntityMapper.updateEntity(domain, entity, equipment -> equipmentRepository.findEntityById(equipment.getId()));
         } else {
             entity = LBCEntityMapper.toEntity(domain, equipmentService::findEquipmentEntity);
         }

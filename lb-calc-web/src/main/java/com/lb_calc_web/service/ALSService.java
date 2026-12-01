@@ -18,6 +18,9 @@ import com.lb_calc_web.entity.ModuleEntity;
 import com.lb_calc_web.mapper.entity.ALSEntityMapper;
 import com.lb_calc_web.mapper.entity.ModuleEntityMapper;
 import com.lb_calc_web.repository.ALSRepository;
+import com.lb_calc_web.repository.LBRepository;
+import com.lb_calc_web.repository.LCRepository;
+import com.lb_calc_web.repository.LBCRepository;
 import com.lb_calc_web.repository.ProjectALSRepository;
 import com.lb_calc_web.service.validation.ValidationSizeException;
 import com.lb_calc_web.service.validation.size.SizeValidator;
@@ -43,6 +46,9 @@ public class ALSService {
 
     private final FindOrCreateLockService findOrCreateLockService;
     private final ALSRepository alsRepository;
+    private final LBRepository lbRepository;
+    private final LCRepository lcRepository;
+    private final LBCRepository lbcRepository;
     private final ProjectALSRepository projectALSRepository;
     private final LBService lbService;
     private final LCService lcService;
@@ -53,6 +59,9 @@ public class ALSService {
 
     public ALSService(
             ALSRepository alsRepository,
+            LBRepository lbRepository,
+            LCRepository lcRepository,
+            LBCRepository lbcRepository,
             ProjectALSRepository projectALSRepository,
             LBService lbService,
             LCService lcService,
@@ -63,6 +72,9 @@ public class ALSService {
             SizeBounds sizeBounds
     ) {
         this.alsRepository = Objects.requireNonNull(alsRepository);
+        this.lbRepository = Objects.requireNonNull(lbRepository);
+        this.lcRepository = Objects.requireNonNull(lcRepository);
+        this.lbcRepository = Objects.requireNonNull(lbcRepository);
         this.projectALSRepository = Objects.requireNonNull(projectALSRepository);
         this.lbService = Objects.requireNonNull(lbService);
         this.lcService = Objects.requireNonNull(lcService);
@@ -71,17 +83,6 @@ public class ALSService {
         this.sizeValidator = Objects.requireNonNull(sizeValidator);
         this.equipmentService = Objects.requireNonNull(equipmentService);
         this.sizeBounds = Objects.requireNonNull(sizeBounds);
-    }
-
-    /** Загружает JPA-сущности ALS одним запросом по набору идентификаторов. */
-    @Transactional(readOnly = true)
-    public java.util.Map<Long, ALSEntity> findEntitiesByIds(java.util.Collection<Long> ids) {
-        Objects.requireNonNull(ids, "Список идентификаторов ALS не должен быть null");
-        if (ids.isEmpty()) {
-            return java.util.Map.of();
-        }
-        return alsRepository.findAllById(ids).stream()
-                .collect(java.util.stream.Collectors.toMap(ALSEntity::getId, entity -> entity));
     }
 
     /**
@@ -126,13 +127,6 @@ public class ALSService {
                 "colorDoor", filter.colorDoor()));
         var specification = com.lb_calc_web.repository.specification.CatalogSpecifications.all(specifications);
         return alsRepository.findAll(specification, pageable).map(entity -> ALSEntityMapper.toDomain(entity, sizeBounds));
-    }
-
-    /** Преобразует загруженную JPA-сущность ALS в доменную модель. */
-    @Transactional(readOnly = true)
-    public ALS restoreDomain(ALSEntity entity) {
-        Objects.requireNonNull(entity, "ALSEntity не должна быть null");
-        return ALSEntityMapper.toDomain(entity, sizeBounds);
     }
 
     /** Возвращает все сохранённые конфигурации ALS. */
@@ -551,17 +545,17 @@ public class ALSService {
             LB candidate = lb.copy();
             candidate.setId(null);
             LB saved = lbService.saveLB(candidate);
-            resolved = lbService.findEntityById(saved.getId());
+            resolved = lbRepository.findEntityById(saved.getId());
         } else if (domain instanceof LC lc) {
             LC candidate = lc.copy();
             candidate.setId(null);
             LC saved = lcService.saveLC(candidate);
-            resolved = lcService.findEntityById(saved.getId());
+            resolved = lcRepository.findEntityById(saved.getId());
         } else if (domain instanceof LBC lbc) {
             LBC candidate = lbc.copy();
             candidate.setId(null);
             LBC saved = lbcService.saveLBC(candidate);
-            resolved = lbcService.findEntityById(saved.getId());
+            resolved = lbcRepository.findEntityById(saved.getId());
         } else {
             throw new IllegalArgumentException(
                     "Неподдерживаемый тип доменного модуля: " + domain.getClass().getName());
