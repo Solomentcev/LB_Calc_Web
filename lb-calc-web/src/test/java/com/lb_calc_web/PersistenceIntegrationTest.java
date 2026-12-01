@@ -563,8 +563,10 @@ class PersistenceIntegrationTest {
 
         try {
             Employee employee = EmployeeEntityMapper.toDomain(employeeEntity);
-            ALS repeatedALS = restoreAlsDto(TestDataFactory.validALSDTO(null));
-            ALS independentALS = restoreAlsDto(TestDataFactory.validLBCALSDTO(null));
+            ALS repeatedALS = alsService.prepareConfiguration(
+                    null, restoreAlsDto(TestDataFactory.validALSDTO(null)), false);
+            ALS independentALS = alsService.prepareConfiguration(
+                    null, restoreAlsDto(TestDataFactory.validLBCALSDTO(null)), false);
 
             Project requested = new Project(
                     "ProjectService replacement",
