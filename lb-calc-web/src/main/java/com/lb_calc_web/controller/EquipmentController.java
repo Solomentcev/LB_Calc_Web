@@ -63,8 +63,7 @@ public class EquipmentController {
                 .map(EquipmentDtoMapper::toDto);
         model.addAttribute("equipmentList", result.getContent());
         model.addAttribute("filters", filter);
-        CatalogPageSupport.addModelAttributes(
-                model, result, pageable, "/equipment", CatalogPageSupport.sortOptions());
+        CatalogPageSupport.addModelAttributes(model, result, pageable);
         return "equipment/equipments";
     }
 
