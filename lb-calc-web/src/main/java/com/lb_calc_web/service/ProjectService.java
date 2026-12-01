@@ -10,7 +10,6 @@ import com.lb_calc_web.domain.model.Project;
 import com.lb_calc_web.service.validation.ValidationError;
 import com.lb_calc_web.service.validation.ValidationResult;
 import com.lb_calc_web.entity.ALSEntity;
-import com.lb_calc_web.entity.EmployeeEntity;
 import com.lb_calc_web.entity.ProjectEntity;
 import com.lb_calc_web.service.validation.ValidationSizeException;
 import com.lb_calc_web.mapper.entity.ProjectEntityMapper;

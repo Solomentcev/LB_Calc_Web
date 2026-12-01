@@ -209,9 +209,16 @@ public class LBCService {
         if (existing.isPresent()) {
             entity = existing.get();
             lbcRepository.flush();
-            LBCEntityMapper.updateEntity(domain, entity, equipment -> equipmentRepository.findEntityById(equipment.getId()));
+            LBCEntityMapper.updateEntity(
+                    domain,
+                    entity,
+                    equipment -> equipmentRepository.findEntityById(equipment.getId())
+            );
         } else {
-            entity = LBCEntityMapper.toEntity(domain, equipment -> equipmentRepository.findEntityById(equipment.getId()));
+            entity = LBCEntityMapper.toEntity(
+                    domain,
+                    equipment -> equipmentRepository.findEntityById(equipment.getId())
+            );
         }
         LBCEntity saved = lbcRepository.save(entity);
         domain.setId(saved.getId());
