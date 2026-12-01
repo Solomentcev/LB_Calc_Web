@@ -29,7 +29,7 @@ public class EquipmentService {
     private static final Logger logger = LoggerFactory.getLogger(EquipmentService.class);
 
     private final EquipmentRepository equipmentRepository;
-    public EquipmentCatalogService(EquipmentRepository equipmentRepository) {
+    public EquipmentService(EquipmentRepository equipmentRepository) {
         this.equipmentRepository = Objects.requireNonNull(equipmentRepository);
     }
 
