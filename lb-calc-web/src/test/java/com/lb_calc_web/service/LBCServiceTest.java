@@ -45,6 +45,10 @@ class LBCServiceTest {
         equipmentService = mock(EquipmentService.class);
         when(equipmentService.findAll()).thenReturn(List.of());
         when(equipmentService.findDefaultModels()).thenReturn(Set.of());
+        when(equipmentService.findEquipmentEntity(any(Equipment.class))).thenAnswer(invocation -> {
+            Equipment model = invocation.getArgument(0);
+            return equipmentRepository.findById(model.getId()).orElseThrow();
+        });
         service = new LBCService(
                 repository, lockService,
                 TestDataFactory.createSizeValidator(), TestDataFactory.createSizeBounds(),
