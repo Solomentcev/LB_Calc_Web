@@ -15,6 +15,7 @@ import com.lb_calc_web.service.validation.size.SizeValidator;
 import com.lb_calc_web.service.validation.size.SizeBounds;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -100,7 +101,7 @@ public class LCService {
     public org.springframework.data.domain.Page<LC> findPage(
             LCCatalogFilter filter, org.springframework.data.domain.Pageable pageable
     ) {
-        var specifications = List.of(
+        List<Specification<LCEntity>> specifications = List.of(
                 com.lb_calc_web.repository.specification.CatalogSpecifications.id(filter.id()),
                 com.lb_calc_web.repository.specification.CatalogSpecifications.containsIgnoreCase(
                         "name", filter.name()),
