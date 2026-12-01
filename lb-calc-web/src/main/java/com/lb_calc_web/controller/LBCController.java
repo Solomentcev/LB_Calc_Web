@@ -80,8 +80,7 @@ public class LBCController extends BaseCatalogController {
         LBC domain = lbcService.createLBC();
         LBCDTO lbc = LBCDtoMapper.toDto(domain);
         model.addAttribute("lbc", lbc);
-        model.addAttribute("equipmentList", equipmentService.findAll().stream()
-                .map(EquipmentDtoMapper::toDto).toList());
+        addEquipmentList(model, equipmentService);
 
         return "lbcs/lbc";
     }
@@ -102,8 +101,7 @@ public class LBCController extends BaseCatalogController {
 
         LBCDTO lbc = LBCDtoMapper.toDto(lbcService.findById(id));
         model.addAttribute("lbc", lbc);
-        model.addAttribute("equipmentList", equipmentService.findAll().stream()
-                .map(EquipmentDtoMapper::toDto).toList());
+        addEquipmentList(model, equipmentService);
 
         return "lbcs/lbc";
     }
@@ -131,8 +129,7 @@ public class LBCController extends BaseCatalogController {
             model.addAttribute("errors", List.of("Проверьте введённые параметры модуля."));
         }
         model.addAttribute("lbc", lbc);
-            model.addAttribute("equipmentList", equipmentService.findAll().stream()
-                    .map(EquipmentDtoMapper::toDto).toList());
+            addEquipmentList(model, equipmentService);
         return "lbcs/lbc";
     }
 
@@ -166,15 +163,13 @@ public class LBCController extends BaseCatalogController {
                     ValidationErrorFormatter.format(e.getValidationResult())
             );
             model.addAttribute("lbc", lbc);
-            model.addAttribute("equipmentList", equipmentService.findAll().stream()
-                    .map(EquipmentDtoMapper::toDto).toList());
+            addEquipmentList(model, equipmentService);
 
             return "lbcs/lbc";
         } catch (IllegalArgumentException | NoSuchElementException e) {
             model.addAttribute("errors", List.of(e.getMessage()));
             model.addAttribute("lbc", lbc);
-            model.addAttribute("equipmentList", equipmentService.findAll().stream()
-                    .map(EquipmentDtoMapper::toDto).toList());
+            addEquipmentList(model, equipmentService);
             return "lbcs/lbc";
         }
     }
