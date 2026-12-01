@@ -59,16 +59,10 @@ public abstract class BaseCatalogController {
         return positionControlModuleList;
     }
 
-    /** Возвращает настроенный список конструктивных типов модулей хранения. */
-    @ModelAttribute("typeList")
-    public List<String> typeList() {
-        return getTypeLbList();
-    }
-
     /** Возвращает типы LB, разрешённые конфигурацией приложения. */
     @ModelAttribute("typeLbList")
     public List<String> typeLbList() {
-        return getTypeLbList();
+        return Arrays.stream(TypeLb.values()).map(Enum::name).toList();
     }
 
     /** Возвращает допустимые направления открывания дверей. */
