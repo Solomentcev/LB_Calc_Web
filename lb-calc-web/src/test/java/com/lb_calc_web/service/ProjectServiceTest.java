@@ -91,10 +91,16 @@ class ProjectServiceTest {
     }
 
     @Test
-    void saveProject_domain_shouldValidateBeforePersistingALS() {
+    void saveProject_domain_shouldDelegateALSValidationToALSService() {
         Employee employee = new Employee(1L, "Иван", "Иванов", "ivan@example.com",
                 java.time.LocalDate.of(2026, 9, 18), Role.ROLE_MANAGER);
         when(employeeService.getCurrentEmployee()).thenReturn(employee);
+        when(alsService.findById(10L)).thenReturn(TestDataFactory.validALS(10L));
+        com.lb_calc_web.service.validation.ValidationResult validation =
+                new com.lb_calc_web.service.validation.ValidationResult("ALS", 10L);
+        validation.addError("height", "Некорректная высота", 10, 100, 3000);
+        when(alsService.saveALS(any(com.lb_calc_web.domain.model.ALS.class)))
+                .thenThrow(new ValidationSizeException(validation));
 
         ProjectDTO dto = TestDataFactory.validProject(1L);
         dto.setId(null);
@@ -114,7 +120,7 @@ class ProjectServiceTest {
                 () -> projectService.saveProject(domain)
         );
 
-        verify(alsService, never()).saveALS(any(com.lb_calc_web.domain.model.ALS.class));
+        verify(alsService).saveALS(any(com.lb_calc_web.domain.model.ALS.class));
         verify(projectRepository, never()).save(any(ProjectEntity.class));
     }
 
