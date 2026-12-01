@@ -355,7 +355,7 @@ public class ProjectController
             Model model
     ) {
         ProjectDTO project =
-                ProjectDtoMapper.toDto(projectService.findById(projectId), sizeBounds);
+                ProjectDtoMapper.toDto(projectService.findById(projectId), null);
 
         ALSDTO als =
                 ALSDtoMapper.toDto(projectService.findALSInProject(projectId, alsId), sizeBounds);
@@ -406,7 +406,7 @@ public class ProjectController
             model.addAttribute("ALSErrors", List.of(exception.getMessage()));
             preview = projectService.findById(projectId);
         }
-        model.addAttribute("project", ProjectDtoMapper.toDto(preview, sizeBounds));
+        model.addAttribute("project", ProjectDtoMapper.toDto(preview, null));
         if (replacement != null) {
             als = ALSDtoMapper.toDto(replacement, sizeBounds);
         }
@@ -466,7 +466,7 @@ public class ProjectController
 
             model.addAttribute(
                     "project",
-                    ProjectDtoMapper.toDto(projectService.findById(projectId), sizeBounds)
+                    ProjectDtoMapper.toDto(projectService.findById(projectId), null)
             );
             model.addAttribute("projectId", projectId);
             model.addAttribute("alsId", alsId);
@@ -478,7 +478,7 @@ public class ProjectController
                 als = ALSDtoMapper.toDto(replacement, sizeBounds);
             }
             model.addAttribute("als", als);
-            model.addAttribute("project", ProjectDtoMapper.toDto(projectService.findById(projectId), sizeBounds));
+            model.addAttribute("project", ProjectDtoMapper.toDto(projectService.findById(projectId), null));
             model.addAttribute("projectId", projectId);
             model.addAttribute("alsId", alsId);
             return "alss/als";
@@ -498,10 +498,10 @@ public class ProjectController
             Model model
     ) {
         ProjectDTO project =
-                ProjectDtoMapper.toDto(projectService.findById(projectId), sizeBounds);
+                ProjectDtoMapper.toDto(projectService.findById(projectId), null);
 
         ALSDTO als =
-                ALSDtoMapper.toDto(projectService.findALSInProject(projectId, alsId), sizeBounds);
+                ALSDtoMapper.toDto(projectService.findALSInProject(projectId, alsId), null);
 
         LC lcDomain = projectService.findLCInProject(projectId, alsId, lcId);
 
@@ -542,8 +542,8 @@ public class ProjectController
             model.addAttribute("errors", List.of(exception.getMessage()));
             preview = projectService.findById(projectId);
         }
-        model.addAttribute("project", ProjectDtoMapper.toDto(preview, sizeBounds));
-        model.addAttribute("als", ALSDtoMapper.toDto(updatedALS, sizeBounds));
+        model.addAttribute("project", ProjectDtoMapper.toDto(preview, null));
+        model.addAttribute("als", ALSDtoMapper.toDto(updatedALS, null));
         model.addAttribute("lc", lcForm);
         addEquipmentList(model, equipmentService);
         model.addAttribute("projectId", projectId);
@@ -593,12 +593,12 @@ public class ProjectController
 
             model.addAttribute(
                     "project",
-                    ProjectDtoMapper.toDto(projectService.findById(projectId), sizeBounds)
+                    ProjectDtoMapper.toDto(projectService.findById(projectId), null)
             );
 
             model.addAttribute(
                     "als",
-                    ALSDtoMapper.toDto(projectService.findALSInProject(projectId, alsId), sizeBounds)
+                    ALSDtoMapper.toDto(projectService.findALSInProject(projectId, alsId), null)
             );
 
             LCDTO lcForm = replacement == null ? lc : LCDtoMapper.toDto(replacement, sizeBounds);
@@ -637,10 +637,10 @@ public class ProjectController
             Model model
     ) {
         ProjectDTO project =
-                ProjectDtoMapper.toDto(projectService.findById(projectId), sizeBounds);
+                ProjectDtoMapper.toDto(projectService.findById(projectId), null);
 
         ALSDTO als =
-                ALSDtoMapper.toDto(projectService.findALSInProject(projectId, alsId), sizeBounds);
+                ALSDtoMapper.toDto(projectService.findALSInProject(projectId, alsId), null);
 
         LBC lbcDomain = projectService.findLBCInProject(projectId, alsId, lbcId);
 
@@ -679,8 +679,8 @@ public class ProjectController
             model.addAttribute("errors", List.of(exception.getMessage()));
             preview = projectService.findById(projectId);
         }
-        model.addAttribute("project", ProjectDtoMapper.toDto(preview, sizeBounds));
-        model.addAttribute("als", ALSDtoMapper.toDto(updatedALS, sizeBounds));
+        model.addAttribute("project", ProjectDtoMapper.toDto(preview, null));
+        model.addAttribute("als", ALSDtoMapper.toDto(updatedALS, null));
         model.addAttribute("lbc", lbcForm);
         addEquipmentList(model, equipmentService);
         model.addAttribute("projectId", projectId);
@@ -724,9 +724,9 @@ public class ProjectController
                     "errors",
                     ValidationErrorFormatter.format(e.getValidationResult())
             );
-            model.addAttribute("project", ProjectDtoMapper.toDto(projectService.findById(projectId), sizeBounds));
+            model.addAttribute("project", ProjectDtoMapper.toDto(projectService.findById(projectId), null));
 
-            model.addAttribute("als", ALSDtoMapper.toDto(projectService.findALSInProject(projectId, alsId), sizeBounds));
+            model.addAttribute("als", ALSDtoMapper.toDto(projectService.findALSInProject(projectId, alsId), null));
 
             LBCDTO lbcForm = replacement == null ? lbc : LBCDtoMapper.toDto(replacement, sizeBounds);
             model.addAttribute("lbc", lbcForm);
@@ -753,10 +753,10 @@ public class ProjectController
             Model model
     ) {
         ProjectDTO project =
-                ProjectDtoMapper.toDto(projectService.findById(projectId), sizeBounds);
+                ProjectDtoMapper.toDto(projectService.findById(projectId), null);
 
         ALSDTO als =
-                ALSDtoMapper.toDto(projectService.findALSInProject(projectId, alsId), sizeBounds);
+                ALSDtoMapper.toDto(projectService.findALSInProject(projectId, alsId), null);
 
         LBDTO lb =
                 LBDtoMapper.toDto(
@@ -801,8 +801,8 @@ public class ProjectController
         if (replacement != null) {
             lb = LBDtoMapper.toDto(replacement, sizeBounds);
         }
-        model.addAttribute("project", ProjectDtoMapper.toDto(preview, sizeBounds));
-        model.addAttribute("als", ALSDtoMapper.toDto(updatedALS, sizeBounds));
+        model.addAttribute("project", ProjectDtoMapper.toDto(preview, null));
+        model.addAttribute("als", ALSDtoMapper.toDto(updatedALS, null));
         model.addAttribute("lb", lb);
         model.addAttribute("projectId", projectId);
         model.addAttribute("alsId", alsId);
@@ -849,9 +849,9 @@ public class ProjectController
                 lb = LBDtoMapper.toDto(replacement, sizeBounds);
             }
 
-            model.addAttribute("project", ProjectDtoMapper.toDto(projectService.findById(projectId), sizeBounds));
+            model.addAttribute("project", ProjectDtoMapper.toDto(projectService.findById(projectId), null));
 
-            model.addAttribute("als", ALSDtoMapper.toDto(projectService.findALSInProject(projectId, alsId), sizeBounds));
+            model.addAttribute("als", ALSDtoMapper.toDto(projectService.findALSInProject(projectId, alsId), null));
 
             model.addAttribute(
                     "lb",
