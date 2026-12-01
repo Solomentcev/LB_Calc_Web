@@ -3,45 +3,46 @@ package com.lb_calc_web.service;
 import com.lb_calc_web.domain.attributes.Colors;
 import com.lb_calc_web.domain.attributes.PositionControlModule;
 import com.lb_calc_web.domain.model.ALS;
-import com.lb_calc_web.domain.model.ControlModule;
 import com.lb_calc_web.domain.model.ControlConfiguration;
+import com.lb_calc_web.domain.model.ControlModule;
 import com.lb_calc_web.domain.model.LB;
 import com.lb_calc_web.domain.model.LBC;
 import com.lb_calc_web.domain.model.LC;
 import com.lb_calc_web.domain.model.Module;
 import com.lb_calc_web.entity.ALSEntity;
-import com.lb_calc_web.entity.LBEntity;
 import com.lb_calc_web.entity.LBCEntity;
+import com.lb_calc_web.entity.LBEntity;
 import com.lb_calc_web.entity.LCEntity;
 import com.lb_calc_web.entity.ModuleEntity;
 import com.lb_calc_web.mapper.entity.ALSEntityMapper;
 import com.lb_calc_web.mapper.entity.ModuleEntityMapper;
 import com.lb_calc_web.repository.ALSRepository;
+import com.lb_calc_web.repository.LBCRepository;
 import com.lb_calc_web.repository.LBRepository;
 import com.lb_calc_web.repository.LCRepository;
-import com.lb_calc_web.repository.LBCRepository;
 import com.lb_calc_web.repository.ProjectALSRepository;
+import com.lb_calc_web.repository.specification.CatalogSpecifications;
 import com.lb_calc_web.service.validation.ValidationResult;
 import com.lb_calc_web.service.validation.ValidationSizeException;
-import com.lb_calc_web.service.validation.size.SizeValidator;
 import com.lb_calc_web.service.validation.size.SizeBounds;
+import com.lb_calc_web.service.validation.size.SizeValidator;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import com.lb_calc_web.repository.specification.CatalogSpecifications;
-import org.springframework.data.domain.Page;
-import org.springframework.data.jpa.domain.Specification;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Function;
-import java.util.Arrays;
-import org.springframework.data.domain.Pageable;
 
 /** Сервис координации доменных операций с конфигурациями ALS и вложенными модулями. */
 @Service

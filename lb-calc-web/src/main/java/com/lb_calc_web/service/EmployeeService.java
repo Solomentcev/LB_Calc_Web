@@ -4,9 +4,14 @@ import com.lb_calc_web.domain.model.Employee;
 import com.lb_calc_web.entity.EmployeeEntity;
 import com.lb_calc_web.mapper.entity.EmployeeEntityMapper;
 import com.lb_calc_web.repository.EmployeeRepository;
+import com.lb_calc_web.repository.specification.CatalogSpecifications;
 import com.lb_calc_web.security.EmployeePrincipal;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -15,15 +20,11 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import com.lb_calc_web.repository.specification.CatalogSpecifications;
-import org.springframework.data.domain.Page;
-import org.springframework.data.jpa.domain.Specification;
 
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.NoSuchElementException;
-import java.util.Arrays;
-import org.springframework.data.domain.Pageable;
 
 /** Сервис загрузки, изменения и поиска учётных записей и профилей сотрудников. */
 @Service

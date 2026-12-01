@@ -8,29 +8,32 @@ import com.lb_calc_web.domain.model.LB;
 import com.lb_calc_web.domain.model.LBC;
 import com.lb_calc_web.domain.model.LC;
 import com.lb_calc_web.domain.model.Project;
-import com.lb_calc_web.service.validation.ValidationError;
-import com.lb_calc_web.service.validation.ValidationResult;
 import com.lb_calc_web.entity.ALSEntity;
 import com.lb_calc_web.entity.ProjectEntity;
-import com.lb_calc_web.service.validation.ValidationSizeException;
-import com.lb_calc_web.mapper.entity.ProjectEntityMapper;
 import com.lb_calc_web.mapper.entity.ALSEntityMapper;
+import com.lb_calc_web.mapper.entity.ProjectEntityMapper;
 import com.lb_calc_web.repository.ALSRepository;
 import com.lb_calc_web.repository.EmployeeRepository;
 import com.lb_calc_web.repository.ProjectRepository;
-import com.lb_calc_web.service.validation.size.SizeValidator;
+import com.lb_calc_web.repository.specification.CatalogSpecifications;
+import com.lb_calc_web.service.validation.ValidationError;
+import com.lb_calc_web.service.validation.ValidationResult;
+import com.lb_calc_web.service.validation.ValidationSizeException;
 import com.lb_calc_web.service.validation.size.SizeBounds;
+import com.lb_calc_web.service.validation.size.SizeValidator;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.security.access.AccessDeniedException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import com.lb_calc_web.repository.specification.CatalogSpecifications;
-import org.springframework.data.domain.Page;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -38,8 +41,6 @@ import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
-import java.util.Arrays;
-import org.springframework.data.domain.Pageable;
 
 /** Сервис координации жизненного цикла проектов и изменения их конфигураций ALS. */
 @Service

@@ -2,33 +2,33 @@ package com.lb_calc_web.service;
 
 import com.lb_calc_web.domain.attributes.Colors;
 import com.lb_calc_web.domain.model.ControlConfiguration;
-import com.lb_calc_web.repository.specification.CatalogSpecifications;
-import org.springframework.data.domain.Page;
-
 import com.lb_calc_web.domain.model.FunctionalConfiguration;
 import com.lb_calc_web.domain.model.LC;
 import com.lb_calc_web.entity.LCEntity;
 import com.lb_calc_web.mapper.entity.LCEntityMapper;
-import com.lb_calc_web.repository.LCRepository;
 import com.lb_calc_web.repository.EquipmentRepository;
+import com.lb_calc_web.repository.LCRepository;
+import com.lb_calc_web.repository.specification.CatalogSpecifications;
 import com.lb_calc_web.service.validation.ValidationResult;
 import com.lb_calc_web.service.validation.ValidationSizeException;
-import com.lb_calc_web.service.validation.size.SizeValidator;
 import com.lb_calc_web.service.validation.size.SizeBounds;
+import com.lb_calc_web.service.validation.size.SizeValidator;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.Arrays;
-import org.springframework.data.domain.Pageable;
 
 /** Сервис создания, восстановления, поиска, проверки и сохранения доменных конфигураций LC. */
 @Service
