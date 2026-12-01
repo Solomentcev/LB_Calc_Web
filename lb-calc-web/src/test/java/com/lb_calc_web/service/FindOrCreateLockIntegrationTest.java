@@ -11,6 +11,7 @@ import com.lb_calc_web.repository.LBRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -107,6 +108,7 @@ class FindOrCreateLockIntegrationTest {
     }
 
     @Test
+    @Transactional
     void saveConfigurations_shouldReuseIdenticalNestedConfigurations() {
         ALS alsDomain = alsService.prepareConfiguration(
                 null, TestDataFactory.validALS(null), false);
