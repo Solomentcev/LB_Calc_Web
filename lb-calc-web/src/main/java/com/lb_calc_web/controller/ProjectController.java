@@ -111,13 +111,7 @@ public class ProjectController
         var result = projectService.findPage(filter, pageable).map(project -> ProjectDtoMapper.toDto(project, null));
         model.addAttribute("projects", result.getContent());
         model.addAttribute("filters", filter);
-        CatalogPageSupport.addModelAttributes(
-                model, result, pageable, "/projects",
-                CatalogPageSupport.sortOptions(
-                        "id", "ID", "name", "Название", "company", "Компания",
-                        "description", "Описание", "createdBy", "Создатель",
-                        "createdAt", "Дата создания", "updatedBy", "Последний редактор",
-                        "updatedAt", "Дата изменения"));
+        CatalogPageSupport.addModelAttributes(model, result, pageable);
         return "projects/projects";
     }
 
