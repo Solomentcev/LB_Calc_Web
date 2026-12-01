@@ -15,8 +15,6 @@ import com.lb_calc_web.entity.EmployeeEntity;
 import com.lb_calc_web.entity.ProjectEntity;
 import org.springframework.security.access.AccessDeniedException;
 import com.lb_calc_web.service.validation.ValidationSizeException;
-import com.lb_calc_web.repository.ALSRepository;
-import com.lb_calc_web.repository.EmployeeRepository;
 import com.lb_calc_web.repository.ProjectRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -30,8 +28,6 @@ import static org.mockito.Mockito.*;
 class ProjectServiceTest {
 
     private ProjectRepository projectRepository;
-    private ALSRepository alsRepository;
-    private EmployeeRepository employeeRepository;
     private ALSService alsService;
     private EmployeeService employeeService;
     private ProjectService projectService;
@@ -39,15 +35,11 @@ class ProjectServiceTest {
     @BeforeEach
     void setUp() {
         projectRepository = mock(ProjectRepository.class);
-        alsRepository = mock(ALSRepository.class);
-        employeeRepository = mock(EmployeeRepository.class);
         alsService = mock(ALSService.class);
         employeeService = mock(EmployeeService.class);
         projectService =
                 new ProjectService(
                         projectRepository,
-                        alsRepository,
-                        employeeRepository,
                         alsService,
                         employeeService,
                         TestDataFactory.createSizeValidator(),
