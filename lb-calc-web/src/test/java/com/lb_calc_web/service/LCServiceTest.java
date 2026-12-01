@@ -213,9 +213,10 @@ class LCServiceTest {
         when(equipmentService.findAll()).thenReturn(List.of(display));
         when(equipmentService.findDefaultModels()).thenReturn(Set.of(display));
 
-        domain.getControlConfiguration().prepareFunctionalEquipment(
+        var preparedConfiguration = domain.getControlConfiguration();
+        preparedConfiguration.prepareFunctionalEquipment(
                 null, false, equipmentService.findAll(), equipmentService.findDefaultModels());
-        domain.setControlConfiguration(domain.getControlConfiguration());
+        domain.setControlConfiguration(preparedConfiguration);
 
         assertEquals(Map.of(display, 1), domain.getEquipment());
         assertEquals(450, domain.getWidth(),
@@ -252,9 +253,10 @@ class LCServiceTest {
                 domain.getControlConfiguration().getFunctionalConfiguration(),
                 Map.of(scanner, 2));
 
-        domain.getControlConfiguration().prepareFunctionalEquipment(
+        var preparedConfiguration = domain.getControlConfiguration();
+        preparedConfiguration.prepareFunctionalEquipment(
                 fallback, false, equipmentService.findAll(), equipmentService.findDefaultModels());
-        domain.setControlConfiguration(domain.getControlConfiguration());
+        domain.setControlConfiguration(preparedConfiguration);
 
         assertEquals(Map.of(scanner, 2), domain.getEquipment());
         
@@ -266,9 +268,10 @@ class LCServiceTest {
         LC domain = TestDataFactory.validLC(null);
         ControlConfiguration fallback = domain.getControlConfiguration();
 
-        domain.getControlConfiguration().prepareFunctionalEquipment(
+        var preparedConfiguration = domain.getControlConfiguration();
+        preparedConfiguration.prepareFunctionalEquipment(
                 fallback, true, equipmentService.findAll(), equipmentService.findDefaultModels());
-        domain.setControlConfiguration(domain.getControlConfiguration());
+        domain.setControlConfiguration(preparedConfiguration);
 
         
     }
@@ -283,9 +286,10 @@ class LCServiceTest {
                 DisplayPurpose.INCH_17, current.getAccess(), current.getPayment(), current.getPrinter()));
         domain.setControlConfiguration(updated);
 
-        domain.getControlConfiguration().prepareFunctionalEquipment(
+        var preparedConfiguration = domain.getControlConfiguration();
+        preparedConfiguration.prepareFunctionalEquipment(
                 fallback, true, equipmentService.findAll(), equipmentService.findDefaultModels());
-        domain.setControlConfiguration(domain.getControlConfiguration());
+        domain.setControlConfiguration(preparedConfiguration);
 
         
     }
