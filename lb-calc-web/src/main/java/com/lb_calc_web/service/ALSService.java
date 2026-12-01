@@ -40,6 +40,7 @@ import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Function;
+import java.util.Arrays;
 import org.springframework.data.domain.Pageable;
 
 /** Сервис координации доменных операций с конфигурациями ALS и вложенными модулями. */
@@ -102,7 +103,7 @@ public class ALSService {
 
         logger.debug("Поиск АКХ: page={}, size={}", pageable.getPageNumber(), pageable.getPageSize());
 
-        List<Specification<ALSEntity>> specifications = List.of(
+        List<Specification<ALSEntity>> specifications = Arrays.asList(
                 CatalogSpecifications.id(filter.id()),
                 CatalogSpecifications.containsIgnoreCase("name", filter.name()),
                 CatalogSpecifications.range("height", filter.heightMin(), filter.heightMax()),

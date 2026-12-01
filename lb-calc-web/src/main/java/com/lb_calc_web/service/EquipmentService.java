@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.Arrays;
 import org.springframework.data.domain.Pageable;
 
 /** Управляет каталогом физических моделей оборудования. */
@@ -46,7 +47,7 @@ public class EquipmentService {
 
         logger.debug("Поиск страницы оборудования: page={}, size={}", pageable.getPageNumber(), pageable.getPageSize());
 
-        List<Specification<EquipmentEntity>> specifications = List.of(
+        List<Specification<EquipmentEntity>> specifications = Arrays.asList(
                 CatalogSpecifications.id(filter.id()),
                 CatalogSpecifications.containsIgnoreCase("name", filter.name()),
                 CatalogSpecifications.containsIgnoreCase("purpose", filter.purpose()),

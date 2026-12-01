@@ -22,6 +22,7 @@ import org.springframework.data.jpa.domain.Specification;
 import java.util.Comparator;
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.Arrays;
 import org.springframework.data.domain.Pageable;
 
 /** Сервис загрузки, изменения и поиска учётных записей и профилей сотрудников. */
@@ -190,7 +191,7 @@ public class EmployeeService implements UserDetailsService {
 
         logger.debug("Поиск страницы сотрудников: page={}, size={}", pageable.getPageNumber(), pageable.getPageSize());
 
-        List<Specification<EmployeeEntity>> specifications = List.of(
+        List<Specification<EmployeeEntity>> specifications = Arrays.asList(
                 CatalogSpecifications.id(filter.id()),
                 CatalogSpecifications.containsIgnoreCase("firstName", filter.firstName()),
                 CatalogSpecifications.containsIgnoreCase("lastName", filter.lastName()),

@@ -27,6 +27,7 @@ import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Arrays;
 import org.springframework.data.domain.Pageable;
 
 /** Сервис создания, восстановления, поиска, проверки и сохранения доменных конфигураций LC. */
@@ -113,7 +114,7 @@ public class LCService {
 
         logger.debug("Поиск страницы LC: page={}, size={}", pageable.getPageNumber(), pageable.getPageSize());
 
-        List<Specification<LCEntity>> specifications = List.of(
+        List<Specification<LCEntity>> specifications = Arrays.asList(
                 CatalogSpecifications.id(filter.id()),
                 CatalogSpecifications.containsIgnoreCase("name", filter.name()),
                 CatalogSpecifications.range("height", filter.heightMin(), filter.heightMax()),

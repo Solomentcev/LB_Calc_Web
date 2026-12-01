@@ -29,6 +29,7 @@ import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Arrays;
 import org.springframework.data.domain.Pageable;
 
 /** Сервис создания, восстановления, поиска, проверки и сохранения доменных конфигураций LBC. */
@@ -119,7 +120,7 @@ public class LBCService {
 
         logger.debug("Поиск страницы LBC: page={}, size={}", pageable.getPageNumber(), pageable.getPageSize());
 
-        List<Specification<LBCEntity>> specifications = List.of(
+        List<Specification<LBCEntity>> specifications = Arrays.asList(
                 CatalogSpecifications.id(filter.id()),
                 CatalogSpecifications.containsIgnoreCase("name", filter.name()),
                 CatalogSpecifications.equal("type", filter.type() == null || filter.type().isBlank()

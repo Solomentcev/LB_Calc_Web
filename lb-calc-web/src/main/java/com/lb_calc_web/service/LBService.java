@@ -24,6 +24,7 @@ import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Arrays;
 import org.springframework.data.domain.Pageable;
 
 /** Сервис создания, восстановления, поиска, проверки и сохранения доменных конфигураций LB. */
@@ -101,7 +102,7 @@ public class LBService {
 
         logger.debug("Поиск страницы LB: page={}, size={}", pageable.getPageNumber(), pageable.getPageSize());
 
-        List<Specification<LBEntity>> specifications = List.of(
+        List<Specification<LBEntity>> specifications = Arrays.asList(
                 CatalogSpecifications.id(filter.id()),
                 CatalogSpecifications.containsIgnoreCase("name", filter.name()),
                 CatalogSpecifications.equal("type", filter.type() == null || filter.type().isBlank()

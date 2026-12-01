@@ -38,6 +38,7 @@ import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.Arrays;
 import org.springframework.data.domain.Pageable;
 
 /** Сервис координации жизненного цикла проектов и изменения их конфигураций ALS. */
@@ -88,7 +89,7 @@ public class ProjectService {
 
         logger.debug("Поиск страницы проектов: page={}, size={}", pageable.getPageNumber(), pageable.getPageSize());
 
-        List<Specification<ProjectEntity>> specifications = List.of(
+        List<Specification<ProjectEntity>> specifications = Arrays.asList(
                 CatalogSpecifications.id(filter.id()),
                 CatalogSpecifications.containsIgnoreCase("name", filter.name()),
                 CatalogSpecifications.containsIgnoreCase("company", filter.company()),
