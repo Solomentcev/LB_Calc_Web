@@ -180,7 +180,6 @@ return projectRepository.findAllWithUsers()
                 new NoSuchElementException("Проект с id " + requested.getId() + " не найден"));
         Employee currentEmployee = employeeService.getCurrentEmployee();
         assertCanModifyProject(existing, currentEmployee);
-        validateProject(requested);
         LocalDate today = LocalDate.now();
 
         String company = requested.getCompany();
@@ -220,7 +219,6 @@ return projectRepository.findAllWithUsers()
         );
         domain.setId(existing == null ? null : existing.getId());
 
-        validateProject(domain);
         ProjectEntity saved = persistProjectEntity(domain, existing);
         return ProjectEntityMapper.toDomain(
                 saved,
@@ -582,7 +580,6 @@ return projectRepository.findAllWithUsers()
         assertCanModifyProject(existing, currentEmployee);
 
         domain.setUpdatedBy(currentEmployee);
-        validateProject(domain);
 
         ProjectEntity saved = persistProjectEntity(domain, existing);
         return ProjectEntityMapper.toDomain(
