@@ -436,10 +436,11 @@ public class ALSService {
             ALS existing, LC domain, boolean equipmentSelectionProvided
     ) {
         Objects.requireNonNull(existing, "Исходная ALS не должна быть null");
-        domain.getControlConfiguration().prepareFunctionalEquipment(
+        ControlConfiguration configuration = domain.getControlConfiguration();
+        configuration.prepareFunctionalEquipment(
                 existing.getControlModule().getControlConfiguration(),
                 equipmentSelectionProvided, equipmentService.findAll(), equipmentService.findDefaultModels());
-            domain.setControlConfiguration(domain.getControlConfiguration());
+            domain.setControlConfiguration(configuration);
         lcService.validateForSave(domain);
     }
 
@@ -453,10 +454,11 @@ public class ALSService {
             ALS existing, LBC domain, boolean equipmentSelectionProvided
     ) {
         Objects.requireNonNull(existing, "Исходная ALS не должна быть null");
-        domain.getControlConfiguration().prepareFunctionalEquipment(
+        ControlConfiguration configuration = domain.getControlConfiguration();
+        configuration.prepareFunctionalEquipment(
                 existing.getControlModule().getControlConfiguration(),
                 equipmentSelectionProvided, equipmentService.findAll(), equipmentService.findDefaultModels());
-            domain.setControlConfiguration(domain.getControlConfiguration());
+            domain.setControlConfiguration(configuration);
         lbcService.validateForSave(domain);
     }
 
