@@ -63,12 +63,9 @@ public class LBCController extends BaseCatalogController {
         Pageable pageable = CatalogPageSupport.pageable(page, size, sort, direction, "id", allowedSorts);
         var result = lbcService.findPage(filter, pageable).map(LBCDtoMapper::toDto);
         model.addAttribute("lbcs", result.getContent());
-        model.addAttribute("page", result);
         model.addAttribute("filters", filter);
-        model.addAttribute("sort", allowedSorts.contains(sort) ? sort : "id");
-        model.addAttribute("direction", pageable.getSort().stream().findFirst()
-                .map(order -> order.getDirection().name().toLowerCase()).orElse("asc"));
-        model.addAttribute("size", pageable.getPageSize());
+        CatalogPageSupport.addModelAttributes(
+                model, result, pageable, "/lbcs", CatalogPageSupport.sortOptions());
         return "lbcs/lbcs";
     }
 
