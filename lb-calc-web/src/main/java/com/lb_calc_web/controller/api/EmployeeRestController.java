@@ -192,17 +192,6 @@ public class EmployeeRestController {
 
             Employee employee = employeeService.findById((long) id);
 
-            if (!employee.getEmail().equals(
-                    employeeUpd.getEmail()
-            )
-                    && employeeService.existsByEmail(
-                    employeeUpd.getEmail()
-            )) {
-
-                throw new IllegalStateException(
-                        "Пользователь с таким email уже существует"
-                );
-            }
 
             employee.changePersonalData(
                     employeeUpd.getFirstName(),
