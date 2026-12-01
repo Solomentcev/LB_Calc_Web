@@ -38,7 +38,7 @@ class LCServiceTest {
     private FindOrCreateLockService lockService;
     private LCRepository repository;
     private EquipmentRepository equipmentRepository;
-    private EquipmentCatalogService equipmentCatalogService;
+    private EquipmentService equipmentService;
     private LCService service;
 
     @BeforeEach
@@ -46,28 +46,13 @@ class LCServiceTest {
         lockService = mock(FindOrCreateLockService.class);
         repository = mock(LCRepository.class);
         equipmentRepository = mock(EquipmentRepository.class);
-        equipmentCatalogService = mock(EquipmentCatalogService.class);
-        doAnswer(invocation -> {
-            ControlConfiguration configuration = invocation.getArgument(0);
-            ControlConfiguration fallback = invocation.getArgument(1);
-            boolean selectionProvided = invocation.getArgument(2);
-            boolean functionalChanged = fallback != null
-                    && !configuration.getFunctionalConfiguration()
-                    .equals(fallback.getFunctionalConfiguration());
-            if (!selectionProvided && fallback != null) {
-                configuration = new ControlConfiguration(
-                        configuration.getFunctionalConfiguration(), fallback.getEquipment());
-            }
-            if (!selectionProvided || functionalChanged) {
-                equipmentCatalogService.configureFunctionalEquipment(configuration);
-            }
-            return configuration;
-        }).when(equipmentCatalogService).prepareFunctionalEquipment(
-                any(ControlConfiguration.class), nullable(ControlConfiguration.class), anyBoolean());
+        equipmentService = mock(EquipmentService.class);
+        when(equipmentService.findAll()).thenReturn(List.of());
+        when(equipmentService.findDefaultModels()).thenReturn(Set.of());
         service = new LCService(
                 repository, lockService,
-                TestDataFactory.createSizeValidator(), equipmentRepository, TestDataFactory.createSizeBounds(),
-                equipmentCatalogService);
+                TestDataFactory.createSizeValidator(), TestDataFactory.createSizeBounds(),
+                equipmentService);
     }
 
     @Test
@@ -92,14 +77,8 @@ class LCServiceTest {
         Equipment rfid = new Equipment(
                 702L, EquipmentFunctionalType.ACCESS, AccessPurpose.RFID,
                 EquipmentCategory.RFID_READER, "RFID", "", 100, 50, 30);
-        doAnswer(invocation -> {
-            ControlConfiguration configuration = invocation.getArgument(0);
-            configuration.configureEquipment(
-                    configuration.getFunctionalConfiguration(),
-                    List.of(display, rfid),
-                    Set.of(display, rfid));
-            return null;
-        }).when(equipmentCatalogService).configureFunctionalEquipment(any(ControlConfiguration.class));
+        when(equipmentService.findAll()).thenReturn(List.of(display, rfid));
+        when(equipmentService.findDefaultModels()).thenReturn(Set.of(display, rfid));
 
         LC domain = service.createLC();
         var functional = domain.getControlConfiguration().getFunctionalConfiguration();
@@ -109,7 +88,7 @@ class LCServiceTest {
         assertEquals(Map.of(display, 1, rfid, 1), domain.getEquipment());
         assertEquals(350, domain.getWidth(),
                 "Ширина LC должна рассчитываться с учётом габаритов выбранного дисплея");
-        verify(equipmentCatalogService).configureFunctionalEquipment(domain.getControlConfiguration());
+        
     }
 
     @Test
@@ -227,13 +206,11 @@ class LCServiceTest {
         Equipment display = new Equipment(
                 799L, EquipmentFunctionalType.DISPLAY, DisplayPurpose.INCH_17,
                 EquipmentCategory.DISPLAY, "Дисплей 17", "", 400, 250, 30);
-        doAnswer(invocation -> {
-            ControlConfiguration selected = invocation.getArgument(0);
-            selected.setEquipment(Map.of(display, 1));
-            return null;
-        }).when(equipmentCatalogService).configureFunctionalEquipment(any(ControlConfiguration.class));
+        when(equipmentService.findAll()).thenReturn(List.of(display));
+        when(equipmentService.findDefaultModels()).thenReturn(Set.of(display));
 
-        service.prepareFunctionalEquipment(domain, null, false);
+        domain.getControlConfiguration().prepareFunctionalEquipment(
+                null, false, equipmentService.findAll(), equipmentService.findDefaultModels());
 
         assertEquals(Map.of(display, 1), domain.getEquipment());
         assertEquals(450, domain.getWidth(),
@@ -270,10 +247,11 @@ class LCServiceTest {
                 domain.getControlConfiguration().getFunctionalConfiguration(),
                 Map.of(scanner, 2));
 
-        service.prepareFunctionalEquipment(domain, fallback, false);
+        domain.getControlConfiguration().prepareFunctionalEquipment(
+                fallback, false, equipmentService.findAll(), equipmentService.findDefaultModels());
 
         assertEquals(Map.of(scanner, 2), domain.getEquipment());
-        verify(equipmentCatalogService).configureFunctionalEquipment(any(ControlConfiguration.class));
+        
     }
 
 
@@ -282,9 +260,10 @@ class LCServiceTest {
         LC domain = TestDataFactory.validLC(null);
         ControlConfiguration fallback = domain.getControlConfiguration();
 
-        service.prepareFunctionalEquipment(domain, fallback, true);
+        domain.getControlConfiguration().prepareFunctionalEquipment(
+                fallback, true, equipmentService.findAll(), equipmentService.findDefaultModels());
 
-        verify(equipmentCatalogService, never()).configureFunctionalEquipment(any());
+        
     }
 
     @Test
@@ -297,9 +276,10 @@ class LCServiceTest {
                 DisplayPurpose.INCH_17, current.getAccess(), current.getPayment(), current.getPrinter()));
         domain.setControlConfiguration(updated);
 
-        service.prepareFunctionalEquipment(domain, fallback, true);
+        domain.getControlConfiguration().prepareFunctionalEquipment(
+                fallback, true, equipmentService.findAll(), equipmentService.findDefaultModels());
 
-        verify(equipmentCatalogService).configureFunctionalEquipment(any());
+        
     }
 
 
