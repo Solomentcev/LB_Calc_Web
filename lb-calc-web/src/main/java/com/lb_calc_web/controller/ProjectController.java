@@ -716,7 +716,7 @@ public class ProjectController
 
             model.addAttribute("als", ALSDtoMapper.toDto(projectService.findALSInProject(projectId, alsId), sizeBounds));
 
-            LBCDTO lbcForm = replacement == null ? lbc : toDtoWithImage(replacement);
+            LBCDTO lbcForm = replacement == null ? lbc : LBCDtoMapper.toDto(replacement);
             model.addAttribute("lbc", lbcForm);
         model.addAttribute("equipmentList", equipmentService.findAll().stream()
                 .map(EquipmentDtoMapper::toDto).toList());
@@ -789,7 +789,7 @@ public class ProjectController
             model.addAttribute("errors", ValidationErrorFormatter.format(exception.getValidationResult()));
         }
         model.addAttribute("project", addALSImages(ProjectDtoMapper.toDto(preview)));
-        model.addAttribute("als", toDtoWithImages(updatedALS));
+        model.addAttribute("als", ALSDtoMapper.toDto(updatedALS, sizeBounds));
         model.addAttribute("lb", addLBImage(lb));
         model.addAttribute("projectId", projectId);
         model.addAttribute("alsId", alsId);
@@ -836,7 +836,7 @@ public class ProjectController
 
             model.addAttribute("project", addALSImages(ProjectDtoMapper.toDto(projectService.findById(projectId))));
 
-            model.addAttribute("als", toDtoWithImages(projectService.findALSInProject(projectId, alsId)));
+            model.addAttribute("als", ALSDtoMapper.toDto(projectService.findALSInProject(projectId, alsId), sizeBounds));
 
             model.addAttribute(
                     "lb",
