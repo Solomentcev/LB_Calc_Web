@@ -156,7 +156,7 @@ public class LCService {
         return lcRepository.findAll().stream()
                 .sorted(Comparator.comparing(LCEntity::getId,
                         Comparator.nullsLast(Comparator.naturalOrder())))
-                .map(entity -> toDomain(entity))
+                .map(entity -> LCEntityMapper.toDomain(entity, sizeBounds))
                 .toList();
     }
 
@@ -238,7 +238,7 @@ public class LCService {
             lcRepository.flush();
             LCEntityMapper.updateEntity(domain, entity, equipmentService::findEquipmentEntity);
         } else {
-            entity = LCEntityMapper.toEntity(domain, this::findEquipmentEntity);
+            entity = LCEntityMapper.toEntity(domain, equipmentService::findEquipmentEntity);
         }
         LCEntity saved = lcRepository.save(entity);
         domain.setId(saved.getId());
