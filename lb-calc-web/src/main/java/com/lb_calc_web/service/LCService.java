@@ -15,7 +15,6 @@ import com.lb_calc_web.service.validation.size.SizeValidator;
 import com.lb_calc_web.service.validation.size.SizeBounds;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -101,49 +100,33 @@ public class LCService {
     public org.springframework.data.domain.Page<LC> findPage(
             LCCatalogFilter filter, org.springframework.data.domain.Pageable pageable
     ) {
-        java.util.List<Specification<LCEntity>> specifications = new java.util.ArrayList<>();
-        if (filter.id() != null) {
-            specifications.add((root, query, builder) -> builder.equal(root.get("id"), filter.id()));
-        }
-        if (filter.name() != null && !filter.name().isBlank()) {
-            String pattern = "%" + filter.name().trim().toLowerCase(java.util.Locale.ROOT) + "%";
-            specifications.add((root, query, builder) -> builder.like(builder.lower(root.get("name")), pattern));
-        }
-        addRange(specifications, "height", filter.heightMin(), filter.heightMax());
-        addRange(specifications, "width", filter.widthMin(), filter.widthMax());
-        addRange(specifications, "depth", filter.depthMin(), filter.depthMax());
-        addEqual(specifications, "displayPurpose", filter.displayPurpose());
-        addEqual(specifications, "paymentPurpose", filter.paymentPurpose());
-        addEqual(specifications, "printerPurpose", filter.printerPurpose());
-        addEqual(specifications, "colorBody", filter.colorBody());
-        addEqual(specifications, "colorDoor", filter.colorDoor());
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.accessPurpose(
-                filter.accessPurpose()));
-        Specification<LCEntity> specification =
+        var specifications = List.of(
+                com.lb_calc_web.repository.specification.CatalogSpecifications.id(filter.id()),
+                com.lb_calc_web.repository.specification.CatalogSpecifications.containsIgnoreCase(
+                        "name", filter.name()),
+                com.lb_calc_web.repository.specification.CatalogSpecifications.integerRange(
+                        "height", filter.heightMin(), filter.heightMax()),
+                com.lb_calc_web.repository.specification.CatalogSpecifications.integerRange(
+                        "width", filter.widthMin(), filter.widthMax()),
+                com.lb_calc_web.repository.specification.CatalogSpecifications.integerRange(
+                        "depth", filter.depthMin(), filter.depthMax()),
+                com.lb_calc_web.repository.specification.CatalogSpecifications.equal(
+                        "displayPurpose", filter.displayPurpose()),
+                com.lb_calc_web.repository.specification.CatalogSpecifications.accessPurpose(
+                        filter.accessPurpose()),
+                com.lb_calc_web.repository.specification.CatalogSpecifications.equal(
+                        "paymentPurpose", filter.paymentPurpose()),
+                com.lb_calc_web.repository.specification.CatalogSpecifications.equal(
+                        "printerPurpose", filter.printerPurpose()),
+                com.lb_calc_web.repository.specification.CatalogSpecifications.equal(
+                        "colorBody", filter.colorBody()),
+                com.lb_calc_web.repository.specification.CatalogSpecifications.equal(
+                        "colorDoor", filter.colorDoor())
+        );
+        var specification =
                 com.lb_calc_web.repository.specification.CatalogSpecifications.all(specifications);
-        return lcRepository.findAll(specification, pageable).map(entity -> LCEntityMapper.toDomain(entity, sizeBounds));
-    }
-
-    private void addRange(
-            java.util.List<Specification<LCEntity>> specifications,
-            String field, Integer minimum, Integer maximum
-    ) {
-        if (minimum != null) {
-            specifications.add((root, query, builder) ->
-                    builder.greaterThanOrEqualTo(root.<Integer>get(field), minimum));
-        }
-        if (maximum != null) {
-            specifications.add((root, query, builder) ->
-                    builder.lessThanOrEqualTo(root.<Integer>get(field), maximum));
-        }
-    }
-
-    private <V> void addEqual(
-            java.util.List<Specification<LCEntity>> specifications, String field, V value
-    ) {
-        if (value != null) {
-            specifications.add((root, query, builder) -> builder.equal(root.get(field), value));
-        }
+        return lcRepository.findAll(specification, pageable)
+                .map(entity -> LCEntityMapper.toDomain(entity, sizeBounds));
     }
 
     /** Возвращает все сохранённые управляющие модули LC. */

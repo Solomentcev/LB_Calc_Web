@@ -238,7 +238,6 @@ public class ALSService {
     }
 
     /** Добавляет в ALS новый модуль хранения LB. */
-    @Transactional(readOnly = true)
     public ALS addNewLB(ALS als) {
         Objects.requireNonNull(als, "ALS не должен быть null");
         als.addStorageModule(lbService.createLB(
@@ -248,7 +247,6 @@ public class ALSService {
     }
 
     /** Удаляет из ALS выбранный экземпляр LB. */
-    @Transactional(readOnly = true)
     public ALS deleteLB(ALS als, Long lbId) {
         Objects.requireNonNull(als, "ALS не должен быть null");
         Objects.requireNonNull(lbId, "Идентификатор LB не должен быть null");
@@ -264,7 +262,6 @@ public class ALSService {
     }
 
     /** Заменяет только выбранный экземпляр LB в конфигурации ALS. */
-    @Transactional(readOnly = true)
     public ALS replaceLB(ALS als, Long lbId, LB replacement) {
         Objects.requireNonNull(als, "ALS не должен быть null");
         Objects.requireNonNull(lbId, "Идентификатор LB не должен быть null");
@@ -291,7 +288,6 @@ public class ALSService {
     }
 
     /** Заменяет управляющий модуль LC и синхронизирует функциональные назначения ALS. */
-    @Transactional(readOnly = true)
     public ALS replaceLC(ALS als, LC replacement) {
         Objects.requireNonNull(als, "ALS не должен быть null");
         Objects.requireNonNull(replacement, "Новый LC не должен быть null");
@@ -306,7 +302,6 @@ public class ALSService {
     }
 
     /** Заменяет комбинированный модуль LBC и синхронизирует функциональные назначения ALS. */
-    @Transactional(readOnly = true)
     public ALS replaceLBC(ALS als, LBC replacement) {
         Objects.requireNonNull(als, "ALS не должен быть null");
         Objects.requireNonNull(replacement, "Новый LBC не должен быть null");
@@ -323,7 +318,6 @@ public class ALSService {
     /**
      * Заменяет LBC модулем LC. Встроенная часть хранения LBC удаляется.
      */
-    @Transactional(readOnly = true)
     public ALS replaceWithNewLC(ALS als) {
         Objects.requireNonNull(als, "ALS не должен быть null");
         LBC current = als.getLBC();
@@ -355,7 +349,6 @@ public class ALSService {
     }
 
     /** Заменяет управляющий модуль ALS новым модулем LBC. */
-    @Transactional(readOnly = true)
     public ALS replaceWithNewLBC(ALS als) {
         Objects.requireNonNull(als, "ALS не должен быть null");
         LBC replacement = lbcService.createLBC(
