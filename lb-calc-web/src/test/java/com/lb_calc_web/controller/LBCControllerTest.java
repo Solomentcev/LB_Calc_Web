@@ -14,7 +14,7 @@ import com.lb_calc_web.domain.model.ControlConfiguration;
 import com.lb_calc_web.domain.model.FunctionalConfiguration;
 import com.lb_calc_web.domain.model.LBC;
 import com.lb_calc_web.dto.LBCDTO;
-import com.lb_calc_web.service.EquipmentCatalogService;
+import com.lb_calc_web.service.EquipmentService;
 import com.lb_calc_web.service.LBCService;
 import org.junit.jupiter.api.Test;
 import org.springframework.ui.ExtendedModelMap;
@@ -37,7 +37,7 @@ class LBCControllerTest {
     @Test
     void createLBC_shouldRenderDefaultSelectedPhysicalDisplay() throws Exception {
         LBCService lbcService = mock(LBCService.class);
-        EquipmentCatalogService equipmentCatalogService = mock(EquipmentCatalogService.class);
+        EquipmentService equipmentService = mock(EquipmentService.class);
         Equipment display = new Equipment(
                 1L,
                 EquipmentFunctionalType.DISPLAY,
@@ -52,9 +52,9 @@ class LBCControllerTest {
         LBC configured = createLbc(Map.of(display, 1));
 
         when(lbcService.createLBC()).thenReturn(configured);
-        when(equipmentCatalogService.findAll()).thenReturn(List.of(display));
+        when(equipmentService.findAll()).thenReturn(List.of(display));
 
-        LBCController controller = new LBCController(lbcService, equipmentCatalogService,
+        LBCController controller = new LBCController(lbcService, equipmentService,
                 TestDataFactory.createSizeBounds());
         ExtendedModelMap model = new ExtendedModelMap();
 
