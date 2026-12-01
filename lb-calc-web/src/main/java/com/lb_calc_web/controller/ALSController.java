@@ -168,7 +168,7 @@ public class ALSController extends BaseCatalogController {
                             @ModelAttribute("lb") LBDTO lb, Model model) {
         model.addAttribute("pageContext", "ALS_CATALOG");
         ALS als = alsService.findById(alsId);
-        findLBInALS(als, lbId);
+        alsService.findModuleInALS(als, lbId, LB.class);
         lb.setId(lbId);
         try {
             LB replacement = LBDtoMapper.toDomain(lb, TypeLb.valueOf(lb.getType()), sizeBounds);
@@ -195,7 +195,7 @@ public class ALSController extends BaseCatalogController {
         model.addAttribute("pageContext", "ALS_CATALOG");
         try {
             ALS als = alsService.findById(alsId);
-            findLBInALS(als, lbId);
+            alsService.findModuleInALS(als, lbId, LB.class);
             lb.setId(lbId);
 
             LB replacement = LBDtoMapper.toDomain(lb, TypeLb.valueOf(lb.getType()), sizeBounds);
