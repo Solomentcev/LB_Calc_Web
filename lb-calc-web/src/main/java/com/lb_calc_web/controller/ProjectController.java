@@ -577,7 +577,7 @@ public class ProjectController
                     ALSDtoMapper.toDto(projectService.findALSInProject(projectId, alsId), sizeBounds)
             );
 
-            LCDTO lcForm = replacement == null ? lc : LBCDtoMapper.toDto(replacement);
+            LCDTO lcForm = replacement == null ? lc : LCDtoMapper.toDto(replacement, sizeBounds);
             model.addAttribute("lc", lcForm);
         model.addAttribute("equipmentList", equipmentService.findAll().stream()
                 .map(EquipmentDtoMapper::toDto).toList());
@@ -655,14 +655,14 @@ public class ProjectController
             ALS candidateALS = alsService.replaceControlModule(sourceALS.copy(), replacement);
             preview = projectService.previewALSReplacement(projectId, alsId, candidateALS);
             updatedALS = candidateALS;
-            lbcForm = toDtoWithImage(replacement);
+            lbcForm = LBCDtoMapper.toDto(replacement);
         } catch (ValidationSizeException exception) {
             model.addAttribute("errors", ValidationErrorFormatter.format(exception.getValidationResult()));
         } catch (IllegalArgumentException | IllegalStateException | NoSuchElementException exception) {
             model.addAttribute("errors", List.of(exception.getMessage()));
         }
         model.addAttribute("project", addALSImages(ProjectDtoMapper.toDto(preview)));
-        model.addAttribute("als", toDtoWithImages(updatedALS));
+        model.addAttribute("als", ALSDtoMapper.toDto(updatedALS, sizeBounds));
         model.addAttribute("lbc", lbcForm);
         model.addAttribute("equipmentList", equipmentService.findAll().stream()
                 .map(EquipmentDtoMapper::toDto).toList());
@@ -714,7 +714,7 @@ public class ProjectController
 
             model.addAttribute("project", addALSImages(ProjectDtoMapper.toDto(projectService.findById(projectId))));
 
-            model.addAttribute("als", toDtoWithImages(projectService.findALSInProject(projectId, alsId)));
+            model.addAttribute("als", ALSDtoMapper.toDto(projectService.findALSInProject(projectId, alsId), sizeBounds));
 
             LBCDTO lbcForm = replacement == null ? lbc : toDtoWithImage(replacement);
             model.addAttribute("lbc", lbcForm);
