@@ -1,7 +1,7 @@
 package com.lb_calc_web.controller;
 
 import com.lb_calc_web.mapper.dto.EquipmentDtoMapper;
-import com.lb_calc_web.service.EquipmentCatalogService;
+import com.lb_calc_web.service.EquipmentService;
 import com.lb_calc_web.domain.model.LC;
 import com.lb_calc_web.dto.LCDTO;
 import com.lb_calc_web.mapper.dto.LCDtoMapper;
@@ -28,16 +28,16 @@ public class LCController extends BaseCatalogController {
 
     private final LCService lcService;
 
-    private final EquipmentCatalogService equipmentCatalogService;
+    private final EquipmentService equipmentService;
     private final SizeBounds sizeBounds;
 
     public LCController(
             LCService lcService,
-            EquipmentCatalogService equipmentCatalogService,
+            EquipmentService equipmentService,
             SizeBounds sizeBounds
     ) {
         this.lcService = lcService;
-        this.equipmentCatalogService = equipmentCatalogService;
+        this.equipmentService = equipmentService;
         this.sizeBounds = sizeBounds;
     }
 
@@ -55,7 +55,7 @@ public class LCController extends BaseCatalogController {
         lc.setId(0L);
 
         model.addAttribute("lc", lc);
-        model.addAttribute("equipmentList", equipmentCatalogService.findAll().stream()
+        model.addAttribute("equipmentList", equipmentService.findAll().stream()
                 .map(EquipmentDtoMapper::toDto).toList());
 
         return "lcs/lc";
@@ -79,7 +79,7 @@ public class LCController extends BaseCatalogController {
         LCDTO lc = toDtoWithImage(lcService.findById(id));
 
         model.addAttribute("lc", lc);
-        model.addAttribute("equipmentList", equipmentCatalogService.findAll().stream()
+        model.addAttribute("equipmentList", equipmentService.findAll().stream()
                 .map(EquipmentDtoMapper::toDto).toList());
 
         return "lcs/lc";
@@ -91,8 +91,12 @@ public class LCController extends BaseCatalogController {
         model.addAttribute("pageContext", "CATALOG");
         try {
             LC domain = LCDtoMapper.toDomain(
-                    lc, equipmentCatalogService::findById, sizeBounds);
-            lcService.prepareFunctionalEquipment(domain, lc.isEquipmentProvided());
+                    lc, equipmentService::findById, sizeBounds);
+            var fallback = domain.getId() == null ? null
+                    : lcService.findById(domain.getId()).getControlConfiguration();
+            domain.getControlConfiguration().prepareFunctionalEquipment(
+                    fallback, lc.isEquipmentProvided(),
+                    equipmentService.findAll(), equipmentService.findDefaultModels());
             lcService.validateForSave(domain);
             lc = toDtoWithImage(domain);
         } catch (ValidationSizeException exception) {
@@ -101,7 +105,7 @@ public class LCController extends BaseCatalogController {
             model.addAttribute("errors", List.of("Проверьте введённые параметры модуля."));
         }
         model.addAttribute("lc", lc);
-        model.addAttribute("equipmentList", equipmentCatalogService.findAll().stream()
+        model.addAttribute("equipmentList", equipmentService.findAll().stream()
                 .map(EquipmentDtoMapper::toDto).toList());
         return "lcs/lc";
     }
@@ -124,8 +128,12 @@ public class LCController extends BaseCatalogController {
 
         try {
             LC domain = LCDtoMapper.toDomain(
-                    lc, equipmentCatalogService::findById, sizeBounds);
-            lcService.prepareFunctionalEquipment(domain, lc.isEquipmentProvided());
+                    lc, equipmentService::findById, sizeBounds);
+            var fallback = domain.getId() == null ? null
+                    : lcService.findById(domain.getId()).getControlConfiguration();
+            domain.getControlConfiguration().prepareFunctionalEquipment(
+                    fallback, lc.isEquipmentProvided(),
+                    equipmentService.findAll(), equipmentService.findDefaultModels());
             LC savedLC = lcService.saveLC(domain);
 
             return "redirect:/lcs/" + savedLC.getId();
@@ -143,14 +151,14 @@ public class LCController extends BaseCatalogController {
             );
 
             model.addAttribute("lc", lc);
-        model.addAttribute("equipmentList", equipmentCatalogService.findAll().stream()
+        model.addAttribute("equipmentList", equipmentService.findAll().stream()
                 .map(EquipmentDtoMapper::toDto).toList());
 
             return "lcs/lc";
         } catch (IllegalArgumentException | NoSuchElementException e) {
             model.addAttribute("errors", List.of(e.getMessage()));
             model.addAttribute("lc", lc);
-        model.addAttribute("equipmentList", equipmentCatalogService.findAll().stream()
+        model.addAttribute("equipmentList", equipmentService.findAll().stream()
                 .map(EquipmentDtoMapper::toDto).toList());
             return "lcs/lc";
         }
