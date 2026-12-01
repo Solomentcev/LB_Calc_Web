@@ -199,17 +199,9 @@ public class ProjectRestController {
     )
     public ResponseEntity<ApiResponse<ProjectDTO>> createProject() {
 
-        return ResponseEntity.ok(
-                ApiResponse.success(
-                        createProjectDto()
-                )
-        );
-    }
-
-    private ProjectDTO createProjectDto() {
         ProjectDTO dto = ProjectDtoMapper.toDto(projectService.createProject(), null);
         dto.setId(0L);
-        return dto;
+        return ResponseEntity.ok(ApiResponse.success(dto));
     }
 
     /**
