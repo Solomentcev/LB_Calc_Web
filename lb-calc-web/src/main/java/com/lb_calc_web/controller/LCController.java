@@ -54,8 +54,7 @@ public class LCController extends BaseCatalogController {
         lc.setId(0L);
 
         model.addAttribute("lc", lc);
-        model.addAttribute("equipmentList", equipmentService.findAll().stream()
-                .map(EquipmentDtoMapper::toDto).toList());
+        addEquipmentList(model, equipmentService);
 
         return "lcs/lc";
     }
@@ -78,8 +77,7 @@ public class LCController extends BaseCatalogController {
         LCDTO lc = LCDtoMapper.toDto(lcService.findById(id), sizeBounds);
 
         model.addAttribute("lc", lc);
-        model.addAttribute("equipmentList", equipmentService.findAll().stream()
-                .map(EquipmentDtoMapper::toDto).toList());
+        addEquipmentList(model, equipmentService);
 
         return "lcs/lc";
     }
@@ -106,8 +104,7 @@ public class LCController extends BaseCatalogController {
             model.addAttribute("errors", List.of("Проверьте введённые параметры модуля."));
         }
         model.addAttribute("lc", lc);
-        model.addAttribute("equipmentList", equipmentService.findAll().stream()
-                .map(EquipmentDtoMapper::toDto).toList());
+        addEquipmentList(model, equipmentService);
         return "lcs/lc";
     }
 
@@ -154,15 +151,13 @@ public class LCController extends BaseCatalogController {
             );
 
             model.addAttribute("lc", lc);
-        model.addAttribute("equipmentList", equipmentService.findAll().stream()
-                .map(EquipmentDtoMapper::toDto).toList());
+        addEquipmentList(model, equipmentService);
 
             return "lcs/lc";
         } catch (IllegalArgumentException | NoSuchElementException e) {
             model.addAttribute("errors", List.of(e.getMessage()));
             model.addAttribute("lc", lc);
-        model.addAttribute("equipmentList", equipmentService.findAll().stream()
-                .map(EquipmentDtoMapper::toDto).toList());
+        addEquipmentList(model, equipmentService);
             return "lcs/lc";
         }
     }
