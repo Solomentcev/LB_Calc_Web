@@ -255,4 +255,20 @@ public class LCService {
         result.addError("domainModel", exception.getMessage(), null, null, null);
         return new ValidationSizeException(result);
     }
+    /** Удаляет LC, если он не используется ни в одной конфигурации ALS. */
+    @Transactional
+    public void deleteLC(Long id) {
+        if (id == null || id <= 0) {
+            throw new NoSuchElementException("LC с id=" + id + " не найден");
+        }
+        LCEntity entity = lcRepository.findById(id)
+                .orElseThrow(() -> new NoSuchElementException("LC с id=" + id + " не найден"));
+        if (lcRepository.existsInALS(id)) {
+            throw new IllegalStateException(
+                    "Нельзя удалить LC с id=" + id + ": модуль используется в конфигурациях ALS");
+        }
+        lcRepository.delete(entity);
+        logger.info("LC удалён: id={}", id);
+    }
+
 }
