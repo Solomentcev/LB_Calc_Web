@@ -304,7 +304,7 @@ class ControlConfigurationTest {
 
 
     @Test
-    void configureEquipment_shouldPreserveSelectionAndFillMissingRequirementsFromDefaults() {
+    void prepareFunctionalEquipment_shouldPreserveSelectionAndFillMissingRequirementsFromDefaults() {
         Equipment selectedRfid = new Equipment(
                 61L, EquipmentFunctionalType.ACCESS, AccessPurpose.RFID,
                 EquipmentCategory.RFID_READER, "Выбранный RFID", "", 0, 0, 0);
@@ -321,7 +321,7 @@ class ControlConfigurationTest {
         ControlConfiguration configuration = new ControlConfiguration(
                 functional, Map.of(selectedRfid, 3));
 
-        configuration.configureEquipment(functional,
+        configuration.prepareFunctionalEquipment(null, false,
                 java.util.List.of(selectedRfid, defaultDisplay, defaultPayment),
                 Set.of(defaultDisplay, defaultPayment));
 
