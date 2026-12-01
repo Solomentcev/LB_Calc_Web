@@ -717,7 +717,7 @@ class PersistenceIntegrationTest {
             changedLCDTO.getFunctionalConfiguration().setAccess(Set.of(AccessPurpose.BAR_CODE));
             changedLCDTO.setSelectedEquipment(List.of(TestDataFactory.selectedEquipment(barcodeScanner.getId(), 1)));
             changedLCDTO.setEquipmentProvided(true);
-            ALS changedWithLC = projectService.saveLCAtProject(
+            ALS changedWithLC = projectService.saveControlModuleAtProject(
                     projectId,
                     changedALS.getId(),
                     changedLCDTO.getId(),
@@ -738,7 +738,7 @@ class PersistenceIntegrationTest {
             changedLBCDTO.getFunctionalConfiguration().setAccess(Set.of(AccessPurpose.BAR_CODE));
             changedLBCDTO.setSelectedEquipment(List.of(TestDataFactory.selectedEquipment(barcodeScanner.getId(), 1)));
             changedLBCDTO.setEquipmentProvided(true);
-            ALS changedWithLBC = projectService.saveLBCAtProject(
+            ALS changedWithLBC = projectService.saveControlModuleAtProject(
                     projectId,
                     independentAlsId,
                     changedLBCDTO.getId(),
