@@ -7,7 +7,6 @@ import com.lb_calc_web.dto.LCDTO;
 import com.lb_calc_web.mapper.dto.LCDtoMapper;
 import com.lb_calc_web.service.validation.ValidationSizeException;
 import com.lb_calc_web.service.LCService;
-import com.lb_calc_web.service.image.LCImageService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import com.lb_calc_web.service.validation.size.SizeBounds;
@@ -51,7 +50,7 @@ public class LCController extends BaseCatalogController {
         logger.debug("Открытие страницы создания LC");
 
         LC domain = lcService.createLC();
-        LCDTO lc = toDtoWithImage(domain);
+        LCDTO lc = LCDtoMapper.toDto(domain, sizeBounds);
         lc.setId(0L);
 
         model.addAttribute("lc", lc);
@@ -76,7 +75,7 @@ public class LCController extends BaseCatalogController {
                 id
         );
 
-        LCDTO lc = toDtoWithImage(lcService.findById(id));
+        LCDTO lc = LCDtoMapper.toDto(lcService.findById(id), sizeBounds);
 
         model.addAttribute("lc", lc);
         model.addAttribute("equipmentList", equipmentService.findAll().stream()
@@ -166,12 +165,6 @@ public class LCController extends BaseCatalogController {
                 .map(EquipmentDtoMapper::toDto).toList());
             return "lcs/lc";
         }
-    }
-
-    private LCDTO toDtoWithImage(LC domain) {
-        LCDTO dto = LCDtoMapper.toDto(domain);
-        dto.setStringLCImage(LCImageService.getStringLCImage(domain, sizeBounds));
-        return dto;
     }
 
 }
