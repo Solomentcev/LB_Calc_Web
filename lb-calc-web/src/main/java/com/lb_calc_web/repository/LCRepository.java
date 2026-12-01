@@ -11,9 +11,23 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import java.util.NoSuchElementException;
 
 /** Репозиторий управляющих модулей LC с запросами поиска кандидатов на совпадение конфигурации. */
 public interface LCRepository extends JpaRepository<LCEntity, Long>, JpaSpecificationExecutor<LCEntity> {
+
+    /** Возвращает сохранённую JPA-сущность LC или выбрасывает исключение, если она не найдена. */
+    default LCEntity findEntityById(Long id) {
+        if (id == null || id <= 0) {
+            throw new NoSuchElementException(
+                    "Модуль управления LC с id=" + id + " не найден"
+            );
+        }
+        return findById(id).orElseThrow(() -> new NoSuchElementException(
+                "Модуль управления LC с id=" + id + " не найден"
+        ));
+    }
+
 
     /** Находит LC-кандидаты с совпадающими базовыми габаритами и цветами под блокирующей блокировкой. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
