@@ -189,4 +189,11 @@ public class LBCController extends BaseCatalogController {
         return dto;
     }
 
+
+    /** Удаляет LBC из каталога, если он не используется в ALS. */
+    @PostMapping("/{id}/delete")
+    public String deleteLBC(@PathVariable Long id) {
+        lbcService.deleteLBC(id);
+        return "redirect:/lbcs";
+    }
 }
