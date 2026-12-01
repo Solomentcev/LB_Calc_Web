@@ -48,6 +48,7 @@ public class ProjectExcelExportService {
      * @return содержимое Excel-файла
      */
     public ByteArrayInputStream exportToExcel(Project project) {
+        logger.info("Формирование Excel-файла проекта: id={}, name={}", project.getId(), project.getName());
         try (XSSFWorkbook workbook = new XSSFWorkbook();
              ByteArrayOutputStream output = new ByteArrayOutputStream()) {
 
