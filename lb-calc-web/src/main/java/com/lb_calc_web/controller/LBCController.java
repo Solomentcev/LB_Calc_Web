@@ -3,7 +3,7 @@ package com.lb_calc_web.controller;
 import com.lb_calc_web.domain.attributes.TypeLb;
 import com.lb_calc_web.domain.model.LBC;
 import com.lb_calc_web.mapper.dto.EquipmentDtoMapper;
-import com.lb_calc_web.service.EquipmentCatalogService;
+import com.lb_calc_web.service.EquipmentService;
 import com.lb_calc_web.dto.LBCDTO;
 import com.lb_calc_web.mapper.dto.LBCDtoMapper;
 import com.lb_calc_web.service.image.LBCImageService;
@@ -33,16 +33,16 @@ public class LBCController extends BaseCatalogController {
             LoggerFactory.getLogger(LBCController.class);
 
     private final LBCService lbcService;
-    private final EquipmentCatalogService equipmentCatalogService;
+    private final EquipmentService equipmentService;
     private final SizeBounds sizeBounds;
 
     public LBCController(
             LBCService lbcService,
-            EquipmentCatalogService equipmentCatalogService,
+            EquipmentService equipmentService,
             SizeBounds sizeBounds
     ) {
         this.lbcService = lbcService;
-        this.equipmentCatalogService = equipmentCatalogService;
+        this.equipmentService = equipmentService;
         this.sizeBounds = sizeBounds;
     }
 
@@ -84,7 +84,7 @@ public class LBCController extends BaseCatalogController {
         LBC domain = lbcService.createLBC();
         LBCDTO lbc = toDtoWithImage(domain);
         model.addAttribute("lbc", lbc);
-        model.addAttribute("equipmentList", equipmentCatalogService.findAll().stream()
+        model.addAttribute("equipmentList", equipmentService.findAll().stream()
                 .map(EquipmentDtoMapper::toDto).toList());
 
         return "lbcs/lbc";
@@ -106,7 +106,7 @@ public class LBCController extends BaseCatalogController {
 
         LBCDTO lbc = toDtoWithImage(lbcService.findById(id));
         model.addAttribute("lbc", lbc);
-        model.addAttribute("equipmentList", equipmentCatalogService.findAll().stream()
+        model.addAttribute("equipmentList", equipmentService.findAll().stream()
                 .map(EquipmentDtoMapper::toDto).toList());
 
         return "lbcs/lbc";
@@ -119,8 +119,12 @@ public class LBCController extends BaseCatalogController {
         try {
             LBC domain = LBCDtoMapper.toDomain(
                     lbc, TypeLb.valueOf(lbc.getType()),
-                    equipmentCatalogService::findById, sizeBounds);
-            lbcService.prepareFunctionalEquipment(domain, lbc.isEquipmentProvided());
+                    equipmentService::findById, sizeBounds);
+            var fallback = domain.getId() == null ? null
+                    : lbcService.findById(domain.getId()).getControlConfiguration();
+            domain.getControlConfiguration().prepareFunctionalEquipment(
+                    fallback, lbc.isEquipmentProvided(),
+                    equipmentService.findAll(), equipmentService.findDefaultModels());
             lbcService.validateForSave(domain);
             lbc = toDtoWithImage(domain);
         } catch (ValidationSizeException exception) {
@@ -129,7 +133,7 @@ public class LBCController extends BaseCatalogController {
             model.addAttribute("errors", List.of("Проверьте введённые параметры модуля."));
         }
         model.addAttribute("lbc", lbc);
-            model.addAttribute("equipmentList", equipmentCatalogService.findAll().stream()
+            model.addAttribute("equipmentList", equipmentService.findAll().stream()
                     .map(EquipmentDtoMapper::toDto).toList());
         return "lbcs/lbc";
     }
@@ -146,8 +150,12 @@ public class LBCController extends BaseCatalogController {
         try {
             LBC domain = LBCDtoMapper.toDomain(
                     lbc, TypeLb.valueOf(lbc.getType()),
-                    equipmentCatalogService::findById, sizeBounds);
-            lbcService.prepareFunctionalEquipment(domain, lbc.isEquipmentProvided());
+                    equipmentService::findById, sizeBounds);
+            var fallback = domain.getId() == null ? null
+                    : lbcService.findById(domain.getId()).getControlConfiguration();
+            domain.getControlConfiguration().prepareFunctionalEquipment(
+                    fallback, lbc.isEquipmentProvided(),
+                    equipmentService.findAll(), equipmentService.findDefaultModels());
             LBC saved = lbcService.saveLBC(domain);
 
             return "redirect:/lbcs/" + saved.getId();
@@ -158,14 +166,14 @@ public class LBCController extends BaseCatalogController {
                     ValidationErrorFormatter.format(e.getValidationResult())
             );
             model.addAttribute("lbc", lbc);
-            model.addAttribute("equipmentList", equipmentCatalogService.findAll().stream()
+            model.addAttribute("equipmentList", equipmentService.findAll().stream()
                     .map(EquipmentDtoMapper::toDto).toList());
 
             return "lbcs/lbc";
         } catch (IllegalArgumentException | NoSuchElementException e) {
             model.addAttribute("errors", List.of(e.getMessage()));
             model.addAttribute("lbc", lbc);
-            model.addAttribute("equipmentList", equipmentCatalogService.findAll().stream()
+            model.addAttribute("equipmentList", equipmentService.findAll().stream()
                     .map(EquipmentDtoMapper::toDto).toList());
             return "lbcs/lbc";
         }
