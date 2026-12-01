@@ -59,7 +59,9 @@ public interface LBCRepository extends JpaRepository<LBCEntity, Long>, JpaSpecif
             @Param("accessQrCode") boolean accessQrCode,
             @Param("paymentPurpose") com.lb_calc_web.domain.equipment.PaymentPurpose paymentPurpose,
             @Param("printerPurpose") com.lb_calc_web.domain.equipment.PrinterPurpose printerPurpose
-    );    /** Проверяет, используется ли LBC хотя бы в одной конфигурации ALS. */
+    );
+
+    /** Проверяет, используется ли LBC хотя бы в одной конфигурации ALS. */
     @Query("select case when count(association) > 0 then true else false end " +
             "from ALSModuleEntity association where association.lbc.id = :id")
     boolean existsInALS(@Param("id") Long id);
