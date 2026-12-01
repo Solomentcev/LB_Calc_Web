@@ -17,13 +17,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 import java.util.NoSuchElementException;
 
-import org.springframework.data.jpa.domain.Specification;
 /** Сервис загрузки, изменения и поиска учётных записей и профилей сотрудников. */
 @Service
 public class EmployeeService implements UserDetailsService {
@@ -206,53 +203,23 @@ public class EmployeeService implements UserDetailsService {
     public org.springframework.data.domain.Page<Employee> findProfilesPage(
             EmployeeCatalogFilter filter, org.springframework.data.domain.Pageable pageable
     ) {
-        List<Specification<EmployeeEntity>> specifications = new ArrayList<>();
-        if (filter.id() != null) {
-            specifications.add((root, query, builder) ->
-                    builder.equal(root.get("id"), filter.id()));
-        }
-        addTextFilter(specifications, "firstName", filter.firstName());
-        addTextFilter(specifications, "lastName", filter.lastName());
-        addTextFilter(specifications, "email", filter.email());
-
-        if (filter.role() != null) {
-            specifications.add((root, query, builder) ->
-                    builder.equal(root.get("role"), filter.role()));
-        }
-        if (filter.active() != null) {
-            specifications.add((root, query, builder) ->
-                    builder.equal(root.get("active"), filter.active()));
-        }
-        if (filter.registrationDateFrom() != null) {
-            specifications.add((root, query, builder) ->
-                    builder.greaterThanOrEqualTo(
-                            root.<LocalDate>get("registrationDate"), filter.registrationDateFrom()));
-        }
-        if (filter.registrationDateTo() != null) {
-            specifications.add((root, query, builder) ->
-                    builder.lessThanOrEqualTo(
-                            root.<LocalDate>get("registrationDate"), filter.registrationDateTo()));
-        }
-
-        Specification<EmployeeEntity> specification = specifications.stream()
-                .reduce(Specification::and)
-                .orElse((root, query, builder) -> builder.conjunction());
-
+        var specifications = List.of(
+                com.lb_calc_web.repository.specification.CatalogSpecifications.id(filter.id()),
+                com.lb_calc_web.repository.specification.CatalogSpecifications.containsIgnoreCase(
+                        "firstName", filter.firstName()),
+                com.lb_calc_web.repository.specification.CatalogSpecifications.containsIgnoreCase(
+                        "lastName", filter.lastName()),
+                com.lb_calc_web.repository.specification.CatalogSpecifications.containsIgnoreCase(
+                        "email", filter.email()),
+                com.lb_calc_web.repository.specification.CatalogSpecifications.equal("role", filter.role()),
+                com.lb_calc_web.repository.specification.CatalogSpecifications.equal("active", filter.active()),
+                com.lb_calc_web.repository.specification.CatalogSpecifications.comparableRange(
+                        "registrationDate", filter.registrationDateFrom(), filter.registrationDateTo())
+        );
+        var specification =
+                com.lb_calc_web.repository.specification.CatalogSpecifications.all(specifications);
         return employeeRepository.findAll(specification, pageable)
                 .map(EmployeeEntityMapper::toDomain);
-    }
-
-    private void addTextFilter(
-            List<Specification<EmployeeEntity>> specifications,
-            String attribute,
-            String value
-    ) {
-        if (value == null || value.isBlank()) {
-            return;
-        }
-        String pattern = "%" + value.trim().toLowerCase(Locale.ROOT) + "%";
-        specifications.add((root, query, builder) ->
-                builder.like(builder.lower(root.get(attribute)), pattern));
     }
 
     /** Возвращает статусы только для сотрудников текущей страницы каталога. */

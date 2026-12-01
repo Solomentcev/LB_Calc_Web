@@ -30,7 +30,6 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Objects;
@@ -80,84 +79,34 @@ public class ProjectService {
     public org.springframework.data.domain.Page<Project> findPage(
             ProjectCatalogFilter filter, org.springframework.data.domain.Pageable pageable
     ) {
-        List<Specification<ProjectEntity>> specifications = new ArrayList<>();
-        if (filter.id() != null) {
-            specifications.add((root, query, builder) ->
-                    builder.equal(root.get("id"), filter.id()));
-        }
-        addTextFilter(specifications, "name", filter.name());
-        addTextFilter(specifications, "company", filter.company());
-        addTextFilter(specifications, "description", filter.description());
-
-        if (hasText(filter.createdByFirstName())) {
-            specifications.add((root, query, builder) -> builder.like(
-                    builder.lower(root.join("createdBy").get("firstName")),
-                    pattern(filter.createdByFirstName())));
-        }
-        if (hasText(filter.createdByLastName())) {
-            specifications.add((root, query, builder) -> builder.like(
-                    builder.lower(root.join("createdBy").get("lastName")),
-                    pattern(filter.createdByLastName())));
-        }
-        if (hasText(filter.updatedByFirstName())) {
-            specifications.add((root, query, builder) -> builder.like(
-                    builder.lower(root.join("updatedBy").get("firstName")),
-                    pattern(filter.updatedByFirstName())));
-        }
-        if (hasText(filter.updatedByLastName())) {
-            specifications.add((root, query, builder) -> builder.like(
-                    builder.lower(root.join("updatedBy").get("lastName")),
-                    pattern(filter.updatedByLastName())));
-        }
-        addDateRangeFilter(specifications, "createdAt",
-                filter.createdAtFrom(), filter.createdAtTo());
-        addDateRangeFilter(specifications, "updatedAt",
-                filter.updatedAtFrom(), filter.updatedAtTo());
-
-        Specification<ProjectEntity> specification = specifications.stream()
-                .reduce(Specification::and)
-                .orElse((root, query, builder) -> builder.conjunction());
-
+        var specifications = List.of(
+                com.lb_calc_web.repository.specification.CatalogSpecifications.id(filter.id()),
+                com.lb_calc_web.repository.specification.CatalogSpecifications.containsIgnoreCase(
+                        "name", filter.name()),
+                com.lb_calc_web.repository.specification.CatalogSpecifications.containsIgnoreCase(
+                        "company", filter.company()),
+                com.lb_calc_web.repository.specification.CatalogSpecifications.containsIgnoreCase(
+                        "description", filter.description()),
+                com.lb_calc_web.repository.specification.CatalogSpecifications.joinedContainsIgnoreCase(
+                        "createdBy", "firstName", filter.createdByFirstName()),
+                com.lb_calc_web.repository.specification.CatalogSpecifications.joinedContainsIgnoreCase(
+                        "createdBy", "lastName", filter.createdByLastName()),
+                com.lb_calc_web.repository.specification.CatalogSpecifications.joinedContainsIgnoreCase(
+                        "updatedBy", "firstName", filter.updatedByFirstName()),
+                com.lb_calc_web.repository.specification.CatalogSpecifications.joinedContainsIgnoreCase(
+                        "updatedBy", "lastName", filter.updatedByLastName()),
+                com.lb_calc_web.repository.specification.CatalogSpecifications.comparableRange(
+                        "createdAt", filter.createdAtFrom(), filter.createdAtTo()),
+                com.lb_calc_web.repository.specification.CatalogSpecifications.comparableRange(
+                        "updatedAt", filter.updatedAtFrom(), filter.updatedAtTo())
+        );
+        var specification =
+                com.lb_calc_web.repository.specification.CatalogSpecifications.all(specifications);
         return projectRepository.findAll(specification, pageable)
                 .map(entity -> ProjectEntityMapper.toDomain(
                         entity,
                         alsEntity -> ALSEntityMapper.toDomain(alsEntity, sizeBounds)
                 ));
-    }
-
-    private void addTextFilter(
-            List<Specification<ProjectEntity>> specifications,
-            String attribute,
-            String value
-    ) {
-        if (hasText(value)) {
-            specifications.add((root, query, builder) ->
-                    builder.like(builder.lower(root.get(attribute)), pattern(value)));
-        }
-    }
-
-    private void addDateRangeFilter(
-            List<Specification<ProjectEntity>> specifications,
-            String attribute,
-            LocalDate from,
-            LocalDate to
-    ) {
-        if (from != null) {
-            specifications.add((root, query, builder) ->
-                    builder.greaterThanOrEqualTo(root.<LocalDate>get(attribute), from));
-        }
-        if (to != null) {
-            specifications.add((root, query, builder) ->
-                    builder.lessThanOrEqualTo(root.<LocalDate>get(attribute), to));
-        }
-    }
-
-    private boolean hasText(String value) {
-        return value != null && !value.isBlank();
-    }
-
-    private String pattern(String value) {
-        return "%" + value.trim().toLowerCase(Locale.ROOT) + "%";
     }
 
     /** Возвращает все сохранённые проекты. */

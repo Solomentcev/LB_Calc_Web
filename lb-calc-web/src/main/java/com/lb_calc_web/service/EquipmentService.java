@@ -9,14 +9,11 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -45,65 +42,29 @@ public class EquipmentService {
         Objects.requireNonNull(filter, "Фильтры каталога оборудования не должны быть null");
         Objects.requireNonNull(pageable, "Параметры страницы не должны быть null");
 
-        List<Specification<EquipmentEntity>> specifications = new ArrayList<>();
-        if (filter.id() != null) {
-            specifications.add((root, query, builder) ->
-                    builder.equal(root.get("id"), filter.id()));
-        }
-        addTextFilter(specifications, "name", filter.name());
-        addTextFilter(specifications, "purpose", filter.purpose());
-        addTextFilter(specifications, "description", filter.description());
-
-        if (filter.functionalType() != null) {
-            specifications.add((root, query, builder) ->
-                    builder.equal(root.get("functionalType"), filter.functionalType()));
-        }
-        if (filter.category() != null) {
-            specifications.add((root, query, builder) ->
-                    builder.equal(root.get("category"), filter.category()));
-        }
-
-        addRangeFilter(specifications, "width", filter.widthMin(), filter.widthMax());
-        addRangeFilter(specifications, "height", filter.heightMin(), filter.heightMax());
-        addRangeFilter(specifications, "depth", filter.depthMin(), filter.depthMax());
-
-        Specification<EquipmentEntity> specification = specifications.stream()
-                .reduce(Specification::and)
-                .orElse((root, query, builder) -> builder.conjunction());
-
+        var specifications = List.of(
+                com.lb_calc_web.repository.specification.CatalogSpecifications.id(filter.id()),
+                com.lb_calc_web.repository.specification.CatalogSpecifications.containsIgnoreCase(
+                        "name", filter.name()),
+                com.lb_calc_web.repository.specification.CatalogSpecifications.containsIgnoreCase(
+                        "purpose", filter.purpose()),
+                com.lb_calc_web.repository.specification.CatalogSpecifications.containsIgnoreCase(
+                        "description", filter.description()),
+                com.lb_calc_web.repository.specification.CatalogSpecifications.equal(
+                        "functionalType", filter.functionalType()),
+                com.lb_calc_web.repository.specification.CatalogSpecifications.equal(
+                        "category", filter.category()),
+                com.lb_calc_web.repository.specification.CatalogSpecifications.integerRange(
+                        "width", filter.widthMin(), filter.widthMax()),
+                com.lb_calc_web.repository.specification.CatalogSpecifications.integerRange(
+                        "height", filter.heightMin(), filter.heightMax()),
+                com.lb_calc_web.repository.specification.CatalogSpecifications.integerRange(
+                        "depth", filter.depthMin(), filter.depthMax())
+        );
+        var specification =
+                com.lb_calc_web.repository.specification.CatalogSpecifications.all(specifications);
         return equipmentRepository.findAll(specification, pageable)
                 .map(EquipmentEntityMapper::toDomain);
-    }
-
-    /** Добавляет спецификацию текстового поиска без учёта регистра. */
-    private void addTextFilter(
-            List<Specification<EquipmentEntity>> specifications,
-            String attribute,
-            String value
-    ) {
-        if (value == null || value.isBlank()) {
-            return;
-        }
-        String pattern = "%" + value.trim().toLowerCase(Locale.ROOT) + "%";
-        specifications.add((root, query, builder) ->
-                builder.like(builder.lower(root.get(attribute)), pattern));
-    }
-
-    /** Добавляет нижнюю и верхнюю границы фильтрации числового поля. */
-    private void addRangeFilter(
-            List<Specification<EquipmentEntity>> specifications,
-            String attribute,
-            Integer minimum,
-            Integer maximum
-    ) {
-        if (minimum != null) {
-            specifications.add((root, query, builder) ->
-                    builder.greaterThanOrEqualTo(root.<Integer>get(attribute), minimum));
-        }
-        if (maximum != null) {
-            specifications.add((root, query, builder) ->
-                    builder.lessThanOrEqualTo(root.<Integer>get(attribute), maximum));
-        }
     }
 
     /** Возвращает все модели оборудования из каталога. */
