@@ -16,10 +16,6 @@ import com.lb_calc_web.mapper.dto.ALSDtoMapper;
 import com.lb_calc_web.mapper.dto.LBCDtoMapper;
 import com.lb_calc_web.mapper.dto.LCDtoMapper;
 import com.lb_calc_web.mapper.dto.LBDtoMapper;
-import com.lb_calc_web.service.image.ALSImageService;
-import com.lb_calc_web.service.image.LBCImageService;
-import com.lb_calc_web.service.image.LCImageService;
-import com.lb_calc_web.service.image.LBImageService;
 import com.lb_calc_web.service.validation.ValidationSizeException;
 import com.lb_calc_web.service.validation.size.SizeBounds;
 import com.lb_calc_web.service.ALSService;
@@ -91,7 +87,7 @@ public class ALSController extends BaseCatalogController {
             );
             restored = alsService.prepareConfiguration(existing, restored, als.isEquipmentSelectionProvided());
             alsService.validateForSave(restored);
-            als = toDtoWithImages(restored);
+            als = ALSDtoMapper.toDto(restored, sizeBounds);
         } catch (ValidationSizeException exception) {
             model.addAttribute("ALSErrors",
                     ValidationErrorFormatter.format(exception.getValidationResult()));
@@ -159,8 +155,8 @@ public class ALSController extends BaseCatalogController {
         ALS als = alsService.findById(alsId);
         LB lb = findLBInALS(als, lbId);
 
-        model.addAttribute("als", toDtoWithImages(als));
-        model.addAttribute("lb", toDtoWithImage(lb));
+        model.addAttribute("als", ALSDtoMapper.toDto(als, sizeBounds));
+        model.addAttribute("lb", LBDtoMapper.toDto(lb, sizeBounds));
         return "lbs/lb";
     }
 
@@ -177,11 +173,11 @@ public class ALSController extends BaseCatalogController {
         try {
             LB replacement = LBDtoMapper.toDomain(lb, TypeLb.valueOf(lb.getType()), sizeBounds);
             als = alsService.replaceLB(als.copy(), lbId, replacement);
-            lb = toDtoWithImage(replacement);
+            lb = replacement;
         } catch (IllegalArgumentException exception) {
             model.addAttribute("errors", List.of("Проверьте введённые параметры модуля."));
         }
-        model.addAttribute("als", toDtoWithImages(als));
+        model.addAttribute("als", ALSDtoMapper.toDto(als, sizeBounds));
         model.addAttribute("lb", lb);
         return "lbs/lb";
     }
@@ -208,19 +204,19 @@ public class ALSController extends BaseCatalogController {
         } catch (ValidationSizeException e) {
             model.addAttribute("errors", ValidationErrorFormatter.format(e.getValidationResult()));
             ALS als = alsService.findById(alsId);
-            model.addAttribute("als", toDtoWithImages(als));
+            model.addAttribute("als", ALSDtoMapper.toDto(als, sizeBounds));
             model.addAttribute("lb", lb);
             return "lbs/lb";
         } catch (IllegalArgumentException | NoSuchElementException exception) {
             model.addAttribute("errors", List.of(exception.getMessage()));
             ALS als = alsService.findById(alsId);
-            model.addAttribute("als", toDtoWithImages(als));
+            model.addAttribute("als", ALSDtoMapper.toDto(als, sizeBounds));
             model.addAttribute("lb", lb);
             return "lbs/lb";
         }
     }
 
-    private ALSDTO toDtoWithImages(ALS domain) {
+    private ALSDTO ALSDtoMapper.toDto(ALS domain, sizeBounds) {
         ALSDTO dto = ALSDtoMapper.toDto(domain);
         dto.setStringALSImage(ALSImageService.getStringALSImage(domain, sizeBounds));
         int lbIndex = 0;
@@ -236,19 +232,19 @@ public class ALSController extends BaseCatalogController {
         return dto;
     }
 
-    private LBDTO toDtoWithImage(LB domain) {
+    private LBDTO LB domain {
         LBDTO dto = LBDtoMapper.toDto(domain);
         dto.setStringLBImage(LBImageService.getStringLBImage(domain));
         return dto;
     }
 
-    private LCDTO toDtoWithImage(com.lb_calc_web.domain.model.LC domain) {
+    private LCDTO com.lb_calc_web.domain.model.LC domain {
         LCDTO dto = LCDtoMapper.toDto(domain);
         dto.setStringLCImage(LCImageService.getStringLCImage(domain, sizeBounds));
         return dto;
     }
 
-    private LBCDTO toDtoWithImage(com.lb_calc_web.domain.model.LBC domain) {
+    private LBCDTO com.lb_calc_web.domain.model.LBC domain {
         LBCDTO dto = LBCDtoMapper.toDto(domain);
         dto.setStringLBCImage(LBCImageService.getStringLBCImage(domain));
         return dto;
@@ -281,8 +277,8 @@ public class ALSController extends BaseCatalogController {
                     "LC с id " + lcId + " не найден в ALS " + alsId);
         }
 
-        model.addAttribute("als", toDtoWithImages(domain));
-        model.addAttribute("lc", toDtoWithImage(lc));
+        model.addAttribute("als", ALSDtoMapper.toDto(domain, sizeBounds));
+        model.addAttribute("lc", lc);
         model.addAttribute("equipmentList", equipmentService.findAll().stream()
                 .map(EquipmentDtoMapper::toDto).toList());
         return "lcs/lc";
@@ -315,7 +311,7 @@ public class ALSController extends BaseCatalogController {
         } catch (ValidationSizeException e) {
             model.addAttribute("errors", ValidationErrorFormatter.format(e.getValidationResult()));
             com.lb_calc_web.domain.model.ALS als = alsService.findById(alsId);
-            model.addAttribute("als", toDtoWithImages(als));
+            model.addAttribute("als", ALSDtoMapper.toDto(als, sizeBounds));
             model.addAttribute("lc", lc);
             model.addAttribute("equipmentList", equipmentService.findAll().stream()
                 .map(EquipmentDtoMapper::toDto).toList());
@@ -323,7 +319,7 @@ public class ALSController extends BaseCatalogController {
         } catch (IllegalArgumentException | IllegalStateException | NoSuchElementException exception) {
             model.addAttribute("errors", List.of(exception.getMessage()));
             ALS als = alsService.findById(alsId);
-            model.addAttribute("als", toDtoWithImages(als));
+            model.addAttribute("als", ALSDtoMapper.toDto(als, sizeBounds));
             model.addAttribute("lc", lc);
             model.addAttribute("equipmentList", equipmentService.findAll().stream()
                 .map(EquipmentDtoMapper::toDto).toList());
@@ -345,13 +341,13 @@ public class ALSController extends BaseCatalogController {
                     lc, equipmentService::findById, sizeBounds);
             alsService.prepareForReplacement(source, replacement, lc.isEquipmentProvided());
             source = alsService.replaceControlModule(source.copy(), replacement);
-            lc = toDtoWithImage(replacement);
+            lc = replacement;
         } catch (ValidationSizeException exception) {
             model.addAttribute("errors", ValidationErrorFormatter.format(exception.getValidationResult()));
         } catch (IllegalArgumentException | IllegalStateException | NoSuchElementException exception) {
             model.addAttribute("errors", List.of(exception.getMessage()));
         }
-        model.addAttribute("als", toDtoWithImages(source));
+        model.addAttribute("als", ALSDtoMapper.toDto(source, sizeBounds));
         model.addAttribute("lc", lc);
             model.addAttribute("equipmentList", equipmentService.findAll().stream()
                 .map(EquipmentDtoMapper::toDto).toList());
@@ -369,7 +365,7 @@ public class ALSController extends BaseCatalogController {
     ) {
         model.addAttribute("pageContext", "ALS_CATALOG");
         com.lb_calc_web.domain.model.ALS domain = alsService.findById(alsId);
-        ALSDTO als = toDtoWithImages(domain);
+        ALSDTO als = ALSDtoMapper.toDto(domain, sizeBounds);
 
         model.addAttribute("als", als);
         model.addAttribute("lbc", toDtoWithImage(alsService.findModuleInALS(domain, lbcId, com.lb_calc_web.domain.model.LBC.class)));
@@ -430,13 +426,13 @@ public class ALSController extends BaseCatalogController {
                     equipmentService::findById, sizeBounds);
             alsService.prepareForReplacement(source, replacement, lbc.isEquipmentProvided());
             source = alsService.replaceControlModule(source.copy(), replacement);
-            lbc = toDtoWithImage(replacement);
+            lbc = replacement;
         } catch (ValidationSizeException exception) {
             model.addAttribute("errors", ValidationErrorFormatter.format(exception.getValidationResult()));
         } catch (IllegalArgumentException | IllegalStateException | NoSuchElementException exception) {
             model.addAttribute("errors", List.of(exception.getMessage()));
         }
-        model.addAttribute("als", toDtoWithImages(source));
+        model.addAttribute("als", ALSDtoMapper.toDto(source, sizeBounds));
         model.addAttribute("lbc", lbc);
             model.addAttribute("equipmentList", equipmentService.findAll().stream()
                 .map(EquipmentDtoMapper::toDto).toList());
