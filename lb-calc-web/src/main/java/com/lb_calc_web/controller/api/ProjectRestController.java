@@ -237,9 +237,7 @@ public class ProjectRestController {
                                 ? alsService.findById(dto.getId()) : null;
                         ALS restored = ALSDtoMapper.toDomain(
                                 dto,
-                                candidate -> TypeLb.valueOf(candidate.getType()),
-                                candidate -> TypeLb.valueOf(candidate.getType()),
-                                equipmentService::findById,
+                                                                equipmentService::findById,
                                 sizeBounds
                         );
                         return alsService.prepareConfiguration(existing, restored, dto.isEquipmentSelectionProvided());
@@ -277,9 +275,7 @@ public class ProjectRestController {
                                 ? alsService.findById(dto.getId()) : null;
                         ALS restored = ALSDtoMapper.toDomain(
                                 dto,
-                                candidate -> TypeLb.valueOf(candidate.getType()),
-                                candidate -> TypeLb.valueOf(candidate.getType()),
-                                equipmentService::findById,
+                                                                equipmentService::findById,
                                 sizeBounds
                         );
                         return alsService.prepareConfiguration(existing, restored, dto.isEquipmentSelectionProvided());
@@ -377,9 +373,7 @@ public class ProjectRestController {
             ALS existing = projectService.findALSInProject(projectId, alsId);
             ALS restored = ALSDtoMapper.toDomain(
                     als,
-                    candidate -> TypeLb.valueOf(candidate.getType()),
-                    candidate -> TypeLb.valueOf(candidate.getType()),
-                    equipmentService::findById,
+                                        equipmentService::findById,
                     sizeBounds
             );
             ALS replacement = alsService.prepareConfiguration(existing, restored, als.isEquipmentSelectionProvided());

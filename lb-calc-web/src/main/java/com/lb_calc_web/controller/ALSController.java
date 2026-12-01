@@ -80,9 +80,7 @@ public class ALSController extends BaseCatalogController {
             }
             ALS restored = ALSDtoMapper.toDomain(
                     als,
-                    candidate -> TypeLb.valueOf(candidate.getType()),
-                    candidate -> TypeLb.valueOf(candidate.getType()),
-                    equipmentService::findById,
+                                        equipmentService::findById,
                     sizeBounds
             );
             restored = alsService.prepareConfiguration(existing, restored, als.isEquipmentSelectionProvided());
@@ -116,9 +114,7 @@ public class ALSController extends BaseCatalogController {
 
             ALS restored = ALSDtoMapper.toDomain(
                     als,
-                    candidate -> TypeLb.valueOf(candidate.getType()),
-                    candidate -> TypeLb.valueOf(candidate.getType()),
-                    equipmentService::findById,
+                                        equipmentService::findById,
                     sizeBounds
             );
             ALS domain = alsService.prepareConfiguration(existing, restored, als.isEquipmentSelectionProvided());

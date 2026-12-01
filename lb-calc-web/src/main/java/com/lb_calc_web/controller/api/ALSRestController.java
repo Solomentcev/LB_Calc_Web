@@ -196,9 +196,7 @@ toDto(alsService.createALS())
 
             ALS restored = ALSDtoMapper.toDomain(
                     dto,
-                    candidate -> TypeLb.valueOf(candidate.getType()),
-                    candidate -> TypeLb.valueOf(candidate.getType()),
-                    equipmentService::findById,
+                                        equipmentService::findById,
                     sizeBounds
             );
             restored = alsService.prepareConfiguration(null, restored, dto.isEquipmentSelectionProvided());
@@ -231,9 +229,7 @@ toDto(alsService.createALS())
             ALS existing = alsService.findById(id);
             ALS restored = ALSDtoMapper.toDomain(
                     dto,
-                    candidate -> TypeLb.valueOf(candidate.getType()),
-                    candidate -> TypeLb.valueOf(candidate.getType()),
-                    equipmentService::findById,
+                                        equipmentService::findById,
                     sizeBounds
             );
             restored = alsService.prepareConfiguration(existing, restored, dto.isEquipmentSelectionProvided());

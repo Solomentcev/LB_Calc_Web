@@ -167,9 +167,7 @@ public class ProjectController
                                 ? alsService.findById(dto.getId()) : null;
                         ALS restored = ALSDtoMapper.toDomain(
                                 dto,
-                                candidate -> TypeLb.valueOf(candidate.getType()),
-                                candidate -> TypeLb.valueOf(candidate.getType()),
-                                equipmentService::findById,
+                                                                equipmentService::findById,
                                 sizeBounds
                         );
                         return alsService.prepareConfiguration(existing, restored, dto.isEquipmentSelectionProvided());
@@ -210,9 +208,7 @@ public class ProjectController
                                 ? alsService.findById(dto.getId()) : null;
                         ALS restored = ALSDtoMapper.toDomain(
                                 dto,
-                                candidate -> TypeLb.valueOf(candidate.getType()),
-                                candidate -> TypeLb.valueOf(candidate.getType()),
-                                equipmentService::findById,
+                                                                equipmentService::findById,
                                 sizeBounds
                         );
                         return alsService.prepareConfiguration(existing, restored, dto.isEquipmentSelectionProvided());
@@ -372,9 +368,7 @@ public class ProjectController
         try {
             ALS restored = ALSDtoMapper.toDomain(
                     als,
-                    candidate -> TypeLb.valueOf(candidate.getType()),
-                    candidate -> TypeLb.valueOf(candidate.getType()),
-                    equipmentService::findById,
+                                        equipmentService::findById,
                     sizeBounds
             );
             replacement = alsService.prepareConfiguration(persistedALS, restored, als.isEquipmentSelectionProvided());
@@ -416,9 +410,7 @@ public class ProjectController
             als.setLBC(persisted.getLBC());
             ALS restored = ALSDtoMapper.toDomain(
                     als,
-                    candidate -> TypeLb.valueOf(candidate.getType()),
-                    candidate -> TypeLb.valueOf(candidate.getType()),
-                    equipmentService::findById,
+                                        equipmentService::findById,
                     sizeBounds
             );
             replacement = alsService.prepareConfiguration(persistedALS, restored, als.isEquipmentSelectionProvided());
@@ -988,9 +980,7 @@ public class ProjectController
                             ? alsService.findById(als.getId()) : null;
                     ALS restored = ALSDtoMapper.toDomain(
                             als,
-                            candidate -> TypeLb.valueOf(candidate.getType()),
-                            candidate -> TypeLb.valueOf(candidate.getType()),
-                            equipmentService::findById,
+                                                        equipmentService::findById,
                             sizeBounds
                     );
                     restored = alsService.prepareConfiguration(existing, restored, als.isEquipmentSelectionProvided());
