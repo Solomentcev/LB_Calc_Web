@@ -15,7 +15,6 @@ import com.lb_calc_web.entity.LBCEntity;
 import com.lb_calc_web.entity.EquipmentEntity;
 import com.lb_calc_web.mapper.entity.LBCEntityMapper;
 import com.lb_calc_web.repository.LBCRepository;
-import com.lb_calc_web.repository.EquipmentRepository;
 import com.lb_calc_web.service.validation.ValidationResult;
 import com.lb_calc_web.service.validation.ValidationSizeException;
 import com.lb_calc_web.service.validation.size.SizeValidator;
@@ -42,24 +41,21 @@ public class LBCService {
     private final FindOrCreateLockService findOrCreateLockService;
     private final LBCRepository lbcRepository;
     private final SizeValidator sizeValidator;
-    private final EquipmentRepository equipmentRepository;
     private final SizeBounds sizeBounds;
-    private final EquipmentCatalogService equipmentCatalogService;
+    private final EquipmentService equipmentService;
 
     public LBCService(
             LBCRepository lbcRepository,
             FindOrCreateLockService findOrCreateLockService,
             SizeValidator sizeValidator,
-            EquipmentRepository equipmentRepository,
             SizeBounds sizeBounds,
-            EquipmentCatalogService equipmentCatalogService
+            EquipmentService equipmentService
     ) {
         this.lbcRepository = Objects.requireNonNull(lbcRepository);
         this.findOrCreateLockService = Objects.requireNonNull(findOrCreateLockService);
         this.sizeValidator = Objects.requireNonNull(sizeValidator);
-        this.equipmentRepository = Objects.requireNonNull(equipmentRepository);
         this.sizeBounds = Objects.requireNonNull(sizeBounds);
-        this.equipmentCatalogService = Objects.requireNonNull(equipmentCatalogService);
+        this.equipmentService = Objects.requireNonNull(equipmentService);
     }
 
     /** Создаёт несохранённый LBC с параметрами по умолчанию. */
@@ -87,7 +83,8 @@ public class LBCService {
         FunctionalConfiguration functional = sizeBounds.getLbcDefaultFunctionalConfiguration();
 
         ControlConfiguration controlConfiguration = new ControlConfiguration(functional, Map.of());
-        equipmentCatalogService.configureFunctionalEquipment(controlConfiguration);
+        controlConfiguration.prepareFunctionalEquipment(
+                null, false, equipmentService.findAll(), equipmentService.findDefaultModels());
 
         return new LBC(
                 height,
@@ -133,7 +130,7 @@ public class LBCService {
         specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.equal("colorBody", filter.colorBody()));
         specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.equal("colorDoor", filter.colorDoor()));
         var specification = com.lb_calc_web.repository.specification.CatalogSpecifications.all(specifications);
-        return lbcRepository.findAll(specification, pageable).map(this::toDomain);
+        return lbcRepository.findAll(specification, pageable).map(entity -> LBCEntityMapper.toDomain(entity, sizeBounds));
     }
 
     /** Возвращает все сохранённые комбинированные модули LBC. */
@@ -157,23 +154,6 @@ public class LBCService {
                 .orElseThrow(() -> new NoSuchElementException(
                         "Комбинированный модуль LBC с id=" + id + " не найден"));
         return toDomain(entity);
-    }
-
-    /** Подготавливает комплектацию LBC, самостоятельно восстанавливая прежнюю конфигурацию по ID. */
-    public void prepareFunctionalEquipment(LBC domain, boolean equipmentSelectionProvided) {
-        Objects.requireNonNull(domain, "LBC не должен быть null");
-        ControlConfiguration fallback = domain.getId() == null ? null
-                : findById(domain.getId()).getControlConfiguration();
-        prepareFunctionalEquipment(domain, fallback, equipmentSelectionProvided);
-    }
-
-    /** Подбирает оборудование, если выбор не передан или изменились функциональные назначения. */
-    public void prepareFunctionalEquipment(
-            LBC domain, ControlConfiguration fallback, boolean equipmentSelectionProvided
-    ) {
-        Objects.requireNonNull(domain, "LBC не должен быть null");
-        domain.setControlConfiguration(equipmentCatalogService.prepareFunctionalEquipment(
-                domain.getControlConfiguration(), fallback, equipmentSelectionProvided));
     }
 
     /** Проверяет комплектацию и геометрию LBC перед сохранением в каталоге или составе ALS. */
@@ -222,18 +202,18 @@ public class LBCService {
                         domain.getControlConfiguration().getFunctionalConfiguration().getPrinter())
                 .stream()
                 .filter(entity -> !Objects.equals(entity.getId(), domain.getId()))
-                .filter(entity -> toDomain(entity).equals(domain))
+                .filter(entity -> LBCEntityMapper.toDomain(entity, sizeBounds).equals(domain))
                 .findFirst();
 
         if (duplicate.isPresent()) {
-            return toDomain(duplicate.get());
+            return LBCEntityMapper.toDomain(duplicate.get(), sizeBounds);
         }
 
         LBCEntity entity;
         if (existing.isPresent()) {
             entity = existing.get();
             lbcRepository.flush();
-            LBCEntityMapper.updateEntity(domain, entity, this::findEquipmentEntity);
+            LBCEntityMapper.updateEntity(domain, entity, equipmentService::findEquipmentEntity);
         } else {
             entity = LBCEntityMapper.toEntity(domain, this::findEquipmentEntity);
         }
@@ -241,25 +221,6 @@ public class LBCService {
         domain.setId(saved.getId());
         logger.info("LBC сохранён, id={}", saved.getId());
         return domain;
-    }
-
-    private LBC toDomain(LBCEntity entity) {
-        return LBCEntityMapper.toDomain(entity,
-                sizeBounds);
-    }
-
-    private EquipmentEntity findEquipmentEntity(
-            com.lb_calc_web.domain.equipment.Equipment equipment
-    ) {
-        Objects.requireNonNull(equipment, "Оборудование не должно быть null");
-        Long id = equipment.getId();
-        if (id == null || id <= 0) {
-            throw new IllegalArgumentException(
-                    "Модель оборудования должна иметь положительный идентификатор");
-        }
-        return equipmentRepository.findById(id)
-                .orElseThrow(() -> new NoSuchElementException(
-                        "Модель оборудования с id=" + id + " не найдена"));
     }
 
     private ValidationSizeException createMappingValidationException(
