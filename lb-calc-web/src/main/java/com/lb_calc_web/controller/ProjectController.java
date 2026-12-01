@@ -338,9 +338,7 @@ public class ProjectController
                 ProjectDtoMapper.toDto(projectService.findById(projectId));
 
         ALSDTO als =
-                ALSDtoMapper.toDto(
-                        projectService.findALSInProject(projectId, alsId)
-                );
+                ALSDtoMapper.toDto(projectService.findALSInProject(projectId, alsId), sizeBounds);
 
         model.addAttribute(
                 "project",
@@ -349,7 +347,7 @@ public class ProjectController
 
         model.addAttribute(
                 "als",
-                addALSImage(als)
+                als
         );
         model.addAttribute("projectId", projectId);
         model.addAttribute("alsId", alsId);
@@ -476,14 +474,12 @@ public class ProjectController
                 ProjectDtoMapper.toDto(projectService.findById(projectId));
 
         ALSDTO als =
-                ALSDtoMapper.toDto(
-                        projectService.findALSInProject(projectId, alsId)
-                );
+                ALSDtoMapper.toDto(projectService.findALSInProject(projectId, alsId), sizeBounds);
 
         LC lcDomain = projectService.findLCInProject(projectId, alsId, lcId);
 
         model.addAttribute("project", addALSImages(project));
-        model.addAttribute("als", addALSImage(als));
+        model.addAttribute("als", als);
         LCDTO lcForm = LCDtoMapper.toDto(lcDomain, sizeBounds);
         model.addAttribute("lc", lcForm);
         addEquipmentList(model, equipmentService);
@@ -617,14 +613,12 @@ public class ProjectController
                 ProjectDtoMapper.toDto(projectService.findById(projectId));
 
         ALSDTO als =
-                ALSDtoMapper.toDto(
-                        projectService.findALSInProject(projectId, alsId)
-                );
+                ALSDtoMapper.toDto(projectService.findALSInProject(projectId, alsId), sizeBounds);
 
         LBC lbcDomain = projectService.findLBCInProject(projectId, alsId, lbcId);
 
         model.addAttribute("project", addALSImages(project));
-        model.addAttribute("als", addALSImage(als));
+        model.addAttribute("als", als);
         LBCDTO lbcForm = LBCDtoMapper.toDto(lbcDomain);
         model.addAttribute("lbc", lbcForm);
         addEquipmentList(model, equipmentService);
@@ -741,9 +735,7 @@ public class ProjectController
                 ProjectDtoMapper.toDto(projectService.findById(projectId));
 
         ALSDTO als =
-                ALSDtoMapper.toDto(
-                        projectService.findALSInProject(projectId, alsId)
-                );
+                ALSDtoMapper.toDto(projectService.findALSInProject(projectId, alsId), sizeBounds);
 
         LBDTO lb =
                 LBDtoMapper.toDto(
@@ -751,7 +743,7 @@ public class ProjectController
                 );
 
         model.addAttribute("project", addALSImages(project));
-        model.addAttribute("als", addALSImage(als));
+        model.addAttribute("als", als);
         model.addAttribute("lb", lb);
         model.addAttribute("projectId", projectId);
         model.addAttribute("alsId", alsId);
