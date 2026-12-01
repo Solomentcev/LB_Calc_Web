@@ -199,4 +199,12 @@ public class LCRestController {
         );
     }
 
+    /** Удаляет LC из каталога, если он не используется в ALS. */
+    @DeleteMapping("/{id}")
+    @Operation(summary = "Удалить LC", description = "Удаляет LC, не связанный ни с одной конфигурацией ALS")
+    public ResponseEntity<ApiResponse<Void>> deleteLC(@PathVariable @Positive Long id) {
+        lcService.deleteLC(id);
+        return ResponseEntity.ok(ApiResponse.success("LC deleted successfully"));
+    }
+
 }
