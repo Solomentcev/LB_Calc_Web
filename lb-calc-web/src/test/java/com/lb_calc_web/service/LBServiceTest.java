@@ -80,7 +80,7 @@ class LBServiceTest {
         changed.setId(7L);
         changed.setCountCells(original.getCountCells() + 1);
 
-        when(lbRepository.findEntityById(7L)).thenReturn(existing);
+        when(lbRepository.findById(7L)).thenReturn(Optional.of(existing));
         when(lbRepository.findCandidates(
                 anyInt(), anyInt(), anyInt(), anyInt(), anyInt(),
                 any(TypeLb.class), anyInt(), any(), anyInt(), any(), any()
