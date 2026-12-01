@@ -548,13 +548,19 @@ public class ALSService {
 
         ModuleEntity resolved;
         if (domain instanceof LB lb) {
-            LB saved = lbService.saveLB(lb);
+            LB candidate = lb.copy();
+            candidate.setId(null);
+            LB saved = lbService.saveLB(candidate);
             resolved = lbService.findEntityById(saved.getId());
         } else if (domain instanceof LC lc) {
-            LC saved = lcService.saveLC(lc);
+            LC candidate = lc.copy();
+            candidate.setId(null);
+            LC saved = lcService.saveLC(candidate);
             resolved = lcService.findEntityById(saved.getId());
         } else if (domain instanceof LBC lbc) {
-            LBC saved = lbcService.saveLBC(lbc);
+            LBC candidate = lbc.copy();
+            candidate.setId(null);
+            LBC saved = lbcService.saveLBC(candidate);
             resolved = lbcService.findEntityById(saved.getId());
         } else {
             throw new IllegalArgumentException(
