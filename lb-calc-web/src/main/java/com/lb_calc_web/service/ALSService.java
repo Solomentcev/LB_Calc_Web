@@ -435,7 +435,7 @@ public class ALSService {
     public void prepareForReplacement(
             ALS existing, ControlModule domain, boolean equipmentSelectionProvided
     ) {
-        logger.debug("Подготовка замены модуля управления: alsId={}, replacementType={}, equipmentSelectionProvided={}", als == null ? null : als.getId(), replacement == null ? null : replacement.getClass().getSimpleName(), equipmentSelectionProvided);
+        logger.debug("Подготовка замены модуля управления: alsId={}, replacementType={}, equipmentSelectionProvided={}", existing == null ? null : existing.getId(), domain == null ? null : domain.getClass().getSimpleName(), equipmentSelectionProvided);
 
         Objects.requireNonNull(existing, "Исходная ALS не должна быть null");
         Objects.requireNonNull(domain, "Новый модуль управления не должен быть null");
