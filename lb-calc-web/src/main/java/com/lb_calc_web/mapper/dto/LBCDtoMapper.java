@@ -8,6 +8,7 @@ import com.lb_calc_web.domain.attributes.TypeLb;
 import com.lb_calc_web.domain.model.LBC;
 import com.lb_calc_web.domain.model.ControlConfiguration;
 import com.lb_calc_web.dto.LBCDTO;
+import com.lb_calc_web.service.image.LBCImageService;
 
 import java.util.List;
 import java.util.Objects;
@@ -43,6 +44,7 @@ public final class LBCDtoMapper {
         dto.setDirectionDoorOpening(domain.getDirectionDoorOpening().name());
         dto.setColorBody(domain.getColorBody().name());
         dto.setColorDoor(domain.getColorDoor().name());
+        dto.setStringLBCImage(LBCImageService.getStringLBCImage(domain));
         ControlConfiguration configuration = domain.getControlConfiguration();
         dto.setFunctionalConfiguration(ControlConfigurationDtoMapper.toFunctionalDto(
                 configuration.getFunctionalConfiguration()));
