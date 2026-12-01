@@ -27,7 +27,7 @@ import com.lb_calc_web.dto.LBDTO;
 import com.lb_calc_web.dto.ProjectDTO;
 import com.lb_calc_web.service.ProjectService;
 import com.lb_calc_web.service.ALSService;
-import com.lb_calc_web.service.EquipmentCatalogService;
+import com.lb_calc_web.service.EquipmentService;
 import com.lb_calc_web.entity.ALSEntity;
 import com.lb_calc_web.entity.EmployeeEntity;
 import com.lb_calc_web.entity.LBEntity;
@@ -97,7 +97,7 @@ class PersistenceIntegrationTest {
     private EquipmentRepository equipmentRepository;
 
     @Autowired
-    private EquipmentCatalogService equipmentCatalogService;
+    private EquipmentService equipmentService;
 
     @Autowired
     private ALSRepository alsRepository;
@@ -183,7 +183,7 @@ class PersistenceIntegrationTest {
                 51,
                 31
         );
-        Equipment saved = equipmentCatalogService.save(updated);
+        Equipment saved = equipmentService.save(updated);
 
         assertEquals(initial.getId(), saved.getId());
         assertEquals("Сканер после изменения", saved.getName());
@@ -211,7 +211,7 @@ class PersistenceIntegrationTest {
         alsRepository.saveAndFlush(alsEntity);
         entityManager.clear();
 
-        Equipment restored = equipmentCatalogService.findById(saved.getId());
+        Equipment restored = equipmentService.findById(saved.getId());
         assertEquals("Сканер после изменения", restored.getName());
         assertEquals(AccessPurpose.BAR_CODE, restored.getPurpose());
 
@@ -228,12 +228,12 @@ class PersistenceIntegrationTest {
         );
         assertThrows(
                 IllegalStateException.class,
-                () -> equipmentCatalogService.save(changedAfterUse)
+                () -> equipmentService.save(changedAfterUse)
         );
 
         assertThrows(
                 IllegalStateException.class,
-                () -> equipmentCatalogService.delete(saved.getId())
+                () -> equipmentService.delete(saved.getId())
         );
         assertTrue(equipmentRepository.existsById(saved.getId()));
     }
@@ -668,7 +668,7 @@ class PersistenceIntegrationTest {
                     projectId,
                     changedALS.getId(),
                     changedLCDTO.getId(),
-                    LCDtoMapper.toDomain(changedLCDTO, equipmentCatalogService::findById, TestDataFactory.createSizeBounds()),
+                    LCDtoMapper.toDomain(changedLCDTO, equipmentService::findById, TestDataFactory.createSizeBounds()),
                     changedLCDTO.isEquipmentProvided()
             );
             var selectedLCEquipment = LCDtoMapper.toDto(changedWithLC.getLC()).getSelectedEquipment();
@@ -689,7 +689,7 @@ class PersistenceIntegrationTest {
                     projectId,
                     independentAlsId,
                     changedLBCDTO.getId(),
-                    LBCDtoMapper.toDomain(changedLBCDTO, TypeLb.valueOf(changedLBCDTO.getType()), equipmentCatalogService::findById, TestDataFactory.createSizeBounds()),
+                    LBCDtoMapper.toDomain(changedLBCDTO, TypeLb.valueOf(changedLBCDTO.getType()), equipmentService::findById, TestDataFactory.createSizeBounds()),
                     changedLBCDTO.isEquipmentProvided()
             );
             assertEquals(
@@ -794,7 +794,7 @@ class PersistenceIntegrationTest {
                 dto,
                 value -> TypeLb.valueOf(value.getType()),
                 value -> TypeLb.valueOf(value.getType()),
-                equipmentCatalogService::findById,
+                equipmentService::findById,
                 TestDataFactory.createSizeBounds()
         );
     }
