@@ -71,8 +71,6 @@ public class EquipmentController {
         model.addAttribute("filters", filter);
         CatalogPageSupport.addModelAttributes(
                 model, result, pageable, "/equipment", CatalogPageSupport.sortOptions());
-        model.addAttribute("functionalTypes", Arrays.asList(EquipmentFunctionalType.values()));
-        model.addAttribute("categories", Arrays.asList(EquipmentCategory.values()));
         return "equipment/equipments";
     }
 
@@ -80,9 +78,6 @@ public class EquipmentController {
     @GetMapping("/create")
     public String createForm(Model model) {
         model.addAttribute("equipment", new EquipmentDTO());
-        model.addAttribute("functionalTypes", Arrays.asList(EquipmentFunctionalType.values()));
-        model.addAttribute("categories", Arrays.asList(EquipmentCategory.values()));
-        model.addAttribute("purposes", equipmentPurposes());
         return "equipment/equipment";
     }
 
@@ -90,9 +85,6 @@ public class EquipmentController {
     @GetMapping("/{id}")
     public String editForm(@PathVariable Long id, Model model) {
         model.addAttribute("equipment", EquipmentDtoMapper.toDto(equipmentService.findById(id)));
-        model.addAttribute("functionalTypes", Arrays.asList(EquipmentFunctionalType.values()));
-        model.addAttribute("categories", Arrays.asList(EquipmentCategory.values()));
-        model.addAttribute("purposes", equipmentPurposes());
         return "equipment/equipment";
     }
 
@@ -106,10 +98,7 @@ public class EquipmentController {
     ) {
         if (bindingResult.hasErrors()) {
             model.addAttribute("equipment", dto);
-            model.addAttribute("functionalTypes", Arrays.asList(EquipmentFunctionalType.values()));
-        model.addAttribute("categories", Arrays.asList(EquipmentCategory.values()));
-        model.addAttribute("purposes", equipmentPurposes());
-            return "equipment/equipment";
+                return "equipment/equipment";
         }
 
         try {
@@ -120,10 +109,7 @@ public class EquipmentController {
         } catch (IllegalArgumentException exception) {
             model.addAttribute("errorMessage", exception.getMessage());
             model.addAttribute("equipment", dto);
-            model.addAttribute("functionalTypes", Arrays.asList(EquipmentFunctionalType.values()));
-        model.addAttribute("categories", Arrays.asList(EquipmentCategory.values()));
-        model.addAttribute("purposes", equipmentPurposes());
-            return "equipment/equipment";
+                return "equipment/equipment";
         }
     }
 
@@ -140,6 +126,22 @@ public class EquipmentController {
             redirectAttributes.addFlashAttribute("errorMessage", exception.getMessage());
         }
         return "redirect:/equipment";
+    }
+
+    /** Передаёт справочники оборудования во все представления контроллера. */
+    @ModelAttribute("functionalTypes")
+    public List<EquipmentFunctionalType> functionalTypes() {
+        return Arrays.asList(EquipmentFunctionalType.values());
+    }
+
+    @ModelAttribute("categories")
+    public List<EquipmentCategory> categories() {
+        return Arrays.asList(EquipmentCategory.values());
+    }
+
+    @ModelAttribute("purposes")
+    public List<String> purposes() {
+        return equipmentPurposes();
     }
 
     private static List<String> equipmentPurposes() {
