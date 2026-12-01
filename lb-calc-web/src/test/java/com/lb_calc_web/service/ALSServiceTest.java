@@ -12,6 +12,9 @@ import com.lb_calc_web.entity.ALSEntity;
 import com.lb_calc_web.mapper.entity.ALSEntityMapper;
 import com.lb_calc_web.mapper.entity.ModuleEntityMapper;
 import com.lb_calc_web.repository.ALSRepository;
+import com.lb_calc_web.repository.LBRepository;
+import com.lb_calc_web.repository.LCRepository;
+import com.lb_calc_web.repository.LBCRepository;
 import com.lb_calc_web.repository.ProjectALSRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -25,6 +28,9 @@ import static org.mockito.Mockito.*;
 class ALSServiceTest {
 
     private ALSRepository alsRepository;
+    private LBRepository lbRepository;
+    private LCRepository lcRepository;
+    private LBCRepository lbcRepository;
     private ProjectALSRepository projectALSRepository;
     private LBService lbService;
     private LCService lcService;
@@ -36,6 +42,9 @@ class ALSServiceTest {
     @BeforeEach
     void setUp() {
         alsRepository = mock(ALSRepository.class);
+        lbRepository = mock(LBRepository.class);
+        lcRepository = mock(LCRepository.class);
+        lbcRepository = mock(LBCRepository.class);
         projectALSRepository = mock(ProjectALSRepository.class);
         lbService = mock(LBService.class);
         lcService = mock(LCService.class);
@@ -46,7 +55,7 @@ class ALSServiceTest {
         when(equipmentService.findDefaultModels()).thenReturn(java.util.Set.of());
 
         service = new ALSService(
-                alsRepository, projectALSRepository,
+                alsRepository, lbRepository, lcRepository, lbcRepository, projectALSRepository,
                 lbService, lcService, lbcService, lockService,
                 TestDataFactory.createSizeValidator(), equipmentService,
                 TestDataFactory.createSizeBounds());
@@ -159,13 +168,13 @@ class ALSServiceTest {
             saved.setId(901L);
             return saved;
         });
-        when(lbService.findEntityById(anyLong())).thenReturn(lbEntity);
+        when(lbRepository.findEntityById(anyLong())).thenReturn(lbEntity);
         when(lcService.saveLC(any())).thenAnswer(invocation -> {
             LC saved = invocation.getArgument(0);
             saved.setId(902L);
             return saved;
         });
-        when(lcService.findEntityById(anyLong())).thenReturn(lcEntity);
+        when(lcRepository.findEntityById(anyLong())).thenReturn(lcEntity);
         when(alsRepository.save(any(ALSEntity.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 

@@ -49,14 +49,14 @@ class LCServiceTest {
         equipmentService = mock(EquipmentService.class);
         when(equipmentService.findAll()).thenReturn(List.of());
         when(equipmentService.findDefaultModels()).thenReturn(Set.of());
-        when(equipmentService.findEquipmentEntity(any(Equipment.class))).thenAnswer(invocation -> {
-            Equipment model = invocation.getArgument(0);
-            return equipmentRepository.findById(model.getId()).orElseThrow();
+        when(equipmentRepository.findEntityById(anyLong())).thenAnswer(invocation -> {
+            Long id = invocation.getArgument(0);
+            return equipmentRepository.findById(id).orElseThrow();
         });
         service = new LCService(
                 repository, lockService,
                 TestDataFactory.createSizeValidator(), TestDataFactory.createSizeBounds(),
-                equipmentService);
+                equipmentService, equipmentRepository);
     }
 
     @Test
