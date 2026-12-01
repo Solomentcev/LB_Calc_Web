@@ -68,13 +68,9 @@ public class EquipmentController {
         var result = equipmentService.findPage(filter, pageable)
                 .map(EquipmentDtoMapper::toDto);
         model.addAttribute("equipmentList", result.getContent());
-        model.addAttribute("page", result);
-        model.addAttribute("sort", pageable.getSort().stream()
-                .findFirst().map(order -> order.getProperty()).orElse("id"));
-        model.addAttribute("direction", pageable.getSort().stream()
-                .findFirst().map(order -> order.getDirection().name().toLowerCase()).orElse("asc"));
-        model.addAttribute("size", pageable.getPageSize());
         model.addAttribute("filters", filter);
+        CatalogPageSupport.addModelAttributes(
+                model, result, pageable, "/equipment", CatalogPageSupport.sortOptions());
         model.addAttribute("functionalTypes", Arrays.asList(EquipmentFunctionalType.values()));
         model.addAttribute("categories", Arrays.asList(EquipmentCategory.values()));
         return "equipment/equipments";
