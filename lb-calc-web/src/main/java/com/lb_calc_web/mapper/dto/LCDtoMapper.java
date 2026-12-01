@@ -6,6 +6,7 @@ import com.lb_calc_web.domain.equipment.Equipment;
 import com.lb_calc_web.domain.model.LC;
 import com.lb_calc_web.domain.model.ControlConfiguration;
 import com.lb_calc_web.dto.LCDTO;
+import com.lb_calc_web.service.image.LCImageService;
 
 import java.util.List;
 import java.util.Objects;
@@ -38,6 +39,15 @@ public final class LCDtoMapper {
         dto.setFunctionalConfiguration(ControlConfigurationDtoMapper.toFunctionalDto(
                 configuration.getFunctionalConfiguration()));
         dto.setSelectedEquipment(ControlConfigurationDtoMapper.toEquipmentDetails(configuration));
+        return dto;
+    }
+
+    /** Преобразует LC в DTO и формирует его изображение с настройками геометрии. */
+    public static LCDTO toDto(LC domain, SizeBounds bounds) {
+        LCDTO dto = toDto(domain);
+        if (dto != null) {
+            dto.setStringLCImage(LCImageService.getStringLCImage(domain, bounds));
+        }
         return dto;
     }
 
