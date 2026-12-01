@@ -740,8 +740,9 @@ public class ProjectController
 
         LBDTO lb =
                 LBDtoMapper.toDto(
-                        projectService.findLBInProject(projectId, alsId, lbId)
-                , sizeBounds);
+                        projectService.findLBInProject(projectId, alsId, lbId),
+                        sizeBounds
+                );
 
         model.addAttribute("project", project);
         model.addAttribute("als", als);
