@@ -246,10 +246,7 @@ public class EmployeeController {
                 .map(EmployeeDtoMapper::toProfileDto);
         model.addAttribute("employees", result.getContent());
         model.addAttribute("filters", filter);
-        CatalogPageSupport.addModelAttributes(model, result, pageable, "/profiles",
-                CatalogPageSupport.sortOptions("id", "ID", "firstName", "Имя",
-                        "lastName", "Фамилия", "email", "Электронная почта",
-                        "registrationDate", "Дата регистрации"));
+        CatalogPageSupport.addModelAttributes(model, result, pageable);
         return "profiles/profiles";
     }
 
@@ -304,11 +301,7 @@ public class EmployeeController {
         model.addAttribute("filters", filter);
         model.addAttribute("employeeStatuses", employeeService.getActiveStatuses(
                 domainPage.getContent().stream().map(Employee::getId).toList()));
-        CatalogPageSupport.addModelAttributes(model, result, pageable, "/employees",
-                CatalogPageSupport.sortOptions("id", "ID", "firstName", "Имя",
-                        "lastName", "Фамилия", "email", "Электронная почта",
-                        "role", "Роль", "active", "Статус",
-                        "registrationDate", "Дата регистрации"));
+        CatalogPageSupport.addModelAttributes(model, result, pageable);
         return "employees/employees";
     }
 
