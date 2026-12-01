@@ -1,0 +1,87 @@
+package com.lb_calc_web.service;
+
+import com.lb_calc_web.domain.equipment.AccessPurpose;
+import com.lb_calc_web.domain.equipment.DisplayPurpose;
+import com.lb_calc_web.domain.equipment.Equipment;
+import com.lb_calc_web.domain.equipment.EquipmentCategory;
+import com.lb_calc_web.domain.equipment.EquipmentFunctionalType;
+import com.lb_calc_web.domain.model.ControlConfiguration;
+import com.lb_calc_web.domain.model.FunctionalConfiguration;
+import com.lb_calc_web.entity.EquipmentEntity;
+import com.lb_calc_web.mapper.entity.EquipmentEntityMapper;
+import com.lb_calc_web.repository.EquipmentRepository;
+import org.junit.jupiter.api.Test;
+
+import java.lang.reflect.Field;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+/** Проверяет операции каталога физических моделей оборудования. */
+class EquipmentServiceTest {
+
+    @Test
+    void findDefaultModels_shouldReturnOnlyDefaultModels() throws Exception {
+        EquipmentEntity display = equipment(
+                801L, EquipmentFunctionalType.DISPLAY, DisplayPurpose.INCH_10.name(),
+                EquipmentCategory.DISPLAY, "Дисплей 10", true);
+        EquipmentEntity rfid = equipment(
+                802L, EquipmentFunctionalType.ACCESS, AccessPurpose.RFID.name(),
+                EquipmentCategory.RFID_READER, "RFID", false);
+
+        EquipmentRepository repository = mock(EquipmentRepository.class);
+        when(repository.findAll()).thenReturn(List.of(display, rfid));
+        EquipmentService service = new EquipmentService(repository);
+
+        assertEquals(Set.of(EquipmentEntityMapper.toDomain(display)),
+                service.findDefaultModels());
+        verify(repository).findAll();
+    }
+
+    @Test
+    void prepareFunctionalEquipment_shouldSelectDefaultModelsForRequirements() throws Exception {
+        EquipmentEntity displayEntity = equipment(
+                811L, EquipmentFunctionalType.DISPLAY, DisplayPurpose.INCH_10.name(),
+                EquipmentCategory.DISPLAY, "Дисплей 10", true);
+        EquipmentEntity rfidEntity = equipment(
+                812L, EquipmentFunctionalType.ACCESS, AccessPurpose.RFID.name(),
+                EquipmentCategory.RFID_READER, "RFID", true);
+        Equipment display = EquipmentEntityMapper.toDomain(displayEntity);
+        Equipment rfid = EquipmentEntityMapper.toDomain(rfidEntity);
+
+        ControlConfiguration configuration = new ControlConfiguration(
+                new FunctionalConfiguration(DisplayPurpose.INCH_10, Set.of(AccessPurpose.RFID),
+                        com.lb_calc_web.domain.equipment.PaymentPurpose.NONE,
+                        com.lb_calc_web.domain.equipment.PrinterPurpose.ABSENT),
+                Map.of());
+
+        configuration.prepareFunctionalEquipment(null, false,
+                List.of(display, rfid), Set.of(display, rfid));
+
+        assertEquals(Map.of(display, 1, rfid, 1), configuration.getEquipment());
+    }
+
+    private EquipmentEntity equipment(long id, EquipmentFunctionalType type, String purpose,
+                                      EquipmentCategory category, String name,
+                                      boolean defaultModel) throws Exception {
+        EquipmentEntity entity = EquipmentEntity.create();
+        entity.setFunctionalType(type);
+        entity.setPurpose(purpose);
+        entity.setCategory(category);
+        entity.setName(name);
+        entity.setDescription("");
+        entity.setWidth(100);
+        entity.setHeight(100);
+        entity.setDepth(50);
+        entity.setDefaultModel(defaultModel);
+        Field idField = EquipmentEntity.class.getDeclaredField("id");
+        idField.setAccessible(true);
+        idField.set(entity, id);
+        return entity;
+    }
+}
