@@ -30,6 +30,11 @@ public final class ALSDtoMapper {
 
     /** Преобразует доменную конфигурацию ALS в DTO для представления. */
     public static ALSDTO toDto(ALS domain) {
+        return toDto(domain, null);
+    }
+
+    /** Преобразует ALS и вложенные модули в DTO, формируя изображения при наличии настроек геометрии. */
+    public static ALSDTO toDto(ALS domain, SizeBounds bounds) {
         if (domain == null) {
             return null;
         }
@@ -55,7 +60,7 @@ public final class ALSDtoMapper {
 
         for (Module module : domain.getModules()) {
             if (module instanceof LC lc) {
-                dto.setLC(LCDtoMapper.toDto(lc));
+                dto.setLC(bounds == null ? LCDtoMapper.toDto(lc) : LCDtoMapper.toDto(lc, bounds));
                 moduleOrder.add(new ALSModuleOrderDTO("LC", 0));
             } else if (module instanceof LBC lbc) {
                 dto.setLBC(LBCDtoMapper.toDto(lbc));
@@ -68,24 +73,12 @@ public final class ALSDtoMapper {
             }
         }
 
+        if (bounds != null) {
+            dto.setStringALSImage(ALSImageService.getStringALSImage(domain, bounds));
+        }
+
         dto.setLbList(lbList);
         dto.setModuleOrder(moduleOrder);
-        return dto;
-    }
-
-    /** Преобразует ALS и вложенные модули в DTO вместе с изображениями. */
-    public static ALSDTO toDto(ALS domain, SizeBounds bounds) {
-        ALSDTO dto = toDto(domain);
-        if (dto == null) {
-            return null;
-        }
-
-        dto.setStringALSImage(ALSImageService.getStringALSImage(domain, bounds));
-        for (Module module : domain.getModules()) {
-            if (module instanceof LC lc) {
-                dto.setLC(LCDtoMapper.toDto(lc, bounds));
-            }
-        }
         return dto;
     }
 
