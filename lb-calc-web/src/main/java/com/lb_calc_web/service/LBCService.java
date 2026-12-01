@@ -146,6 +146,16 @@ public class LBCService {
 
     /** Находит комбинированный модуль LBC по идентификатору. */
     @Transactional(readOnly = true)
+    /** Возвращает JPA-сущность модуля по идентификатору для связывания с ALS. */
+    @Transactional(readOnly = true)
+    public LBCEntity findEntityById(Long id) {
+        if (id == null || id <= 0) {
+            throw new NoSuchElementException("LBC с id=" + id + " не найден");
+        }
+        return lbcRepository.findById(id).orElseThrow(() ->
+                new NoSuchElementException("LBC с id=" + id + " не найден"));
+    }
+
     public LBC findById(Long id) {
         if (id == null || id <= 0) {
             throw new NoSuchElementException("LBC с id=" + id + " не найден");
@@ -153,7 +163,7 @@ public class LBCService {
         LBCEntity entity = lbcRepository.findById(id)
                 .orElseThrow(() -> new NoSuchElementException(
                         "Комбинированный модуль LBC с id=" + id + " не найден"));
-        return toDomain(entity);
+        return LBCEntityMapper.toDomain(entity, sizeBounds);
     }
 
     /** Проверяет комплектацию и геометрию LBC перед сохранением в каталоге или составе ALS. */
