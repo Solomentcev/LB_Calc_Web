@@ -219,7 +219,7 @@ public class LCService {
             lcRepository.flush();
             LCEntityMapper.updateEntity(domain, entity, equipment -> equipmentRepository.findEntityById(equipment.getId()));
         } else {
-            entity = LCEntityMapper.toEntity(domain, equipmentService::findEquipmentEntity);
+            entity = LCEntityMapper.toEntity(domain, equipment -> equipmentRepository.findEntityById(equipment.getId()));
         }
         LCEntity saved = lcRepository.save(entity);
         domain.setId(saved.getId());

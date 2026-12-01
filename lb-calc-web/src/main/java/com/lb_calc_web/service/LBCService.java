@@ -211,7 +211,7 @@ public class LBCService {
             lbcRepository.flush();
             LBCEntityMapper.updateEntity(domain, entity, equipment -> equipmentRepository.findEntityById(equipment.getId()));
         } else {
-            entity = LBCEntityMapper.toEntity(domain, equipmentService::findEquipmentEntity);
+            entity = LBCEntityMapper.toEntity(domain, equipment -> equipmentRepository.findEntityById(equipment.getId()));
         }
         LBCEntity saved = lbcRepository.save(entity);
         domain.setId(saved.getId());

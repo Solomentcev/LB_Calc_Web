@@ -120,7 +120,7 @@ public class ProjectService {
                 .orElse((root, query, builder) -> builder.conjunction());
 
         return projectRepository.findAll(specification, pageable)
-                .map(entity -> ProjectEntityMapper.toDomain(entity, entity -> ALSEntityMapper.toDomain(entity, sizeBounds)));
+                .map(entity -> ProjectEntityMapper.toDomain(entity, alsEntity -> ALSEntityMapper.toDomain(alsEntity, sizeBounds)));
     }
 
     private void addTextFilter(
@@ -166,7 +166,7 @@ return projectRepository.findAllWithUsers()
                 .stream()
                 .map(entity -> ProjectEntityMapper.toDomain(
                         entity,
-                        alsService::restoreDomain
+                        alsEntity -> ALSEntityMapper.toDomain(alsEntity, sizeBounds)
                 ))
                 .toList();
     }
@@ -182,7 +182,7 @@ return projectRepository.findAllWithUsers()
 
         return ProjectEntityMapper.toDomain(
                         entity,
-                        alsService::restoreDomain
+                        alsEntity -> ALSEntityMapper.toDomain(alsEntity, sizeBounds)
                 );
     }
 
@@ -272,7 +272,7 @@ return projectRepository.findAllWithUsers()
         ProjectEntity saved = persistProjectEntity(domain, existing);
         return ProjectEntityMapper.toDomain(
                 saved,
-                alsService::restoreDomain
+                alsEntity -> ALSEntityMapper.toDomain(alsEntity, sizeBounds)
         );
     }
 
@@ -689,7 +689,7 @@ return projectRepository.findAllWithUsers()
         ProjectEntity entity = loadExistingProject(projectId);
         return ProjectEntityMapper.toDomain(
                         entity,
-                        alsService::restoreDomain
+                        alsEntity -> ALSEntityMapper.toDomain(alsEntity, sizeBounds)
                 );
     }
 
@@ -734,7 +734,7 @@ return projectRepository.findAllWithUsers()
         ProjectEntity saved = persistProjectEntity(domain, existing);
         return ProjectEntityMapper.toDomain(
                 saved,
-                alsService::restoreDomain
+                alsEntity -> ALSEntityMapper.toDomain(alsEntity, sizeBounds)
         );
     }
 
@@ -763,7 +763,7 @@ return projectRepository.findAllWithUsers()
             ProjectEntityMapper.updateEntity(
                     domain,
                     entity,
-                    employeeService::findEmployeeEntity,
+                    employee -> employeeRepository.findEntityById(employee.getId()),
                     alsResolver
             );
         }
