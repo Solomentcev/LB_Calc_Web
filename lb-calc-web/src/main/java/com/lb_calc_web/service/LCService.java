@@ -162,6 +162,16 @@ public class LCService {
 
     /** Находит управляющий модуль LC по идентификатору. */
     @Transactional(readOnly = true)
+    /** Возвращает JPA-сущность модуля по идентификатору для связывания с ALS. */
+    @Transactional(readOnly = true)
+    public LCEntity findEntityById(Long id) {
+        if (id == null || id <= 0) {
+            throw new NoSuchElementException("LC с id=" + id + " не найден");
+        }
+        return lcRepository.findById(id).orElseThrow(() ->
+                new NoSuchElementException("LC с id=" + id + " не найден"));
+    }
+
     public LC findById(Long id) {
         if (id == null || id <= 0) {
             throw new NoSuchElementException("LC с id=" + id + " не найден");
@@ -169,7 +179,7 @@ public class LCService {
         LCEntity entity = lcRepository.findById(id)
                 .orElseThrow(() -> new NoSuchElementException(
                         "Модуль управления LC с id=" + id + " не найден"));
-        return toDomain(entity);
+        return LCEntityMapper.toDomain(entity, sizeBounds);
     }
 
     /** Проверяет комплектацию и геометрию LC перед сохранением в каталоге или составе ALS. */
