@@ -2,9 +2,9 @@ package com.lb_calc_web.controller;
 
 import com.lb_calc_web.dto.LoginRequest;
 import com.lb_calc_web.dto.RegistrationDTO;
-import com.lb_calc_web.service.AuthService;
 import com.lb_calc_web.security.jwt.AuthTokens;
 import com.lb_calc_web.security.jwt.JwtService;
+import com.lb_calc_web.service.AuthService;
 import jakarta.security.auth.message.AuthException;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
@@ -35,7 +35,7 @@ public class AuthController {
     }
     /** Отображает форму регистрации пользователя. */
     @PostMapping("/registration")
-    public String registration(@Valid RegistrationDTO registrationDTO,
+    public String registration(@ModelAttribute("employee") @Valid RegistrationDTO registrationDTO,
                                 BindingResult bindingResult,
                                 Model model, RedirectAttributes redirectAttributes) {
         model.addAttribute("employee", registrationDTO);
@@ -60,13 +60,13 @@ public class AuthController {
     /** Отображает страницу входа в систему. */
     @GetMapping("/login")
     public String loginPage(Model model) {
-        model.addAttribute("loginRequest", new LoginRequest() );
+        model.addAttribute("loginRequest", new LoginRequest());
         return "login";
     }
     /** Проверяет учётные данные и создаёт cookie с JWT-токенами при успешном входе. */
     @PostMapping("/login")
     public String logIn(
-            @ModelAttribute @Valid LoginRequest loginRequest,
+            @ModelAttribute("loginRequest") @Valid LoginRequest loginRequest,
             BindingResult bindingResult,
             HttpServletResponse response,
             RedirectAttributes redirectAttributes
