@@ -183,7 +183,7 @@ public class EmployeeService implements UserDetailsService {
                         "email", filter.email()),
                 com.lb_calc_web.repository.specification.CatalogSpecifications.equal("role", filter.role()),
                 com.lb_calc_web.repository.specification.CatalogSpecifications.equal("active", filter.active()),
-                com.lb_calc_web.repository.specification.CatalogSpecifications.comparableRange(
+                com.lb_calc_web.repository.specification.CatalogSpecifications.range(
                         "registrationDate", filter.registrationDateFrom(), filter.registrationDateTo())
         );
         var specification =

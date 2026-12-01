@@ -22,6 +22,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.NoSuchElementException;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -125,7 +126,7 @@ class ProjectServiceTest {
 
         when(employeeService.getCurrentEmployee())
                 .thenReturn(admin);
-        when(projectRepository.findEntityById(10L)).thenReturn(entity);
+        when(projectRepository.findById(10L)).thenReturn(Optional.of(entity));
 
         projectService.deleteById(10L);
 
@@ -134,8 +135,7 @@ class ProjectServiceTest {
 
     @Test
     void saveLBAtProject_missingProject_shouldRejectBeforeRestoringReplacement() {
-        when(projectRepository.findEntityById(1L))
-                .thenThrow(new NoSuchElementException("Проект с id 1 не найден"));
+        when(projectRepository.findById(1L)).thenReturn(Optional.empty());
 
         assertThrows(
                 NoSuchElementException.class,
@@ -152,8 +152,7 @@ class ProjectServiceTest {
 
     @Test
     void replaceALSandSaveProject_missingProject_shouldRejectBeforeRestoringALS() {
-        when(projectRepository.findEntityById(1L))
-                .thenThrow(new NoSuchElementException("Проект с id 1 не найден"));
+        when(projectRepository.findById(1L)).thenReturn(Optional.empty());
 
         ALSDTO replacementDto = TestDataFactory.validALSDTO(10L);
         com.lb_calc_web.domain.model.ALS replacement = TestDataFactory.restoreALS(replacementDto);
@@ -201,15 +200,13 @@ class ProjectServiceTest {
 
     @Test
     void findById_missingProject_shouldThrow() {
-        when(projectRepository.findEntityById(1L))
-                .thenThrow(new NoSuchElementException("Проект с id 1 не найден"));
+        when(projectRepository.findById(1L)).thenReturn(Optional.empty());
         assertThrows(NoSuchElementException.class, () -> projectService.findById(1L));
     }
 
     @Test
     void findALSInProject_missingProject_shouldThrow() {
-        when(projectRepository.findEntityById(1L))
-                .thenThrow(new NoSuchElementException("Проект с id 1 не найден"));
+        when(projectRepository.findById(1L)).thenReturn(Optional.empty());
         assertThrows(NoSuchElementException.class, () -> projectService.findALSInProject(1L, 10L));
     }
 
@@ -219,7 +216,7 @@ class ProjectServiceTest {
         EmployeeEntity owner = mock(EmployeeEntity.class);
         when(existing.getCreatedBy()).thenReturn(owner);
         when(owner.getId()).thenReturn(10L);
-        when(projectRepository.findEntityById(1L)).thenReturn(existing);
+        when(projectRepository.findById(1L)).thenReturn(Optional.of(existing));
 
         Employee manager = new Employee(11L, "Иван", "Иванов", "ivan@example.com",
                 java.time.LocalDate.of(2026, 9, 18), Role.ROLE_MANAGER);
@@ -251,7 +248,7 @@ class ProjectServiceTest {
         EmployeeEntity owner = mock(EmployeeEntity.class);
         when(existing.getCreatedBy()).thenReturn(owner);
         when(owner.getId()).thenReturn(10L);
-        when(projectRepository.findEntityById(1L)).thenReturn(existing);
+        when(projectRepository.findById(1L)).thenReturn(Optional.of(existing));
 
         Employee manager = new Employee(11L, "Иван", "Иванов", "ivan@example.com",
                 java.time.LocalDate.of(2026, 9, 18), Role.ROLE_MANAGER);
