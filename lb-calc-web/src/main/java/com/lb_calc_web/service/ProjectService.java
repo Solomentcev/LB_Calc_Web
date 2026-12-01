@@ -87,17 +87,17 @@ public class ProjectService {
                         "company", filter.company()),
                 com.lb_calc_web.repository.specification.CatalogSpecifications.containsIgnoreCase(
                         "description", filter.description()),
-                com.lb_calc_web.repository.specification.CatalogSpecifications.joinedContainsIgnoreCase(
-                        "createdBy", "firstName", filter.createdByFirstName()),
-                com.lb_calc_web.repository.specification.CatalogSpecifications.joinedContainsIgnoreCase(
-                        "createdBy", "lastName", filter.createdByLastName()),
-                com.lb_calc_web.repository.specification.CatalogSpecifications.joinedContainsIgnoreCase(
-                        "updatedBy", "firstName", filter.updatedByFirstName()),
-                com.lb_calc_web.repository.specification.CatalogSpecifications.joinedContainsIgnoreCase(
-                        "updatedBy", "lastName", filter.updatedByLastName()),
-                com.lb_calc_web.repository.specification.CatalogSpecifications.comparableRange(
+                com.lb_calc_web.repository.specification.CatalogSpecifications.containsIgnoreCase(
+                        "createdBy.firstName", filter.createdByFirstName()),
+                com.lb_calc_web.repository.specification.CatalogSpecifications.containsIgnoreCase(
+                        "createdBy.lastName", filter.createdByLastName()),
+                com.lb_calc_web.repository.specification.CatalogSpecifications.containsIgnoreCase(
+                        "updatedBy.firstName", filter.updatedByFirstName()),
+                com.lb_calc_web.repository.specification.CatalogSpecifications.containsIgnoreCase(
+                        "updatedBy.lastName", filter.updatedByLastName()),
+                com.lb_calc_web.repository.specification.CatalogSpecifications.range(
                         "createdAt", filter.createdAtFrom(), filter.createdAtTo()),
-                com.lb_calc_web.repository.specification.CatalogSpecifications.comparableRange(
+                com.lb_calc_web.repository.specification.CatalogSpecifications.range(
                         "updatedAt", filter.updatedAtFrom(), filter.updatedAtTo())
         );
         var specification =
@@ -126,7 +126,8 @@ return projectRepository.findAllWithUsers()
     @Transactional(readOnly = true)
     public Project findById(Long id) {
         logger.debug("Поиск проекта: id={}", id);
-        ProjectEntity entity = projectRepository.findEntityById(id);
+        ProjectEntity entity = projectRepository.findById(id).orElseThrow(() ->
+                new NoSuchElementException("Проект с id " + id + " не найден"));
 
         return ProjectEntityMapper.toDomain(
                         entity,
@@ -174,7 +175,8 @@ return projectRepository.findAllWithUsers()
         Objects.requireNonNull(requested, "Проект не должен быть null");
 
         ProjectEntity existing = requested.getId() == null || requested.getId() <= 0 ? null
-                : projectRepository.findEntityById(requested.getId());
+                : projectRepository.findById(requested.getId()).orElseThrow(() ->
+                new NoSuchElementException("Проект с id " + requested.getId() + " не найден"));
         Employee currentEmployee = employeeService.getCurrentEmployee();
         assertCanModifyProject(existing, currentEmployee);
         validateProject(requested);
@@ -254,7 +256,8 @@ return projectRepository.findAllWithUsers()
                 "Удаление проекта(id={})...",
                 id
         );
-        ProjectEntity entity = projectRepository.findEntityById(id);
+        ProjectEntity entity = projectRepository.findById(id).orElseThrow(() ->
+                new NoSuchElementException("Проект с id " + id + " не найден"));
 
         assertCanModifyProject(
                 entity,
@@ -643,7 +646,8 @@ return projectRepository.findAllWithUsers()
      * Сохраняет уже изменённый доменный проект.
      */
     private Project saveDomainProject(Project domain) {
-        ProjectEntity existing = projectRepository.findEntityById(domain.getId());
+        ProjectEntity existing = projectRepository.findById(domain.getId()).orElseThrow(() ->
+                new NoSuchElementException("Проект с id " + domain.getId() + " не найден"));
         Employee currentEmployee = employeeService.getCurrentEmployee();
         assertCanModifyProject(existing, currentEmployee);
 

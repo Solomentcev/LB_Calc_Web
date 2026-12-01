@@ -11,7 +11,6 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
-import java.util.NoSuchElementException;
 
 /**
  * Репозиторий для работы с проектами.
@@ -19,15 +18,6 @@ import java.util.NoSuchElementException;
 @Repository
 public interface ProjectRepository
         extends JpaRepository<ProjectEntity, Long>, JpaSpecificationExecutor<ProjectEntity> {
-
-    /** Находит сохранённый проект или сообщает, что проект не найден. */
-    default ProjectEntity findEntityById(Long id) {
-        if (id == null || id <= 0) {
-            throw new NoSuchElementException("Проект с id " + id + " не найден");
-        }
-        return findById(id).orElseThrow(() ->
-                new NoSuchElementException("Проект с id " + id + " не найден"));
-    }
 
     /** Загружает авторов проекта одним запросом при постраничной выборке. */
     @Override

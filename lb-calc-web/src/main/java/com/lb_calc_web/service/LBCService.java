@@ -158,7 +158,9 @@ public class LBCService {
         try {
             domain.getControlConfiguration().validateEquipmentRequirements();
         } catch (IllegalStateException exception) {
-            throw new ValidationSizeException(ValidationResult.fromException("LBC", domain.getId(), "domainModel", exception));
+            ValidationResult result = new ValidationResult("LBC", domain.getId());
+            result.addError("domainModel", exception.getMessage(), null, null, null);
+            throw new ValidationSizeException(result);
         }
 
         ValidationResult validationResult = sizeValidator.validateLBC(domain);

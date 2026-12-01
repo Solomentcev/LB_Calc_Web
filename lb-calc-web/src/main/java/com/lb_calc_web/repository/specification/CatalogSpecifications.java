@@ -21,33 +21,12 @@ public final class CatalogSpecifications {
     public static <T> Specification<T> containsIgnoreCase(String field, String value) {
         if (value == null || value.isBlank()) return null;
         String pattern = "%" + value.trim().toLowerCase(java.util.Locale.ROOT) + "%";
-        return (root, query, builder) ->
-                builder.like(builder.lower(root.get(field)), pattern);
-    }
-
-    /** Создаёт спецификацию поиска подстроки в связанном объекте без учёта регистра. */
-    public static <T> Specification<T> joinedContainsIgnoreCase(
-            String association, String field, String value
-    ) {
-        if (value == null || value.isBlank()) return null;
-        String pattern = "%" + value.trim().toLowerCase(java.util.Locale.ROOT) + "%";
-        return (root, query, builder) ->
-                builder.like(builder.lower(root.join(association).get(field)), pattern);
-    }
-
-    /** Создаёт спецификацию диапазона для полей, реализующих Comparable. */
-    public static <T, V extends Comparable<? super V>> Specification<T> comparableRange(
-            String field, V minimum, V maximum
-    ) {
-        if (minimum == null && maximum == null) return null;
         return (root, query, builder) -> {
-            var path = root.<V>get(field);
-            if (minimum != null && maximum != null) {
-                return builder.between(path, minimum, maximum);
-            }
-            return minimum != null
-                    ? builder.greaterThanOrEqualTo(path, minimum)
-                    : builder.lessThanOrEqualTo(path, maximum);
+            int separator = field.indexOf('.');
+            var path = separator < 0
+                    ? root.get(field)
+                    : root.join(field.substring(0, separator)).get(field.substring(separator + 1));
+            return builder.like(builder.lower(path), pattern);
         };
     }
 
@@ -69,10 +48,10 @@ public final class CatalogSpecifications {
     }
 
     /** Создаёт спецификацию проверки числового значения по одной или двум границам. */
-    public static <T> Specification<T> integerRange(String field, Integer minimum, Integer maximum) {
+    public static <T, V extends Comparable<? super V>> Specification<T> range(String field, V minimum, V maximum) {
         if (minimum == null && maximum == null) return null;
         return (root, query, builder) -> {
-            var path = root.<Integer>get(field);
+            var path = root.<V>get(field);
             if (minimum != null && maximum != null) return builder.between(path, minimum, maximum);
             return minimum != null
                     ? builder.greaterThanOrEqualTo(path, minimum)
