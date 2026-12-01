@@ -11,7 +11,7 @@ import com.lb_calc_web.domain.equipment.SystemPurpose;
 import com.lb_calc_web.dto.EquipmentDTO;
 import com.lb_calc_web.mapper.dto.EquipmentDtoMapper;
 import com.lb_calc_web.service.EquipmentCatalogFilter;
-import com.lb_calc_web.service.EquipmentCatalogService;
+import com.lb_calc_web.service.EquipmentService;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -32,10 +32,10 @@ import java.util.Set;
 @PreAuthorize("hasAuthority('ROLE_ADMIN')")
 public class EquipmentController {
 
-    private final EquipmentCatalogService equipmentCatalogService;
+    private final EquipmentService equipmentService;
 
-    public EquipmentController(EquipmentCatalogService equipmentCatalogService) {
-        this.equipmentCatalogService = equipmentCatalogService;
+    public EquipmentController(EquipmentService equipmentService) {
+        this.equipmentService = equipmentService;
     }
 
     /** Отображает каталог моделей оборудования с фильтрацией, сортировкой и пагинацией. */
@@ -65,7 +65,7 @@ public class EquipmentController {
         EquipmentCatalogFilter filter = new EquipmentCatalogFilter(
                 id, name, functionalType, category, purpose,
                 widthMin, widthMax, heightMin, heightMax, depthMin, depthMax, description);
-        var result = equipmentCatalogService.findPage(filter, pageable)
+        var result = equipmentService.findPage(filter, pageable)
                 .map(EquipmentDtoMapper::toDto);
         model.addAttribute("equipmentList", result.getContent());
         model.addAttribute("page", result);
@@ -93,7 +93,7 @@ public class EquipmentController {
     /** Открывает форму редактирования выбранной модели оборудования. */
     @GetMapping("/{id}")
     public String editForm(@PathVariable Long id, Model model) {
-        model.addAttribute("equipment", EquipmentDtoMapper.toDto(equipmentCatalogService.findById(id)));
+        model.addAttribute("equipment", EquipmentDtoMapper.toDto(equipmentService.findById(id)));
         model.addAttribute("functionalTypes", Arrays.asList(EquipmentFunctionalType.values()));
         model.addAttribute("categories", Arrays.asList(EquipmentCategory.values()));
         model.addAttribute("purposes", equipmentPurposes());
@@ -117,7 +117,7 @@ public class EquipmentController {
         }
 
         try {
-            Equipment saved = equipmentCatalogService.save(
+            Equipment saved = equipmentService.save(
                     EquipmentDtoMapper.toDomain(dto, dto.getId()));
             redirectAttributes.addFlashAttribute("successMessage", "Модель оборудования сохранена");
             return "redirect:/equipment/" + saved.getId();
@@ -138,7 +138,7 @@ public class EquipmentController {
             RedirectAttributes redirectAttributes
     ) {
         try {
-            equipmentCatalogService.delete(id);
+            equipmentService.delete(id);
             redirectAttributes.addFlashAttribute("successMessage", "Модель оборудования удалена");
         } catch (IllegalStateException exception) {
             redirectAttributes.addFlashAttribute("errorMessage", exception.getMessage());
