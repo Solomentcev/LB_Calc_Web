@@ -157,10 +157,11 @@ public class LBCRestController {
         );
         var fallback = domain.getId() == null ? null
                 : lbcService.findById(domain.getId()).getControlConfiguration();
-        domain.getControlConfiguration().prepareFunctionalEquipment(
+        var preparedConfiguration = domain.getControlConfiguration();
+            preparedConfiguration.prepareFunctionalEquipment(
                 fallback, dto.isEquipmentProvided(),
                 equipmentService.findAll(), equipmentService.findDefaultModels());
-            domain.setControlConfiguration(domain.getControlConfiguration());
+            domain.setControlConfiguration(preparedConfiguration);
         LBCDTO saved = LBCDtoMapper.toDto(lbcService.saveLBC(domain));
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.success("LBC успешно сохранён", saved));
