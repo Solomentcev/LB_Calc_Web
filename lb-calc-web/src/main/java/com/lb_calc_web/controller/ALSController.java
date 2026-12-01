@@ -237,11 +237,7 @@ public class ALSController extends BaseCatalogController {
     ) {
         model.addAttribute("pageContext", "ALS_CATALOG");
         com.lb_calc_web.domain.model.ALS domain = alsService.findById(alsId);
-        com.lb_calc_web.domain.model.LC lc = domain.getLC();
-        if (lc == null || !java.util.Objects.equals(lc.getId(), lcId)) {
-            throw new java.util.NoSuchElementException(
-                    "LC с id " + lcId + " не найден в ALS " + alsId);
-        }
+        LC lc = alsService.findModuleInALS(domain, lcId, LC.class);
 
         model.addAttribute("als", ALSDtoMapper.toDto(domain, sizeBounds));
         model.addAttribute("lc", LCDtoMapper.toDto(lc, sizeBounds));
@@ -262,10 +258,7 @@ public class ALSController extends BaseCatalogController {
         model.addAttribute("pageContext", "ALS_CATALOG");
         try {
             com.lb_calc_web.domain.model.ALS als = alsService.findById(alsId);
-            if (als.getLC() == null || !java.util.Objects.equals(als.getLC().getId(), lcId)) {
-                throw new java.util.NoSuchElementException(
-                        "LC с id " + lcId + " не найден в ALS " + alsId);
-            }
+            alsService.findModuleInALS(als, lcId, LC.class);
             lc.setId(lcId);
 
             LC replacement = LCDtoMapper.toDomain(
@@ -296,8 +289,7 @@ public class ALSController extends BaseCatalogController {
                             @ModelAttribute("lc") LCDTO lc, Model model) {
         model.addAttribute("pageContext", "ALS_CATALOG");
         com.lb_calc_web.domain.model.ALS source = alsService.findById(alsId);
-        if (source.getLC() == null || !Objects.equals(source.getLC().getId(), lcId))
-            throw new NoSuchElementException("LC с id " + lcId + " не найден в ALS " + alsId);
+        alsService.findModuleInALS(source, lcId, LC.class);
         lc.setId(lcId);
         try {
             LC replacement = LCDtoMapper.toDomain(
@@ -330,7 +322,7 @@ public class ALSController extends BaseCatalogController {
         ALSDTO als = ALSDtoMapper.toDto(domain, sizeBounds);
 
         model.addAttribute("als", als);
-        model.addAttribute("lbc", LBCDtoMapper.toDto(alsService.findModuleInALS(domain, lbcId, com.lb_calc_web.domain.model.LBC.class)));
+        model.addAttribute("lbc", LBCDtoMapper.toDto(alsService.findModuleInALS(domain, lbcId, LBC.class)));
         addEquipmentList(model, equipmentService);
         return "lbcs/lbc";
     }

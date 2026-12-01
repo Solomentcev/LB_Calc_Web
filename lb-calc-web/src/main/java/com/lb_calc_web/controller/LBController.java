@@ -129,11 +129,4 @@ public class LBController extends BaseCatalogController {
     }
 
 
-
-    /** Удаляет LB из каталога, если он не используется в ALS. */
-    @PostMapping("/{id}/delete")
-    public String deleteLB(@PathVariable Long id) {
-        lbService.deleteLB(id);
-        return "redirect:/lbs";
-    }
 }
