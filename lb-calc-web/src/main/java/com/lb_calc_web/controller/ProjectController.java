@@ -836,6 +836,9 @@ public class ProjectController
                     "errors",
                     ValidationErrorFormatter.format(e.getValidationResult())
             );
+            if (replacement != null) {
+                lb = LBDtoMapper.toDto(replacement);
+            }
 
             model.addAttribute("project", addALSImages(ProjectDtoMapper.toDto(projectService.findById(projectId))));
 
