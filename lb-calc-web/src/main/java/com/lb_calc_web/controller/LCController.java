@@ -162,4 +162,11 @@ public class LCController extends BaseCatalogController {
         }
     }
 
+
+    /** Удаляет LC из каталога, если он не используется в ALS. */
+    @PostMapping("/{id}/delete")
+    public String deleteLC(@PathVariable Long id) {
+        lcService.deleteLC(id);
+        return "redirect:/lcs";
+    }
 }
