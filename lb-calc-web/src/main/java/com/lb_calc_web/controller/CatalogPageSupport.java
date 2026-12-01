@@ -60,7 +60,7 @@ public final class CatalogPageSupport {
     ) {
         model.addAttribute("page", page);
         model.addAttribute("sort", pageable.getSort().stream()
-                .findFirst().map(Sort.Order::getProperty).orElse("id"));
+                .findFirst().map(Sort.Order::getProperty).map(property -> property.contains(".") ? property.substring(0, property.indexOf(".")) : property).orElse("id"));
         model.addAttribute("direction", pageable.getSort().stream()
                 .findFirst().map(order -> order.getDirection().name().toLowerCase()).orElse("asc"));
         model.addAttribute("size", pageable.getPageSize());
