@@ -42,7 +42,7 @@ public class EquipmentService {
         Objects.requireNonNull(filter, "Фильтры каталога оборудования не должны быть null");
         Objects.requireNonNull(pageable, "Параметры страницы не должны быть null");
 
-        var specifications = List.of(
+        List<org.springframework.data.jpa.domain.Specification<EquipmentEntity>> specifications = java.util.Arrays.asList(
                 com.lb_calc_web.repository.specification.CatalogSpecifications.id(filter.id()),
                 com.lb_calc_web.repository.specification.CatalogSpecifications.containsIgnoreCase(
                         "name", filter.name()),

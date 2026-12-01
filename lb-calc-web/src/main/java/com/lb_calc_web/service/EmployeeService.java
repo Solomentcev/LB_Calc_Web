@@ -203,7 +203,7 @@ public class EmployeeService implements UserDetailsService {
     public org.springframework.data.domain.Page<Employee> findProfilesPage(
             EmployeeCatalogFilter filter, org.springframework.data.domain.Pageable pageable
     ) {
-        var specifications = List.of(
+        List<org.springframework.data.jpa.domain.Specification<EmployeeEntity>> specifications = java.util.Arrays.asList(
                 com.lb_calc_web.repository.specification.CatalogSpecifications.id(filter.id()),
                 com.lb_calc_web.repository.specification.CatalogSpecifications.containsIgnoreCase(
                         "firstName", filter.firstName()),

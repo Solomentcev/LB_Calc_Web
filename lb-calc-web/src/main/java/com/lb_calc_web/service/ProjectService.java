@@ -79,7 +79,7 @@ public class ProjectService {
     public org.springframework.data.domain.Page<Project> findPage(
             ProjectCatalogFilter filter, org.springframework.data.domain.Pageable pageable
     ) {
-        var specifications = List.of(
+        List<Specification<ProjectEntity>> specifications = java.util.Arrays.asList(
                 com.lb_calc_web.repository.specification.CatalogSpecifications.id(filter.id()),
                 com.lb_calc_web.repository.specification.CatalogSpecifications.containsIgnoreCase(
                         "name", filter.name()),

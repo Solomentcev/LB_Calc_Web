@@ -101,7 +101,7 @@ public class LCService {
     public org.springframework.data.domain.Page<LC> findPage(
             LCCatalogFilter filter, org.springframework.data.domain.Pageable pageable
     ) {
-        List<Specification<LCEntity>> specifications = List.of(
+        List<Specification<LCEntity>> specifications = java.util.Arrays.asList(
                 com.lb_calc_web.repository.specification.CatalogSpecifications.id(filter.id()),
                 com.lb_calc_web.repository.specification.CatalogSpecifications.containsIgnoreCase(
                         "name", filter.name()),
