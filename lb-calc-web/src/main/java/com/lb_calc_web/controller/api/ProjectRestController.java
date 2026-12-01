@@ -367,7 +367,6 @@ public class ProjectRestController {
             @RequestBody @Valid ALSDTO als
     ) {
 
-            projectService.findALSInProject(projectId, alsId);
             als.setId(alsId);
             ALS existing = projectService.findALSInProject(projectId, alsId);
             ALS restored = ALSDtoMapper.toDomain(
@@ -611,11 +610,12 @@ public class ProjectRestController {
 
             lb.setId(lbId);
 
-            ALSDTO currentALS =
-                    ALSDtoMapper.toDto(projectService.findALSInProject(projectId, alsId));
+            ALS currentALS = projectService.findALSInProject(projectId, alsId);
+            var storageModules = currentALS.getStorageModules();
             int lbIndex = -1;
-            for (int index = 0; index < currentALS.getLbList().size(); index++) {
-                if (Objects.equals(currentALS.getLbList().get(index).getId(), lbId)) {
+            for (int index = 0; index < storageModules.size(); index++) {
+                if (storageModules.get(index) instanceof LB currentLB
+                        && Objects.equals(currentLB.getId(), lbId)) {
                     lbIndex = index;
                     break;
                 }
@@ -633,7 +633,8 @@ public class ProjectRestController {
                     lbId,
                     replacement
             );
-            LBDTO saved = ALSDtoMapper.toDto(savedALS).getLbList().get(lbIndex);
+            LB savedLB = (LB) savedALS.getStorageModules().get(lbIndex);
+            LBDTO saved = LBDtoMapper.toDto(savedLB, null);
 
             return ResponseEntity.ok(
                     ApiResponse.success(
