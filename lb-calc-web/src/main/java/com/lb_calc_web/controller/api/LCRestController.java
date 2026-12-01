@@ -5,7 +5,7 @@ import com.lb_calc_web.domain.model.LC;
 import com.lb_calc_web.dto.LCDTO;
 import com.lb_calc_web.mapper.dto.LCDtoMapper;
 import com.lb_calc_web.service.LCService;
-import com.lb_calc_web.service.EquipmentCatalogService;
+import com.lb_calc_web.service.EquipmentService;
 import com.lb_calc_web.service.validation.size.SizeBounds;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -111,16 +111,16 @@ public class LCRestController {
             LoggerFactory.getLogger(LCRestController.class);
 
     private final LCService lcService;
-    private final EquipmentCatalogService equipmentCatalogService;
+    private final EquipmentService equipmentService;
     private final SizeBounds sizeBounds;
 
     public LCRestController(
             LCService lcService,
-            EquipmentCatalogService equipmentCatalogService,
+            EquipmentService equipmentService,
             SizeBounds sizeBounds
     ) {
         this.lcService = lcService;
-        this.equipmentCatalogService = equipmentCatalogService;
+        this.equipmentService = equipmentService;
         this.sizeBounds = sizeBounds;
     }
 
@@ -185,8 +185,12 @@ public class LCRestController {
                         ? dto.getFunctionalConfiguration().getDisplay() : null
         );
         LC domain = LCDtoMapper.toDomain(
-                dto, equipmentCatalogService::findById, sizeBounds);
-        lcService.prepareFunctionalEquipment(domain, dto.isEquipmentProvided());
+                dto, equipmentService::findById, sizeBounds);
+        var fallback = domain.getId() == null ? null
+                : lcService.findById(domain.getId()).getControlConfiguration();
+        domain.getControlConfiguration().prepareFunctionalEquipment(
+                fallback, dto.isEquipmentProvided(),
+                equipmentService.findAll(), equipmentService.findDefaultModels());
         LCDTO saved = LCDtoMapper.toDto(lcService.saveLC(domain));
         return ResponseEntity.status(HttpStatus.CREATED).body(
                 ApiResponse.success("LC успешно сохранён", saved)
