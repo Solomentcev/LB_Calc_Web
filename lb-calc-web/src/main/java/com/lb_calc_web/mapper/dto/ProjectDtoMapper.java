@@ -49,41 +49,11 @@ public final class ProjectDtoMapper {
         project.setQuantityALS(quantityALS);
     }
 
-    /**
-     * Преобразует доменный проект в DTO без восстановления
-     * идентификаторов ALS.
-     *
-     * @param domain доменный проект
-     * @return DTO или {@code null}, если domain равен {@code null}
-     */
-    public static ProjectDTO toDto(
-            Project domain
-    ) {
-        return toDto(
-                domain,
-                ALS::getId
-        );
-    }
-
-    /**
-     * Преобразует доменный проект в DTO.
-     *
-     * @param domain доменный проект
-     * @param alsIdResolver функция получения persistence-id для ALS
-     * @return DTO проекта
-     */
-    private static ProjectDTO toDto(
-            Project domain,
-            Function<ALS, Long> alsIdResolver
-    ) {
+    /** Преобразует доменный проект в DTO, включая состав и количество ALS. */
+    public static ProjectDTO toDto(Project domain) {
         if (domain == null) {
             return null;
         }
-
-        Objects.requireNonNull(
-                alsIdResolver,
-                "alsIdResolver не должен быть null"
-        );
 
         ProjectDTO dto = new ProjectDTO();
         dto.setId(domain.getId());
@@ -141,10 +111,7 @@ public final class ProjectDtoMapper {
                     entry.getValue();
 
             ALSDTO quantityDto =
-                    toALSDto(
-                            als,
-                            alsIdResolver
-                    );
+                    ALSDtoMapper.toDto(als);
 
             quantityALS.put(
                     quantityDto,
@@ -160,10 +127,7 @@ public final class ProjectDtoMapper {
                  i++) {
 
                 alsList.add(
-                        toALSDto(
-                                als,
-                                alsIdResolver
-                        )
+                        ALSDtoMapper.toDto(als)
                 );
             }
         }
@@ -305,24 +269,4 @@ public final class ProjectDtoMapper {
         return result;
     }
 
-    /**
-     * Преобразует ALS в ALSDTO и восстанавливает его id.
-     *
-     * @param domain доменный ALS
-     * @param alsIdResolver функция получения id
-     * @return ALSDTO
-     */
-    private static ALSDTO toALSDto(
-            ALS domain,
-            Function<ALS, Long> alsIdResolver
-    ) {
-        ALSDTO dto =
-                ALSDtoMapper.toDto(domain);
-
-        dto.setId(
-                alsIdResolver.apply(domain)
-        );
-
-        return dto;
     }
-}
