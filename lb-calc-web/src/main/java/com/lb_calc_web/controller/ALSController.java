@@ -173,7 +173,7 @@ public class ALSController extends BaseCatalogController {
         try {
             LB replacement = LBDtoMapper.toDomain(lb, TypeLb.valueOf(lb.getType()), sizeBounds);
             als = alsService.replaceLB(als.copy(), lbId, replacement);
-            lb = replacement;
+            lb = LBDtoMapper.toDto(replacement);
         } catch (IllegalArgumentException exception) {
             model.addAttribute("errors", List.of("Проверьте введённые параметры модуля."));
         }
@@ -304,7 +304,7 @@ public class ALSController extends BaseCatalogController {
                     lc, equipmentService::findById, sizeBounds);
             alsService.prepareForReplacement(source, replacement, lc.isEquipmentProvided());
             source = alsService.replaceControlModule(source.copy(), replacement);
-            lc = replacement;
+            lc = LCDtoMapper.toDto(replacement, sizeBounds);
         } catch (ValidationSizeException exception) {
             model.addAttribute("errors", ValidationErrorFormatter.format(exception.getValidationResult()));
         } catch (IllegalArgumentException | IllegalStateException | NoSuchElementException exception) {
@@ -385,7 +385,7 @@ public class ALSController extends BaseCatalogController {
                     equipmentService::findById, sizeBounds);
             alsService.prepareForReplacement(source, replacement, lbc.isEquipmentProvided());
             source = alsService.replaceControlModule(source.copy(), replacement);
-            lbc = replacement;
+            lbc = LBCDtoMapper.toDto(replacement);
         } catch (ValidationSizeException exception) {
             model.addAttribute("errors", ValidationErrorFormatter.format(exception.getValidationResult()));
         } catch (IllegalArgumentException | IllegalStateException | NoSuchElementException exception) {
