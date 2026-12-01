@@ -8,6 +8,7 @@ import com.lb_calc_web.domain.equipment.EquipmentFunctionalType;
 import com.lb_calc_web.domain.model.ControlConfiguration;
 import com.lb_calc_web.domain.model.FunctionalConfiguration;
 import com.lb_calc_web.entity.EquipmentEntity;
+import com.lb_calc_web.mapper.entity.EquipmentEntityMapper;
 import com.lb_calc_web.repository.EquipmentRepository;
 import org.junit.jupiter.api.Test;
 
@@ -19,97 +20,55 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-/** Проверяет подбор физической комплектации из каталога оборудования. */
-class EquipmentCatalogServiceTest {
+/** Проверяет операции каталога физических моделей оборудования. */
+class EquipmentServiceTest {
 
     @Test
-    void configureFunctionalEquipment_shouldSelectDefaultModelsForAllRequirements() throws Exception {
+    void findDefaultModels_shouldReturnOnlyDefaultModels() throws Exception {
         EquipmentEntity display = equipment(
                 801L, EquipmentFunctionalType.DISPLAY, DisplayPurpose.INCH_10.name(),
                 EquipmentCategory.DISPLAY, "Дисплей 10", true);
         EquipmentEntity rfid = equipment(
                 802L, EquipmentFunctionalType.ACCESS, AccessPurpose.RFID.name(),
-                EquipmentCategory.RFID_READER, "RFID", true);
+                EquipmentCategory.RFID_READER, "RFID", false);
 
         EquipmentRepository repository = mock(EquipmentRepository.class);
         when(repository.findAll()).thenReturn(List.of(display, rfid));
-        EquipmentCatalogService service = new EquipmentCatalogService(repository);
+        EquipmentService service = new EquipmentService(repository);
+
+        assertEquals(Set.of(EquipmentEntityMapper.toDomain(display)),
+                service.findDefaultModels());
+        verify(repository).findAll();
+    }
+
+    @Test
+    void prepareFunctionalEquipment_shouldSelectDefaultModelsForRequirements() throws Exception {
+        EquipmentEntity displayEntity = equipment(
+                811L, EquipmentFunctionalType.DISPLAY, DisplayPurpose.INCH_10.name(),
+                EquipmentCategory.DISPLAY, "Дисплей 10", true);
+        EquipmentEntity rfidEntity = equipment(
+                812L, EquipmentFunctionalType.ACCESS, AccessPurpose.RFID.name(),
+                EquipmentCategory.RFID_READER, "RFID", true);
+        Equipment display = EquipmentEntityMapper.toDomain(displayEntity);
+        Equipment rfid = EquipmentEntityMapper.toDomain(rfidEntity);
 
         ControlConfiguration configuration = new ControlConfiguration(
-                new FunctionalConfiguration(
-                        DisplayPurpose.INCH_10,
-                        Set.of(AccessPurpose.RFID),
+                new FunctionalConfiguration(DisplayPurpose.INCH_10, Set.of(AccessPurpose.RFID),
                         com.lb_calc_web.domain.equipment.PaymentPurpose.NONE,
-                        com.lb_calc_web.domain.equipment.PrinterPurpose.ABSENT
-                ),
-                Map.of()
-        );
+                        com.lb_calc_web.domain.equipment.PrinterPurpose.ABSENT),
+                Map.of());
 
-        service.configureFunctionalEquipment(configuration);
+        configuration.prepareFunctionalEquipment(null, false,
+                List.of(display, rfid), Set.of(display, rfid));
 
-        Map<Equipment, Integer> selected = configuration.getEquipment();
-        assertEquals(2, selected.size());
-        assertEquals(Set.of("Дисплей 10", "RFID"),
-                selected.keySet().stream().map(Equipment::getName).collect(java.util.stream.Collectors.toSet()));
-        assertEquals(Set.of(1), Set.copyOf(selected.values()));
-        verify(repository).findAll();
+        assertEquals(Map.of(display, 1, rfid, 1), configuration.getEquipment());
     }
 
-    @Test
-    void prepareFunctionalEquipment_shouldRestoreCompatibleFallbackWhenSelectionWasNotProvided() {
-        EquipmentRepository repository = mock(EquipmentRepository.class);
-        when(repository.findAll()).thenReturn(List.of());
-        EquipmentCatalogService service = new EquipmentCatalogService(repository);
-
-        Equipment rfid = new Equipment(
-                803L, EquipmentFunctionalType.ACCESS, AccessPurpose.RFID,
-                EquipmentCategory.RFID_READER, "RFID", "", 100, 50, 30);
-        FunctionalConfiguration functional = new FunctionalConfiguration(
-                DisplayPurpose.INCH_10, Set.of(AccessPurpose.RFID),
-                com.lb_calc_web.domain.equipment.PaymentPurpose.NONE,
-                com.lb_calc_web.domain.equipment.PrinterPurpose.ABSENT);
-        ControlConfiguration fallback = new ControlConfiguration(functional, Map.of(rfid, 2));
-        ControlConfiguration submitted = new ControlConfiguration(functional, Map.of());
-
-        ControlConfiguration result =
-                service.prepareFunctionalEquipment(submitted, fallback, false);
-
-        assertEquals(Map.of(rfid, 2), result.getEquipment());
-        verify(repository).findAll();
-    }
-
-    @Test
-    void prepareFunctionalEquipment_shouldNotReplaceExplicitSelectionWhenFunctionsAreUnchanged() {
-        EquipmentRepository repository = mock(EquipmentRepository.class);
-        EquipmentCatalogService service = new EquipmentCatalogService(repository);
-
-        Equipment rfid = new Equipment(
-                804L, EquipmentFunctionalType.ACCESS, AccessPurpose.RFID,
-                EquipmentCategory.RFID_READER, "RFID", "", 100, 50, 30);
-        FunctionalConfiguration functional = new FunctionalConfiguration(
-                DisplayPurpose.INCH_10, Set.of(AccessPurpose.RFID),
-                com.lb_calc_web.domain.equipment.PaymentPurpose.NONE,
-                com.lb_calc_web.domain.equipment.PrinterPurpose.ABSENT);
-        ControlConfiguration submitted = new ControlConfiguration(functional, Map.of(rfid, 3));
-
-        ControlConfiguration result =
-                service.prepareFunctionalEquipment(submitted, null, true);
-
-        assertEquals(Map.of(rfid, 3), result.getEquipment());
-        verifyNoInteractions(repository);
-    }
-
-    private EquipmentEntity equipment(
-            long id,
-            EquipmentFunctionalType type,
-            String purpose,
-            EquipmentCategory category,
-            String name,
-            boolean defaultModel
-    ) throws Exception {
+    private EquipmentEntity equipment(long id, EquipmentFunctionalType type, String purpose,
+                                      EquipmentCategory category, String name,
+                                      boolean defaultModel) throws Exception {
         EquipmentEntity entity = EquipmentEntity.create();
         entity.setFunctionalType(type);
         entity.setPurpose(purpose);
