@@ -456,7 +456,6 @@ public class ProjectRestController {
             @RequestBody @Valid LCDTO lc
     ) {
 
-            projectService.findLCInProject(projectId, alsId, lcId);
             lc.setId(lcId);
             LC replacement = LCDtoMapper.toDomain(
             lc, equipmentService::findById, sizeBounds);
@@ -547,7 +546,6 @@ public class ProjectRestController {
             @RequestBody @Valid LBCDTO lbc
     ) {
 
-            projectService.findLBCInProject(projectId, alsId, lbcId);
             lbc.setId(lbcId);
             LBC replacement = LBCDtoMapper.toDomain(lbc, equipmentService::findById, sizeBounds);
             ALS savedALS = projectService.saveControlModuleAtProject(
