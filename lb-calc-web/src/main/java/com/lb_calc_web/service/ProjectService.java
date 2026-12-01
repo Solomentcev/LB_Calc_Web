@@ -126,10 +126,7 @@ return projectRepository.findAllWithUsers()
     @Transactional(readOnly = true)
     public Project findById(Long id) {
         logger.debug("Поиск проекта: id={}", id);
-        ProjectEntity entity = loadExistingProject(id);
-        if (entity == null) {
-            throw new NoSuchElementException("Проект с id " + id + " не найден");
-        }
+        ProjectEntity entity = projectRepository.findEntityById(id);
 
         return ProjectEntityMapper.toDomain(
                         entity,
@@ -176,7 +173,8 @@ return projectRepository.findAllWithUsers()
     public Project saveProject(Project requested) {
         Objects.requireNonNull(requested, "Проект не должен быть null");
 
-        ProjectEntity existing = loadExistingProject(requested.getId());
+        ProjectEntity existing = requested.getId() == null ? null
+                : projectRepository.findEntityById(requested.getId());
         Employee currentEmployee = employeeService.getCurrentEmployee();
         assertCanModifyProject(existing, currentEmployee);
         validateProject(requested);
@@ -657,7 +655,7 @@ return projectRepository.findAllWithUsers()
      * Сохраняет уже изменённый доменный проект.
      */
     private Project saveDomainProject(Project domain) {
-        ProjectEntity existing = loadExistingProject(domain.getId());
+        ProjectEntity existing = projectRepository.findEntityById(domain.getId());
         Employee currentEmployee = employeeService.getCurrentEmployee();
         assertCanModifyProject(existing, currentEmployee);
 
@@ -707,22 +705,6 @@ return projectRepository.findAllWithUsers()
     }
 
 
-    private ProjectEntity loadExistingProject(
-            Long id
-    ) {
-        if (id == null || id <= 0) {
-            return null;
-        }
-
-        return projectRepository.findById(id)
-                .orElseThrow(
-                        () -> new NoSuchElementException(
-                                "Проект с id "
-                                        + id
-                                        + " не найден"
-                        )
-                );
-    }
 
     /**
      * Проверяет право текущего сотрудника изменять проект.
