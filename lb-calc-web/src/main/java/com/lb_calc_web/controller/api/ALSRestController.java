@@ -12,7 +12,7 @@ import com.lb_calc_web.domain.model.ControlModule;
 import com.lb_calc_web.mapper.dto.LCDtoMapper;
 import com.lb_calc_web.dto.LBCDTO;
 import com.lb_calc_web.service.ALSService;
-import com.lb_calc_web.service.EquipmentCatalogService;
+import com.lb_calc_web.service.EquipmentService;
 import com.lb_calc_web.service.validation.size.SizeBounds;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
@@ -120,16 +120,16 @@ public class ALSRestController {
             );
 
     private final ALSService alsService;
-    private final EquipmentCatalogService equipmentCatalogService;
+    private final EquipmentService equipmentService;
     private final SizeBounds sizeBounds;
 
     public ALSRestController(
             ALSService alsService,
-            EquipmentCatalogService equipmentCatalogService,
+            EquipmentService equipmentService,
             SizeBounds sizeBounds
     ) {
         this.alsService = alsService;
-        this.equipmentCatalogService = equipmentCatalogService;
+        this.equipmentService = equipmentService;
         this.sizeBounds = sizeBounds;
     }
 
@@ -198,7 +198,7 @@ toDto(alsService.createALS())
                     dto,
                     candidate -> TypeLb.valueOf(candidate.getType()),
                     candidate -> TypeLb.valueOf(candidate.getType()),
-                    equipmentCatalogService::findById,
+                    equipmentService::findById,
                     sizeBounds
             );
             restored = alsService.prepareConfiguration(null, restored, dto.isEquipmentSelectionProvided());
@@ -233,7 +233,7 @@ toDto(alsService.createALS())
                     dto,
                     candidate -> TypeLb.valueOf(candidate.getType()),
                     candidate -> TypeLb.valueOf(candidate.getType()),
-                    equipmentCatalogService::findById,
+                    equipmentService::findById,
                     sizeBounds
             );
             restored = alsService.prepareConfiguration(existing, restored, dto.isEquipmentSelectionProvided());
@@ -307,7 +307,7 @@ toDto(alsService.createALS())
             LBC replacement = LBCDtoMapper.toDomain(
                     lbc,
                     TypeLb.valueOf(lbc.getType()),
-                    equipmentCatalogService::findById,
+                    equipmentService::findById,
                     sizeBounds
             );
             ALS saved = alsService.replaceLBCandSaveALS(als, replacement, lbc.isEquipmentProvided());
