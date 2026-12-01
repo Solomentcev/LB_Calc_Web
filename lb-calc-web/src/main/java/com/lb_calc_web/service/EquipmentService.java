@@ -54,11 +54,11 @@ public class EquipmentService {
                         "functionalType", filter.functionalType()),
                 com.lb_calc_web.repository.specification.CatalogSpecifications.equal(
                         "category", filter.category()),
-                com.lb_calc_web.repository.specification.CatalogSpecifications.integerRange(
+                com.lb_calc_web.repository.specification.CatalogSpecifications.range(
                         "width", filter.widthMin(), filter.widthMax()),
-                com.lb_calc_web.repository.specification.CatalogSpecifications.integerRange(
+                com.lb_calc_web.repository.specification.CatalogSpecifications.range(
                         "height", filter.heightMin(), filter.heightMax()),
-                com.lb_calc_web.repository.specification.CatalogSpecifications.integerRange(
+                com.lb_calc_web.repository.specification.CatalogSpecifications.range(
                         "depth", filter.depthMin(), filter.depthMax())
         );
         var specification =

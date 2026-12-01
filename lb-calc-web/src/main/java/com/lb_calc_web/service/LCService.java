@@ -105,11 +105,11 @@ public class LCService {
                 com.lb_calc_web.repository.specification.CatalogSpecifications.id(filter.id()),
                 com.lb_calc_web.repository.specification.CatalogSpecifications.containsIgnoreCase(
                         "name", filter.name()),
-                com.lb_calc_web.repository.specification.CatalogSpecifications.integerRange(
+                com.lb_calc_web.repository.specification.CatalogSpecifications.range(
                         "height", filter.heightMin(), filter.heightMax()),
-                com.lb_calc_web.repository.specification.CatalogSpecifications.integerRange(
+                com.lb_calc_web.repository.specification.CatalogSpecifications.range(
                         "width", filter.widthMin(), filter.widthMax()),
-                com.lb_calc_web.repository.specification.CatalogSpecifications.integerRange(
+                com.lb_calc_web.repository.specification.CatalogSpecifications.range(
                         "depth", filter.depthMin(), filter.depthMax()),
                 com.lb_calc_web.repository.specification.CatalogSpecifications.equal(
                         "displayPurpose", filter.displayPurpose()),

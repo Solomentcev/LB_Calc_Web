@@ -97,17 +97,17 @@ public class ALSService {
         specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.id(filter.id()));
         specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.containsIgnoreCase(
                 "name", filter.name()));
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.integerRange(
+        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.range(
                 "height", filter.heightMin(), filter.heightMax()));
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.integerRange(
+        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.range(
                 "width", filter.widthMin(), filter.widthMax()));
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.integerRange(
+        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.range(
                 "depth", filter.depthMin(), filter.depthMax()));
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.integerRange(
+        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.range(
                 "upperFrame", filter.upperFrameMin(), filter.upperFrameMax()));
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.integerRange(
+        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.range(
                 "bottomFrame", filter.bottomFrameMin(), filter.bottomFrameMax()));
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.integerRange(
+        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.range(
                 "countCells", filter.countCellsMin(), filter.countCellsMax()));
         specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.equal(
                 "positionControlModule", filter.positionControlModule() == null

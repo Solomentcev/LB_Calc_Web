@@ -112,13 +112,13 @@ public class LBCService {
         specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.containsIgnoreCase("name", filter.name()));
         specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.equal("type", filter.type() == null || filter.type().isBlank()
                 ? null : TypeLb.valueOf(filter.type())));
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.integerRange(
+        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.range(
                 "height", filter.heightMin(), filter.heightMax()));
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.integerRange(
+        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.range(
                 "width", filter.widthMin(), filter.widthMax()));
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.integerRange(
+        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.range(
                 "depth", filter.depthMin(), filter.depthMax()));
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.integerRange(
+        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.range(
                 "countCells", filter.countCellsMin(), filter.countCellsMax()));
         specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.equal("displayPurpose", filter.displayPurpose()));
         specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.accessPurpose(
