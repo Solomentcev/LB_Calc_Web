@@ -1,18 +1,12 @@
 package com.lb_calc_web.controller;
 
-import com.lb_calc_web.domain.attributes.Colors;
-import com.lb_calc_web.domain.attributes.DirectionDoorOpening;
-import com.lb_calc_web.domain.attributes.PositionControlModule;
-import com.lb_calc_web.domain.equipment.AccessPurpose;
-import com.lb_calc_web.domain.equipment.DisplayPurpose;
-import com.lb_calc_web.domain.equipment.PaymentPurpose;
-import com.lb_calc_web.domain.equipment.PrinterPurpose;
 import com.lb_calc_web.mapper.dto.ALSDtoMapper;
 import com.lb_calc_web.mapper.dto.LBDtoMapper;
 import com.lb_calc_web.mapper.dto.LCDtoMapper;
 import com.lb_calc_web.service.ALSService;
 import com.lb_calc_web.service.LBService;
 import com.lb_calc_web.service.ProjectService;
+import com.lb_calc_web.service.validation.size.SizeBounds;
 import com.lb_calc_web.service.LCService;
 import com.lb_calc_web.service.LCCatalogFilter;
 import com.lb_calc_web.service.ModuleCatalogFilter;
@@ -25,29 +19,31 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
-import java.util.List;
 import java.util.Set;
 
 /** MVC-контроллер главной страницы и каталогов модулей и автоматизированных камер хранения. */
 @Controller
 @RequestMapping("/")
-public class LBCalcWebController {
+public class LBCalcWebController extends BaseCatalogController {
 
     private final ALSService alsService;
     private final LCService lcService;
     private final LBService lbService;
     private final ProjectService projectService;
+    private final SizeBounds sizeBounds;
 
     public LBCalcWebController(
             ALSService alsService,
             LCService lcService,
             LBService lbService,
-            ProjectService projectService
+            ProjectService projectService,
+            SizeBounds sizeBounds
     ) {
         this.alsService = alsService;
         this.lcService = lcService;
         this.lbService = lbService;
         this.projectService = projectService;
+        this.sizeBounds = sizeBounds;
     }
 
     /** Удаляет проект с проверкой прав текущего сотрудника. */
@@ -79,20 +75,10 @@ public class LBCalcWebController {
                 "upperFrame", "bottomFrame", "positionControlModule", "displayPurpose",
                 "accessSort", "paymentPurpose", "printerPurpose", "colorBody", "colorDoor");
         Pageable pageable = CatalogPageSupport.pageable(page, size, sort, direction, "id", allowedSorts);
-        var result = alsService.findPage(filter, pageable).map(ALSDtoMapper::toDto);
+        var result = alsService.findPage(filter, pageable).map(als -> ALSDtoMapper.toDto(als, sizeBounds));
         model.addAttribute("alss", result.getContent());
-        model.addAttribute("page", result);
         model.addAttribute("filters", filter);
-        model.addAttribute("sort", allowedSorts.contains(sort) ? sort : "id");
-        model.addAttribute("direction", pageable.getSort().stream().findFirst()
-                .map(order -> order.getDirection().name().toLowerCase()).orElse("asc"));
-        model.addAttribute("size", pageable.getPageSize());
-        model.addAttribute("colorsList", List.of(Colors.values()));
-        model.addAttribute("positionControlModuleList", List.of(PositionControlModule.values()));
-        model.addAttribute("displayPurposes", List.of(DisplayPurpose.values()));
-        model.addAttribute("accessPurposes", List.of(AccessPurpose.values()));
-        model.addAttribute("paymentPurposes", List.of(PaymentPurpose.values()));
-        model.addAttribute("printerPurposes", List.of(PrinterPurpose.values()));
+        CatalogPageSupport.addModelAttributes(model, result, pageable, "/alss", CatalogPageSupport.sortOptions());
         return "alss/alss";
     }
 
@@ -125,8 +111,7 @@ public class LBCalcWebController {
         LCCatalogFilter filter = new LCCatalogFilter(
                 id, name, heightMin, heightMax, widthMin, widthMax, depthMin, depthMax,
                 displayPurpose, accessPurpose, paymentPurpose, printerPurpose, colorBody, colorDoor);
-        var result = lcService.findPage(filter, pageable).map(
-                LCDtoMapper::toDto);
+        var result = lcService.findPage(filter, pageable).map(lc -> LCDtoMapper.toDto(lc, sizeBounds));
         model.addAttribute("lcs", result.getContent());
         model.addAttribute("page", result);
         model.addAttribute("filters", filter);
@@ -136,11 +121,6 @@ public class LBCalcWebController {
         model.addAttribute("direction", pageable.getSort().stream().findFirst()
                 .map(order -> order.getDirection().name().toLowerCase()).orElse("asc"));
         model.addAttribute("size", pageable.getPageSize());
-        model.addAttribute("displayPurposes", List.of(DisplayPurpose.values()));
-        model.addAttribute("accessPurposes", List.of(AccessPurpose.values()));
-        model.addAttribute("paymentPurposes", List.of(PaymentPurpose.values()));
-        model.addAttribute("printerPurposes", List.of(PrinterPurpose.values()));
-        model.addAttribute("colorsList", List.of(Colors.values()));
         return "lcs/lcs";
     }
 
@@ -157,8 +137,7 @@ public class LBCalcWebController {
         Set<String> allowedSorts = Set.of("id", "name", "type", "countCells", "height", "width",
                 "depth", "upperFrame", "bottomFrame", "directionDoorOpening", "colorBody", "colorDoor");
         Pageable pageable = CatalogPageSupport.pageable(page, size, sort, direction, "id", allowedSorts);
-        var result = lbService.findPage(filter, pageable).map(
-                LBDtoMapper::toDto);
+        var result = lbService.findPage(filter, pageable).map(LBDtoMapper::toDto);
         model.addAttribute("lbs", result.getContent());
         model.addAttribute("page", result);
         model.addAttribute("filters", filter);
@@ -166,7 +145,6 @@ public class LBCalcWebController {
         model.addAttribute("direction", pageable.getSort().stream().findFirst()
                 .map(order -> order.getDirection().name().toLowerCase()).orElse("asc"));
         model.addAttribute("size", pageable.getPageSize());
-        model.addAttribute("directionDoorOpeningList", List.of(DirectionDoorOpening.values()));
         return "lbs/lbs";
     }
 
