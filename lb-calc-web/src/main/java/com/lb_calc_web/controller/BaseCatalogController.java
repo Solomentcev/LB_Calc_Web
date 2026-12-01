@@ -8,6 +8,9 @@ import com.lb_calc_web.domain.equipment.AccessPurpose;
 import com.lb_calc_web.domain.equipment.DisplayPurpose;
 import com.lb_calc_web.domain.equipment.PaymentPurpose;
 import com.lb_calc_web.domain.equipment.PrinterPurpose;
+import com.lb_calc_web.mapper.dto.EquipmentDtoMapper;
+import com.lb_calc_web.service.EquipmentService;
+import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.ModelAttribute;
 
 import java.util.Arrays;
@@ -63,6 +66,12 @@ public abstract class BaseCatalogController {
     @ModelAttribute("typeLbList")
     public List<String> typeLbList() {
         return Arrays.stream(TypeLb.values()).map(Enum::name).toList();
+    }
+
+    /** Добавляет в модель список физического оборудования для форм настройки модулей. */
+    protected void addEquipmentList(Model model, EquipmentService equipmentService) {
+        model.addAttribute("equipmentList", equipmentService.findAll().stream()
+                .map(EquipmentDtoMapper::toDto).toList());
     }
 
     /** Возвращает допустимые направления открывания дверей. */
