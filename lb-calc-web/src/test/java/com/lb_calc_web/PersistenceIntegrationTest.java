@@ -845,8 +845,6 @@ class PersistenceIntegrationTest {
     private ALS restoreAlsDto(ALSDTO dto) {
         return ALSDtoMapper.toDomain(
                 dto,
-                value -> TypeLb.valueOf(value.getType()),
-                value -> TypeLb.valueOf(value.getType()),
                 equipmentService::findById,
                 TestDataFactory.createSizeBounds()
         );

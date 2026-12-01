@@ -255,8 +255,6 @@ class ALSServiceTest {
     private ALS restoreAlsDto(ALSDTO dto) {
         return ALSDtoMapper.toDomain(
                 dto,
-                value -> TypeLb.valueOf(value.getType()),
-                value -> TypeLb.valueOf(value.getType()),
                 equipmentId -> {
                     throw new IllegalStateException(
                             "Оборудование в этом тесте не должно загружаться");
