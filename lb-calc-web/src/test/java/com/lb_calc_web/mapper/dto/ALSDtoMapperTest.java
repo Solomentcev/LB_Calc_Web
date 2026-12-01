@@ -98,13 +98,17 @@ class ALSDtoMapperTest {
     }
 
     @Test
-    void toDomain_shouldRejectDtoWithoutModuleOrder() {
+    void toDomain_shouldSupportLegacyDtoWithoutModuleOrder() {
         ALSDTO dto = TestDataFactory.validALSDTO(2L);
         dto.setModuleOrder(null);
 
-        assertThrows(
-                IllegalStateException.class,
-                () -> TestDataFactory.restoreALS(dto)
+        ALS restored = TestDataFactory.restoreALS(dto);
+
+        assertEquals(
+                List.of("LB", "LC", "LB"),
+                restored.getModules().stream()
+                        .map(module -> module.getClass().getSimpleName())
+                        .toList()
         );
     }
 
