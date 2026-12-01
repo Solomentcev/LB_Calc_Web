@@ -10,21 +10,14 @@ import com.lb_calc_web.domain.model.LBC;
 import com.lb_calc_web.domain.model.LC;
 import com.lb_calc_web.domain.model.Module;
 import com.lb_calc_web.entity.ALSEntity;
-import com.lb_calc_web.entity.EquipmentEntity;
 import com.lb_calc_web.entity.ALSModuleEntity;
 import com.lb_calc_web.entity.LBEntity;
 import com.lb_calc_web.entity.LBCEntity;
 import com.lb_calc_web.entity.LCEntity;
 import com.lb_calc_web.entity.ModuleEntity;
 import com.lb_calc_web.mapper.entity.ALSEntityMapper;
-import com.lb_calc_web.mapper.entity.LBEntityMapper;
-import com.lb_calc_web.mapper.entity.LBCEntityMapper;
-import com.lb_calc_web.mapper.entity.LCEntityMapper;
 import com.lb_calc_web.mapper.entity.ModuleEntityMapper;
 import com.lb_calc_web.repository.ALSRepository;
-import com.lb_calc_web.repository.LBRepository;
-import com.lb_calc_web.repository.LBCRepository;
-import com.lb_calc_web.repository.LCRepository;
 import com.lb_calc_web.repository.ProjectALSRepository;
 import com.lb_calc_web.service.validation.ValidationSizeException;
 import com.lb_calc_web.service.validation.size.SizeValidator;
@@ -51,9 +44,6 @@ public class ALSService {
     private final FindOrCreateLockService findOrCreateLockService;
     private final ALSRepository alsRepository;
     private final ProjectALSRepository projectALSRepository;
-    private final LBRepository lbRepository;
-    private final LCRepository lcRepository;
-    private final LBCRepository lbcRepository;
     private final LBService lbService;
     private final LCService lcService;
     private final LBCService lbcService;
@@ -64,9 +54,6 @@ public class ALSService {
     public ALSService(
             ALSRepository alsRepository,
             ProjectALSRepository projectALSRepository,
-            LBRepository lbRepository,
-            LCRepository lcRepository,
-            LBCRepository lbcRepository,
             LBService lbService,
             LCService lcService,
             LBCService lbcService,
@@ -77,9 +64,6 @@ public class ALSService {
     ) {
         this.alsRepository = Objects.requireNonNull(alsRepository);
         this.projectALSRepository = Objects.requireNonNull(projectALSRepository);
-        this.lbRepository = Objects.requireNonNull(lbRepository);
-        this.lcRepository = Objects.requireNonNull(lcRepository);
-        this.lbcRepository = Objects.requireNonNull(lbcRepository);
         this.lbService = Objects.requireNonNull(lbService);
         this.lcService = Objects.requireNonNull(lcService);
         this.lbcService = Objects.requireNonNull(lbcService);
@@ -157,7 +141,7 @@ public class ALSService {
         logger.debug("Получение списка АКХ");
         return alsRepository.findAll().stream()
                 .sorted(Comparator.comparing(ALSEntity::getId))
-                .map(entity -> toDomain(entity))
+                .map(entity -> ALSEntityMapper.toDomain(entity, sizeBounds))
                 .toList();
     }
 
@@ -169,7 +153,7 @@ public class ALSService {
         }
         ALSEntity entity = alsRepository.findById(id)
                 .orElseThrow(() -> new NoSuchElementException("АКХ с id=" + id + " не найдена"));
-        return toDomain(entity);
+        return ALSEntityMapper.toDomain(entity, sizeBounds);
     }
 
     /** Создаёт доменную конфигурацию ALS с параметрами по умолчанию. */
@@ -436,10 +420,11 @@ public class ALSService {
         Objects.requireNonNull(restored, "Восстановленная ALS не должна быть null");
         ControlConfiguration fallback = existing == null ? null
                 : existing.getControlModule().getControlConfiguration();
-        restored.setControlConfiguration(prepareFunctionalEquipment(
-                restored.getControlModule().getControlConfiguration(),
-                fallback,
-                equipmentSelectionProvided));
+        ControlConfiguration configuration = restored.getControlModule().getControlConfiguration();
+        configuration.prepareFunctionalEquipment(
+                fallback, equipmentSelectionProvided,
+                equipmentService.findAll(), equipmentService.findDefaultModels());
+        restored.setControlConfiguration(configuration);
         return preserveExistingModules(existing, restored);
     }
 
@@ -551,85 +536,29 @@ public class ALSService {
         Objects.requireNonNull(cache, "Кэш модулей не должен быть null");
 
         for (ModuleEntity entity : cache) {
-            if (isSameModuleType(domain, entity) && domain.equals(ModuleEntityMapper.toDomain(entity, sizeBounds))) {
+            if (isSameModuleType(domain, entity)
+                    && domain.equals(ModuleEntityMapper.toDomain(entity, sizeBounds))) {
                 return entity;
             }
         }
 
+        ModuleEntity resolved;
         if (domain instanceof LB lb) {
-            List<LBEntity> candidates = lbRepository.findCandidates(
-                    lb.getHeight(), lb.getWidth(), lb.getDepth(),
-                    lb.getUpperFrame(), lb.getBottomFrame(), lb.getTypeLb(),
-                    lb.getDoorThickness(), lb.getDirectionDoorOpening(),
-                    lb.getCountCells(), lb.getColorBody(), lb.getColorDoor());
-            cache.addAll(candidates);
-            for (LBEntity candidate : candidates) {
-                if (domain.equals(LBEntityMapper.toDomain(candidate, sizeBounds))) {
-                    cache.add(candidate);
-                    return candidate;
-                }
-            }
-            LBEntity saved = lbRepository.save(LBEntityMapper.toEntity(lb));
-            cache.add(saved);
-            return saved;
+            LB saved = lbService.saveLB(lb);
+            resolved = lbService.findEntityById(saved.getId());
+        } else if (domain instanceof LC lc) {
+            LC saved = lcService.saveLC(lc);
+            resolved = lcService.findEntityById(saved.getId());
+        } else if (domain instanceof LBC lbc) {
+            LBC saved = lbcService.saveLBC(lbc);
+            resolved = lbcService.findEntityById(saved.getId());
+        } else {
+            throw new IllegalArgumentException(
+                    "Неподдерживаемый тип доменного модуля: " + domain.getClass().getName());
         }
 
-        if (domain instanceof LC lc) {
-            List<LCEntity> candidates = lcRepository.findCandidates(
-                    lc.getHeight(), lc.getWidth(), lc.getDepth(),
-                    lc.getUpperFrame(), lc.getBottomFrame(),
-                    lc.getColorBody(), lc.getColorDoor(),
-                    lc.getControlConfiguration().getFunctionalConfiguration().getDisplay(),
-                    lc.getControlConfiguration().getFunctionalConfiguration().getAccess().contains(com.lb_calc_web.domain.equipment.AccessPurpose.PIN),
-                    lc.getControlConfiguration().getFunctionalConfiguration().getAccess().contains(com.lb_calc_web.domain.equipment.AccessPurpose.RFID),
-                    lc.getControlConfiguration().getFunctionalConfiguration().getAccess().contains(com.lb_calc_web.domain.equipment.AccessPurpose.BAR_CODE),
-                    lc.getControlConfiguration().getFunctionalConfiguration().getAccess().contains(com.lb_calc_web.domain.equipment.AccessPurpose.QR_CODE),
-                    lc.getControlConfiguration().getFunctionalConfiguration().getPayment(),
-                    lc.getControlConfiguration().getFunctionalConfiguration().getPrinter());
-            cache.addAll(candidates);
-            for (LCEntity candidate : candidates) {
-                if (domain.equals(LCEntityMapper.toDomain(candidate, sizeBounds))) {
-                    cache.add(candidate);
-                    return candidate;
-                }
-            }
-            LCEntity saved = lcRepository.save(
-                    LCEntityMapper.toEntity(lc, equipmentService::findEquipmentEntity));
-            lcRepository.flush();
-            cache.add(saved);
-            return saved;
-        }
-
-        if (domain instanceof LBC lbc) {
-            List<LBCEntity> candidates = lbcRepository.findCandidates(
-                    lbc.getHeight(), lbc.getWidth(), lbc.getDepth(),
-                    lbc.getUpperFrame(), lbc.getBottomFrame(),
-                    lbc.getColorBody(), lbc.getColorDoor(), lbc.getTypeLb(),
-                    lbc.getDoorThickness(), lbc.getDirectionDoorOpening(),
-                    lbc.getCountCells(),
-                    lbc.getControlConfiguration().getFunctionalConfiguration().getDisplay(),
-                    lbc.getControlConfiguration().getFunctionalConfiguration().getAccess().contains(com.lb_calc_web.domain.equipment.AccessPurpose.PIN),
-                    lbc.getControlConfiguration().getFunctionalConfiguration().getAccess().contains(com.lb_calc_web.domain.equipment.AccessPurpose.RFID),
-                    lbc.getControlConfiguration().getFunctionalConfiguration().getAccess().contains(com.lb_calc_web.domain.equipment.AccessPurpose.BAR_CODE),
-                    lbc.getControlConfiguration().getFunctionalConfiguration().getAccess().contains(com.lb_calc_web.domain.equipment.AccessPurpose.QR_CODE),
-                    lbc.getControlConfiguration().getFunctionalConfiguration().getPayment(),
-                    lbc.getControlConfiguration().getFunctionalConfiguration().getPrinter());
-            cache.addAll(candidates);
-            for (LBCEntity candidate : candidates) {
-                if (domain.equals(LBCEntityMapper.toDomain(candidate, sizeBounds))) {
-                    cache.add(candidate);
-                    return candidate;
-                }
-            }
-            LBCEntity saved = lbcRepository.save(
-                    LBCEntityMapper.toEntity(lbc, this::findEquipmentEntity));
-            lbcRepository.flush();
-            cache.add(saved);
-            return saved;
-        }
-
-        throw new IllegalArgumentException(
-                "Неподдерживаемый тип доменного модуля: " + domain.getClass().getName());
+        cache.add(resolved);
+        return resolved;
     }
 
     private boolean isSameModuleType(Module domain, ModuleEntity entity) {
