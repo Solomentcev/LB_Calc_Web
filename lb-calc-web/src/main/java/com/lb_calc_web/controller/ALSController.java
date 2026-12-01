@@ -156,7 +156,7 @@ public class ALSController extends BaseCatalogController {
         LB lb = findLBInALS(als, lbId);
 
         model.addAttribute("als", ALSDtoMapper.toDto(als, sizeBounds));
-        model.addAttribute("lb", LBDtoMapper.toDto(lb));
+        model.addAttribute("lb", lb);
         return "lbs/lb";
     }
 
