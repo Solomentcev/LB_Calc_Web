@@ -424,7 +424,6 @@ public class ALSService {
         configuration.prepareFunctionalEquipment(
                 fallback, equipmentSelectionProvided,
                 equipmentService.findAll(), equipmentService.findDefaultModels());
-            domain.setControlConfiguration(domain.getControlConfiguration());
         restored.setControlConfiguration(configuration);
         return preserveExistingModules(existing, restored);
     }
