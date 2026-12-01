@@ -160,8 +160,6 @@ public class LCService {
                 .toList();
     }
 
-    /** Находит управляющий модуль LC по идентификатору. */
-    @Transactional(readOnly = true)
     /** Возвращает JPA-сущность модуля по идентификатору для связывания с ALS. */
     @Transactional(readOnly = true)
     public LCEntity findEntityById(Long id) {
@@ -172,6 +170,8 @@ public class LCService {
                 new NoSuchElementException("LC с id=" + id + " не найден"));
     }
 
+        /** Находит управляющий модуль LC по идентификатору. */
+    @Transactional(readOnly = true)
     public LC findById(Long id) {
         if (id == null || id <= 0) {
             throw new NoSuchElementException("LC с id=" + id + " не найден");
