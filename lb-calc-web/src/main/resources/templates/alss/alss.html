@@ -61,7 +61,7 @@
 <td th:text="${als.id}"></td><td th:text="${als.name}"></td><td th:text="${als.countCells}"></td><td th:text="${als.height}"></td><td th:text="${als.width}"></td><td th:text="${als.depth}"></td>
 <td th:text="${als.upperFrame}"></td><td th:text="${als.bottomFrame}"></td><td th:text="${als.positionControlModule}"></td>
 <td th:text="${als.functionalConfiguration.display}"></td><td th:text="${als.functionalConfiguration.accessDisplay}"></td><td th:text="${als.functionalConfiguration.payment}"></td><td th:text="${als.functionalConfiguration.printer}"></td>
-<td th:text="${als.colorBody}"></td><td th:text="${als.colorDoor}"></td><td class="d-flex"><a th:href="@{/alss/{id}(id=${als.id})}" class="btn btn-primary btn-sm mr-1">Изменить</a><form th:action="@{/alss/{id}/delete(id=${als.id})}" method="post" onsubmit="return confirm('Удалить ALS из каталога?')"><button type="submit" class="btn btn-outline-danger btn-sm">Удалить</button></form></td>
+<td th:text="${als.colorBody}"></td><td th:text="${als.colorDoor}"></td><td><div class="d-flex align-items-center flex-nowrap"><a th:href="@{/alss/{id}(id=${als.id})}" class="btn btn-primary btn-sm mr-1 text-nowrap">Изменить</a><form class="mb-0" th:action="@{/alss/{id}/delete(id=${als.id})}" method="post" onsubmit="return confirm('Удалить ALS из каталога?')"><button type="submit" class="btn btn-outline-danger btn-sm text-nowrap">Удалить</button></form></div></td>
 </tr><tr th:if="${#lists.isEmpty(alss)}"><td colspan="16" class="text-center">Нет конфигураций, соответствующих фильтрам</td></tr></tbody>
 </table></div>
 <nav th:if="${page.totalPages > 1}" aria-label="Навигация по страницам" class="d-flex align-items-center justify-content-between mb-3">
