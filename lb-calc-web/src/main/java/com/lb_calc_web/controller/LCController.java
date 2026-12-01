@@ -99,7 +99,7 @@ public class LCController extends BaseCatalogController {
                     equipmentService.findAll(), equipmentService.findDefaultModels());
             domain.setControlConfiguration(preparedConfiguration);
             lcService.validateForSave(domain);
-            lc = toDtoWithImage(domain);
+            lc = LCDtoMapper.toDto(domain, sizeBounds);
         } catch (ValidationSizeException exception) {
             model.addAttribute("errors", ValidationErrorFormatter.format(exception.getValidationResult()));
         } catch (IllegalArgumentException | NoSuchElementException exception) {
