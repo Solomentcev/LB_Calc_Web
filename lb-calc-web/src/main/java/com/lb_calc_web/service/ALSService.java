@@ -141,12 +141,7 @@ public class ALSService {
     /** Находит конфигурацию ALS по идентификатору. */
     @Transactional(readOnly = true)
     public ALS findById(Long id) {
-        if (id == null || id <= 0) {
-            throw new NoSuchElementException("АКХ с id=" + id + " не найдена");
-        }
-        ALSEntity entity = alsRepository.findById(id)
-                .orElseThrow(() -> new NoSuchElementException("АКХ с id=" + id + " не найдена"));
-        return ALSEntityMapper.toDomain(entity, sizeBounds);
+        return ALSEntityMapper.toDomain(alsRepository.findEntityById(id), sizeBounds);
     }
 
     /** Создаёт доменную конфигурацию ALS с параметрами по умолчанию. */
@@ -192,10 +187,7 @@ public class ALSService {
 
         Optional<ALSEntity> existing = domain.getId() == null
                 ? Optional.empty()
-                : alsRepository.findById(domain.getId());
-        if (domain.getId() != null && existing.isEmpty()) {
-            throw new NoSuchElementException("ALS с id=" + domain.getId() + " не найдена");
-        }
+                : Optional.of(alsRepository.findEntityById(domain.getId()));
 
         Optional<ALSEntity> duplicate = findDuplicate(domain);
         if (duplicate.isPresent()) {
@@ -225,11 +217,7 @@ public class ALSService {
     /** Удаляет сохранённую конфигурацию ALS. */
     @Transactional
     public void deleteALS(Long id) {
-        if (id == null || id <= 0) {
-            throw new NoSuchElementException("АКХ с id=" + id + " не найдена");
-        }
-        ALSEntity entity = alsRepository.findById(id)
-                .orElseThrow(() -> new NoSuchElementException("АКХ с id=" + id + " не найдена"));
+        ALSEntity entity = alsRepository.findEntityById(id);
         if (projectALSRepository.existsByAls_Id(id)) {
             throw new IllegalStateException(
                     "Нельзя удалить ALS с id=" + id + ": конфигурация используется в проектах");

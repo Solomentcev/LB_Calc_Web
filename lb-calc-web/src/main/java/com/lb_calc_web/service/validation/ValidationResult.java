@@ -23,6 +23,16 @@ public class ValidationResult {
         this.objectType = objectType;
         this.objectId = objectId;
     }
+
+    /** Создаёт результат проверки с ошибкой, возникшей при проверке доменной комплектации. */
+    public static ValidationResult fromException(
+            String objectType, Long objectId, String field, RuntimeException exception
+    ) {
+        ValidationResult result = new ValidationResult(objectType, objectId);
+        result.addError(field, exception.getMessage(), null, null, null);
+        return result;
+    }
+
     public void addError(String field, String message, Object actual, Object min, Object max) {
         errors.add(new ValidationError(
                 objectType,

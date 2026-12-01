@@ -334,7 +334,7 @@ return projectRepository.findAllWithUsers()
      */
     @Transactional
     public Project addNewALSandSaveProject(Long projectId) {
-        Project domain = findById(projectId);
+        Project domain = findDomainProject(projectId);
         domain.addALS(alsService.createALS());
         return saveDomainProject(domain);
     }
@@ -347,7 +347,7 @@ return projectRepository.findAllWithUsers()
             Long projectId,
             Long alsId
     ) {
-        Project domain = findById(projectId);
+        Project domain = findDomainProject(projectId);
         ALS selectedDomain = findDomainALS(domain, alsId);
 
         if (domain.getQuantity(selectedDomain) == 0) {
@@ -367,7 +367,7 @@ return projectRepository.findAllWithUsers()
      */
     @Transactional(readOnly = true)
     public ALS findALSInProject(Long projectId, Long alsId) {
-        return findDomainALS(findById(projectId), alsId);
+        return findDomainALS(findDomainProject(projectId), alsId);
     }
 
     /**
@@ -430,7 +430,7 @@ return projectRepository.findAllWithUsers()
     ) {
         Objects.requireNonNull(replacement, "ALS не должен быть null");
 
-        Project domain = findById(projectId);
+        Project domain = findDomainProject(projectId);
         ALS oldConfiguration = findDomainALS(domain, alsId);
 
         /*
@@ -460,7 +460,7 @@ return projectRepository.findAllWithUsers()
                 "LC не должен быть null"
         );
 
-        Project domain = findById(projectId);
+        Project domain = findDomainProject(projectId);
         ALS original = findDomainALS(domain, alsId);
         LC current = original.getLC();
         if (current == null || !Objects.equals(current.getId(), lcId)) {
@@ -494,7 +494,7 @@ return projectRepository.findAllWithUsers()
                 "LBC не должен быть null"
         );
 
-        Project domain = findById(projectId);
+        Project domain = findDomainProject(projectId);
         ALS original = findDomainALS(domain, alsId);
         LBC current = original.getLBC();
         if (current == null || !Objects.equals(current.getId(), lbcId)) {
@@ -520,7 +520,7 @@ return projectRepository.findAllWithUsers()
             Long projectId,
             Long alsId
     ) {
-        Project domain = findById(projectId);
+        Project domain = findDomainProject(projectId);
         ALS original = findDomainALS(domain, alsId);
         ALS updated = alsService.replaceWithNewLBC(original.copy());
         replaceProjectConfiguration(domain, original, updated);
@@ -534,7 +534,7 @@ return projectRepository.findAllWithUsers()
      */
     @Transactional
     public ALS replaceWithNewLCAtProject(Long projectId, Long alsId) {
-        Project domain = findById(projectId);
+        Project domain = findDomainProject(projectId);
         ALS original = findDomainALS(domain, alsId);
         ALS updated = alsService.replaceWithNewLC(original.copy());
         replaceProjectConfiguration(domain, original, updated);
@@ -551,7 +551,7 @@ return projectRepository.findAllWithUsers()
             Long projectId,
             Long alsId
     ) {
-        Project domain = findById(projectId);
+        Project domain = findDomainProject(projectId);
         ALS original = findDomainALS(domain, alsId);
         ALS updated = alsService.addNewLB(original.copy());
         replaceProjectConfiguration(domain, original, updated);
@@ -575,7 +575,7 @@ return projectRepository.findAllWithUsers()
                 "LB не должен быть null"
         );
 
-        Project domain = findById(projectId);
+        Project domain = findDomainProject(projectId);
         ALS original = findDomainALS(domain, alsId);
         if (original.getStorageModules().stream()
                 .filter(LB.class::isInstance)
@@ -623,7 +623,7 @@ return projectRepository.findAllWithUsers()
             Long alsId,
             Long lbId
     ) {
-        Project domain = findById(projectId);
+        Project domain = findDomainProject(projectId);
         ALS original = findDomainALS(domain, alsId);
         ALS updated = alsService.deleteLB(original.copy(), lbId);
         replaceProjectConfiguration(domain, original, updated);
@@ -669,12 +669,30 @@ return projectRepository.findAllWithUsers()
     @Transactional(readOnly = true)
     public Project previewALSReplacement(Long projectId, Long alsId, ALS replacement) {
         Objects.requireNonNull(replacement, "Новая ALS не должна быть null");
-        Project project = findById(projectId);
+        Project project = findDomainProject(projectId);
         ALS current = findDomainALS(project, alsId);
         replacement.setId(alsId);
         project.replaceALS(current, replacement);
         validateProject(project);
         return project;
+    }
+
+    /**
+     * Загружает проект непосредственно в доменную модель.
+     *
+     * <p>Для восстановления конфигураций используется полный каталог,
+     * включая деактивированные позиции, необходимые историческим проектам.</p>
+     */
+    private Project findDomainProject(Long projectId) {
+        if (projectId == null || projectId <= 0) {
+            throw new NoSuchElementException("Проект с id " + projectId + " не найден");
+        }
+
+        ProjectEntity entity = loadExistingProject(projectId);
+        return ProjectEntityMapper.toDomain(
+                        entity,
+                        alsEntity -> ALSEntityMapper.toDomain(alsEntity, sizeBounds)
+                );
     }
 
     /**

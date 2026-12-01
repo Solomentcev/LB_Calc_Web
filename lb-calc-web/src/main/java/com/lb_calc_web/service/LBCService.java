@@ -158,7 +158,7 @@ public class LBCService {
         try {
             domain.getControlConfiguration().validateEquipmentRequirements();
         } catch (IllegalStateException exception) {
-            throw createMappingValidationException("LBC", domain.getId(), exception);
+            throw new ValidationSizeException(ValidationResult.fromException("LBC", domain.getId(), "domainModel", exception));
         }
 
         ValidationResult validationResult = sizeValidator.validateLBC(domain);
@@ -226,23 +226,10 @@ public class LBCService {
         return domain;
     }
 
-    private ValidationSizeException createMappingValidationException(
-            String objectType,
-            Long objectId,
-            RuntimeException exception
-    ) {
-        ValidationResult result = new ValidationResult(objectType, objectId);
-        result.addError("domainModel", exception.getMessage(), null, null, null);
-        return new ValidationSizeException(result);
-    }
     /** Удаляет LBC, если он не используется ни в одной конфигурации ALS. */
     @Transactional
     public void deleteLBC(Long id) {
-        if (id == null || id <= 0) {
-            throw new NoSuchElementException("LBC с id=" + id + " не найден");
-        }
-        LBCEntity entity = lbcRepository.findById(id)
-                .orElseThrow(() -> new NoSuchElementException("LBC с id=" + id + " не найден"));
+        LBCEntity entity = lbcRepository.findEntityById(id);
         if (lbcRepository.existsInALS(id)) {
             throw new IllegalStateException(
                     "Нельзя удалить LBC с id=" + id + ": модуль используется в конфигурациях ALS");
