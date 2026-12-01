@@ -125,9 +125,8 @@ public class LCService {
         addEqual(specifications, "colorDoor", filter.colorDoor());
         specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.accessPurpose(
                 filter.accessPurpose()));
-        Specification<LCEntity> specification = specifications.stream()
-                .reduce(Specification::and)
-                .orElse((root, query, builder) -> builder.conjunction());
+        Specification<LCEntity> specification =
+                com.lb_calc_web.repository.specification.CatalogSpecifications.all(specifications);
         return lcRepository.findAll(specification, pageable).map(entity -> toDomain(entity));
     }
 
