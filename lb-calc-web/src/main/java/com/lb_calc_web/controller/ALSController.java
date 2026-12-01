@@ -11,7 +11,7 @@ import com.lb_calc_web.domain.model.ControlModule;
 import com.lb_calc_web.domain.model.LC;
 import com.lb_calc_web.domain.model.LBC;
 import com.lb_calc_web.mapper.dto.EquipmentDtoMapper;
-import com.lb_calc_web.service.EquipmentCatalogService;
+import com.lb_calc_web.service.EquipmentService;
 import com.lb_calc_web.mapper.dto.ALSDtoMapper;
 import com.lb_calc_web.mapper.dto.LBCDtoMapper;
 import com.lb_calc_web.mapper.dto.LCDtoMapper;
@@ -37,16 +37,16 @@ import java.util.Objects;
 public class ALSController extends BaseCatalogController {
 
     private final ALSService alsService;
-    private final EquipmentCatalogService equipmentCatalogService;
+    private final EquipmentService equipmentService;
     private final SizeBounds sizeBounds;
 
     public ALSController(
             ALSService alsService,
-            EquipmentCatalogService equipmentCatalogService,
+            EquipmentService equipmentService,
             SizeBounds sizeBounds
     ) {
         this.alsService = alsService;
-        this.equipmentCatalogService = equipmentCatalogService;
+        this.equipmentService = equipmentService;
         this.sizeBounds = sizeBounds;
     }
 
@@ -86,7 +86,7 @@ public class ALSController extends BaseCatalogController {
                     als,
                     candidate -> TypeLb.valueOf(candidate.getType()),
                     candidate -> TypeLb.valueOf(candidate.getType()),
-                    equipmentCatalogService::findById,
+                    equipmentService::findById,
                     sizeBounds
             );
             restored = alsService.prepareConfiguration(existing, restored, als.isEquipmentSelectionProvided());
@@ -122,7 +122,7 @@ public class ALSController extends BaseCatalogController {
                     als,
                     candidate -> TypeLb.valueOf(candidate.getType()),
                     candidate -> TypeLb.valueOf(candidate.getType()),
-                    equipmentCatalogService::findById,
+                    equipmentService::findById,
                     sizeBounds
             );
             ALS domain = alsService.prepareConfiguration(existing, restored, als.isEquipmentSelectionProvided());
@@ -283,7 +283,7 @@ public class ALSController extends BaseCatalogController {
 
         model.addAttribute("als", toDtoWithImages(domain));
         model.addAttribute("lc", toDtoWithImage(lc));
-        model.addAttribute("equipmentList", equipmentCatalogService.findAll().stream()
+        model.addAttribute("equipmentList", equipmentService.findAll().stream()
                 .map(EquipmentDtoMapper::toDto).toList());
         return "lcs/lc";
     }
@@ -308,7 +308,7 @@ public class ALSController extends BaseCatalogController {
             lc.setId(lcId);
 
             LC replacement = LCDtoMapper.toDomain(
-                    lc, equipmentCatalogService::findById, sizeBounds);
+                    lc, equipmentService::findById, sizeBounds);
             com.lb_calc_web.domain.model.ALS saved =
                     alsService.replaceLCandSaveALS(als, replacement, lc.isEquipmentProvided());
             return "redirect:/alss/" + saved.getId();
@@ -317,7 +317,7 @@ public class ALSController extends BaseCatalogController {
             com.lb_calc_web.domain.model.ALS als = alsService.findById(alsId);
             model.addAttribute("als", toDtoWithImages(als));
             model.addAttribute("lc", lc);
-            model.addAttribute("equipmentList", equipmentCatalogService.findAll().stream()
+            model.addAttribute("equipmentList", equipmentService.findAll().stream()
                 .map(EquipmentDtoMapper::toDto).toList());
             return "lcs/lc";
         } catch (IllegalArgumentException | IllegalStateException | NoSuchElementException exception) {
@@ -325,7 +325,7 @@ public class ALSController extends BaseCatalogController {
             ALS als = alsService.findById(alsId);
             model.addAttribute("als", toDtoWithImages(als));
             model.addAttribute("lc", lc);
-            model.addAttribute("equipmentList", equipmentCatalogService.findAll().stream()
+            model.addAttribute("equipmentList", equipmentService.findAll().stream()
                 .map(EquipmentDtoMapper::toDto).toList());
             return "lcs/lc";
         }
@@ -342,7 +342,7 @@ public class ALSController extends BaseCatalogController {
         lc.setId(lcId);
         try {
             LC replacement = LCDtoMapper.toDomain(
-                    lc, equipmentCatalogService::findById, sizeBounds);
+                    lc, equipmentService::findById, sizeBounds);
             alsService.prepareForReplacement(source, replacement, lc.isEquipmentProvided());
             source = alsService.replaceLC(source.copy(), replacement);
             lc = toDtoWithImage(replacement);
@@ -353,7 +353,7 @@ public class ALSController extends BaseCatalogController {
         }
         model.addAttribute("als", toDtoWithImages(source));
         model.addAttribute("lc", lc);
-            model.addAttribute("equipmentList", equipmentCatalogService.findAll().stream()
+            model.addAttribute("equipmentList", equipmentService.findAll().stream()
                 .map(EquipmentDtoMapper::toDto).toList());
         return "lcs/lc";
     }
@@ -373,7 +373,7 @@ public class ALSController extends BaseCatalogController {
 
         model.addAttribute("als", als);
         model.addAttribute("lbc", toDtoWithImage(alsService.findLBCInALS(domain, lbcId)));
-        model.addAttribute("equipmentList", equipmentCatalogService.findAll().stream()
+        model.addAttribute("equipmentList", equipmentService.findAll().stream()
                 .map(EquipmentDtoMapper::toDto).toList());
         return "lbcs/lbc";
     }
@@ -395,7 +395,7 @@ public class ALSController extends BaseCatalogController {
 
             LBC replacement = LBCDtoMapper.toDomain(
                     lbc, TypeLb.valueOf(lbc.getType()),
-                    equipmentCatalogService::findById, sizeBounds);
+                    equipmentService::findById, sizeBounds);
             com.lb_calc_web.domain.model.ALS saved =
                     alsService.replaceLBCandSaveALS(als, replacement, lbc.isEquipmentProvided());
             return "redirect:/alss/" + saved.getId();
@@ -403,14 +403,14 @@ public class ALSController extends BaseCatalogController {
             model.addAttribute("errors", ValidationErrorFormatter.format(e.getValidationResult()));
             model.addAttribute("als", toDtoWithImages(alsService.findById(alsId)));
             model.addAttribute("lbc", lbc);
-            model.addAttribute("equipmentList", equipmentCatalogService.findAll().stream()
+            model.addAttribute("equipmentList", equipmentService.findAll().stream()
                 .map(EquipmentDtoMapper::toDto).toList());
             return "lbcs/lbc";
         } catch (IllegalArgumentException | IllegalStateException | NoSuchElementException exception) {
             model.addAttribute("errors", List.of(exception.getMessage()));
             model.addAttribute("als", toDtoWithImages(alsService.findById(alsId)));
             model.addAttribute("lbc", lbc);
-            model.addAttribute("equipmentList", equipmentCatalogService.findAll().stream()
+            model.addAttribute("equipmentList", equipmentService.findAll().stream()
                 .map(EquipmentDtoMapper::toDto).toList());
             return "lbcs/lbc";
         }
@@ -427,7 +427,7 @@ public class ALSController extends BaseCatalogController {
         try {
             LBC replacement = LBCDtoMapper.toDomain(
                     lbc, TypeLb.valueOf(lbc.getType()),
-                    equipmentCatalogService::findById, sizeBounds);
+                    equipmentService::findById, sizeBounds);
             alsService.prepareForReplacement(source, replacement, lbc.isEquipmentProvided());
             source = alsService.replaceLBC(source.copy(), replacement);
             lbc = toDtoWithImage(replacement);
@@ -438,7 +438,7 @@ public class ALSController extends BaseCatalogController {
         }
         model.addAttribute("als", toDtoWithImages(source));
         model.addAttribute("lbc", lbc);
-            model.addAttribute("equipmentList", equipmentCatalogService.findAll().stream()
+            model.addAttribute("equipmentList", equipmentService.findAll().stream()
                 .map(EquipmentDtoMapper::toDto).toList());
         return "lbcs/lbc";
     }
