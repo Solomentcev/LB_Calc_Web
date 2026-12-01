@@ -41,7 +41,7 @@ class LBCDtoMapperTest {
         LBCDTO source = TestDataFactory.validLBCDTO(1L);
         LBC domain = LBCDtoMapper.toDomain(source, TestDataFactoryType.type(source), id -> { throw new IllegalStateException(); },
                 TestDataFactory.createSizeBounds());
-        LBCDTO result = LBCDtoMapper.toDto(domain);
+        LBCDTO result = LBCDtoMapper.toDto(domain, null);
 
         assertEquals(source.getType(), result.getType());
         assertEquals(source.getHeight(), result.getHeight());

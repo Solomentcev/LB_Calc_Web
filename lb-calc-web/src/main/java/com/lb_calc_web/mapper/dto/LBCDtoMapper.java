@@ -21,7 +21,7 @@ public final class LBCDtoMapper {
     }
 
     /** Преобразует доменную конфигурацию LBC в DTO. */
-    public static LBCDTO toDto(LBC domain) {
+    public static LBCDTO toDto(LBC domain, SizeBounds bounds) {
         if (domain == null) {
             return null;
         }
@@ -44,7 +44,9 @@ public final class LBCDtoMapper {
         dto.setDirectionDoorOpening(domain.getDirectionDoorOpening().name());
         dto.setColorBody(domain.getColorBody().name());
         dto.setColorDoor(domain.getColorDoor().name());
-        dto.setStringLBCImage(LBCImageService.getStringLBCImage(domain));
+        if (bounds != null) {
+            dto.setStringLBCImage(LBCImageService.getStringLBCImage(domain));
+        }
         ControlConfiguration configuration = domain.getControlConfiguration();
         dto.setFunctionalConfiguration(ControlConfigurationDtoMapper.toFunctionalDto(
                 configuration.getFunctionalConfiguration()));
@@ -97,6 +99,6 @@ public final class LBCDtoMapper {
 
     /** Преобразует список доменных конфигураций LBC в список DTO. */
     public static List<LBCDTO> toDtoList(List<LBC> domains) {
-        return domains == null ? List.of() : domains.stream().map(LBCDtoMapper::toDto).toList();
+        return domains == null ? List.of() : domains.stream().map(domain -> LBCDtoMapper.toDto(domain, null)).toList();
     }
 }

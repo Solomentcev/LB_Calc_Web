@@ -122,7 +122,7 @@ public class LBCalcWebController extends BaseCatalogController {
         Set<String> allowedSorts = Set.of("id", "name", "type", "countCells", "height", "width",
                 "depth", "upperFrame", "bottomFrame", "directionDoorOpening", "colorBody", "colorDoor");
         Pageable pageable = CatalogPageSupport.pageable(page, size, sort, direction, "id", allowedSorts);
-        var result = lbService.findPage(filter, pageable).map(LBDtoMapper::toDto);
+        var result = lbService.findPage(filter, pageable).map(lb -> LBDtoMapper.toDto(lb, null));
         model.addAttribute("lbs", result.getContent());
         model.addAttribute("filters", filter);
         CatalogPageSupport.addModelAttributes(model, result, pageable, "/lbs", CatalogPageSupport.sortOptions());

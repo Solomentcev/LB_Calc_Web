@@ -134,7 +134,7 @@ public class LBCRestController {
             @PathVariable @Positive Long id
     ) {
         return ResponseEntity.ok(
-                ApiResponse.success(LBCDtoMapper.toDto(lbcService.findById(id)))
+                ApiResponse.success(LBCDtoMapper.toDto(lbcService.findById(id), null))
         );
     }
 
@@ -142,7 +142,7 @@ public class LBCRestController {
     @Operation(summary = "Получить шаблон LBC")
     public ResponseEntity<ApiResponse<LBCDTO>> createLBC() {
         return ResponseEntity.ok(
-                ApiResponse.success(LBCDtoMapper.toDto(lbcService.createLBC()))
+                ApiResponse.success(LBCDtoMapper.toDto(lbcService.createLBC(), null))
         );
     }
 
@@ -162,7 +162,7 @@ public class LBCRestController {
                 fallback, dto.isEquipmentProvided(),
                 equipmentService.findAll(), equipmentService.findDefaultModels());
             domain.setControlConfiguration(preparedConfiguration);
-        LBCDTO saved = LBCDtoMapper.toDto(lbcService.saveLBC(domain));
+        LBCDTO saved = LBCDtoMapper.toDto(lbcService.saveLBC(domain), null);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.success("LBC успешно сохранён", saved));
     }

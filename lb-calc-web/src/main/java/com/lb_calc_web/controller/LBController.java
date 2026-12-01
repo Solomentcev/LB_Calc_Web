@@ -40,7 +40,7 @@ public class LBController extends BaseCatalogController {
 
         logger.debug("Открытие страницы создания LB");
 
-        LBDTO lb = LBDtoMapper.toDto(lbService.createLB());
+        LBDTO lb = LBDtoMapper.toDto(lbService.createLB(), sizeBounds);
 
         model.addAttribute("lb", lb);
 
@@ -62,7 +62,7 @@ public class LBController extends BaseCatalogController {
                 id
         );
 
-        LBDTO lb = LBDtoMapper.toDto(lbService.findById(id));
+        LBDTO lb = LBDtoMapper.toDto(lbService.findById(id), sizeBounds);
 
         model.addAttribute("lb", lb);
 
@@ -76,7 +76,7 @@ public class LBController extends BaseCatalogController {
     public String refreshLB(@ModelAttribute("lb") LBDTO lb, Model model) {
         model.addAttribute("pageContext", "CATALOG");
         try {
-            lb = LBDtoMapper.toDto(LBDtoMapper.toDomain(lb, TypeLb.valueOf(lb.getType()), sizeBounds));
+            lb = LBDtoMapper.toDto(LBDtoMapper.toDomain(lb, TypeLb.valueOf(lb.getType()), sizeBounds), sizeBounds);
         } catch (IllegalArgumentException exception) {
             model.addAttribute("errors", List.of("Проверьте введённые параметры модуля."));
         }
@@ -103,7 +103,7 @@ public class LBController extends BaseCatalogController {
         try {
 
             LBDTO savedLB =
-                    LBDtoMapper.toDto(lbService.saveLB(LBDtoMapper.toDomain(lb, TypeLb.valueOf(lb.getType()), sizeBounds)));
+                    LBDtoMapper.toDto(lbService.saveLB(LBDtoMapper.toDomain(lb, TypeLb.valueOf(lb.getType()), sizeBounds)), sizeBounds);
 
             return "redirect:/lbs/" + savedLB.getId();
 

@@ -620,7 +620,7 @@ public class ProjectController
 
         model.addAttribute("project", project);
         model.addAttribute("als", als);
-        LBCDTO lbcForm = LBCDtoMapper.toDto(lbcDomain);
+        LBCDTO lbcForm = LBCDtoMapper.toDto(lbcDomain, sizeBounds);
         model.addAttribute("lbc", lbcForm);
         addEquipmentList(model, equipmentService);
         model.addAttribute("projectId", projectId);
@@ -649,7 +649,7 @@ public class ProjectController
             ALS candidateALS = alsService.replaceControlModule(sourceALS.copy(), replacement);
             preview = projectService.previewALSReplacement(projectId, alsId, candidateALS);
             updatedALS = candidateALS;
-            lbcForm = LBCDtoMapper.toDto(replacement);
+            lbcForm = LBCDtoMapper.toDto(replacement, sizeBounds);
         } catch (ValidationSizeException exception) {
             model.addAttribute("errors", ValidationErrorFormatter.format(exception.getValidationResult()));
         } catch (IllegalArgumentException | IllegalStateException | NoSuchElementException exception) {
@@ -708,7 +708,7 @@ public class ProjectController
 
             model.addAttribute("als", ALSDtoMapper.toDto(projectService.findALSInProject(projectId, alsId), sizeBounds));
 
-            LBCDTO lbcForm = replacement == null ? lbc : LBCDtoMapper.toDto(replacement);
+            LBCDTO lbcForm = replacement == null ? lbc : LBCDtoMapper.toDto(replacement, sizeBounds);
             model.addAttribute("lbc", lbcForm);
         addEquipmentList(model, equipmentService);
 
@@ -741,7 +741,7 @@ public class ProjectController
         LBDTO lb =
                 LBDtoMapper.toDto(
                         projectService.findLBInProject(projectId, alsId, lbId)
-                );
+                , sizeBounds);
 
         model.addAttribute("project", project);
         model.addAttribute("als", als);
@@ -778,7 +778,7 @@ public class ProjectController
             model.addAttribute("errors", ValidationErrorFormatter.format(exception.getValidationResult()));
         }
         if (replacement != null) {
-            lb = LBDtoMapper.toDto(replacement);
+            lb = LBDtoMapper.toDto(replacement, sizeBounds);
         }
         model.addAttribute("project", ProjectDtoMapper.toDto(preview, sizeBounds));
         model.addAttribute("als", ALSDtoMapper.toDto(updatedALS, sizeBounds));
@@ -827,7 +827,7 @@ public class ProjectController
                     ValidationErrorFormatter.format(e.getValidationResult())
             );
             if (replacement != null) {
-                lb = LBDtoMapper.toDto(replacement);
+                lb = LBDtoMapper.toDto(replacement, sizeBounds);
             }
 
             model.addAttribute("project", ProjectDtoMapper.toDto(projectService.findById(projectId), sizeBounds));

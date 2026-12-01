@@ -17,7 +17,7 @@ public final class LBDtoMapper {
     }
 
     /** Преобразует доменную модель LB в DTO. */
-    public static LBDTO toDto(LB domain) {
+    public static LBDTO toDto(LB domain, SizeBounds bounds) {
         if (domain == null) {
             return null;
         }
@@ -42,7 +42,9 @@ public final class LBDtoMapper {
         TypeLb typeLb = domain.getTypeLb();
         dto.setType(typeLb.getType());
         dto.setDoorThickness(domain.getDoorThickness());
-        dto.setStringLBImage(LBImageService.getStringLBImage(domain));
+        if (bounds != null) {
+            dto.setStringLBImage(LBImageService.getStringLBImage(domain));
+        }
         return dto;
     }
 

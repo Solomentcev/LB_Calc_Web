@@ -525,7 +525,7 @@ public class ProjectRestController {
     ) {
 
             LBCDTO lbc =
-                    LBCDtoMapper.toDto(projectService.findLBCInProject(projectId, alsId, lbcId));
+                    LBCDtoMapper.toDto(projectService.findLBCInProject(projectId, alsId, lbcId), null);
 
             return ResponseEntity.ok(
                     ApiResponse.success(lbc)
@@ -562,7 +562,7 @@ public class ProjectRestController {
                     replacement,
                     lbc.isEquipmentProvided()
             );
-            LBCDTO saved = LBCDtoMapper.toDto(savedALS.getLBC());
+            LBCDTO saved = LBCDtoMapper.toDto(savedALS.getLBC(), null);
 
             return ResponseEntity.ok(
                     ApiResponse.success(
@@ -589,7 +589,7 @@ public class ProjectRestController {
     ) {
 
             LBDTO lb =
-                    LBDtoMapper.toDto(projectService.findLBInProject(projectId, alsId, lbId));
+                    LBDtoMapper.toDto(projectService.findLBInProject(projectId, alsId, lbId), null);
 
             return ResponseEntity.ok(
                     ApiResponse.success(lb)

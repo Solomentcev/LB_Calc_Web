@@ -686,7 +686,7 @@ class PersistenceIntegrationTest {
                     .map(LB.class::cast)
                     .findFirst()
                     .orElseThrow();
-            LBDTO changedLBDTO = LBDtoMapper.toDto(changedLB);
+            LBDTO changedLBDTO = LBDtoMapper.toDto(changedLB, null);
             changedLBDTO.setCountCells(4);
             changedALS = projectService.saveLBAtProject(
                     projectId,
@@ -734,7 +734,7 @@ class PersistenceIntegrationTest {
                     item.getFunctionalType() == EquipmentFunctionalType.DISPLAY
                             && item.getId() != null));
 
-            LBCDTO changedLBCDTO = LBCDtoMapper.toDto(independentConfiguration.getLBC());
+            LBCDTO changedLBCDTO = LBCDtoMapper.toDto(independentConfiguration.getLBC(), null);
             changedLBCDTO.getFunctionalConfiguration().setAccess(Set.of(AccessPurpose.BAR_CODE));
             changedLBCDTO.setSelectedEquipment(List.of(TestDataFactory.selectedEquipment(barcodeScanner.getId(), 1)));
             changedLBCDTO.setEquipmentProvided(true);
@@ -747,7 +747,7 @@ class PersistenceIntegrationTest {
             );
             assertEquals(
                     Set.of(AccessPurpose.BAR_CODE),
-                    LBCDtoMapper.toDto(changedWithLBC.getLBC())
+                    LBCDtoMapper.toDto(changedWithLBC.getLBC(), null)
                             .getFunctionalConfiguration().getAccess()
             );
 
@@ -810,7 +810,7 @@ class PersistenceIntegrationTest {
                     .findFirst()
                     .orElseThrow();
             assertEquals(
-                    LBCDtoMapper.toDto(regeneratedLBC.getLBC())
+                    LBCDtoMapper.toDto(regeneratedLBC.getLBC(), null)
                             .getFunctionalConfiguration().getAccess(),
                     persistedLBCConfiguration.getLBC()
                             .getFunctionalConfiguration().getAccess()

@@ -152,7 +152,7 @@ public class ALSController extends BaseCatalogController {
         LB lb = alsService.findModuleInALS(als, lbId, LB.class);
 
         model.addAttribute("als", ALSDtoMapper.toDto(als, sizeBounds));
-        model.addAttribute("lb", LBDtoMapper.toDto(lb));
+        model.addAttribute("lb", LBDtoMapper.toDto(lb, sizeBounds));
         return "lbs/lb";
     }
 
@@ -169,7 +169,7 @@ public class ALSController extends BaseCatalogController {
         try {
             LB replacement = LBDtoMapper.toDomain(lb, TypeLb.valueOf(lb.getType()), sizeBounds);
             als = alsService.replaceLB(als.copy(), lbId, replacement);
-            lb = LBDtoMapper.toDto(replacement);
+            lb = LBDtoMapper.toDto(replacement, sizeBounds);
         } catch (IllegalArgumentException exception) {
             model.addAttribute("errors", List.of("Проверьте введённые параметры модуля."));
         }
@@ -308,7 +308,7 @@ public class ALSController extends BaseCatalogController {
         ALSDTO als = ALSDtoMapper.toDto(domain, sizeBounds);
 
         model.addAttribute("als", als);
-        model.addAttribute("lbc", LBCDtoMapper.toDto(alsService.findModuleInALS(domain, lbcId, LBC.class)));
+        model.addAttribute("lbc", LBCDtoMapper.toDto(alsService.findModuleInALS(domain, lbcId, LBC.class), sizeBounds));
         addEquipmentList(model, equipmentService);
         return "lbcs/lbc";
     }
@@ -363,7 +363,7 @@ public class ALSController extends BaseCatalogController {
                     equipmentService::findById, sizeBounds);
             alsService.prepareForReplacement(source, replacement, lbc.isEquipmentProvided());
             source = alsService.replaceControlModule(source.copy(), replacement);
-            lbc = LBCDtoMapper.toDto(replacement);
+            lbc = LBCDtoMapper.toDto(replacement, sizeBounds);
         } catch (ValidationSizeException exception) {
             model.addAttribute("errors", ValidationErrorFormatter.format(exception.getValidationResult()));
         } catch (IllegalArgumentException | IllegalStateException | NoSuchElementException exception) {

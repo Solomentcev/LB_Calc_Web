@@ -63,10 +63,10 @@ public final class ALSDtoMapper {
                 dto.setLC(bounds == null ? LCDtoMapper.toDto(lc) : LCDtoMapper.toDto(lc, bounds));
                 moduleOrder.add(new ALSModuleOrderDTO("LC", 0));
             } else if (module instanceof LBC lbc) {
-                dto.setLBC(LBCDtoMapper.toDto(lbc));
+                dto.setLBC(LBCDtoMapper.toDto(lbc, bounds));
                 moduleOrder.add(new ALSModuleOrderDTO("LBC", 0));
             } else if (module instanceof LB lb) {
-                LBDTO lbDto = LBDtoMapper.toDto(lb);
+                LBDTO lbDto = LBDtoMapper.toDto(lb, bounds);
                 int index = lbList.size();
                 lbList.add(lbDto);
                 moduleOrder.add(new ALSModuleOrderDTO("LB", index));

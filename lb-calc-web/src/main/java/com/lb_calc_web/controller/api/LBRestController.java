@@ -129,7 +129,7 @@ public class LBRestController {
 
         logger.debug("GET /api/v1/lbs");
 
-            List<LBDTO> lbList = lbService.findAll().stream().map(LBDtoMapper::toDto).toList();
+            List<LBDTO> lbList = lbService.findAll().stream().map(lb -> LBDtoMapper.toDto(lb, null)).toList();
 
             return ResponseEntity.ok(
                     ApiResponse.success(lbList)
@@ -155,7 +155,7 @@ public class LBRestController {
 
         logger.debug("GET /api/v1/lbs/{}", id);
 
-            LBDTO lb = LBDtoMapper.toDto(lbService.findById(id));
+            LBDTO lb = LBDtoMapper.toDto(lbService.findById(id), null);
 
             return ResponseEntity.ok(
                     ApiResponse.success(lb)
@@ -176,7 +176,7 @@ public class LBRestController {
 
         logger.debug("GET /api/v1/lbs/create");
 
-            LBDTO lb = LBDtoMapper.toDto(lbService.createLB());
+            LBDTO lb = LBDtoMapper.toDto(lbService.createLB(), null);
 
             return ResponseEntity.ok(
                     ApiResponse.success(lb)
@@ -202,7 +202,7 @@ public class LBRestController {
                 dto != null ? dto.getType() : null
         );
 
-            LBDTO saved = LBDtoMapper.toDto(lbService.saveLB(LBDtoMapper.toDomain(dto, TypeLb.valueOf(dto.getType()), sizeBounds)));
+            LBDTO saved = LBDtoMapper.toDto(lbService.saveLB(LBDtoMapper.toDomain(dto, TypeLb.valueOf(dto.getType()), sizeBounds)), null);
 
             return ResponseEntity.status(HttpStatus.CREATED).body(
                     ApiResponse.success(
