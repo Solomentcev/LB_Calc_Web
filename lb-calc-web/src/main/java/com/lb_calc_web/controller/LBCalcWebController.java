@@ -69,7 +69,7 @@ public class LBCalcWebController extends BaseCatalogController {
         var result = alsService.findPage(filter, pageable).map(als -> ALSDtoMapper.toDto(als, null));
         model.addAttribute("alss", result.getContent());
         model.addAttribute("filters", filter);
-        CatalogPageSupport.addModelAttributes(model, result, pageable, "/alss", CatalogPageSupport.sortOptions());
+        CatalogPageSupport.addModelAttributes(model, result, pageable);
         return "alss/alss";
     }
 
@@ -105,7 +105,7 @@ public class LBCalcWebController extends BaseCatalogController {
         var result = lcService.findPage(filter, pageable).map(lc -> LCDtoMapper.toDto(lc, null));
         model.addAttribute("lcs", result.getContent());
         model.addAttribute("filters", filter);
-        CatalogPageSupport.addModelAttributes(model, result, pageable, "/lcs", CatalogPageSupport.sortOptions());
+        CatalogPageSupport.addModelAttributes(model, result, pageable);
         return "lcs/lcs";
     }
 
@@ -125,7 +125,7 @@ public class LBCalcWebController extends BaseCatalogController {
         var result = lbService.findPage(filter, pageable).map(lb -> LBDtoMapper.toDto(lb, null));
         model.addAttribute("lbs", result.getContent());
         model.addAttribute("filters", filter);
-        CatalogPageSupport.addModelAttributes(model, result, pageable, "/lbs", CatalogPageSupport.sortOptions());
+        CatalogPageSupport.addModelAttributes(model, result, pageable);
         return "lbs/lbs";
     }
 
