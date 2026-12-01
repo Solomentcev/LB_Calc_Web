@@ -372,7 +372,7 @@ public class ALSController extends BaseCatalogController {
         ALSDTO als = toDtoWithImages(domain);
 
         model.addAttribute("als", als);
-        model.addAttribute("lbc", toDtoWithImage(alsService.findLBCInALS(domain, lbcId)));
+        model.addAttribute("lbc", toDtoWithImage(alsService.findModuleInALS(domain, lbcId, com.lb_calc_web.domain.model.LBC.class)));
         model.addAttribute("equipmentList", equipmentService.findAll().stream()
                 .map(EquipmentDtoMapper::toDto).toList());
         return "lbcs/lbc";
@@ -422,7 +422,7 @@ public class ALSController extends BaseCatalogController {
                              @ModelAttribute("lbc") LBCDTO lbc, Model model) {
         model.addAttribute("pageContext", "ALS_CATALOG");
         com.lb_calc_web.domain.model.ALS source = alsService.findById(alsId);
-        alsService.findLBCInALS(source, lbcId);
+        alsService.findModuleInALS(source, lbcId, com.lb_calc_web.domain.model.LBC.class);
         lbc.setId(lbcId);
         try {
             LBC replacement = LBCDtoMapper.toDomain(
