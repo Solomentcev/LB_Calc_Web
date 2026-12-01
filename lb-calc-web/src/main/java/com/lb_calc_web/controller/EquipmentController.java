@@ -1,13 +1,8 @@
 package com.lb_calc_web.controller;
 
-import com.lb_calc_web.domain.equipment.AccessPurpose;
-import com.lb_calc_web.domain.equipment.DisplayPurpose;
 import com.lb_calc_web.domain.equipment.Equipment;
 import com.lb_calc_web.domain.equipment.EquipmentCategory;
 import com.lb_calc_web.domain.equipment.EquipmentFunctionalType;
-import com.lb_calc_web.domain.equipment.PaymentPurpose;
-import com.lb_calc_web.domain.equipment.PrinterPurpose;
-import com.lb_calc_web.domain.equipment.SystemPurpose;
 import com.lb_calc_web.dto.EquipmentDTO;
 import com.lb_calc_web.mapper.dto.EquipmentDtoMapper;
 import com.lb_calc_web.service.EquipmentCatalogFilter;
@@ -21,7 +16,6 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
@@ -98,7 +92,7 @@ public class EquipmentController {
     ) {
         if (bindingResult.hasErrors()) {
             model.addAttribute("equipment", dto);
-                return "equipment/equipment";
+            return "equipment/equipment";
         }
 
         try {
@@ -131,26 +125,22 @@ public class EquipmentController {
     /** Передаёт справочники оборудования во все представления контроллера. */
     @ModelAttribute("functionalTypes")
     public List<EquipmentFunctionalType> functionalTypes() {
-        return Arrays.asList(EquipmentFunctionalType.values());
+        return List.of(EquipmentFunctionalType.values());
     }
 
     @ModelAttribute("categories")
     public List<EquipmentCategory> categories() {
-        return Arrays.asList(EquipmentCategory.values());
+        return List.of(EquipmentCategory.values());
     }
 
     @ModelAttribute("purposes")
     public List<String> purposes() {
-        return equipmentPurposes();
+        return Arrays.stream(EquipmentFunctionalType.values())
+                .flatMap(type -> Arrays.stream(type.getPurposeType().getEnumConstants()))
+                .map(purpose -> ((Enum<?>) purpose).name())
+                .distinct()
+                .toList();
     }
 
-    private static List<String> equipmentPurposes() {
-        List<String> purposes = new ArrayList<>();
-        Arrays.stream(DisplayPurpose.values()).map(Enum::name).forEach(purposes::add);
-        Arrays.stream(AccessPurpose.values()).map(Enum::name).forEach(purposes::add);
-        Arrays.stream(PaymentPurpose.values()).map(Enum::name).forEach(purposes::add);
-        Arrays.stream(PrinterPurpose.values()).map(Enum::name).forEach(purposes::add);
-        Arrays.stream(SystemPurpose.values()).map(Enum::name).forEach(purposes::add);
-        return purposes.stream().distinct().toList();
-    }
+
 }
