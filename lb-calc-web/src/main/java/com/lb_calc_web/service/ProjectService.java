@@ -755,7 +755,7 @@ return projectRepository.findAllWithUsers()
             ProjectEntityMapper.updateEntity(
                     domain,
                     entity,
-                    this::resolveEmployee,
+                    employeeService::findEmployeeEntity,
                     alsResolver
             );
         }
