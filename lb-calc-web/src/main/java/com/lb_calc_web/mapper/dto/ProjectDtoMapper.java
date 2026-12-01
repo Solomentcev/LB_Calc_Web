@@ -3,6 +3,7 @@ package com.lb_calc_web.mapper.dto;
 import com.lb_calc_web.domain.model.ALS;
 import com.lb_calc_web.domain.model.Employee;
 import com.lb_calc_web.domain.model.Project;
+import com.lb_calc_web.service.validation.size.SizeBounds;
 import com.lb_calc_web.dto.ALSDTO;
 import com.lb_calc_web.dto.ProjectDTO;
 
@@ -50,7 +51,7 @@ public final class ProjectDtoMapper {
     }
 
     /** Преобразует доменный проект в DTO, включая состав и количество ALS. */
-    public static ProjectDTO toDto(Project domain) {
+    public static ProjectDTO toDto(Project domain, SizeBounds bounds) {
         if (domain == null) {
             return null;
         }
@@ -111,7 +112,7 @@ public final class ProjectDtoMapper {
                     entry.getValue();
 
             ALSDTO quantityDto =
-                    ALSDtoMapper.toDto(als);
+                    ALSDtoMapper.toDto(als, bounds);
 
             quantityALS.put(
                     quantityDto,
@@ -127,7 +128,7 @@ public final class ProjectDtoMapper {
                  i++) {
 
                 alsList.add(
-                        ALSDtoMapper.toDto(als)
+                        ALSDtoMapper.toDto(als, bounds)
                 );
             }
         }
@@ -218,7 +219,7 @@ public final class ProjectDtoMapper {
         }
 
         return domains.stream()
-                .map(ProjectDtoMapper::toDto)
+                .map(project -> toDto(project, null))
                 .toList();
     }
 

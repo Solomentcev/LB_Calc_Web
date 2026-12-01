@@ -107,7 +107,7 @@ public class ProjectController
                 id, name, company, description,
                 createdByFirstName, createdByLastName, createdAtFrom, createdAtTo,
                 updatedByFirstName, updatedByLastName, updatedAtFrom, updatedAtTo);
-        var result = projectService.findPage(filter, pageable).map(ProjectDtoMapper::toDto);
+        var result = projectService.findPage(filter, pageable).map(project -> ProjectDtoMapper.toDto(project, null));
         model.addAttribute("projects", result.getContent());
         model.addAttribute("filters", filter);
         CatalogPageSupport.addModelAttributes(
@@ -127,9 +127,9 @@ public class ProjectController
     public String createProject(
             Model model
     ) {
-        ProjectDTO project = ProjectDtoMapper.toDto(projectService.createProject());
+        ProjectDTO project = ProjectDtoMapper.toDto(projectService.createProject(), sizeBounds);
         project.setId(0L);
-        model.addAttribute("project", addALSImages(project));
+        model.addAttribute("project", project);
 
         return "projects/project";
     }
@@ -144,7 +144,7 @@ public class ProjectController
     ) {
         model.addAttribute(
                 "project",
-                addALSImages(ProjectDtoMapper.toDto(projectService.findById(id)))
+                ProjectDtoMapper.toDto(projectService.findById(id), sizeBounds)
         );
 
         return "projects/project";
@@ -172,14 +172,14 @@ public class ProjectController
                         );
                         return alsService.prepareConfiguration(existing, restored, dto.isEquipmentSelectionProvided());
                     });
-            project = ProjectDtoMapper.toDto(projectService.previewProject(domain));
+            project = ProjectDtoMapper.toDto(projectService.previewProject(domain), sizeBounds);
         } catch (ValidationSizeException exception) {
             model.addAttribute("projectErrors",
                     ValidationErrorFormatter.format(exception.getValidationResult()));
         } catch (IllegalArgumentException | IllegalStateException | NoSuchElementException exception) {
             model.addAttribute("projectErrors", List.of(exception.getMessage()));
         }
-        model.addAttribute("project", addALSImages(project));
+        model.addAttribute("project", project);
         return "projects/project";
     }
 
@@ -227,7 +227,7 @@ public class ProjectController
                     ValidationErrorFormatter.format(e.getValidationResult())
             );
 
-            model.addAttribute("project", addALSImages(project));
+            model.addAttribute("project", project);
 
             return "projects/project";
         }
@@ -249,7 +249,7 @@ public class ProjectController
                         ? projectService.findById(projectId)
                         : projectService.initProject(dto.getCompany());
 
-        ProjectDTO metadataDto = ProjectDtoMapper.toDto(metadata);
+        ProjectDTO metadataDto = ProjectDtoMapper.toDto(metadata, null);
         dto.setCreatedBy(metadataDto.getCreatedBy());
         dto.setCreatedAt(metadataDto.getCreatedAt());
         dto.setUpdatedBy(metadataDto.getUpdatedBy());
@@ -267,10 +267,10 @@ public class ProjectController
      */
     private void populateProjectComposition(ProjectDTO dto, Long projectId) {
         if (projectId != null && projectId > 0) {
-            ProjectDTO persisted = ProjectDtoMapper.toDto(projectService.findById(projectId));
+            ProjectDTO persisted = ProjectDtoMapper.toDto(projectService.findById(projectId), sizeBounds);
             dto.setAlsList(persisted.getAlsList());
         } else if (dto.getAlsList() == null || dto.getAlsList().isEmpty()) {
-            dto.setAlsList(List.of(ALSDtoMapper.toDto(alsService.createALS())));
+            dto.setAlsList(List.of(ALSDtoMapper.toDto(alsService.createALS(), sizeBounds)));
         }
         ProjectDtoMapper.recalculateQuantityALS(dto);
     }
@@ -289,8 +289,8 @@ public class ProjectController
          * ALS в текущую форму и не пытаемся загружать проект из БД.
          */
         if (id == null || id <= 0) {
-            draft.getAlsList().add(ALSDtoMapper.toDto(alsService.createALS()));
-            model.addAttribute("project", addALSImages(draft));
+            draft.getAlsList().add(ALSDtoMapper.toDto(alsService.createALS(), sizeBounds));
+            model.addAttribute("project", draft);
             return "projects/project";
         }
 
@@ -329,14 +329,14 @@ public class ProjectController
             Model model
     ) {
         ProjectDTO project =
-                ProjectDtoMapper.toDto(projectService.findById(projectId));
+                ProjectDtoMapper.toDto(projectService.findById(projectId), sizeBounds);
 
         ALSDTO als =
                 ALSDtoMapper.toDto(projectService.findALSInProject(projectId, alsId), sizeBounds);
 
         model.addAttribute(
                 "project",
-                addALSImages(project)
+                project
         );
 
         model.addAttribute(
@@ -379,7 +379,7 @@ public class ProjectController
         } catch (IllegalArgumentException exception) {
             model.addAttribute("ALSErrors", List.of(exception.getMessage()));
         }
-        model.addAttribute("project", addALSImages(ProjectDtoMapper.toDto(preview)));
+        model.addAttribute("project", ProjectDtoMapper.toDto(preview, sizeBounds));
         if (replacement != null) {
             als = ALSDtoMapper.toDto(replacement, sizeBounds);
         }
@@ -439,7 +439,7 @@ public class ProjectController
 
             model.addAttribute(
                     "project",
-                    addALSImages(ProjectDtoMapper.toDto(projectService.findById(projectId)))
+                    ProjectDtoMapper.toDto(projectService.findById(projectId), sizeBounds)
             );
             model.addAttribute("projectId", projectId);
             model.addAttribute("alsId", alsId);
@@ -451,7 +451,7 @@ public class ProjectController
                 als = ALSDtoMapper.toDto(replacement, sizeBounds);
             }
             model.addAttribute("als", als);
-            model.addAttribute("project", addALSImages(ProjectDtoMapper.toDto(projectService.findById(projectId))));
+            model.addAttribute("project", ProjectDtoMapper.toDto(projectService.findById(projectId), sizeBounds));
             model.addAttribute("projectId", projectId);
             model.addAttribute("alsId", alsId);
             return "alss/als";
@@ -471,14 +471,14 @@ public class ProjectController
             Model model
     ) {
         ProjectDTO project =
-                ProjectDtoMapper.toDto(projectService.findById(projectId));
+                ProjectDtoMapper.toDto(projectService.findById(projectId), sizeBounds);
 
         ALSDTO als =
                 ALSDtoMapper.toDto(projectService.findALSInProject(projectId, alsId), sizeBounds);
 
         LC lcDomain = projectService.findLCInProject(projectId, alsId, lcId);
 
-        model.addAttribute("project", addALSImages(project));
+        model.addAttribute("project", project);
         model.addAttribute("als", als);
         LCDTO lcForm = LCDtoMapper.toDto(lcDomain, sizeBounds);
         model.addAttribute("lc", lcForm);
@@ -514,7 +514,7 @@ public class ProjectController
         } catch (IllegalArgumentException | IllegalStateException | NoSuchElementException exception) {
             model.addAttribute("errors", List.of(exception.getMessage()));
         }
-        model.addAttribute("project", addALSImages(ProjectDtoMapper.toDto(preview)));
+        model.addAttribute("project", ProjectDtoMapper.toDto(preview, sizeBounds));
         model.addAttribute("als", ALSDtoMapper.toDto(updatedALS, sizeBounds));
         model.addAttribute("lc", lcForm);
         addEquipmentList(model, equipmentService);
@@ -566,7 +566,7 @@ public class ProjectController
 
             model.addAttribute(
                     "project",
-                    addALSImages(ProjectDtoMapper.toDto(projectService.findById(projectId)))
+                    ProjectDtoMapper.toDto(projectService.findById(projectId), sizeBounds)
             );
 
             model.addAttribute(
@@ -610,14 +610,14 @@ public class ProjectController
             Model model
     ) {
         ProjectDTO project =
-                ProjectDtoMapper.toDto(projectService.findById(projectId));
+                ProjectDtoMapper.toDto(projectService.findById(projectId), sizeBounds);
 
         ALSDTO als =
                 ALSDtoMapper.toDto(projectService.findALSInProject(projectId, alsId), sizeBounds);
 
         LBC lbcDomain = projectService.findLBCInProject(projectId, alsId, lbcId);
 
-        model.addAttribute("project", addALSImages(project));
+        model.addAttribute("project", project);
         model.addAttribute("als", als);
         LBCDTO lbcForm = LBCDtoMapper.toDto(lbcDomain);
         model.addAttribute("lbc", lbcForm);
@@ -654,7 +654,7 @@ public class ProjectController
         } catch (IllegalArgumentException | IllegalStateException | NoSuchElementException exception) {
             model.addAttribute("errors", List.of(exception.getMessage()));
         }
-        model.addAttribute("project", addALSImages(ProjectDtoMapper.toDto(preview)));
+        model.addAttribute("project", ProjectDtoMapper.toDto(preview, sizeBounds));
         model.addAttribute("als", ALSDtoMapper.toDto(updatedALS, sizeBounds));
         model.addAttribute("lbc", lbcForm);
         addEquipmentList(model, equipmentService);
@@ -703,7 +703,7 @@ public class ProjectController
                     "errors",
                     ValidationErrorFormatter.format(e.getValidationResult())
             );
-            model.addAttribute("project", addALSImages(ProjectDtoMapper.toDto(projectService.findById(projectId))));
+            model.addAttribute("project", ProjectDtoMapper.toDto(projectService.findById(projectId), sizeBounds));
 
             model.addAttribute("als", ALSDtoMapper.toDto(projectService.findALSInProject(projectId, alsId), sizeBounds));
 
@@ -732,7 +732,7 @@ public class ProjectController
             Model model
     ) {
         ProjectDTO project =
-                ProjectDtoMapper.toDto(projectService.findById(projectId));
+                ProjectDtoMapper.toDto(projectService.findById(projectId), sizeBounds);
 
         ALSDTO als =
                 ALSDtoMapper.toDto(projectService.findALSInProject(projectId, alsId), sizeBounds);
@@ -742,7 +742,7 @@ public class ProjectController
                         projectService.findLBInProject(projectId, alsId, lbId)
                 );
 
-        model.addAttribute("project", addALSImages(project));
+        model.addAttribute("project", project);
         model.addAttribute("als", als);
         model.addAttribute("lb", lb);
         model.addAttribute("projectId", projectId);
@@ -779,7 +779,7 @@ public class ProjectController
         if (replacement != null) {
             lb = LBDtoMapper.toDto(replacement);
         }
-        model.addAttribute("project", addALSImages(ProjectDtoMapper.toDto(preview)));
+        model.addAttribute("project", ProjectDtoMapper.toDto(preview, sizeBounds));
         model.addAttribute("als", ALSDtoMapper.toDto(updatedALS, sizeBounds));
         model.addAttribute("lb", lb);
         model.addAttribute("projectId", projectId);
@@ -829,7 +829,7 @@ public class ProjectController
                 lb = LBDtoMapper.toDto(replacement);
             }
 
-            model.addAttribute("project", addALSImages(ProjectDtoMapper.toDto(projectService.findById(projectId))));
+            model.addAttribute("project", ProjectDtoMapper.toDto(projectService.findById(projectId), sizeBounds));
 
             model.addAttribute("als", ALSDtoMapper.toDto(projectService.findALSInProject(projectId, alsId), sizeBounds));
 
@@ -945,7 +945,7 @@ public class ProjectController
             @PathVariable Long id
     ) {
         ProjectDTO project =
-                ProjectDtoMapper.toDto(projectService.findById(id));
+                ProjectDtoMapper.toDto(projectService.findById(id), null);
 
         String filename =
                 project.getName()
@@ -968,32 +968,7 @@ public class ProjectController
                 )
                 .body(file);
     }
-    /**
-     * Добавляет изображения ALS перед передачей проекта в представление.
-     */
-    private ProjectDTO addALSImages(ProjectDTO project) {
-        if (project != null && project.getAlsList() != null) {
-            for (int index = 0; index < project.getAlsList().size(); index++) {
-                ALSDTO als = project.getAlsList().get(index);
-                try {
-                    ALS existing = als.getId() != null && als.getId() > 0
-                            ? alsService.findById(als.getId()) : null;
-                    ALS restored = ALSDtoMapper.toDomain(
-                            als,
-                            equipmentService::findById,
-                            sizeBounds
-                    );
-                    restored = alsService.prepareConfiguration(existing, restored, als.isEquipmentSelectionProvided());
-                    project.getAlsList().set(index, ALSDtoMapper.toDto(restored, sizeBounds));
-                } catch (ValidationSizeException | IllegalArgumentException | IllegalStateException
-                         | NoSuchElementException exception) {
-                    // Для некорректной промежуточной формы изображение не формируется.
-                }
-            }
-            ProjectDtoMapper.recalculateQuantityALS(project);
-        }
-        return project;
-    }
+
 
 
 

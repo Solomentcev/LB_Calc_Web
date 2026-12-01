@@ -185,7 +185,7 @@ public class ProjectRestController {
 
             return ResponseEntity.ok(
                     ApiResponse.success(
-                            ProjectDtoMapper.toDto(projectService.findById(id))
+                            ProjectDtoMapper.toDto(projectService.findById(id), null)
                     )
             );
 
@@ -208,7 +208,7 @@ public class ProjectRestController {
     }
 
     private ProjectDTO createProjectDto() {
-        ProjectDTO dto = ProjectDtoMapper.toDto(projectService.createProject());
+        ProjectDTO dto = ProjectDtoMapper.toDto(projectService.createProject(), null);
         dto.setId(0L);
         return dto;
     }
@@ -247,7 +247,7 @@ public class ProjectRestController {
 
             return ResponseEntity
                     .status(HttpStatus.CREATED)
-                    .body(ApiResponse.success(ProjectDtoMapper.toDto(saved)));
+                    .body(ApiResponse.success(ProjectDtoMapper.toDto(saved, null)));
 
     }
 
@@ -284,7 +284,7 @@ public class ProjectRestController {
             Project saved = projectService.saveProject(domain);
 
             return ResponseEntity.ok(
-                    ApiResponse.success(ProjectDtoMapper.toDto(saved))
+                    ApiResponse.success(ProjectDtoMapper.toDto(saved, null))
             );
 
     }
@@ -349,7 +349,7 @@ public class ProjectRestController {
                     .body(
                             ApiResponse.success(
                                     "ALS added to project successfully",
-                                    ProjectDtoMapper.toDto(project)
+                                    ProjectDtoMapper.toDto(project, null)
                             )
                     );
 
@@ -412,7 +412,7 @@ public class ProjectRestController {
             return ResponseEntity.ok(
                     ApiResponse.success(
                             "ALS deleted from project successfully",
-                            ProjectDtoMapper.toDto(project)
+                            ProjectDtoMapper.toDto(project, null)
                     )
             );
 
