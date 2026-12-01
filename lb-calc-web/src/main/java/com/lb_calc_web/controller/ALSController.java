@@ -468,4 +468,11 @@ public class ALSController extends BaseCatalogController {
         ALSDTO als = ALSDtoMapper.toDto(alsService.deleteLBandSaveALS(alsId, lbId));
         return "redirect:/alss/" + als.getId();
     }
+
+    /** Удаляет ALS из каталога, если она не включена ни в один проект. */
+    @PostMapping("/{id}/delete")
+    public String deleteALS(@PathVariable Long id) {
+        alsService.deleteALS(id);
+        return "redirect:/alss";
+    }
 }
