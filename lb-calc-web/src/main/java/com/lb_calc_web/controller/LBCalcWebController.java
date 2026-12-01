@@ -10,7 +10,6 @@ import com.lb_calc_web.mapper.dto.LBDtoMapper;
 import com.lb_calc_web.mapper.dto.LCDtoMapper;
 import com.lb_calc_web.service.ALSService;
 import com.lb_calc_web.service.LBService;
-import com.lb_calc_web.service.validation.size.SizeBounds;
 import com.lb_calc_web.service.LCService;
 import com.lb_calc_web.service.LCCatalogFilter;
 import com.lb_calc_web.service.ModuleCatalogFilter;
@@ -32,18 +31,15 @@ public class LBCalcWebController extends BaseCatalogController {
     private final ALSService alsService;
     private final LCService lcService;
     private final LBService lbService;
-    private final SizeBounds sizeBounds;
 
     public LBCalcWebController(
             ALSService alsService,
             LCService lcService,
-            LBService lbService,
-            SizeBounds sizeBounds
+            LBService lbService
     ) {
         this.alsService = alsService;
         this.lcService = lcService;
         this.lbService = lbService;
-        this.sizeBounds = sizeBounds;
     }
 
     /** Отображает главную страницу приложения. */
