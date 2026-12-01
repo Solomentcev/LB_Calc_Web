@@ -6,8 +6,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.ui.Model;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
 import java.util.Set;
 
 /** Общие правила серверной пагинации и сортировки каталогов. */
@@ -54,9 +52,7 @@ public final class CatalogPageSupport {
     public static void addModelAttributes(
             Model model,
             Page<?> page,
-            Pageable pageable,
-            String baseUrl,
-            Map<String, String> sortOptions
+            Pageable pageable
     ) {
         model.addAttribute("page", page);
         model.addAttribute("sort", pageable.getSort().stream()
@@ -64,16 +60,6 @@ public final class CatalogPageSupport {
         model.addAttribute("direction", pageable.getSort().stream()
                 .findFirst().map(order -> order.getDirection().name().toLowerCase()).orElse("asc"));
         model.addAttribute("size", pageable.getPageSize());
-        model.addAttribute("baseUrl", baseUrl);
-        model.addAttribute("sortOptions", sortOptions);
     }
 
-    /** Формирует упорядоченный набор значений для списка сортировки. */
-    public static Map<String, String> sortOptions(String... values) {
-        Map<String, String> result = new LinkedHashMap<>();
-        for (int i = 0; i + 1 < values.length; i += 2) {
-            result.put(values[i], values[i + 1]);
-        }
-        return result;
-    }
 }
