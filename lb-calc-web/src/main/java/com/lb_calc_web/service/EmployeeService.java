@@ -17,12 +17,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.lb_calc_web.repository.specification.CatalogSpecifications;
 import org.springframework.data.domain.Page;
-import Pageable;
 import org.springframework.data.jpa.domain.Specification;
 
 import java.util.Comparator;
 import java.util.List;
 import java.util.NoSuchElementException;
+import org.springframework.data.domain.Pageable;
 
 /** Сервис загрузки, изменения и поиска учётных записей и профилей сотрудников. */
 @Service

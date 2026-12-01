@@ -31,7 +31,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.lb_calc_web.repository.specification.CatalogSpecifications;
 import org.springframework.data.domain.Page;
-import Pageable;
 import org.springframework.data.jpa.domain.Specification;
 
 import java.util.ArrayList;
@@ -41,6 +40,7 @@ import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Function;
+import org.springframework.data.domain.Pageable;
 
 /** Сервис координации доменных операций с конфигурациями ALS и вложенными модулями. */
 @Service

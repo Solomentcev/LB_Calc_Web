@@ -8,7 +8,6 @@ import com.lb_calc_web.repository.EquipmentRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
-import Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.lb_calc_web.repository.specification.CatalogSpecifications;
@@ -19,6 +18,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
+import org.springframework.data.domain.Pageable;
 
 /** Управляет каталогом физических моделей оборудования. */
 @Service

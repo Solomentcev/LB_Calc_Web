@@ -6,7 +6,6 @@ import com.lb_calc_web.domain.attributes.TypeLb;
 import com.lb_calc_web.domain.model.ControlConfiguration;
 import com.lb_calc_web.repository.specification.CatalogSpecifications;
 import org.springframework.data.domain.Page;
-import Pageable;
 import org.springframework.data.jpa.domain.Specification;
 
 import com.lb_calc_web.domain.model.FunctionalConfiguration;
@@ -30,6 +29,7 @@ import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Optional;
+import org.springframework.data.domain.Pageable;
 
 /** Сервис создания, восстановления, поиска, проверки и сохранения доменных конфигураций LBC. */
 @Service
