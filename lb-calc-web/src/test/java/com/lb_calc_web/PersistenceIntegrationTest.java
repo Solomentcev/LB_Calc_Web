@@ -181,13 +181,14 @@ class PersistenceIntegrationTest {
         ALS als = alsService.prepareConfiguration(
                 null, TestDataFactory.validALS(null), false);
         ALS savedAls = alsService.saveALS(als);
+        ALS persistedAls = alsService.findById(savedAls.getId());
 
-        LB lb = savedAls.getStorageModules().stream()
+        LB lb = persistedAls.getStorageModules().stream()
                 .filter(LB.class::isInstance)
                 .map(LB.class::cast)
                 .findFirst()
                 .orElseThrow();
-        com.lb_calc_web.domain.model.LC lc = savedAls.getLC();
+        com.lb_calc_web.domain.model.LC lc = persistedAls.getLC();
 
         assertThrows(IllegalStateException.class, () -> lbService.deleteLB(lb.getId()));
         assertThrows(IllegalStateException.class, () -> lcService.deleteLC(lc.getId()));
@@ -203,7 +204,8 @@ class PersistenceIntegrationTest {
                 false
         );
         ALS savedLbcAls = alsService.saveALS(lbcAls);
-        var lbc = savedLbcAls.getLBC();
+        ALS persistedLbcAls = alsService.findById(savedLbcAls.getId());
+        var lbc = persistedLbcAls.getLBC();
 
         assertNotNull(lbc);
         assertThrows(IllegalStateException.class, () -> lbcService.deleteLBC(lbc.getId()));
