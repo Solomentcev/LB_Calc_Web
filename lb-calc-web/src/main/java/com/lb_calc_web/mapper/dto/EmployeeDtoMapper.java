@@ -4,6 +4,7 @@ import com.lb_calc_web.domain.model.Employee;
 import com.lb_calc_web.dto.EmployeeDTO;
 import com.lb_calc_web.dto.ProfileDTO;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -49,7 +50,17 @@ public final class EmployeeDtoMapper {
         return dto;
     }
 
-        /** Преобразует данные сотрудника в DTO профиля. */
+    /** Преобразует список доменных сотрудников в список DTO. */
+    public static List<EmployeeDTO> toDtoList(List<Employee> employees) {
+        if (employees == null) {
+            return List.of();
+        }
+        return employees.stream()
+                .map(EmployeeDtoMapper::toDto)
+                .toList();
+    }
+
+    /** Преобразует данные сотрудника в DTO профиля. */
     public static ProfileDTO toProfileDto(Employee domain) {
         Objects.requireNonNull(
                 domain,
@@ -68,4 +79,13 @@ public final class EmployeeDtoMapper {
         return dto;
     }
 
+    /** Преобразует список сотрудников в список DTO профилей. */
+    public static List<ProfileDTO> toProfileDtoList(List<Employee> employees) {
+        if (employees == null) {
+            return List.of();
+        }
+        return employees.stream()
+                .map(EmployeeDtoMapper::toProfileDto)
+                .toList();
     }
+}

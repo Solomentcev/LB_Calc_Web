@@ -10,6 +10,8 @@ import com.lb_calc_web.domain.model.LBC;
 import com.lb_calc_web.domain.model.LC;
 import com.lb_calc_web.domain.model.Module;
 import com.lb_calc_web.dto.ALSDTO;
+import com.lb_calc_web.dto.FunctionalConfigurationDTO;
+import com.lb_calc_web.domain.model.FunctionalConfiguration;
 import com.lb_calc_web.dto.ALSModuleOrderDTO;
 import com.lb_calc_web.dto.LBDTO;
 import com.lb_calc_web.service.image.ALSImageService;
@@ -72,7 +74,23 @@ public final class ALSDtoMapper {
         return dto;
     }
 
-        /** Восстанавливает ALS с настройками физической геометрии LC и LBC. */
+    /** Преобразует ALS и вложенные модули в DTO вместе с изображениями. */
+    public static ALSDTO toDto(ALS domain, SizeBounds bounds) {
+        ALSDTO dto = toDto(domain);
+        if (dto == null) {
+            return null;
+        }
+
+        dto.setStringALSImage(ALSImageService.getStringALSImage(domain, bounds));
+        for (Module module : domain.getModules()) {
+            if (module instanceof LC lc) {
+                dto.getLC().setStringLCImage(LCImageService.getStringLCImage(lc, bounds));
+            }
+        }
+        return dto;
+    }
+
+    /** Восстанавливает ALS с настройками физической геометрии LC и LBC. */
     public static ALS toDomain(
             ALSDTO dto,
             Function<LBDTO, TypeLb> lbTypeResolver,
