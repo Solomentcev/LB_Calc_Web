@@ -424,6 +424,7 @@ public class ALSService {
         configuration.prepareFunctionalEquipment(
                 fallback, equipmentSelectionProvided,
                 equipmentService.findAll(), equipmentService.findDefaultModels());
+            domain.setControlConfiguration(domain.getControlConfiguration());
         restored.setControlConfiguration(configuration);
         return preserveExistingModules(existing, restored);
     }
@@ -439,6 +440,7 @@ public class ALSService {
         domain.getControlConfiguration().prepareFunctionalEquipment(
                 existing.getControlModule().getControlConfiguration(),
                 equipmentSelectionProvided, equipmentService.findAll(), equipmentService.findDefaultModels());
+            domain.setControlConfiguration(domain.getControlConfiguration());
         lcService.validateForSave(domain);
     }
 
@@ -455,6 +457,7 @@ public class ALSService {
         domain.getControlConfiguration().prepareFunctionalEquipment(
                 existing.getControlModule().getControlConfiguration(),
                 equipmentSelectionProvided, equipmentService.findAll(), equipmentService.findDefaultModels());
+            domain.setControlConfiguration(domain.getControlConfiguration());
         lbcService.validateForSave(domain);
     }
 
