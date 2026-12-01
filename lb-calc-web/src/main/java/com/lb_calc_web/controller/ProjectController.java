@@ -290,7 +290,9 @@ public class ProjectController
          */
         if (id == null || id <= 0) {
             draft.getAlsList().add(ALSDtoMapper.toDto(alsService.createALS(), sizeBounds));
-            return refreshProject(id, draft, model);
+            ProjectDtoMapper.recalculateQuantityALS(draft);
+            model.addAttribute("project", draft);
+            return "projects/project";
         }
 
         com.lb_calc_web.domain.model.Project project =
