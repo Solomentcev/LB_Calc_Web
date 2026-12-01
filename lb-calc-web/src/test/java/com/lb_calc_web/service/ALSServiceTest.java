@@ -152,9 +152,17 @@ class ALSServiceTest {
                 .filter(com.lb_calc_web.entity.LCEntity.class::isInstance)
                 .map(com.lb_calc_web.entity.LCEntity.class::cast)
                 .findFirst().orElseThrow();
-        when(lbService.saveLB(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(lbService.saveLB(any())).thenAnswer(invocation -> {
+            LB saved = invocation.getArgument(0);
+            saved.setId(901L);
+            return saved;
+        });
         when(lbService.findEntityById(anyLong())).thenReturn(lbEntity);
-        when(lcService.saveLC(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(lcService.saveLC(any())).thenAnswer(invocation -> {
+            LC saved = invocation.getArgument(0);
+            saved.setId(902L);
+            return saved;
+        });
         when(lcService.findEntityById(anyLong())).thenReturn(lcEntity);
         when(alsRepository.save(any(ALSEntity.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
