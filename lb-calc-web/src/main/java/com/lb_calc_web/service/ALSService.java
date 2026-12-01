@@ -266,14 +266,21 @@ public class ALSService {
         throw new NoSuchElementException("LB с id " + lbId + " не найден в ALS " + als.getId());
     }
 
-    /** Находит выбранный экземпляр LBC внутри ALS. */
-    public LBC findLBCInALS(ALS als, Long lbcId) {
+    /** Находит модуль указанного типа внутри конфигурации ALS. */
+    public <T extends Module> T findModuleInALS(ALS als, Long moduleId, Class<T> moduleType) {
         Objects.requireNonNull(als, "ALS не должен быть null");
-        LBC lbc = als.getLBC();
-        if (lbc == null || !Objects.equals(lbc.getId(), lbcId)) {
-            throw new NoSuchElementException("LBC с id " + lbcId + " не найден в ALS " + als.getId());
-        }
-        return lbc;
+        Objects.requireNonNull(moduleId, "Идентификатор модуля не должен быть null");
+        Objects.requireNonNull(moduleType, "Тип модуля не должен быть null");
+
+        return als.getModules().stream()
+                .filter(moduleType::isInstance)
+                .map(moduleType::cast)
+                .filter(module -> Objects.equals(module.getId(), moduleId))
+                .findFirst()
+                .orElseThrow(() -> new NoSuchElementException(
+                        moduleType.getSimpleName() + " с id " + moduleId
+                                + " не найден в ALS " + als.getId()
+                ));
     }
 
     /** Заменяет модуль управления ALS, проверяя его тип и идентификатор. */
