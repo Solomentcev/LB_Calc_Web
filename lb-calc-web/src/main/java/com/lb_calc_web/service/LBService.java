@@ -127,8 +127,6 @@ public class LBService {
                 .toList();
     }
 
-    /** Возвращает LB по идентификатору. */
-    @Transactional(readOnly = true)
     /** Возвращает JPA-сущность модуля по идентификатору для связывания с ALS. */
     @Transactional(readOnly = true)
     public LBEntity findEntityById(Long id) {
@@ -139,6 +137,8 @@ public class LBService {
                 new NoSuchElementException("LB с id=" + id + " не найден"));
     }
 
+        /** Возвращает LB по идентификатору. */
+    @Transactional(readOnly = true)
     public LB findById(Long id) {
         logger.debug("Поиск LB по id={}", id);
         if (id == null || id <= 0) {
