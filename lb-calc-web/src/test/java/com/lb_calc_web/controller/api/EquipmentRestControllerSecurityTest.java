@@ -4,7 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.lb_calc_web.controller.api.response.ApiResponse;
 import com.lb_calc_web.handler.RestExceptionHandler;
 import com.lb_calc_web.security.jwt.JwtService;
-import com.lb_calc_web.service.EquipmentCatalogService;
+import com.lb_calc_web.service.EquipmentService;
 import com.lb_calc_web.service.EmployeeService;
 import com.lb_calc_web.service.AuthService;
 import org.junit.jupiter.api.Test;
@@ -47,7 +47,7 @@ class EquipmentRestControllerSecurityTest {
     private MockMvc mockMvc;
 
     @MockitoBean
-    private EquipmentCatalogService equipmentCatalogService;
+    private EquipmentService equipmentService;
 
     @MockitoBean
     private JwtService jwtService;
@@ -78,7 +78,7 @@ class EquipmentRestControllerSecurityTest {
     @Test
     @WithMockUser(authorities = "ROLE_ADMIN")
     void catalog_shouldBeAvailableToAdministrator() throws Exception {
-        when(equipmentCatalogService.findAll()).thenReturn(List.of());
+        when(equipmentService.findAll()).thenReturn(List.of());
 
         mockMvc.perform(get("/api/v1/equipment"))
                 .andExpect(status().isOk());
