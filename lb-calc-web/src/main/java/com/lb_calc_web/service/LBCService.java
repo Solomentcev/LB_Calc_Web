@@ -144,8 +144,6 @@ public class LBCService {
                 .toList();
     }
 
-    /** Находит комбинированный модуль LBC по идентификатору. */
-    @Transactional(readOnly = true)
     /** Возвращает JPA-сущность модуля по идентификатору для связывания с ALS. */
     @Transactional(readOnly = true)
     public LBCEntity findEntityById(Long id) {
@@ -156,6 +154,8 @@ public class LBCService {
                 new NoSuchElementException("LBC с id=" + id + " не найден"));
     }
 
+        /** Находит комбинированный модуль LBC по идентификатору. */
+    @Transactional(readOnly = true)
     public LBC findById(Long id) {
         if (id == null || id <= 0) {
             throw new NoSuchElementException("LBC с id=" + id + " не найден");
