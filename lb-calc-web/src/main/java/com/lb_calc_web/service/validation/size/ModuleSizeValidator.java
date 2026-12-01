@@ -44,10 +44,10 @@ public class ModuleSizeValidator {
             String fieldLabel
     ) {
         if (value < min) {
-            addError(result, fieldName, fieldLabel + " меньше допустимой",
+            result.addError( fieldName, fieldLabel + " меньше допустимой",
                     value, min, max);
         } else if (value > max) {
-            addError(result, fieldName, fieldLabel + " больше допустимой",
+            result.addError( fieldName, fieldLabel + " больше допустимой",
                     value, min, max);
         }
     }
@@ -148,7 +148,7 @@ public class ModuleSizeValidator {
 
             long usableHeight = (long) height - upperFrame - bottomFrame;
             if (usableHeight < bounds.getHeightLcPanelMin()) {
-                addError(result, "heightConsistency",
+                result.addError( "heightConsistency",
                         "Полезная высота слишком мала для панели управления",
                         usableHeight, bounds.getHeightLcPanelMin(),
                         bounds.getHeightMax());
@@ -167,14 +167,14 @@ public class ModuleSizeValidator {
             StorageModule module
     ) {
         if (module == null) {
-            addError(result, "module",
+            result.addError( "module",
                     "Модуль хранения не задан", null, null, null);
             return;
         }
 
         TypeLb typeLb = module.getTypeLb();
         if (typeLb == null) {
-            addError(result, "type",
+            result.addError( "type",
                     "Тип модуля хранения не задан", null, null, null);
             return;
         }
@@ -234,7 +234,7 @@ public class ModuleSizeValidator {
         }
 
         if (typeLb == null) {
-            addError(result, "type",
+            result.addError( "type",
                     "Тип модуля хранения не задан", null, null, null);
             validateRange(result, "width", module.getWidth(),
                     Math.max((long) bounds.getWidthMin(), bounds.getWidthCellMin()),
@@ -338,7 +338,7 @@ public class ModuleSizeValidator {
             double heightCell = (double) usableHeight / countCells;
 
             if (heightCell < bounds.getHeightCellMin()) {
-                addError(result, "heightCell",
+                result.addError( "heightCell",
                         "Высота ячейки меньше допустимой",
                         String.format("%.2f", heightCell),
                         bounds.getHeightCellMin(), height);
@@ -385,7 +385,7 @@ public class ModuleSizeValidator {
                 + (long) count * (bounds.getHeightCellMin()
                 + lbc.getShelfThickness());
         if (usableHeight < requiredHeight) {
-            addError(result, "heightConsistency",
+            result.addError( "heightConsistency",
                     "Высоты корпуса недостаточно для технической и складских ячеек",
                     usableHeight, requiredHeight, bounds.getHeightMax());
         }
@@ -446,19 +446,8 @@ public class ModuleSizeValidator {
             String message
     ) {
         ValidationResult result = new ValidationResult(type, null);
-        addError(result, field, message, null, null, null);
+        result.addError( field, message, null, null, null);
         return result;
-    }
-
-    private void addError(
-            ValidationResult result,
-            String field,
-            String message,
-            Object actual,
-            Object min,
-            Object max
-    ) {
-        result.addError(field, message, actual, min, max);
     }
 
     private void logValidationResult(ValidationResult result) {

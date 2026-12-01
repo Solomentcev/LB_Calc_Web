@@ -41,7 +41,7 @@ public class ALSSizeValidator {
     public ValidationResult validateALS(ALS als) {
         if (als == null) {
             ValidationResult result = new ValidationResult("ALS", null);
-            addError(result, "als", "Конфигурация ALS не задана",
+            result.addError( "als", "Конфигурация ALS не задана",
                     null, null, null);
             return result;
         }
@@ -83,13 +83,13 @@ public class ALSSizeValidator {
                 "Глубина ALS");
 
         if (controlCount != 1) {
-            addError(result, "controlModule",
+            result.addError( "controlModule",
                     "ALS должна содержать ровно один модуль управления",
                     controlCount, 1, 1);
         }
 
         if (!hasStorage) {
-            addError(result, "storageModules",
+            result.addError( "storageModules",
                     "ALS должна содержать хотя бы один модуль хранения",
                     0, 1, null);
         }
@@ -109,7 +109,7 @@ public class ALSSizeValidator {
             long usableHeight = (long) als.getHeight()
                     - als.getUpperFrame() - als.getBottomFrame();
             if (usableHeight < requiredUsableHeight) {
-                addError(result, "heightConsistency",
+                result.addError( "heightConsistency",
                         "Полезная высота ALS недостаточна для размещённых модулей",
                         usableHeight, requiredUsableHeight,
                         bounds.getHeightMax());
@@ -167,14 +167,4 @@ public class ALSSizeValidator {
         return results;
     }
 
-    private void addError(
-            ValidationResult result,
-            String field,
-            String message,
-            Object actual,
-            Object min,
-            Object max
-    ) {
-        result.addError(field, message, actual, min, max);
-    }
 }
