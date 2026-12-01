@@ -469,15 +469,6 @@ return projectRepository.findAllWithUsers()
 
         Project domain = findById(projectId);
         ALS original = findDomainALS(domain, alsId);
-        if (original.getStorageModules().stream()
-                .filter(LB.class::isInstance)
-                .map(LB.class::cast)
-                .noneMatch(module -> Objects.equals(module.getId(), lbId))) {
-            throw new NoSuchElementException(
-                    "LB с id " + lbId + " не найден в ALS " + alsId
-            );
-        }
-
         int originalLbCount = (int) original.getStorageModules().stream()
                 .filter(LB.class::isInstance)
                 .count();
