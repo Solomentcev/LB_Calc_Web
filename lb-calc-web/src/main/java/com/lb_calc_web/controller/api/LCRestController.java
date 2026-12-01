@@ -188,10 +188,11 @@ public class LCRestController {
                 dto, equipmentService::findById, sizeBounds);
         var fallback = domain.getId() == null ? null
                 : lcService.findById(domain.getId()).getControlConfiguration();
-        domain.getControlConfiguration().prepareFunctionalEquipment(
+        var preparedConfiguration = domain.getControlConfiguration();
+            preparedConfiguration.prepareFunctionalEquipment(
                 fallback, dto.isEquipmentProvided(),
                 equipmentService.findAll(), equipmentService.findDefaultModels());
-            domain.setControlConfiguration(domain.getControlConfiguration());
+            domain.setControlConfiguration(preparedConfiguration);
         LCDTO saved = LCDtoMapper.toDto(lcService.saveLC(domain));
         return ResponseEntity.status(HttpStatus.CREATED).body(
                 ApiResponse.success("LC успешно сохранён", saved)
