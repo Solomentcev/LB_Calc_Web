@@ -80,8 +80,4 @@ public abstract class BaseCatalogController {
         return directionDoorOpeningList;
     }
 
-    /** Возвращает все поддерживаемые конструктивные типы модулей хранения. */
-    private List<String> getTypeLbList() {
-        return Arrays.stream(TypeLb.values()).map(Enum::name).toList();
-    }
 }
