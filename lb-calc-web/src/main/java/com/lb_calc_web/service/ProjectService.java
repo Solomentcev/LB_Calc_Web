@@ -26,7 +26,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -861,10 +860,7 @@ return projectRepository.findAllWithUsers()
             ids.add(id);
         }
 
-        Map<Long, ALSEntity> entitiesById = new HashMap<>();
-        for (ALSEntity entity : alsService.findEntitiesByIds(ids).values()) {
-            entitiesById.put(entity.getId(), entity);
-        }
+        Map<Long, ALSEntity> entitiesById = alsService.findEntitiesByIds(ids);
 
         for (Long id : ids) {
             if (!entitiesById.containsKey(id)) {
