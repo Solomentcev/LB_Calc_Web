@@ -791,7 +791,7 @@ class PersistenceIntegrationTest {
             );
 
             ProjectDTO restoredDTO =
-                    ProjectDtoMapper.toDto(projectService.findById(projectId));
+                    ProjectDtoMapper.toDto(projectService.findById(projectId), null);
             ALSDTO persistedLCConfiguration = restoredDTO.getAlsList().stream()
                     .filter(value -> value.getId().equals(changedWithLC.getId()))
                     .findFirst()
