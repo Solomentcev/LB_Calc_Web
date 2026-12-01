@@ -14,8 +14,6 @@ import com.lb_calc_web.entity.EmployeeEntity;
 import com.lb_calc_web.entity.ProjectEntity;
 import com.lb_calc_web.service.validation.ValidationSizeException;
 import com.lb_calc_web.mapper.entity.ProjectEntityMapper;
-import com.lb_calc_web.repository.ALSRepository;
-import com.lb_calc_web.repository.EmployeeRepository;
 import com.lb_calc_web.repository.ProjectRepository;
 import com.lb_calc_web.service.validation.size.SizeValidator;
 import com.lb_calc_web.service.validation.size.SizeBounds;
@@ -47,8 +45,6 @@ public class ProjectService {
 
 
     private final ProjectRepository projectRepository;
-    private final ALSRepository alsRepository;
-    private final EmployeeRepository employeeRepository;
     private final ALSService alsService;
     private final EmployeeService employeeService;
     private final SizeValidator sizeValidator;
@@ -56,16 +52,12 @@ public class ProjectService {
 
     public ProjectService(
             ProjectRepository projectRepository,
-            ALSRepository alsRepository,
-            EmployeeRepository employeeRepository,
             ALSService alsService,
             EmployeeService employeeService,
             SizeValidator sizeValidator,
             SizeBounds sizeBounds
     ) {
         this.projectRepository = projectRepository;
-        this.alsRepository = alsRepository;
-        this.employeeRepository = employeeRepository;
         this.alsService = alsService;
         this.employeeService = employeeService;
         this.sizeValidator = sizeValidator;
@@ -755,7 +747,7 @@ return projectRepository.findAllWithUsers()
         if (existing == null) {
             entity = ProjectEntityMapper.toEntity(
                     domain,
-                    this::resolveEmployee,
+                    employeeService::findEmployeeEntity,
                     alsResolver
             );
         } else {
@@ -870,7 +862,7 @@ return projectRepository.findAllWithUsers()
         }
 
         Map<Long, ALSEntity> entitiesById = new HashMap<>();
-        for (ALSEntity entity : alsRepository.findAllById(ids)) {
+        for (ALSEntity entity : alsService.findEntitiesByIds(ids).values()) {
             entitiesById.put(entity.getId(), entity);
         }
 
@@ -933,36 +925,6 @@ return projectRepository.findAllWithUsers()
                 combined
         );
     }
-
-    /**
-     * DTO/domain Employee -> JPA EmployeeEntity.
-     */
-    private EmployeeEntity resolveEmployee(
-            Employee domain
-    ) {
-        if (domain == null) {
-            throw new IllegalArgumentException(
-                    "Employee не должен быть null"
-            );
-        }
-
-        if (domain.getId() == null) {
-            throw new IllegalArgumentException(
-                    "У сотрудника отсутствует ID"
-            );
-        }
-
-        return employeeRepository
-                .findById(domain.getId())
-                .orElseThrow(
-                        () -> new NoSuchElementException(
-                                "Сотрудник с ID "
-                                        + domain.getId()
-                                        + " не найден"
-                        )
-                );
-    }
-
 
     /**
      * Возвращает значение компании по умолчанию.
