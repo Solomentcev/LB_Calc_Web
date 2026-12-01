@@ -80,7 +80,7 @@ class LBServiceTest {
         changed.setId(7L);
         changed.setCountCells(original.getCountCells() + 1);
 
-        when(lbRepository.findById(7L)).thenReturn(Optional.of(existing));
+        when(lbRepository.findEntityById(7L)).thenReturn(existing);
         when(lbRepository.findCandidates(
                 anyInt(), anyInt(), anyInt(), anyInt(), anyInt(),
                 any(TypeLb.class), anyInt(), any(), anyInt(), any(), any()
@@ -138,7 +138,7 @@ class LBServiceTest {
         LB domain = TestDataFactory.validLB(null);
         LBEntity entity = spy(LBEntityMapper.toEntity(domain));
         doReturn(1L).when(entity).getId();
-        when(lbRepository.findById(1L)).thenReturn(Optional.of(entity));
+        when(lbRepository.findEntityById(1L)).thenReturn(entity);
 
         LB result = lbService.findById(1L);
 
@@ -147,7 +147,7 @@ class LBServiceTest {
 
     @Test
     void findById_missing_shouldThrow() {
-        when(lbRepository.findById(1L)).thenReturn(Optional.empty());
+        when(lbRepository.findEntityById(1L)).thenThrow(NoSuchElementException.class);
         assertThrows(NoSuchElementException.class, () -> lbService.findById(1L));
     }
 

@@ -182,7 +182,7 @@ class LBCServiceTest {
         LBCEntity entity = spy(LBCEntityMapper.toEntity(
                 TestDataFactory.validLBC(null), equipment -> null));
         doReturn(26L).when(entity).getId();
-        when(repository.findById(26L)).thenReturn(Optional.of(entity));
+        when(repository.findEntityById(26L)).thenReturn(entity);
 
         assertEquals(26L, service.findById(26L).getId());
     }

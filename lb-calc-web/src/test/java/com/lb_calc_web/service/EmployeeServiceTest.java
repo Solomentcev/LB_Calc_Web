@@ -40,8 +40,8 @@ class EmployeeServiceTest {
 
     @Test
     void deactivateById_shouldDeactivateWithoutDeletingEmployee() {
-        when(employeeRepository.findById(15L))
-                .thenReturn(Optional.of(employee));
+        when(employeeRepository.findEntityById(15L))
+                .thenReturn(employee);
         when(employeeRepository.save(employee))
                 .thenReturn(employee);
 
@@ -55,8 +55,8 @@ class EmployeeServiceTest {
     @Test
     void deactivateById_shouldBeIdempotent() {
         employee.setActive(false);
-        when(employeeRepository.findById(15L))
-                .thenReturn(Optional.of(employee));
+        when(employeeRepository.findEntityById(15L))
+                .thenReturn(employee);
 
         employeeService.deactivateById(15L);
 
@@ -68,8 +68,8 @@ class EmployeeServiceTest {
     @Test
     void activateById_shouldReactivateEmployee() {
         employee.setActive(false);
-        when(employeeRepository.findById(15L))
-                .thenReturn(Optional.of(employee));
+        when(employeeRepository.findEntityById(15L))
+                .thenReturn(employee);
         when(employeeRepository.save(employee))
                 .thenReturn(employee);
 
@@ -82,8 +82,8 @@ class EmployeeServiceTest {
 
     @Test
     void deactivateById_shouldFailWhenEmployeeDoesNotExist() {
-        when(employeeRepository.findById(15L))
-                .thenReturn(Optional.empty());
+        when(employeeRepository.findEntityById(15L))
+                .thenThrow(java.util.NoSuchElementException.class);
 
         assertThrows(
                 java.util.NoSuchElementException.class,

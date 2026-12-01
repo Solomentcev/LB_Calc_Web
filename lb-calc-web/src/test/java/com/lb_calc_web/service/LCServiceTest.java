@@ -185,7 +185,7 @@ class LCServiceTest {
         LCEntity entity = spy(LCEntityMapper.toEntity(
                 TestDataFactory.validLC(null), equipment -> null));
         doReturn(25L).when(entity).getId();
-        when(repository.findById(25L)).thenReturn(Optional.of(entity));
+        when(repository.findEntityById(25L)).thenReturn(entity);
 
         LC result = service.findById(25L);
 
@@ -194,7 +194,7 @@ class LCServiceTest {
 
     @Test
     void findById_shouldRejectUnknownId() {
-        when(repository.findById(25L)).thenReturn(Optional.empty());
+        when(repository.findEntityById(25L)).thenThrow(java.util.NoSuchElementException.class);
         assertThrows(java.util.NoSuchElementException.class, () -> service.findById(25L));
     }
 
