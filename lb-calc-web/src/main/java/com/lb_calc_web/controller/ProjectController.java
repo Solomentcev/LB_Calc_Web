@@ -709,7 +709,9 @@ public class ProjectController
                     "errors",
                     ValidationErrorFormatter.format(e.getValidationResult())
             );
-
+            if (replacement != null) {
+                lb = LBDtoMapper.toDto(replacement);
+            }
             model.addAttribute("project", addALSImages(ProjectDtoMapper.toDto(projectService.findById(projectId))));
 
             model.addAttribute("als", ALSDtoMapper.toDto(projectService.findALSInProject(projectId, alsId), sizeBounds));
@@ -753,7 +755,7 @@ public class ProjectController
 
         model.addAttribute("project", addALSImages(project));
         model.addAttribute("als", addALSImage(als));
-        model.addAttribute("lb", addLBImage(lb));
+        model.addAttribute("lb", lb);
         model.addAttribute("projectId", projectId);
         model.addAttribute("alsId", alsId);
         model.addAttribute("lbId", lbId);
@@ -773,21 +775,24 @@ public class ProjectController
         com.lb_calc_web.domain.model.Project preview = projectService.findById(projectId);
         ALS sourceALS = projectService.findALSInProject(projectId, alsId);
         ALS updatedALS = sourceALS;
+        LB replacement = null;
         try {
-            LB replacement = LBDtoMapper.toDomain(
+            replacement = LBDtoMapper.toDomain(
                     lb, TypeLb.valueOf(lb.getType()), sizeBounds);
             ALS candidateALS = alsService.replaceLB(sourceALS.copy(), lbId, replacement);
             preview = projectService.previewALSReplacement(projectId, alsId, candidateALS);
             updatedALS = candidateALS;
-            lb = LBDtoMapper.toDto(replacement);
         } catch (IllegalArgumentException exception) {
             model.addAttribute("errors", List.of("Проверьте введённые параметры модуля."));
         } catch (ValidationSizeException exception) {
             model.addAttribute("errors", ValidationErrorFormatter.format(exception.getValidationResult()));
         }
+        if (replacement != null) {
+            lb = LBDtoMapper.toDto(replacement);
+        }
         model.addAttribute("project", addALSImages(ProjectDtoMapper.toDto(preview)));
         model.addAttribute("als", ALSDtoMapper.toDto(updatedALS, sizeBounds));
-        model.addAttribute("lb", addLBImage(lb));
+        model.addAttribute("lb", lb);
         model.addAttribute("projectId", projectId);
         model.addAttribute("alsId", alsId);
         model.addAttribute("lbId", lbId);
@@ -807,10 +812,11 @@ public class ProjectController
             @ModelAttribute("lb") LBDTO lb,
             Model model
     ) {
+        LB replacement = null;
         try {
             projectService.findLBInProject(projectId, alsId, lbId);
             lb.setId(lbId);
-            LB replacement = LBDtoMapper.toDomain(
+            replacement = LBDtoMapper.toDomain(
                     lb, TypeLb.valueOf(lb.getType()), sizeBounds);
             ALS savedALS = projectService.saveLBAtProject(
                     projectId,
@@ -837,7 +843,7 @@ public class ProjectController
 
             model.addAttribute(
                     "lb",
-                    addLBImage(lb)
+                    lb
             );
 
             model.addAttribute(
@@ -1017,15 +1023,6 @@ public class ProjectController
         }
     }
 
-    private LBDTO addLBImage(LBDTO dto) {
-        try {
-            return LBDtoMapper.toDto(LBDtoMapper.toDomain(
-                    dto, TypeLb.valueOf(dto.getType()), sizeBounds));
-        } catch (ValidationSizeException | IllegalArgumentException | IllegalStateException
-                 | NoSuchElementException exception) {
-            return dto;
-        }
-    }
 
 
 
