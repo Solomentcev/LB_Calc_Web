@@ -211,6 +211,7 @@ class LCServiceTest {
 
         domain.getControlConfiguration().prepareFunctionalEquipment(
                 null, false, equipmentService.findAll(), equipmentService.findDefaultModels());
+        domain.setControlConfiguration(domain.getControlConfiguration());
 
         assertEquals(Map.of(display, 1), domain.getEquipment());
         assertEquals(450, domain.getWidth(),
@@ -249,6 +250,7 @@ class LCServiceTest {
 
         domain.getControlConfiguration().prepareFunctionalEquipment(
                 fallback, false, equipmentService.findAll(), equipmentService.findDefaultModels());
+        domain.setControlConfiguration(domain.getControlConfiguration());
 
         assertEquals(Map.of(scanner, 2), domain.getEquipment());
         
@@ -262,6 +264,7 @@ class LCServiceTest {
 
         domain.getControlConfiguration().prepareFunctionalEquipment(
                 fallback, true, equipmentService.findAll(), equipmentService.findDefaultModels());
+        domain.setControlConfiguration(domain.getControlConfiguration());
 
         
     }
@@ -278,6 +281,7 @@ class LCServiceTest {
 
         domain.getControlConfiguration().prepareFunctionalEquipment(
                 fallback, true, equipmentService.findAll(), equipmentService.findDefaultModels());
+        domain.setControlConfiguration(domain.getControlConfiguration());
 
         
     }
