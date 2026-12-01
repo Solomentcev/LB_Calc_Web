@@ -455,12 +455,8 @@ public class EmployeeController {
                 "id",
                 employeeUpd.getId()
         );
-        model.addAttribute(
-                "active",
-                employeeService.isActive((long) id)
-        );
-
         if (bindingResult.hasErrors()) {
+            model.addAttribute("active", employeeService.isActive((long) id));
             return "employees/employee";
         }
 
@@ -479,6 +475,7 @@ public class EmployeeController {
         } catch (IllegalStateException exception) {
             bindingResult.addError(new FieldError(
                     "employee", "email", exception.getMessage()));
+            model.addAttribute("active", employeeService.isActive((long) id));
             return "employees/employee";
         }
     }
