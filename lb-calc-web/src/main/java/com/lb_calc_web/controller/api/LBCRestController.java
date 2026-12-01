@@ -167,4 +167,12 @@ public class LBCRestController {
                 .body(ApiResponse.success("LBC успешно сохранён", saved));
     }
 
+    /** Удаляет LBC из каталога, если он не используется в ALS. */
+    @DeleteMapping("/{id}")
+    @Operation(summary = "Удалить LBC", description = "Удаляет LBC, не связанный ни с одной конфигурацией ALS")
+    public ResponseEntity<ApiResponse<Void>> deleteLBC(@PathVariable @Positive Long id) {
+        lbcService.deleteLBC(id);
+        return ResponseEntity.ok(ApiResponse.success("LBC deleted successfully"));
+    }
+
 }
