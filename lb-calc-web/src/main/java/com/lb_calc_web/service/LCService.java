@@ -13,7 +13,6 @@ import com.lb_calc_web.entity.LCEntity;
 import com.lb_calc_web.entity.EquipmentEntity;
 import com.lb_calc_web.mapper.entity.LCEntityMapper;
 import com.lb_calc_web.repository.LCRepository;
-import com.lb_calc_web.repository.EquipmentRepository;
 import com.lb_calc_web.service.validation.ValidationResult;
 import com.lb_calc_web.service.validation.ValidationSizeException;
 import com.lb_calc_web.service.validation.size.SizeValidator;
@@ -43,23 +42,20 @@ public class LCService {
     private final LCRepository lcRepository;
     private final SizeValidator sizeValidator;
     private final SizeBounds sizeBounds;
-    private final EquipmentRepository equipmentRepository;
-    private final EquipmentCatalogService equipmentCatalogService;
+    private final EquipmentService equipmentService;
 
     public LCService(
             LCRepository lcRepository,
             FindOrCreateLockService findOrCreateLockService,
             SizeValidator sizeValidator,
-            EquipmentRepository equipmentRepository,
             SizeBounds sizeBounds,
-            EquipmentCatalogService equipmentCatalogService
+            EquipmentService equipmentService
     ) {
         this.lcRepository = Objects.requireNonNull(lcRepository);
         this.findOrCreateLockService = Objects.requireNonNull(findOrCreateLockService);
         this.sizeValidator = Objects.requireNonNull(sizeValidator);
         this.sizeBounds = Objects.requireNonNull(sizeBounds);
-        this.equipmentRepository = Objects.requireNonNull(equipmentRepository);
-        this.equipmentCatalogService = Objects.requireNonNull(equipmentCatalogService);
+        this.equipmentService = Objects.requireNonNull(equipmentService);
     }
 
     /** Создаёт несохранённый LC с параметрами по умолчанию. */
@@ -84,7 +80,8 @@ public class LCService {
         FunctionalConfiguration functional = sizeBounds.getLcDefaultFunctionalConfiguration();
 
         ControlConfiguration controlConfiguration = new ControlConfiguration(functional, Map.of());
-        equipmentCatalogService.configureFunctionalEquipment(controlConfiguration);
+        controlConfiguration.prepareFunctionalEquipment(
+                null, false, equipmentService.findAll(), equipmentService.findDefaultModels());
 
         return new LC(
                 height,
@@ -127,7 +124,7 @@ public class LCService {
                 filter.accessPurpose()));
         Specification<LCEntity> specification =
                 com.lb_calc_web.repository.specification.CatalogSpecifications.all(specifications);
-        return lcRepository.findAll(specification, pageable).map(entity -> toDomain(entity));
+        return lcRepository.findAll(specification, pageable).map(entity -> LCEntityMapper.toDomain(entity, sizeBounds));
     }
 
     private void addRange(
@@ -175,23 +172,6 @@ public class LCService {
         return toDomain(entity);
     }
 
-    /** Подготавливает комплектацию LC, самостоятельно восстанавливая прежнюю конфигурацию по ID. */
-    public void prepareFunctionalEquipment(LC domain, boolean equipmentSelectionProvided) {
-        Objects.requireNonNull(domain, "LC не должен быть null");
-        ControlConfiguration fallback = domain.getId() == null ? null
-                : findById(domain.getId()).getControlConfiguration();
-        prepareFunctionalEquipment(domain, fallback, equipmentSelectionProvided);
-    }
-
-    /** Подбирает оборудование, если выбор не передан или изменились функциональные назначения. */
-    public void prepareFunctionalEquipment(
-            LC domain, ControlConfiguration fallback, boolean equipmentSelectionProvided
-    ) {
-        Objects.requireNonNull(domain, "LC не должен быть null");
-        domain.setControlConfiguration(equipmentCatalogService.prepareFunctionalEquipment(
-                domain.getControlConfiguration(), fallback, equipmentSelectionProvided));
-    }
-
     /** Проверяет комплектацию и геометрию LC перед сохранением в каталоге или составе ALS. */
     public void validateForSave(LC domain) {
         Objects.requireNonNull(domain, "LC не должен быть null");
@@ -235,18 +215,18 @@ public class LCService {
                         domain.getControlConfiguration().getFunctionalConfiguration().getPrinter())
                 .stream()
                 .filter(entity -> !Objects.equals(entity.getId(), domain.getId()))
-                .filter(entity -> toDomain(entity).equals(domain))
+                .filter(entity -> LCEntityMapper.toDomain(entity, sizeBounds).equals(domain))
                 .findFirst();
 
         if (duplicate.isPresent()) {
-            return toDomain(duplicate.get());
+            return LCEntityMapper.toDomain(duplicate.get(), sizeBounds);
         }
 
         LCEntity entity;
         if (existing.isPresent()) {
             entity = existing.get();
             lcRepository.flush();
-            LCEntityMapper.updateEntity(domain, entity, this::findEquipmentEntity);
+            LCEntityMapper.updateEntity(domain, entity, equipmentService::findEquipmentEntity);
         } else {
             entity = LCEntityMapper.toEntity(domain, this::findEquipmentEntity);
         }
@@ -254,27 +234,6 @@ public class LCService {
         domain.setId(saved.getId());
         logger.info("LC сохранён, id={}", saved.getId());
         return domain;
-    }
-
-    private LC toDomain(LCEntity entity) {
-        return LCEntityMapper.toDomain(
-                entity,
-                sizeBounds
-        );
-    }
-
-    private EquipmentEntity findEquipmentEntity(
-            com.lb_calc_web.domain.equipment.Equipment equipment
-    ) {
-        Objects.requireNonNull(equipment, "Оборудование не должно быть null");
-        Long id = equipment.getId();
-        if (id == null || id <= 0) {
-            throw new IllegalArgumentException(
-                    "Модель оборудования должна иметь положительный идентификатор");
-        }
-        return equipmentRepository.findById(id)
-                .orElseThrow(() -> new NoSuchElementException(
-                        "Модель оборудования с id=" + id + " не найдена"));
     }
 
     private ValidationSizeException createMappingValidationException(
