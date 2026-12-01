@@ -145,7 +145,7 @@ public class EmployeeRestController {
     ) {
 
             EmployeeDTO employee =
-                    EmployeeDtoMapper.toDto(employeeService.loadUserById(id));
+                    EmployeeDtoMapper.toDto(employeeService.findById((long) id));
 
             return ResponseEntity.ok(
                     ApiResponse.success(employee)
@@ -190,7 +190,7 @@ public class EmployeeRestController {
             @RequestBody @Valid ProfileDTO employeeUpd
     ) {
 
-            Employee employee = employeeService.loadUserById(id);
+            Employee employee = employeeService.findById((long) id);
 
             if (!employee.getEmail().equals(
                     employeeUpd.getEmail()
@@ -287,7 +287,7 @@ public class EmployeeRestController {
     ) {
 
             return ResponseEntity.ok(
-                    ApiResponse.success(EmployeeDtoMapper.toProfileDto(employeeService.getProfileById(id)))
+                    ApiResponse.success(EmployeeDtoMapper.toProfileDto(employeeService.findById((long) id)))
             );
 
     }

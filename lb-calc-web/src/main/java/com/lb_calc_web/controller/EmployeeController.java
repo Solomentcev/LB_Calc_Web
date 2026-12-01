@@ -256,7 +256,7 @@ public class EmployeeController {
             Model model
     ) {
 
-        ProfileDTO user = EmployeeDtoMapper.toProfileDto(employeeService.getProfileById(id));
+        ProfileDTO user = EmployeeDtoMapper.toProfileDto(employeeService.findById((long) id));
 
         model.addAttribute(
                 "employee",
@@ -440,7 +440,7 @@ public class EmployeeController {
             Model model
     ) {
 
-        EmployeeDTO user = EmployeeDtoMapper.toDto(employeeService.loadUserById(id));
+        EmployeeDTO user = EmployeeDtoMapper.toDto(employeeService.findById((long) id));
 
         model.addAttribute(
                 "employee",
@@ -499,7 +499,7 @@ public class EmployeeController {
             return "employees/employee";
         }
 
-        Employee employee = employeeService.loadUserById(id);
+        Employee employee = employeeService.findById((long) id);
 
         if (!employee.getEmail().equals(
                 employeeUpd.getEmail()

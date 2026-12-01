@@ -16,7 +16,6 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
 import java.util.NoSuchElementException;
@@ -63,26 +62,14 @@ public class EmployeeService implements UserDetailsService {
         );
     }
 
-    /** Загружает доменного сотрудника по числовому идентификатору. */
-    public Employee loadUserById(int id) {
-        return loadUserById((long) id);
-    }
-
     /**
      * Загружает сотрудника по стабильному идентификатору.
      */
     @Transactional(readOnly = true)
-    public Employee loadUserById(Long id) {
+    public Employee findById(Long id) {
         EmployeeEntity entity = employeeRepository.findEntityById(id);
 
         return EmployeeEntityMapper.toDomain(entity);
-    }
-
-    /** Возвращает профиль сотрудника по идентификатору. */
-    /** Возвращает профиль сотрудника по идентификатору. */
-    @Transactional(readOnly = true)
-    public Employee getProfileById(int id) {
-        return loadUserById((long) id);
     }
 
     /**
