@@ -101,6 +101,10 @@ public class EmployeeService implements UserDetailsService {
         logger.info("Обновление учётной записи сотрудника: id={}", employee.getId());
 
         EmployeeEntity entity = employeeRepository.findEntityById(employee.getId());
+        if (!entity.getEmail().equals(employee.getEmail())
+                && employeeRepository.existsByEmail(employee.getEmail())) {
+            throw new IllegalStateException("Пользователь с таким email уже существует");
+        }
 
         EmployeeEntityMapper.updateEntity(employee, entity);
 

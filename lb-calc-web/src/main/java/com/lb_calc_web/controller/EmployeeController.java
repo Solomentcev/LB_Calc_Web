@@ -25,8 +25,8 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.time.LocalDate;
-import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 
 /** MVC-контроллер управления учётными записями сотрудников. */
 @Controller
@@ -45,7 +45,7 @@ public class EmployeeController {
     ) {
         this.employeeService = employeeService;
         this.authService = authService;
-        this.roles = Arrays.asList(Role.values());
+        this.roles = List.of(Role.values());
     }
 
     /** Подготавливает список ролей для форм управления сотрудниками. */
@@ -109,7 +109,9 @@ public class EmployeeController {
         );
 
         validatePasswordConfirmation(
-                changePasswordDTO,
+                changePasswordDTO.getPassword(),
+                changePasswordDTO.getConfirmPassword(),
+                "changePassword",
                 bindingResult
         );
 
@@ -188,7 +190,9 @@ public class EmployeeController {
         );
 
         validatePasswordConfirmation(
-                changePasswordDTO,
+                changePasswordDTO.getPassword(),
+                changePasswordDTO.getConfirmPassword(),
+                "changePassword",
                 bindingResult
         );
 
@@ -264,11 +268,6 @@ public class EmployeeController {
         );
 
         model.addAttribute(
-                "roles",
-                roles
-        );
-
-        model.addAttribute(
                 "id",
                 user.getId()
         );
@@ -323,11 +322,6 @@ public class EmployeeController {
                 new CreateEmployeeDTO()
         );
 
-        model.addAttribute(
-                "roles",
-                roles
-        );
-
         return "employees/create_employee";
     }
 
@@ -348,26 +342,10 @@ public class EmployeeController {
                 createEmployeeDTO
         );
 
-        model.addAttribute(
-                "roles",
-                roles
-        );
-
-        if (employeeService.existsByEmail(
-                createEmployeeDTO.getEmail()
-        )) {
-
-            bindingResult.addError(
-                    new FieldError(
-                            "employee",
-                            "email",
-                            "Пользователь с таким email уже существует"
-                    )
-            );
-        }
-
         validatePasswordConfirmation(
-                createEmployeeDTO,
+                createEmployeeDTO.getPassword(),
+                createEmployeeDTO.getConfirmPassword(),
+                "employee",
                 bindingResult
         );
 
@@ -393,6 +371,10 @@ public class EmployeeController {
 
             return "redirect:/employees/" + employee.getId();
 
+        } catch (IllegalStateException exception) {
+            bindingResult.addError(new FieldError(
+                    "employee", "email", exception.getMessage()));
+            return "employees/create_employee";
         } catch (IllegalArgumentException exception) {
             model.addAttribute(
                     "errorMessage",
@@ -448,11 +430,6 @@ public class EmployeeController {
         );
 
         model.addAttribute(
-                "roles",
-                roles
-        );
-
-        model.addAttribute(
                 "id",
                 user.getId()
         );
@@ -477,11 +454,6 @@ public class EmployeeController {
     ) {
 
         model.addAttribute(
-                "roles",
-                roles
-        );
-
-        model.addAttribute(
                 "employee",
                 employeeUpd
         );
@@ -501,24 +473,6 @@ public class EmployeeController {
 
         Employee employee = employeeService.findById((long) id);
 
-        if (!employee.getEmail().equals(
-                employeeUpd.getEmail()
-        )
-                && employeeService.existsByEmail(
-                employeeUpd.getEmail()
-        )) {
-
-            bindingResult.addError(
-                    new FieldError(
-                            "employee",
-                            "email",
-                            "Пользователь с таким email уже существует"
-                    )
-            );
-
-            return "employees/employee";
-        }
-
         employee.changePersonalData(
                 employeeUpd.getFirstName(),
                 employeeUpd.getLastName(),
@@ -526,46 +480,29 @@ public class EmployeeController {
         );
         employee.changeRole(employeeUpd.getRole());
 
-        Employee saved = employeeService.save(employee);
-
-        return "redirect:/employees/" + saved.getId();
-    }
-
-    private void validatePasswordConfirmation(
-            ChangePasswordDTO dto,
-            BindingResult bindingResult
-    ) {
-
-        if (!dto.getPassword().equals(
-                dto.getConfirmPassword()
-        )) {
-
-            bindingResult.addError(
-                    new FieldError(
-                            "changePassword",
-                            "confirmPassword",
-                            "Пароли не совпадают"
-                    )
-            );
+        try {
+            Employee saved = employeeService.save(employee);
+            return "redirect:/employees/" + saved.getId();
+        } catch (IllegalStateException exception) {
+            bindingResult.addError(new FieldError(
+                    "employee", "email", exception.getMessage()));
+            return "employees/employee";
         }
     }
 
     private void validatePasswordConfirmation(
-            CreateEmployeeDTO dto,
+            String password,
+            String confirmPassword,
+            String objectName,
             BindingResult bindingResult
     ) {
-
-        if (!dto.getPassword().equals(
-                dto.getConfirmPassword()
-        )) {
-
-            bindingResult.addError(
-                    new FieldError(
-                            "employee",
-                            "confirmPassword",
-                            "Пароли не совпадают"
-                    )
-            );
+        if (!Objects.equals(password, confirmPassword)) {
+            bindingResult.addError(new FieldError(
+                    objectName,
+                    "confirmPassword",
+                    "Пароли не совпадают"
+            ));
         }
     }
+
 }

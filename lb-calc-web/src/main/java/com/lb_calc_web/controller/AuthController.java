@@ -1,6 +1,5 @@
 package com.lb_calc_web.controller;
 
-import com.lb_calc_web.dto.JwtResponse;
 import com.lb_calc_web.dto.LoginRequest;
 import com.lb_calc_web.dto.RegistrationDTO;
 import com.lb_calc_web.service.AuthService;
@@ -53,7 +52,7 @@ public class AuthController {
             );
             redirectAttributes.addFlashAttribute("successMessage", "Вы успешно зарегистрировались");
             return "redirect:/login";
-        } catch (IllegalArgumentException exception) {
+        } catch (IllegalArgumentException | IllegalStateException exception) {
             model.addAttribute("errorMessage", "Ошибка регистрации: " + exception.getMessage());
             return "registration";
         }
@@ -66,10 +65,12 @@ public class AuthController {
     }
     /** Проверяет учётные данные и создаёт cookie с JWT-токенами при успешном входе. */
     @PostMapping("/login")
-    public String logIn( @ModelAttribute @Valid LoginRequest loginRequest,
-                         HttpServletResponse response,
-                         BindingResult bindingResult,
-                         RedirectAttributes redirectAttributes) {
+    public String logIn(
+            @ModelAttribute @Valid LoginRequest loginRequest,
+            BindingResult bindingResult,
+            HttpServletResponse response,
+            RedirectAttributes redirectAttributes
+    ) {
         if (bindingResult.hasErrors()) {
             return "login";
         }
