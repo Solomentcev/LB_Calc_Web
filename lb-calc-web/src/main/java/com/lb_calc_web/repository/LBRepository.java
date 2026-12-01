@@ -45,4 +45,8 @@ public interface LBRepository extends JpaRepository<LBEntity, Long>, JpaSpecific
             @Param("colorBody") Colors colorBody,
             @Param("colorDoor") Colors colorDoor
     );
+    /** Проверяет, используется ли LB хотя бы в одной конфигурации ALS. */
+    @Query("select case when count(association) > 0 then true else false end " +
+            "from ALSModuleEntity association where association.lb.id = :id")
+    boolean existsInALS(@Param("id") Long id);
 }
