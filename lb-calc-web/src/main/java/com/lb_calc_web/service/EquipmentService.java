@@ -1,8 +1,8 @@
 package com.lb_calc_web.service;
 
 import com.lb_calc_web.domain.equipment.Equipment;
-import com.lb_calc_web.domain.model.ControlConfiguration;
 import com.lb_calc_web.domain.equipment.EquipmentFunctionalType;
+import com.lb_calc_web.domain.model.ControlConfiguration;
 import com.lb_calc_web.entity.EquipmentEntity;
 import com.lb_calc_web.mapper.entity.EquipmentEntityMapper;
 import com.lb_calc_web.repository.EquipmentRepository;

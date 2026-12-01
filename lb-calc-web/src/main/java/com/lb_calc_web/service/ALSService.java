@@ -417,7 +417,8 @@ public class ALSService {
         ControlConfiguration fallback = existing == null ? null
                 : existing.getControlModule().getControlConfiguration();
         ControlConfiguration configuration = restored.getControlModule().getControlConfiguration();
-        equipmentService.prepareFunctionalConfiguration(configuration, fallback, equipmentSelectionProvided);
+        equipmentService.prepareFunctionalConfiguration(
+                configuration, fallback, equipmentSelectionProvided);
         restored.setControlConfiguration(configuration);
         return preserveExistingModules(existing, restored);
     }

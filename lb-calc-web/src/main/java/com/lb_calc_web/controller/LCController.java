@@ -92,7 +92,8 @@ public class LCController extends BaseCatalogController {
             var fallback = domain.getId() == null ? null
                     : lcService.findById(domain.getId()).getControlConfiguration();
             var preparedConfiguration = domain.getControlConfiguration();
-            equipmentService.prepareFunctionalConfiguration(preparedConfiguration, fallback, lc.isEquipmentProvided());
+            equipmentService.prepareFunctionalConfiguration(
+                    preparedConfiguration, fallback, lc.isEquipmentProvided());
             domain.setControlConfiguration(preparedConfiguration);
             lcService.validateForSave(domain);
             lc = LCDtoMapper.toDto(domain, sizeBounds);
