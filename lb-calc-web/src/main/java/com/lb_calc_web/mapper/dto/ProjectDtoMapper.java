@@ -128,7 +128,7 @@ public final class ProjectDtoMapper {
                  i++) {
 
                 alsList.add(
-                        ALSDtoMapper.toDto(als, bounds)
+                        ALSDtoMapper.toDto(als, null)
                 );
             }
         }
