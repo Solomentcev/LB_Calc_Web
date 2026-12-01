@@ -245,8 +245,7 @@ public class ALSController extends BaseCatalogController {
 
         model.addAttribute("als", ALSDtoMapper.toDto(domain, sizeBounds));
         model.addAttribute("lc", LCDtoMapper.toDto(lc, sizeBounds));
-        model.addAttribute("equipmentList", equipmentService.findAll().stream()
-                .map(EquipmentDtoMapper::toDto).toList());
+        addEquipmentList(model, equipmentService);
         return "lcs/lc";
     }
 
@@ -279,16 +278,14 @@ public class ALSController extends BaseCatalogController {
             com.lb_calc_web.domain.model.ALS als = alsService.findById(alsId);
             model.addAttribute("als", ALSDtoMapper.toDto(als, sizeBounds));
             model.addAttribute("lc", lc);
-            model.addAttribute("equipmentList", equipmentService.findAll().stream()
-                .map(EquipmentDtoMapper::toDto).toList());
+            addEquipmentList(model, equipmentService);
             return "lcs/lc";
         } catch (IllegalArgumentException | IllegalStateException | NoSuchElementException exception) {
             model.addAttribute("errors", List.of(exception.getMessage()));
             ALS als = alsService.findById(alsId);
             model.addAttribute("als", ALSDtoMapper.toDto(als, sizeBounds));
             model.addAttribute("lc", lc);
-            model.addAttribute("equipmentList", equipmentService.findAll().stream()
-                .map(EquipmentDtoMapper::toDto).toList());
+            addEquipmentList(model, equipmentService);
             return "lcs/lc";
         }
     }
@@ -315,8 +312,7 @@ public class ALSController extends BaseCatalogController {
         }
         model.addAttribute("als", ALSDtoMapper.toDto(source, sizeBounds));
         model.addAttribute("lc", lc);
-            model.addAttribute("equipmentList", equipmentService.findAll().stream()
-                .map(EquipmentDtoMapper::toDto).toList());
+            addEquipmentList(model, equipmentService);
         return "lcs/lc";
     }
 
@@ -335,8 +331,7 @@ public class ALSController extends BaseCatalogController {
 
         model.addAttribute("als", als);
         model.addAttribute("lbc", LBCDtoMapper.toDto(alsService.findModuleInALS(domain, lbcId, com.lb_calc_web.domain.model.LBC.class)));
-        model.addAttribute("equipmentList", equipmentService.findAll().stream()
-                .map(EquipmentDtoMapper::toDto).toList());
+        addEquipmentList(model, equipmentService);
         return "lbcs/lbc";
     }
 
@@ -365,15 +360,13 @@ public class ALSController extends BaseCatalogController {
             model.addAttribute("errors", ValidationErrorFormatter.format(e.getValidationResult()));
             model.addAttribute("als", ALSDtoMapper.toDto(alsService.findById(alsId), sizeBounds));
             model.addAttribute("lbc", lbc);
-            model.addAttribute("equipmentList", equipmentService.findAll().stream()
-                .map(EquipmentDtoMapper::toDto).toList());
+            addEquipmentList(model, equipmentService);
             return "lbcs/lbc";
         } catch (IllegalArgumentException | IllegalStateException | NoSuchElementException exception) {
             model.addAttribute("errors", List.of(exception.getMessage()));
             model.addAttribute("als", ALSDtoMapper.toDto(alsService.findById(alsId), sizeBounds));
             model.addAttribute("lbc", lbc);
-            model.addAttribute("equipmentList", equipmentService.findAll().stream()
-                .map(EquipmentDtoMapper::toDto).toList());
+            addEquipmentList(model, equipmentService);
             return "lbcs/lbc";
         }
     }
@@ -400,8 +393,7 @@ public class ALSController extends BaseCatalogController {
         }
         model.addAttribute("als", ALSDtoMapper.toDto(source, sizeBounds));
         model.addAttribute("lbc", lbc);
-            model.addAttribute("equipmentList", equipmentService.findAll().stream()
-                .map(EquipmentDtoMapper::toDto).toList());
+            addEquipmentList(model, equipmentService);
         return "lbcs/lbc";
     }
 
