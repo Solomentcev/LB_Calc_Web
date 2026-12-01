@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class EquipmentEntityMapperTest {
 
     @Test
-    void shouldUpdateEntityAndRestorePhysicalEquipment() {
+    void shouldMapPhysicalEquipmentToEntityAndBack() {
         Equipment domain = new Equipment(
                 17L,
                 EquipmentFunctionalType.ACCESS,
@@ -25,8 +25,7 @@ class EquipmentEntityMapperTest {
                 30
         );
 
-        EquipmentEntity entity = EquipmentEntity.create();
-        EquipmentEntityMapper.updateEntity(domain, entity);
+        EquipmentEntity entity = EquipmentEntityMapper.toEntity(domain);
         Equipment restored = EquipmentEntityMapper.toDomain(entity);
 
         assertEquals(domain.getName(), restored.getName());

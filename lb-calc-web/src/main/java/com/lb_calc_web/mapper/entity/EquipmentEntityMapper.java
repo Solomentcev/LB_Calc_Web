@@ -42,6 +42,15 @@ public final class EquipmentEntityMapper {
         );
     }
 
+    /** Создаёт JPA-сущность оборудования из доменной модели. */
+    public static EquipmentEntity toEntity(Equipment domain) {
+        if (domain == null) return null;
+
+        EquipmentEntity entity = EquipmentEntity.create();
+        updateEntity(domain, entity);
+        return entity;
+    }
+
     /** Обновляет существующую JPA-сущность оборудования доменными данными. */
     public static void updateEntity(Equipment domain, EquipmentEntity entity) {
         Objects.requireNonNull(domain, "Оборудование не должно быть null");
