@@ -94,10 +94,11 @@ public class LCController extends BaseCatalogController {
                     lc, equipmentService::findById, sizeBounds);
             var fallback = domain.getId() == null ? null
                     : lcService.findById(domain.getId()).getControlConfiguration();
-            domain.getControlConfiguration().prepareFunctionalEquipment(
+            var preparedConfiguration = domain.getControlConfiguration();
+            preparedConfiguration.prepareFunctionalEquipment(
                     fallback, lc.isEquipmentProvided(),
                     equipmentService.findAll(), equipmentService.findDefaultModels());
-            domain.setControlConfiguration(domain.getControlConfiguration());
+            domain.setControlConfiguration(preparedConfiguration);
             lcService.validateForSave(domain);
             lc = toDtoWithImage(domain);
         } catch (ValidationSizeException exception) {
@@ -132,10 +133,11 @@ public class LCController extends BaseCatalogController {
                     lc, equipmentService::findById, sizeBounds);
             var fallback = domain.getId() == null ? null
                     : lcService.findById(domain.getId()).getControlConfiguration();
-            domain.getControlConfiguration().prepareFunctionalEquipment(
+            var preparedConfiguration = domain.getControlConfiguration();
+            preparedConfiguration.prepareFunctionalEquipment(
                     fallback, lc.isEquipmentProvided(),
                     equipmentService.findAll(), equipmentService.findDefaultModels());
-            domain.setControlConfiguration(domain.getControlConfiguration());
+            domain.setControlConfiguration(preparedConfiguration);
             LC savedLC = lcService.saveLC(domain);
 
             return "redirect:/lcs/" + savedLC.getId();
