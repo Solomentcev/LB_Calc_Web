@@ -80,6 +80,8 @@ public class ProjectService {
     public org.springframework.data.domain.Page<Project> findPage(
             ProjectCatalogFilter filter, org.springframework.data.domain.Pageable pageable
     ) {
+        logger.debug("Поиск страницы проектов: page={}, size={}", pageable.getPageNumber(), pageable.getPageSize());
+
         List<Specification<ProjectEntity>> specifications = java.util.Arrays.asList(
                 com.lb_calc_web.repository.specification.CatalogSpecifications.id(filter.id()),
                 com.lb_calc_web.repository.specification.CatalogSpecifications.containsIgnoreCase(
@@ -154,6 +156,8 @@ return projectRepository.findAllWithUsers()
      * Инициализирует новый доменный проект.
      */
     public Project initProject(String company) {
+        logger.debug("Инициализация проекта: company={}", company);
+
         Employee currentEmployee = employeeService.getCurrentEmployee();
         LocalDate today = LocalDate.now();
 
@@ -173,6 +177,8 @@ return projectRepository.findAllWithUsers()
      */
     @Transactional
     public Project saveProject(Project requested) {
+        logger.debug("Сохранение проекта: id={}, alsCount={}", requested == null ? null : requested.getId(), requested == null ? 0 : requested.getQuantityALS().size());
+
         Objects.requireNonNull(requested, "Проект не должен быть null");
 
         ProjectEntity existing = requested.getId() == null || requested.getId() <= 0 ? null
@@ -271,6 +277,8 @@ return projectRepository.findAllWithUsers()
      */
     @Transactional
     public Project addNewALSandSaveProject(Long projectId) {
+        logger.debug("Добавление АКХ в проект: projectId={}", projectId);
+
         Project domain = findById(projectId);
         domain.addALS(alsService.createALS());
         return saveDomainProject(domain);
@@ -284,6 +292,8 @@ return projectRepository.findAllWithUsers()
             Long projectId,
             Long alsId
     ) {
+        logger.debug("Удаление АКХ из проекта: projectId={}, alsId={}", projectId, alsId);
+
         Project domain = findById(projectId);
         ALS selectedDomain = findDomainALS(domain, alsId);
 
@@ -304,6 +314,8 @@ return projectRepository.findAllWithUsers()
      */
     @Transactional(readOnly = true)
     public ALS findALSInProject(Long projectId, Long alsId) {
+        logger.debug("Поиск АКХ в проекте: projectId={}, alsId={}", projectId, alsId);
+
         return findDomainALS(findById(projectId), alsId);
     }
 
@@ -312,6 +324,8 @@ return projectRepository.findAllWithUsers()
      */
     @Transactional(readOnly = true)
     public LC findLCInProject(Long projectId, Long alsId, Long lcId) {
+        logger.debug("Поиск LC в проекте: projectId={}, alsId={}, lcId={}", projectId, alsId, lcId);
+
         return alsService.findModuleInALS(findALSInProject(projectId, alsId), lcId, LC.class);
     }
 
@@ -320,6 +334,8 @@ return projectRepository.findAllWithUsers()
      */
     @Transactional(readOnly = true)
     public LBC findLBCInProject(Long projectId, Long alsId, Long lbcId) {
+        logger.debug("Поиск LBC в проекте: projectId={}, alsId={}, lbcId={}", projectId, alsId, lbcId);
+
         return alsService.findModuleInALS(findALSInProject(projectId, alsId), lbcId, LBC.class);
     }
 
@@ -328,6 +344,8 @@ return projectRepository.findAllWithUsers()
      */
     @Transactional(readOnly = true)
     public LB findLBInProject(Long projectId, Long alsId, Long lbId) {
+        logger.debug("Поиск LB в проекте: projectId={}, alsId={}, lbId={}", projectId, alsId, lbId);
+
         return alsService.findModuleInALS(findALSInProject(projectId, alsId), lbId, LB.class);
     }
 
@@ -343,6 +361,8 @@ return projectRepository.findAllWithUsers()
             Long alsId,
             ALS replacement
     ) {
+        logger.debug("Замена АКХ в проекте: projectId={}, alsId={}", projectId, alsId);
+
         Objects.requireNonNull(replacement, "ALS не должен быть null");
 
         Project domain = findById(projectId);
@@ -370,6 +390,8 @@ return projectRepository.findAllWithUsers()
             ControlModule replacement,
             boolean equipmentSelectionProvided
     ) {
+        logger.debug("Сохранение модуля управления проекта: projectId={}, alsId={}, controlModuleId={}", projectId, alsId, controlModuleId);
+
         Objects.requireNonNull(replacement, "Модуль управления не должен быть null");
         if (!(replacement instanceof com.lb_calc_web.domain.model.Module replacementModule)) {
             throw new IllegalArgumentException("Управляющий модуль должен быть модулем ALS");
@@ -395,6 +417,8 @@ return projectRepository.findAllWithUsers()
             Long projectId,
             Long alsId
     ) {
+        logger.debug("Замена модуля управления на LBC в проекте: projectId={}, alsId={}", projectId, alsId);
+
         Project domain = findById(projectId);
         ALS original = findDomainALS(domain, alsId);
         ALS updated = alsService.replaceWithNewLBC(original.copy());
@@ -409,6 +433,8 @@ return projectRepository.findAllWithUsers()
      */
     @Transactional
     public ALS replaceWithNewLCAtProject(Long projectId, Long alsId) {
+        logger.debug("Преобразование LBC в LC в проекте: projectId={}, alsId={}", projectId, alsId);
+
         Project domain = findById(projectId);
         ALS original = findDomainALS(domain, alsId);
         ALS updated = alsService.replaceWithNewLC(original.copy());
@@ -426,6 +452,8 @@ return projectRepository.findAllWithUsers()
             Long projectId,
             Long alsId
     ) {
+        logger.debug("Добавление LB в проект: projectId={}, alsId={}", projectId, alsId);
+
         Project domain = findById(projectId);
         ALS original = findDomainALS(domain, alsId);
         ALS updated = alsService.addNewLB(original.copy());
@@ -445,6 +473,8 @@ return projectRepository.findAllWithUsers()
             Long lbId,
             LB replacement
     ) {
+        logger.debug("Сохранение LB в проекте: projectId={}, alsId={}, lbId={}", projectId, alsId, lbId);
+
         Objects.requireNonNull(
                 replacement,
                 "LB не должен быть null"
@@ -489,6 +519,8 @@ return projectRepository.findAllWithUsers()
             Long alsId,
             Long lbId
     ) {
+        logger.debug("Удаление LB из проекта: projectId={}, alsId={}, lbId={}", projectId, alsId, lbId);
+
         Project domain = findById(projectId);
         ALS original = findDomainALS(domain, alsId);
         ALS updated = alsService.deleteLB(original.copy(), lbId);
@@ -518,6 +550,8 @@ return projectRepository.findAllWithUsers()
      */
     @Transactional(readOnly = true)
     public Project previewProject(Project requested) {
+        logger.debug("Проверка проекта без сохранения: projectId={}", requested == null ? null : requested.getId());
+
         Objects.requireNonNull(requested, "Проект не должен быть null");
         validateProject(requested);
         return requested;
@@ -534,6 +568,8 @@ return projectRepository.findAllWithUsers()
      */
     @Transactional(readOnly = true)
     public Project previewALSReplacement(Long projectId, Long alsId, ALS replacement) {
+        logger.debug("Проверка замены АКХ без сохранения: projectId={}, alsId={}", projectId, alsId);
+
         Objects.requireNonNull(replacement, "Новая ALS не должна быть null");
         Project project = findById(projectId);
         ALS current = findDomainALS(project, alsId);

@@ -58,6 +58,8 @@ public class LBCService {
 
     /** Создаёт несохранённый LBC с параметрами по умолчанию. */
     public LBC createLBC() {
+        logger.debug("Создание LBC с параметрами по умолчанию");
+
         return createLBC(
                 sizeBounds.getHeightDefault(),
                 sizeBounds.getDepthDefault(),
@@ -77,6 +79,8 @@ public class LBCService {
             Colors colorBody,
             Colors colorDoor
     ) {
+        logger.debug("Создание LBC: height={}, depth={}, upperFrame={}, bottomFrame={}", height, depth, upperFrame, bottomFrame);
+
         TypeLb typeLb = TypeLb.TYPE1;
         FunctionalConfiguration functional = sizeBounds.getLbcDefaultFunctionalConfiguration();
 
@@ -106,6 +110,8 @@ public class LBCService {
     public org.springframework.data.domain.Page<LBC> findPage(
             ModuleCatalogFilter filter, org.springframework.data.domain.Pageable pageable
     ) {
+        logger.debug("Поиск страницы LBC: page={}, size={}", pageable.getPageNumber(), pageable.getPageSize());
+
         java.util.List<org.springframework.data.jpa.domain.Specification<LBCEntity>> specifications =
                 new java.util.ArrayList<>();
         specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.id(filter.id()));
@@ -145,6 +151,8 @@ public class LBCService {
     /** Находит комбинированный модуль LBC по идентификатору. */
     @Transactional(readOnly = true)
     public LBC findById(Long id) {
+        logger.debug("Поиск LBC: id={}", id);
+
         if (id == null || id <= 0) {
             throw new NoSuchElementException("LBC с id=" + id + " не найден");
         }
@@ -154,6 +162,8 @@ public class LBCService {
 
     /** Проверяет комплектацию и геометрию LBC перед сохранением в каталоге или составе ALS. */
     public void validateForSave(LBC domain) {
+        logger.debug("Проверка LBC перед сохранением: id={}", domain == null ? null : domain.getId());
+
         Objects.requireNonNull(domain, "LBC не должен быть null");
         try {
             domain.getControlConfiguration().validateEquipmentRequirements();

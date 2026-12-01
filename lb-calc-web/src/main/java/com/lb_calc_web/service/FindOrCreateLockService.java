@@ -1,6 +1,8 @@
 package com.lb_calc_web.service;
 
 import jakarta.persistence.EntityManager;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,6 +17,8 @@ import java.util.Objects;
  */
 @Service
 public class FindOrCreateLockService {
+
+    private static final Logger logger = LoggerFactory.getLogger(FindOrCreateLockService.class);
 
     private static final String LOCK_SQL =
             "SELECT id FROM find_or_create_lock WHERE id = 1 FOR UPDATE";
@@ -36,6 +40,8 @@ public class FindOrCreateLockService {
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public void acquire() {
+        logger.debug("Получение блокировки Find-or-Create");
+
         entityManager.createNativeQuery(LOCK_SQL).getSingleResult();
     }
 }

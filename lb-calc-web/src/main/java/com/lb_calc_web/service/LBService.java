@@ -47,6 +47,8 @@ public class LBService {
 
     /** Создаёт новую доменную модель LB с параметрами по умолчанию без сохранения. */
     public LB createLB() {
+        logger.debug("Создание LB с параметрами по умолчанию");
+
         return createLB(
                 sizeBounds.getHeightDefault(),
                 sizeBounds.getDepthDefault(),
@@ -66,6 +68,8 @@ public class LBService {
             Colors colorBody,
             Colors colorDoor
     ) {
+        logger.debug("Создание LB: height={}, depth={}, upperFrame={}, bottomFrame={}", height, depth, upperFrame, bottomFrame);
+
         TypeLb typeLb = TypeLb.TYPE1;
         return new LB(
                 height,
@@ -88,6 +92,8 @@ public class LBService {
     public org.springframework.data.domain.Page<LB> findPage(
             ModuleCatalogFilter filter, org.springframework.data.domain.Pageable pageable
     ) {
+        logger.debug("Поиск страницы LB: page={}, size={}", pageable.getPageNumber(), pageable.getPageSize());
+
         java.util.List<org.springframework.data.jpa.domain.Specification<LBEntity>> specifications =
                 new java.util.ArrayList<>();
         specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.id(filter.id()));

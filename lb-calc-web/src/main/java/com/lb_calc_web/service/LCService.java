@@ -57,6 +57,8 @@ public class LCService {
 
     /** Создаёт несохранённый LC с параметрами по умолчанию. */
     public LC createLC() {
+        logger.debug("Создание LC с параметрами по умолчанию");
+
         return createLC(
                 sizeBounds.getHeightDefault(),
                 sizeBounds.getDepthDefault(),
@@ -74,6 +76,8 @@ public class LCService {
             int bottomFrame,
             Colors colorBody
     ) {
+        logger.debug("Создание LC: height={}, depth={}, upperFrame={}, bottomFrame={}", height, depth, upperFrame, bottomFrame);
+
         FunctionalConfiguration functional = sizeBounds.getLcDefaultFunctionalConfiguration();
 
         ControlConfiguration controlConfiguration = new ControlConfiguration(functional, Map.of());
@@ -101,6 +105,8 @@ public class LCService {
     public org.springframework.data.domain.Page<LC> findPage(
             LCCatalogFilter filter, org.springframework.data.domain.Pageable pageable
     ) {
+        logger.debug("Поиск страницы LC: page={}, size={}", pageable.getPageNumber(), pageable.getPageSize());
+
         List<Specification<LCEntity>> specifications = java.util.Arrays.asList(
                 com.lb_calc_web.repository.specification.CatalogSpecifications.id(filter.id()),
                 com.lb_calc_web.repository.specification.CatalogSpecifications.containsIgnoreCase(
@@ -144,11 +150,15 @@ public class LCService {
     /** Находит доменную модель управляющего модуля LC по идентификатору. */
     @Transactional(readOnly = true)
     public LC findById(Long id) {
+        logger.debug("Поиск LC: id={}", id);
+
         return LCEntityMapper.toDomain(lcRepository.findEntityById(id), sizeBounds);
     }
 
     /** Проверяет комплектацию и геометрию LC перед сохранением в каталоге или составе ALS. */
     public void validateForSave(LC domain) {
+        logger.debug("Проверка LC перед сохранением: id={}", domain == null ? null : domain.getId());
+
         Objects.requireNonNull(domain, "LC не должен быть null");
         try {
             domain.getControlConfiguration().validateEquipmentRequirements();
