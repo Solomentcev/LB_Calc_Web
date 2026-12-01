@@ -86,6 +86,8 @@ public class ProjectExcelExportService {
     }
 
     private int addProjectTitle(Sheet sheet, Project project, Styles styles, int rowIndex) {
+        logger.debug("Выполнение addProjectTitle: projectId={}, rowIndex={}", project == null ? null : project.getId(), rowIndex);
+
         Row row = sheet.createRow(rowIndex++);
         createCell(row, 0, project.getName(), styles.title);
         merge(sheet, row.getRowNum(), 0, COLUMN_COUNT - 1);
@@ -99,6 +101,8 @@ public class ProjectExcelExportService {
             Styles styles,
             int rowIndex
     ) {
+        logger.debug("Выполнение addProjectInformation: projectId={}, rowIndex={}", project == null ? null : project.getId(), rowIndex);
+
         rowIndex = addSection(sheet, "ОБЩАЯ ИНФОРМАЦИЯ", styles, rowIndex);
         rowIndex = addInfo(sheet, "ID проекта", value(project.getId()), styles, rowIndex);
         rowIndex = addInfo(sheet, "Компания", project.getCompany(), styles, rowIndex);
@@ -124,6 +128,8 @@ public class ProjectExcelExportService {
             Styles styles,
             int rowIndex
     ) {
+        logger.debug("Выполнение addAlsBlock: alsId={}, quantity={}, index={}, rowIndex={}", als == null ? null : als.getId(), quantity, index, rowIndex);
+
         rowIndex = addSection(
                 sheet,
                 "АКХ №" + index + " — " + als.getName(),
@@ -145,6 +151,8 @@ public class ProjectExcelExportService {
             Styles styles,
             int rowIndex
     ) {
+        logger.debug("Выполнение addAlsInformation: alsId={}, quantity={}, rowIndex={}", als == null ? null : als.getId(), quantity, rowIndex);
+
         List<Module> modules = als.getModules();
 
         Row identityRow = sheet.createRow(rowIndex++);
@@ -192,6 +200,8 @@ public class ProjectExcelExportService {
             Styles styles,
             int rowIndex
     ) {
+        logger.debug("Выполнение addModuleTable: alsId={}, rowIndex={}", als == null ? null : als.getId(), rowIndex);
+
         Row header = sheet.createRow(rowIndex++);
         createCell(header, 0, "Модуль", styles.tableHeader);
         merge(sheet, header.getRowNum(), 0, 1);
@@ -238,6 +248,8 @@ public class ProjectExcelExportService {
             Styles styles,
             int rowIndex
     ) {
+        logger.debug("Выполнение addModuleRow: moduleName={}, description={}, rowIndex={}", moduleName, description, rowIndex);
+
         Row row = sheet.createRow(rowIndex++);
         row.setHeightInPoints(42);
         createCell(row, 0, moduleName, styles.wrap);
@@ -254,6 +266,8 @@ public class ProjectExcelExportService {
             ALS als,
             int rowIndex
     ) {
+        logger.debug("Выполнение addImage: alsId={}, rowIndex={}", als == null ? null : als.getId(), rowIndex);
+
         byte[] image = ALSImageService.getBytesArrayALSImage(als, sizeBounds);
         int pictureIndex = workbook.addPicture(image, Workbook.PICTURE_TYPE_PNG);
 
@@ -272,6 +286,8 @@ public class ProjectExcelExportService {
     }
 
     private int addSection(Sheet sheet, String title, Styles styles, int rowIndex) {
+        logger.debug("Выполнение addSection: title={}, rowIndex={}", title, rowIndex);
+
         Row row = sheet.createRow(rowIndex++);
         createCell(row, 0, title, styles.section);
         merge(sheet, row.getRowNum(), 0, COLUMN_COUNT - 1);
@@ -286,6 +302,8 @@ public class ProjectExcelExportService {
             Styles styles,
             int rowIndex
     ) {
+        logger.debug("Выполнение addInfo: label={}, value={}, rowIndex={}", label, value, rowIndex);
+
         Row row = sheet.createRow(rowIndex++);
         createCell(row, 0, label, styles.label);
         merge(sheet, row.getRowNum(), 0, 1);
@@ -296,12 +314,16 @@ public class ProjectExcelExportService {
     }
 
     private static void createCell(Row row, int column, String value, CellStyle style) {
+        logger.debug("Выполнение createCell: column={}, value={}", column, value);
+
         Cell cell = row.createCell(column);
         cell.setCellValue(value == null ? "" : value);
         cell.setCellStyle(style);
     }
 
     private static void merge(Sheet sheet, int row, int firstColumn, int lastColumn) {
+        logger.debug("Выполнение merge: row={}, firstColumn={}, lastColumn={}", row, firstColumn, lastColumn);
+
         if (firstColumn < lastColumn) {
             sheet.addMergedRegion(new CellRangeAddress(
                     row, row, firstColumn, lastColumn
@@ -310,6 +332,8 @@ public class ProjectExcelExportService {
     }
 
     private static void initColumns(Sheet sheet) {
+        logger.debug("Выполнение метода initColumns");
+
         sheet.setColumnWidth(0, 5200);
         sheet.setColumnWidth(1, 8500);
         sheet.setColumnWidth(2, 5200);
@@ -322,6 +346,8 @@ public class ProjectExcelExportService {
     }
 
     private static String employeeName(com.lb_calc_web.domain.model.Employee employee) {
+        logger.debug("Выполнение employeeName: employeeId={}", employee == null ? null : employee.getId());
+
         if (employee == null) {
             return "";
         }
@@ -329,10 +355,14 @@ public class ProjectExcelExportService {
     }
 
     private static String formatDate(java.time.LocalDate date) {
+        logger.debug("Выполнение метода formatDate");
+
         return date == null ? "" : date.format(DATE_FORMAT);
     }
 
     private static String value(Object value) {
+        logger.debug("Выполнение метода value");
+
         return value == null ? "" : String.valueOf(value);
     }
 
@@ -346,6 +376,8 @@ public class ProjectExcelExportService {
         private final CellStyle cell;
 
         private Styles(Workbook workbook) {
+        logger.debug("Выполнение метода Styles");
+
             Font bold = workbook.createFont();
             bold.setBold(true);
 
@@ -383,6 +415,8 @@ public class ProjectExcelExportService {
         }
 
         private CellStyle base(Workbook workbook) {
+        logger.debug("Выполнение метода base");
+
             CellStyle style = workbook.createCellStyle();
             style.setBorderTop(BorderStyle.THIN);
             style.setBorderBottom(BorderStyle.THIN);

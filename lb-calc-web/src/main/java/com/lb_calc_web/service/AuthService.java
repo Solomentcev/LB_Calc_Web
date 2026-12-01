@@ -252,6 +252,8 @@ public class AuthService {
 
     /** Сохраняет сотрудника с зашифрованным паролем и публикует событие создания. */
     private Employee persistEmployee(Employee domain, String password, UserEventType eventType) {
+        logger.debug("Выполнение persistEmployee: domainId={}, eventType={}", domain == null ? null : domain.getId(), eventType);
+
         if (employeeRepository.existsByEmail(domain.getEmail())) {
             throw new IllegalStateException("Пользователь с таким email уже существует");
         }
@@ -272,6 +274,8 @@ public class AuthService {
     }
 
     private IllegalStateException toEmailConflict(DataIntegrityViolationException exception) {
+        logger.debug("Выполнение метода toEmailConflict");
+
         Throwable cause = exception;
         while (cause != null) {
             if (cause instanceof ConstraintViolationException violation
@@ -287,6 +291,8 @@ public class AuthService {
             String password,
             String confirmPassword
     ) {
+        logger.debug("Выполнение метода validatePasswords");
+
 
         if (password == null || password.isBlank()
                 || confirmPassword == null || confirmPassword.isBlank()) {
@@ -304,6 +310,8 @@ public class AuthService {
             Long userId,
             String email
     ) {
+        logger.debug("Выполнение publishEvent: type={}, userId={}, email={}", type, userId, email);
+
 
         UserEvent event =
                 new UserEvent(

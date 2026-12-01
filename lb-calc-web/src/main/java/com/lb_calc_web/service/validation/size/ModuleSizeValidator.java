@@ -29,6 +29,8 @@ public class ModuleSizeValidator {
 
     /** Возвращает минимальную высоту панели управляющего модуля LC. */
     public int getHeightLcPanelMin() {
+        logger.debug("Выполнение метода getHeightLcPanelMin");
+
         return bounds.getHeightLcPanelMin();
     }
 
@@ -43,6 +45,8 @@ public class ModuleSizeValidator {
             long max,
             String fieldLabel
     ) {
+        logger.debug("Выполнение validateRange: resultId={}, fieldName={}, value={}, min={}, max={}, fieldLabel={}", result == null ? null : result.getId(), fieldName, value, min, max, fieldLabel);
+
         if (value < min) {
             result.addError( fieldName, fieldLabel + " меньше допустимой",
                     value, min, max);
@@ -56,6 +60,8 @@ public class ModuleSizeValidator {
      * Проверяет геометрию доменной модели LB.
      */
     public ValidationResult validateLB(LB lb) {
+        logger.debug("Выполнение validateLB: lbId={}", lb == null ? null : lb.getId());
+
         if (lb == null) {
             return invalidResult("LB", "module", "Модуль LB не задан");
         }
@@ -70,6 +76,8 @@ public class ModuleSizeValidator {
             LB lb, int height, int depth, int upperFrame,
             int bottomFrame, boolean validateCommonDimensions
     ) {
+        logger.debug("Выполнение validateLB: lbId={}, height={}, depth={}, upperFrame={}, bottomFrame={}, validateCommonDimensions={}", lb == null ? null : lb.getId(), height, depth, upperFrame, bottomFrame, validateCommonDimensions);
+
         if (lb == null) {
             return invalidResult("LB", "module", "Модуль LB не задан");
         }
@@ -84,6 +92,8 @@ public class ModuleSizeValidator {
      * Проверяет геометрию доменной модели LBC.
      */
     public ValidationResult validateLBC(LBC lbc) {
+        logger.debug("Выполнение validateLBC: lbcId={}", lbc == null ? null : lbc.getId());
+
         if (lbc == null) {
             return invalidResult("LBC", "module", "Модуль LBC не задан");
         }
@@ -98,6 +108,8 @@ public class ModuleSizeValidator {
             LBC lbc, int height, int depth, int upperFrame,
             int bottomFrame, boolean validateCommonDimensions
     ) {
+        logger.debug("Выполнение validateLBC: lbcId={}, height={}, depth={}, upperFrame={}, bottomFrame={}, validateCommonDimensions={}", lbc == null ? null : lbc.getId(), height, depth, upperFrame, bottomFrame, validateCommonDimensions);
+
         if (lbc == null) {
             return invalidResult("LBC", "module", "Модуль LBC не задан");
         }
@@ -112,6 +124,8 @@ public class ModuleSizeValidator {
      * Проверяет геометрию доменной модели LC.
      */
     public ValidationResult validateLC(LC lc) {
+        logger.debug("Выполнение validateLC: lcId={}", lc == null ? null : lc.getId());
+
         if (lc == null) {
             return invalidResult("LC", "module", "Модуль LC не задан");
         }
@@ -166,6 +180,8 @@ public class ModuleSizeValidator {
             ValidationResult result,
             StorageModule module
     ) {
+        logger.debug("Выполнение validateLBCellCount: resultId={}, moduleId={}", result == null ? null : result.getId(), module == null ? null : module.getId());
+
         if (module == null) {
             result.addError( "module",
                     "Модуль хранения не задан", null, null, null);
@@ -300,6 +316,8 @@ public class ModuleSizeValidator {
             int countCells,
             int shelfThickness
     ) {
+        logger.debug("Выполнение validateLBCellCount: resultId={}, height={}, upperFrame={}, bottomFrame={}, countCells={}, shelfThickness={}", result == null ? null : result.getId(), height, upperFrame, bottomFrame, countCells, shelfThickness);
+
         long usableHeight = (long) height - upperFrame - bottomFrame;
         if (usableHeight <= 0) {
             return;
@@ -332,6 +350,8 @@ public class ModuleSizeValidator {
             int deltaWidth,
             int serviceZoneWidth
     ) {
+        logger.debug("Выполнение validateStorageCellDimensions: resultId={}, height={}, depth={}, upperFrame={}, bottomFrame={}, width={}, doorThickness={}, countCells={}, shelfThickness={}, deltaWidth={}, serviceZoneWidth={}", result == null ? null : result.getId(), height, depth, upperFrame, bottomFrame, width, doorThickness, countCells, shelfThickness, deltaWidth, serviceZoneWidth);
+
         if (countCells > 0) {
             long usableHeight = (long) height - upperFrame - bottomFrame
                     - (long) (countCells - 1) * shelfThickness;
@@ -363,6 +383,8 @@ public class ModuleSizeValidator {
     }
 
     private long requiredLBCControlWidth(LBC lbc) {
+        logger.debug("Выполнение requiredLBCControlWidth: lbcId={}", lbc == null ? null : lbc.getId());
+
         return lbc.getTechnicalCellWidth();
     }
 
@@ -375,6 +397,8 @@ public class ModuleSizeValidator {
             int upperFrame,
             int bottomFrame
     ) {
+        logger.debug("Выполнение validateLBCGeometry: resultId={}, lbcId={}, height={}, depth={}, upperFrame={}, bottomFrame={}", result == null ? null : result.getId(), lbc == null ? null : lbc.getId(), height, depth, upperFrame, bottomFrame);
+
         int count = lbc.getCountCells();
         validateRange(result, "countCells", count,
                 bounds.getCountCellsMin(), bounds.getCountCellsMax(),
@@ -432,6 +456,8 @@ public class ModuleSizeValidator {
             int upperFrame,
             int bottomFrame
     ) {
+        logger.debug("Выполнение validateFrames: resultId={}, upperFrame={}, bottomFrame={}", result == null ? null : result.getId(), upperFrame, bottomFrame);
+
         validateRange(result, "upperFrame", upperFrame,
                 bounds.getUpperFrameMin(), bounds.getUpperFrameMax(),
                 "Верхняя рама");
@@ -445,6 +471,8 @@ public class ModuleSizeValidator {
             String field,
             String message
     ) {
+        logger.debug("Выполнение invalidResult: type={}, field={}, message={}", type, field, message);
+
         ValidationResult result = new ValidationResult(type, null);
         result.addError( field, message, null, null, null);
         return result;

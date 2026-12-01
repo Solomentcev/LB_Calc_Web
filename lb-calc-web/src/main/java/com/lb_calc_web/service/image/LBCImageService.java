@@ -1,5 +1,8 @@
 package com.lb_calc_web.service.image;
 
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import com.lb_calc_web.domain.attributes.DirectionDoorOpening;
 import com.lb_calc_web.domain.equipment.Equipment;
 import com.lb_calc_web.domain.model.LBC;
@@ -16,6 +19,8 @@ import java.util.Base64;
 /** Формирует визуальное представление физической геометрии LBC. */
 public final class LBCImageService {
 
+    private static final Logger logger = LoggerFactory.getLogger(LBCImageService.class);
+
     private static final int MILLIMETERS_PER_PIXEL = 10;
     private static final int SCALE = 3;
 
@@ -23,6 +28,8 @@ public final class LBCImageService {
     }
 
     static BufferedImage createLBCImage(LBC lbc) {
+        logger.debug("Выполнение createLBCImage: lbcId={}", lbc == null ? null : lbc.getId());
+
         BufferedImage image = new BufferedImage(
                 Math.max(1, lbc.getWidth() / MILLIMETERS_PER_PIXEL + 1),
                 Math.max(1, lbc.getHeight() / MILLIMETERS_PER_PIXEL + 1),
@@ -85,6 +92,8 @@ public final class LBCImageService {
      * а полки ограничиваются шириной области хранения.
      */
     static void drawLBC(BufferedImage image, LBC lbc, int x) {
+        logger.debug("Выполнение drawLBC: lbcId={}, x={}", lbc == null ? null : lbc.getId(), x);
+
         Graphics2D graphics = (Graphics2D) image.getGraphics();
         graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
                 RenderingHints.VALUE_ANTIALIAS_ON);
@@ -177,6 +186,8 @@ public final class LBCImageService {
 
     /** Рисует полку с заливкой и чёрным контуром в пределах области хранения. */
     private static void drawShelf(Graphics2D graphics, Color shelfColor, int x, int y, int width, int shelf) {
+        logger.debug("Выполнение drawShelf: x={}, y={}, width={}, shelf={}", x, y, width, shelf);
+
         if (width <= 0 || shelf <= 0) {
             return;
         }
@@ -187,11 +198,15 @@ public final class LBCImageService {
     }
 
     private static int mm(int value) {
+        logger.debug("Выполнение mm: value={}", value);
+
         return value / MILLIMETERS_PER_PIXEL;
     }
 
     /** Создаёт PNG-файл изображения LBC. */
     public static byte[] getBytesArrayLBCImage(LBC lbc) {
+        logger.debug("Выполнение getBytesArrayLBCImage: lbcId={}", lbc == null ? null : lbc.getId());
+
         BufferedImage image = createLBCImage(lbc);
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         try {
@@ -204,6 +219,8 @@ public final class LBCImageService {
 
     /** Возвращает изображение LBC в кодировке Base64. */
     public static String getStringLBCImage(LBC lbc) {
+        logger.debug("Выполнение getStringLBCImage: lbcId={}", lbc == null ? null : lbc.getId());
+
         return Base64.getEncoder().encodeToString(getBytesArrayLBCImage(lbc));
     }
 }

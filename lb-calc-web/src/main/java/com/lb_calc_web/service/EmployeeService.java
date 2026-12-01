@@ -271,6 +271,8 @@ public class EmployeeService implements UserDetailsService {
 
 
     private EmployeeEntity getCurrentEmployeeEntity() {
+        logger.debug("Выполнение метода getCurrentEmployeeEntity");
+
         Authentication authentication =
                 SecurityContextHolder.getContext().getAuthentication();
 

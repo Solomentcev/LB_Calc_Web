@@ -236,6 +236,8 @@ return projectRepository.findAllWithUsers()
      * она сохраняется как новая конфигурация с отдельной идентичностью.
      */
     private Map<ALS, Integer> resolveProjectConfigurations(Map<ALS, Integer> requested) {
+        logger.debug("Выполнение resolveProjectConfigurations: requested={}", requested);
+
         Map<ALS, Integer> configurations = new java.util.LinkedHashMap<>();
         requested.forEach((configuration, quantity) -> {
             ALS candidate = configuration.copy();
@@ -535,6 +537,8 @@ return projectRepository.findAllWithUsers()
      * нельзя изменять при редактировании состава только одного проекта.
      */
     private void replaceProjectConfiguration(Project project, ALS current, ALS replacement) {
+        logger.debug("Выполнение replaceProjectConfiguration: projectId={}, currentId={}, replacementId={}", project == null ? null : project.getId(), current == null ? null : current.getId(), replacement == null ? null : replacement.getId());
+
         replacement.setId(null);
         project.replaceALS(current, replacement);
     }
@@ -581,6 +585,8 @@ return projectRepository.findAllWithUsers()
      * Находит конкретную конфигурацию ALS по persistence ID в агрегате проекта.
      */
     private ALS findDomainALS(Project project, Long alsId) {
+        logger.debug("Выполнение findDomainALS: projectId={}, alsId={}", project == null ? null : project.getId(), alsId);
+
         return project.getQuantityALS().keySet().stream()
                 .filter(als -> Objects.equals(als.getId(), alsId))
                 .findFirst()
@@ -596,6 +602,8 @@ return projectRepository.findAllWithUsers()
      * назначенный при сохранении копии, нельзя читать из исходного объекта.</p>
      */
     private ALS findDomainALS(Project project, ALS configuration) {
+        logger.debug("Выполнение findDomainALS: projectId={}, configurationId={}", project == null ? null : project.getId(), configuration == null ? null : configuration.getId());
+
         return project.getQuantityALS().keySet().stream()
                 .filter(als -> als.equals(configuration))
                 .findFirst()
@@ -608,6 +616,8 @@ return projectRepository.findAllWithUsers()
      * Сохраняет уже изменённый доменный проект.
      */
     private Project saveDomainProject(Project domain) {
+        logger.debug("Выполнение saveDomainProject: domainId={}", domain == null ? null : domain.getId());
+
         ProjectEntity existing = projectRepository.findById(domain.getId()).orElseThrow(() ->
                 new NoSuchElementException("Проект с id " + domain.getId() + " не найден"));
         Employee currentEmployee = employeeService.getCurrentEmployee();
@@ -673,6 +683,8 @@ return projectRepository.findAllWithUsers()
             ProjectEntity project,
             Employee currentEmployee
     ) {
+        logger.debug("Выполнение assertCanModifyProject: projectId={}, currentEmployeeId={}", project == null ? null : project.getId(), currentEmployee == null ? null : currentEmployee.getId());
+
         if (project == null) {
             return;
         }
@@ -711,6 +723,8 @@ return projectRepository.findAllWithUsers()
     private Function<ALS, ALSEntity> resolveALSEntities(
             List<ALS> savedALS
     ) {
+        logger.debug("Выполнение метода resolveALSEntities");
+
         if (savedALS == null || savedALS.isEmpty()) {
             return als -> {
                 throw new NoSuchElementException(
@@ -765,6 +779,8 @@ return projectRepository.findAllWithUsers()
     }
 
     private void validateProject(Project domain) {
+        logger.debug("Выполнение validateProject: domainId={}", domain == null ? null : domain.getId());
+
         List<ValidationResult> results =
                 sizeValidator.validateProject(domain);
 

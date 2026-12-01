@@ -1,5 +1,8 @@
 package com.lb_calc_web.service.image;
 
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import com.lb_calc_web.domain.equipment.Equipment;
 import com.lb_calc_web.domain.model.LC;
 import com.lb_calc_web.service.validation.size.SizeBounds;
@@ -16,6 +19,8 @@ import java.util.Base64;
 /** Генерирует графическое представление управляющего модуля LC. */
 public final class LCImageService {
 
+    private static final Logger logger = LoggerFactory.getLogger(LCImageService.class);
+
     private static final int MILLIMETERS_PER_PIXEL = 10;
     private static final int IMAGE_SCALE = 3;
 
@@ -24,6 +29,8 @@ public final class LCImageService {
 
     /** Создаёт масштабированное изображение LC. */
     static Image createLCImage(LC lc, SizeBounds bounds) {
+        logger.debug("Выполнение createLCImage: lcId={}", lc == null ? null : lc.getId());
+
         BufferedImage image = new BufferedImage(
                 toPixels(lc.getWidth()) + 1,
                 toPixels(lc.getHeight()) + 1,
@@ -68,6 +75,8 @@ public final class LCImageService {
      * физических размеров в пиксели и графическое представление.</p>
      */
     static void drawLC(Image image, LC lc, int x, SizeBounds bounds) {
+        logger.debug("Выполнение drawLC: lcId={}, x={}", lc == null ? null : lc.getId(), x);
+
         Graphics2D graphics = (Graphics2D) image.getGraphics();
         try {
             graphics.setRenderingHint(
@@ -122,6 +131,8 @@ public final class LCImageService {
 
     /** Размещает дисплей по рассчитанной доменом физической координате. */
     private static void drawDisplay(Graphics2D graphics, LC lc, int x, SizeBounds bounds) {
+        logger.debug("Выполнение drawDisplay: lcId={}, x={}", lc == null ? null : lc.getId(), x);
+
         Equipment display = lc.getDisplay();
         if (display == null || display.getWidth() <= 0 || display.getHeight() <= 0) {
             return;
@@ -155,11 +166,15 @@ public final class LCImageService {
     }
 
     private static int toPixels(int millimeters) {
+        logger.debug("Выполнение toPixels: millimeters={}", millimeters);
+
         return (int) Math.round((double) millimeters / MILLIMETERS_PER_PIXEL);
     }
 
     /** Создаёт PNG-файл изображения управляющего модуля LC. */
     public static byte[] getBytesArrayLCImage(LC lc, SizeBounds bounds) {
+        logger.debug("Выполнение getBytesArrayLCImage: lcId={}", lc == null ? null : lc.getId());
+
         BufferedImage image = (BufferedImage) createLCImage(lc, bounds);
         ByteArrayOutputStream output = new ByteArrayOutputStream();
 
@@ -176,6 +191,8 @@ public final class LCImageService {
 
     /** Возвращает изображение LC в кодировке Base64. */
     public static String getStringLCImage(LC lc, SizeBounds bounds) {
+        logger.debug("Выполнение getStringLCImage: lcId={}", lc == null ? null : lc.getId());
+
         return Base64.getEncoder().encodeToString(getBytesArrayLCImage(lc, bounds));
     }
 }

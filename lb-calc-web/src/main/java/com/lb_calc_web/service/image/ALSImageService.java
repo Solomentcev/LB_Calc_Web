@@ -1,5 +1,8 @@
 package com.lb_calc_web.service.image;
 
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import com.lb_calc_web.domain.attributes.DirectionDoorOpening;
 import com.lb_calc_web.domain.model.ALS;
 import com.lb_calc_web.domain.model.LB;
@@ -22,6 +25,8 @@ import java.util.List;
 /** Генерирует графическое представление конфигурации ALS. */
 public final class ALSImageService {
 
+    private static final Logger logger = LoggerFactory.getLogger(ALSImageService.class);
+
     private static final int MILLIMETERS_PER_PIXEL = 10;
     private static final int IMAGE_SCALE = 3;
     private static final int ALS_LEFT_MARGIN = 32;
@@ -32,6 +37,8 @@ public final class ALSImageService {
     }
 
     static Image createALSImage(ALS als, SizeBounds bounds) {
+        logger.debug("Выполнение createALSImage: alsId={}", als == null ? null : als.getId());
+
         BufferedImage image = new BufferedImage(
                 als.getWidth() / MILLIMETERS_PER_PIXEL + 1 + ALS_LEFT_MARGIN + 15,
                 als.getHeight() / MILLIMETERS_PER_PIXEL + 1 + 45,
@@ -72,6 +79,8 @@ public final class ALSImageService {
 
     /** Рисует модули ALS в их физическом порядке. */
     static void drawALS(BufferedImage image, ALS als, SizeBounds bounds, int leftOffset) {
+        logger.debug("Выполнение drawALS: alsId={}, leftOffset={}", als == null ? null : als.getId(), leftOffset);
+
         int x = leftOffset;
         for (Module module : als.getModules()) {
             if (module instanceof LB lb) {
@@ -99,6 +108,8 @@ public final class ALSImageService {
      * на уровне визуализации.</p>
      */
     private static void drawCellNumbers(BufferedImage image, ALS als, int leftOffset) {
+        logger.debug("Выполнение drawCellNumbers: alsId={}, leftOffset={}", als == null ? null : als.getId(), leftOffset);
+
         Graphics2D graphics = image.createGraphics();
         graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
                 RenderingHints.VALUE_ANTIALIAS_ON);
@@ -125,6 +136,8 @@ public final class ALSImageService {
             StorageModule module,
             int moduleX
     ) {
+        logger.debug("Выполнение drawStorageModuleCellNumbers: moduleId={}, moduleX={}", module == null ? null : module.getId(), moduleX);
+
         List<StorageCell> cells = module.getCells();
         if (cells.isEmpty()) {
             return;
@@ -178,6 +191,8 @@ public final class ALSImageService {
             int cellHeight,
             int shelfThickness
     ) {
+        logger.debug("Выполнение drawLbcCellNumbers: lbcId={}, textX={}, numberOnRight={}, cellHeight={}, shelfThickness={}", lbc == null ? null : lbc.getId(), textX, numberOnRight, cellHeight, shelfThickness);
+
         int below = lbc.getStorageCellsBelow();
         int above = lbc.getStorageCellsAbove();
 
@@ -204,6 +219,8 @@ public final class ALSImageService {
     }
 
     private static int toImageY(double millimeters) {
+        logger.debug("Выполнение toImageY: millimeters={}", millimeters);
+
         return (int) Math.round(millimeters / MILLIMETERS_PER_PIXEL * IMAGE_SCALE);
     }
 
@@ -215,6 +232,8 @@ public final class ALSImageService {
             int cellTopY,
             boolean alignRight
     ) {
+        logger.debug("Выполнение drawCellNumber: number={}, x={}, cellTopY={}, alignRight={}", number, x, cellTopY, alignRight);
+
         if (number <= 0) {
             return;
         }
@@ -240,6 +259,8 @@ public final class ALSImageService {
 
     /** Создаёт PNG-файл изображения ALS. */
     public static byte[] getBytesArrayALSImage(ALS als, SizeBounds bounds) {
+        logger.debug("Выполнение getBytesArrayALSImage: alsId={}", als == null ? null : als.getId());
+
         BufferedImage image = (BufferedImage) createALSImage(als, bounds);
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         try {
@@ -252,6 +273,8 @@ public final class ALSImageService {
 
     /** Возвращает изображение ALS в кодировке Base64. */
     public static String getStringALSImage(ALS als, SizeBounds bounds) {
+        logger.debug("Выполнение getStringALSImage: alsId={}", als == null ? null : als.getId());
+
         return Base64.getEncoder().encodeToString(getBytesArrayALSImage(als, bounds));
     }
 }

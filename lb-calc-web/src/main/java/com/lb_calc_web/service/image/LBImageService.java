@@ -1,5 +1,8 @@
 package com.lb_calc_web.service.image;
 
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import com.lb_calc_web.domain.attributes.Colors;
 import com.lb_calc_web.domain.attributes.DirectionDoorOpening;
 import com.lb_calc_web.domain.model.LB;
@@ -16,12 +19,16 @@ import java.util.Base64;
 /** Генерирует графическое представление модуля хранения LB. */
 public final class LBImageService {
 
+    private static final Logger logger = LoggerFactory.getLogger(LBImageService.class);
+
     private LBImageService() {
     }
 
 static Image createLBImage(
             LB lb
     ) {
+        logger.debug("Выполнение createLBImage: lbId={}", lb == null ? null : lb.getId());
+
 
         BufferedImage img =
                 new BufferedImage(
@@ -88,6 +95,8 @@ static Image createLBImage(
             LB lb,
             int x
     ) {
+        logger.debug("Выполнение drawLB: lbId={}, x={}", lb == null ? null : lb.getId(), x);
+
 
         Graphics2D g2d =
                 (Graphics2D) img.getGraphics();
@@ -399,6 +408,8 @@ static Image createLBImage(
     public static byte[] getBytesArrayLBImage(
             LB lb
     ) {
+        logger.debug("Выполнение getBytesArrayLBImage: lbId={}", lb == null ? null : lb.getId());
+
 
         BufferedImage img =
                 (BufferedImage) createLBImage(lb);
@@ -430,6 +441,8 @@ static Image createLBImage(
     public static String getStringLBImage(
             LB lb
     ) {
+        logger.debug("Выполнение getStringLBImage: lbId={}", lb == null ? null : lb.getId());
+
 
         return Base64.getEncoder().encodeToString(
                 getBytesArrayLBImage(lb)

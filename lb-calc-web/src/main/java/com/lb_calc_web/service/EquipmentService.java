@@ -177,6 +177,8 @@ public class EquipmentService {
 
     /** Проверяет, изменились ли характеристики модели, используемой в модулях. */
     private boolean hasChanged(Equipment equipment, EquipmentEntity entity) {
+        logger.debug("Выполнение hasChanged: equipmentId={}", equipment == null ? null : equipment.getId());
+
         return equipment.getFunctionalType() != entity.getFunctionalType()
                 || !equipment.getPurpose().toString().equals(entity.getPurpose())
                 || equipment.getCategory() != entity.getCategory()

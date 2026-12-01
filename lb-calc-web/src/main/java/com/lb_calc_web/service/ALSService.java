@@ -466,6 +466,8 @@ public class ALSService {
      * при обновлении агрегата из представленной конфигурации.
      */
     private ALS preserveExistingModules(ALS existingALS, ALS restored) {
+        logger.debug("Выполнение preserveExistingModules: existingALSId={}, restoredId={}", existingALS == null ? null : existingALS.getId(), restored == null ? null : restored.getId());
+
         Objects.requireNonNull(restored, "Восстановленная ALS не должна быть null");
         if (existingALS == null) {
             return restored;
@@ -516,6 +518,8 @@ public class ALSService {
     }
 
     private Optional<ALSEntity> findDuplicate(ALS domain) {
+        logger.debug("Выполнение findDuplicate: domainId={}", domain == null ? null : domain.getId());
+
         return alsRepository.findCandidates(
                         domain.getHeight(), domain.getWidth(), domain.getDepth(), domain.getUpperFrame(),
                         domain.getBottomFrame(), domain.getColorBody(), domain.getColorDoor(),
@@ -533,6 +537,8 @@ public class ALSService {
     }
 
     private ModuleEntity resolveModule(Module domain, List<ModuleEntity> cache) {
+        logger.debug("Выполнение resolveModule: domainId={}", domain == null ? null : domain.getId());
+
         Objects.requireNonNull(domain, "Доменный модуль не должен быть null");
         Objects.requireNonNull(cache, "Кэш модулей не должен быть null");
 
@@ -569,6 +575,8 @@ public class ALSService {
     }
 
     private boolean isSameModuleType(Module domain, ModuleEntity entity) {
+        logger.debug("Выполнение isSameModuleType: domainId={}, entityId={}", domain == null ? null : domain.getId(), entity == null ? null : entity.getId());
+
         return (domain instanceof LBC && entity instanceof LBCEntity)
                 || (domain instanceof LB && entity instanceof LBEntity)
                 || (domain instanceof LC && entity instanceof LCEntity);

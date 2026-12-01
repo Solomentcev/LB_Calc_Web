@@ -1,5 +1,8 @@
 package com.lb_calc_web.service.image;
 
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Font;
@@ -10,6 +13,8 @@ import java.awt.image.BufferedImage;
 
 /** Общие средства отрисовки размерных линий на изображениях модулей. */
 final class ImageDimensionDrawer {
+
+    private static final Logger logger = LoggerFactory.getLogger(ImageDimensionDrawer.class);
 
     static final int SCALE = 3;
     private static final int MILLIMETERS_PER_PIXEL = 10;
@@ -22,6 +27,8 @@ final class ImageDimensionDrawer {
 
     static BufferedImage addMargins(
             BufferedImage source, int left, int top, int right, int bottom) {
+        logger.debug("Выполнение addMargins: left={}, top={}, right={}, bottom={}", left, top, right, bottom);
+
         BufferedImage result = new BufferedImage(
                 source.getWidth() + left + right,
                 source.getHeight() + top + bottom,
@@ -34,6 +41,8 @@ final class ImageDimensionDrawer {
 
     static void drawHorizontal(
             BufferedImage image, int x1, int x2, int y, int objectY, int valueMm) {
+        logger.debug("Выполнение drawHorizontal: x1={}, x2={}, y={}, objectY={}, valueMm={}", x1, x2, y, objectY, valueMm);
+
         if (valueMm <= 0 || x2 <= x1) {
             return;
         }
@@ -59,6 +68,8 @@ final class ImageDimensionDrawer {
 
     static void drawVertical(
             BufferedImage image, int x, int y1, int y2, int objectX, int valueMm) {
+        logger.debug("Выполнение drawVertical: x={}, y1={}, y2={}, objectX={}, valueMm={}", x, y1, y2, objectX, valueMm);
+
         if (valueMm <= 0 || y2 <= y1) {
             return;
         }
@@ -89,10 +100,14 @@ final class ImageDimensionDrawer {
     }
 
     static int px(int millimeters) {
+        logger.debug("Выполнение px: millimeters={}", millimeters);
+
         return millimeters / MILLIMETERS_PER_PIXEL * SCALE;
     }
 
     private static Graphics2D prepare(BufferedImage image) {
+        logger.debug("Выполнение метода prepare");
+
         Graphics2D graphics = image.createGraphics();
         graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
                 RenderingHints.VALUE_ANTIALIAS_ON);
@@ -103,6 +118,8 @@ final class ImageDimensionDrawer {
     }
 
     private static void drawArrow(Graphics2D graphics, int x, int y, int dx, int dy) {
+        logger.debug("Выполнение drawArrow: x={}, y={}, dx={}, dy={}", x, y, dx, dy);
+
         int sideX = -dy;
         int sideY = dx;
         graphics.drawLine(x, y, x + dx * ARROW_SIZE + sideX * 3,

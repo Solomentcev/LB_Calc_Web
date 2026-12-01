@@ -39,6 +39,8 @@ public class ALSSizeValidator {
      * Проверяет общие геометрические параметры ALS и её структурные инварианты.
      */
     public ValidationResult validateALS(ALS als) {
+        logger.debug("Выполнение validateALS: alsId={}", als == null ? null : als.getId());
+
         if (als == null) {
             ValidationResult result = new ValidationResult("ALS", null);
             result.addError( "als", "Конфигурация ALS не задана",
