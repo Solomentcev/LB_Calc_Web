@@ -10,10 +10,6 @@ import com.lb_calc_web.entity.ALSEntity;
 import com.lb_calc_web.mapper.entity.ALSEntityMapper;
 import com.lb_calc_web.mapper.entity.ModuleEntityMapper;
 import com.lb_calc_web.repository.ALSRepository;
-import com.lb_calc_web.repository.EquipmentRepository;
-import com.lb_calc_web.repository.LBRepository;
-import com.lb_calc_web.repository.LCRepository;
-import com.lb_calc_web.repository.LBCRepository;
 import com.lb_calc_web.repository.ProjectALSRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -28,53 +24,30 @@ class ALSServiceTest {
 
     private ALSRepository alsRepository;
     private ProjectALSRepository projectALSRepository;
-    private LBRepository lbRepository;
-    private LCRepository lcRepository;
-    private LBCRepository lbcRepository;
     private LBService lbService;
     private LCService lcService;
     private LBCService lbcService;
     private FindOrCreateLockService lockService;
-    private EquipmentRepository equipmentRepository;
-    private EquipmentCatalogService equipmentCatalogService;
+    private EquipmentService equipmentService;
     private ALSService service;
 
     @BeforeEach
     void setUp() {
         alsRepository = mock(ALSRepository.class);
         projectALSRepository = mock(ProjectALSRepository.class);
-        lbRepository = mock(LBRepository.class);
-        lcRepository = mock(LCRepository.class);
-        lbcRepository = mock(LBCRepository.class);
         lbService = mock(LBService.class);
         lcService = mock(LCService.class);
         lbcService = mock(LBCService.class);
         lockService = mock(FindOrCreateLockService.class);
-        equipmentRepository = mock(EquipmentRepository.class);
-        equipmentCatalogService = mock(EquipmentCatalogService.class);
-        doAnswer(invocation -> {
-            ControlConfiguration configuration = invocation.getArgument(0);
-            ControlConfiguration fallback = invocation.getArgument(1);
-            boolean selectionProvided = invocation.getArgument(2);
-            boolean functionalChanged = fallback != null
-                    && !configuration.getFunctionalConfiguration()
-                    .equals(fallback.getFunctionalConfiguration());
-            if (!selectionProvided && fallback != null) {
-                configuration = new ControlConfiguration(
-                        configuration.getFunctionalConfiguration(), fallback.getEquipment());
-            }
-            if (!selectionProvided || functionalChanged) {
-                equipmentCatalogService.configureFunctionalEquipment(configuration);
-            }
-            return configuration;
-        }).when(equipmentCatalogService).prepareFunctionalEquipment(
-                any(ControlConfiguration.class), nullable(ControlConfiguration.class), anyBoolean());
+        equipmentService = mock(EquipmentService.class);
+        when(equipmentService.findAll()).thenReturn(List.of());
+        when(equipmentService.findDefaultModels()).thenReturn(java.util.Set.of());
 
         service = new ALSService(
-                alsRepository, projectALSRepository, lbRepository, lcRepository, lbcRepository,
+                alsRepository, projectALSRepository,
                 lbService, lcService, lbcService, lockService,
-                TestDataFactory.createSizeValidator(), equipmentRepository,
-                equipmentCatalogService, TestDataFactory.createSizeBounds());
+                TestDataFactory.createSizeValidator(), equipmentService,
+                TestDataFactory.createSizeBounds());
     }
 
     @Test
@@ -171,23 +144,18 @@ class ALSServiceTest {
                 any(), any(), any(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(),
                 any(), any()))
                 .thenReturn(List.of());
-        when(lbRepository.findCandidates(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(),
-                any(TypeLb.class), anyInt(),
-                any(com.lb_calc_web.domain.attributes.DirectionDoorOpening.class), anyInt(),
-                any(com.lb_calc_web.domain.attributes.Colors.class),
-                any(com.lb_calc_web.domain.attributes.Colors.class)))
-                .thenReturn(modules.stream()
-                        .filter(com.lb_calc_web.entity.LBEntity.class::isInstance)
-                        .map(com.lb_calc_web.entity.LBEntity.class::cast)
-                        .toList());
-        when(lcRepository.findCandidates(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(),
-                any(com.lb_calc_web.domain.attributes.Colors.class),
-                any(com.lb_calc_web.domain.attributes.Colors.class),
-                any(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(), any(), any()))
-                .thenReturn(modules.stream()
-                        .filter(com.lb_calc_web.entity.LCEntity.class::isInstance)
-                        .map(com.lb_calc_web.entity.LCEntity.class::cast)
-                        .toList());
+        com.lb_calc_web.entity.LBEntity lbEntity = modules.stream()
+                .filter(com.lb_calc_web.entity.LBEntity.class::isInstance)
+                .map(com.lb_calc_web.entity.LBEntity.class::cast)
+                .findFirst().orElseThrow();
+        com.lb_calc_web.entity.LCEntity lcEntity = modules.stream()
+                .filter(com.lb_calc_web.entity.LCEntity.class::isInstance)
+                .map(com.lb_calc_web.entity.LCEntity.class::cast)
+                .findFirst().orElseThrow();
+        when(lbService.saveLB(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(lbService.findEntityById(anyLong())).thenReturn(lbEntity);
+        when(lcService.saveLC(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(lcService.findEntityById(anyLong())).thenReturn(lcEntity);
         when(alsRepository.save(any(ALSEntity.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
