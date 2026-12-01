@@ -24,10 +24,6 @@ import com.lb_calc_web.service.ProjectService;
 import com.lb_calc_web.service.ProjectCatalogFilter;
 import com.lb_calc_web.service.ALSService;
 import com.lb_calc_web.service.export.ProjectExcelExportService;
-import com.lb_calc_web.service.image.ALSImageService;
-import com.lb_calc_web.service.image.LBImageService;
-import com.lb_calc_web.service.image.LCImageService;
-import com.lb_calc_web.service.image.LBCImageService;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
@@ -485,7 +481,7 @@ public class ProjectController
 
         model.addAttribute("project", addALSImages(project));
         model.addAttribute("als", addALSImage(als));
-        LCDTO lcForm = toDtoWithImage(lcDomain);
+        LCDTO lcForm = LCDtoMapper.toDto(lcDomain, sizeBounds);
         model.addAttribute("lc", lcForm);
         model.addAttribute("equipmentList", equipmentService.findAll().stream()
                 .map(EquipmentDtoMapper::toDto).toList());
@@ -514,14 +510,14 @@ public class ProjectController
             ALS candidateALS = alsService.replaceControlModule(sourceALS.copy(), replacement);
             preview = projectService.previewALSReplacement(projectId, alsId, candidateALS);
             updatedALS = candidateALS;
-            lcForm = toDtoWithImage(replacement);
+            lcForm = LCDtoMapper.toDto(replacement, sizeBounds);
         } catch (ValidationSizeException exception) {
             model.addAttribute("errors", ValidationErrorFormatter.format(exception.getValidationResult()));
         } catch (IllegalArgumentException | IllegalStateException | NoSuchElementException exception) {
             model.addAttribute("errors", List.of(exception.getMessage()));
         }
         model.addAttribute("project", addALSImages(ProjectDtoMapper.toDto(preview)));
-        model.addAttribute("als", toDtoWithImages(updatedALS));
+        model.addAttribute("als", ALSDtoMapper.toDto(updatedALS, sizeBounds));
         model.addAttribute("lc", lcForm);
         model.addAttribute("equipmentList", equipmentService.findAll().stream()
                 .map(EquipmentDtoMapper::toDto).toList());
@@ -578,10 +574,10 @@ public class ProjectController
 
             model.addAttribute(
                     "als",
-                    toDtoWithImages(projectService.findALSInProject(projectId, alsId))
+                    ALSDtoMapper.toDto(projectService.findALSInProject(projectId, alsId), sizeBounds)
             );
 
-            LCDTO lcForm = replacement == null ? lc : toDtoWithImage(replacement);
+            LCDTO lcForm = replacement == null ? lc : LBCDtoMapper.toDto(replacement);
             model.addAttribute("lc", lcForm);
         model.addAttribute("equipmentList", equipmentService.findAll().stream()
                 .map(EquipmentDtoMapper::toDto).toList());
@@ -629,7 +625,7 @@ public class ProjectController
 
         model.addAttribute("project", addALSImages(project));
         model.addAttribute("als", addALSImage(als));
-        LBCDTO lbcForm = toDtoWithImage(lbcDomain);
+        LBCDTO lbcForm = LBCDtoMapper.toDto(lbcDomain);
         model.addAttribute("lbc", lbcForm);
         model.addAttribute("equipmentList", equipmentService.findAll().stream()
                 .map(EquipmentDtoMapper::toDto).toList());
@@ -995,7 +991,7 @@ public class ProjectController
                             sizeBounds
                     );
                     restored = alsService.prepareConfiguration(existing, restored, als.isEquipmentSelectionProvided());
-                    project.getAlsList().set(index, toDtoWithImages(restored));
+                    project.getAlsList().set(index, ALSDtoMapper.toDto(restored, sizeBounds));
                 } catch (ValidationSizeException | IllegalArgumentException | IllegalStateException
                          | NoSuchElementException exception) {
                     // Для некорректной промежуточной формы изображение не формируется.
@@ -1017,32 +1013,16 @@ public class ProjectController
                     equipmentService::findById,
                     sizeBounds
             );
-            return toDtoWithImages(alsService.prepareConfiguration(existing, restored, dto.isEquipmentSelectionProvided()));
+            return ALSDtoMapper.toDto(alsService.prepareConfiguration(existing, restored, dto.isEquipmentSelectionProvided()), sizeBounds);
         } catch (ValidationSizeException | IllegalArgumentException | IllegalStateException
                  | NoSuchElementException exception) {
             return dto;
         }
     }
 
-    private ALSDTO toDtoWithImages(ALS domain) {
-        ALSDTO dto = ALSDtoMapper.toDto(domain);
-        dto.setStringALSImage(ALSImageService.getStringALSImage(domain, sizeBounds));
-        int lbIndex = 0;
-        for (com.lb_calc_web.domain.model.Module module : domain.getModules()) {
-            if (module instanceof LB lb) {
-                dto.getLbList().get(lbIndex++).setStringLBImage(LBImageService.getStringLBImage(lb));
-            } else if (module instanceof LC lc) {
-                dto.getLC().setStringLCImage(LCImageService.getStringLCImage(lc, sizeBounds));
-            } else if (module instanceof LBC lbc) {
-                dto.getLBC().setStringLBCImage(LBCImageService.getStringLBCImage(lbc));
-            }
-        }
-        return dto;
-    }
-
     private LBDTO addLBImage(LBDTO dto) {
         try {
-            return toDtoWithImage(LBDtoMapper.toDomain(
+            return LBDtoMapper.toDto(LBDtoMapper.toDomain(
                     dto, TypeLb.valueOf(dto.getType()), sizeBounds));
         } catch (ValidationSizeException | IllegalArgumentException | IllegalStateException
                  | NoSuchElementException exception) {
@@ -1050,23 +1030,6 @@ public class ProjectController
         }
     }
 
-    private LCDTO toDtoWithImage(LC domain) {
-        LCDTO dto = LCDtoMapper.toDto(domain);
-        dto.setStringLCImage(LCImageService.getStringLCImage(domain, sizeBounds));
-        return dto;
-    }
-
-    private LBCDTO toDtoWithImage(LBC domain) {
-        LBCDTO dto = LBCDtoMapper.toDto(domain);
-        dto.setStringLBCImage(LBCImageService.getStringLBCImage(domain));
-        return dto;
-    }
-
-    private LBDTO toDtoWithImage(LB domain) {
-        LBDTO dto = LBDtoMapper.toDto(domain);
-        dto.setStringLBImage(LBImageService.getStringLBImage(domain));
-        return dto;
-    }
 
 
 
