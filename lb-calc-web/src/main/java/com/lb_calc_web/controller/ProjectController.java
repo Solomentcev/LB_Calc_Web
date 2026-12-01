@@ -240,7 +240,7 @@ public class ProjectController
      * для существующего — берутся из сохранённого проекта.</p>
      *
      * @param dto DTO проекта из формы
-     * @param projectId идентификатор проекта из URL
+     * @param persisted сохранённая доменная модель проекта или null для нового проекта
      */
     private void populateServerMetadata(
             ProjectDTO dto,
@@ -262,7 +262,7 @@ public class ProjectController
      * Для нового проекта создаётся начальная конфигурация АКХ.</p>
      *
      * @param dto DTO проекта из формы
-     * @param projectId идентификатор проекта
+     * @param persisted сохранённая доменная модель проекта или null для нового проекта
      */
     private void populateProjectComposition(
             ProjectDTO dto,
