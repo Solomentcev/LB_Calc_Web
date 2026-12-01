@@ -370,6 +370,7 @@ public class ProjectController
         als.setLBC(persisted.getLBC());
         com.lb_calc_web.domain.model.Project preview =
                 projectService.findById(projectId);
+        ALS replacement = null;
         try {
             ALS restored = ALSDtoMapper.toDomain(
                     als,
@@ -378,9 +379,8 @@ public class ProjectController
                     equipmentService::findById,
                     sizeBounds
             );
-            ALS replacement = alsService.prepareConfiguration(persistedALS, restored, als.isEquipmentSelectionProvided());
+            replacement = alsService.prepareConfiguration(persistedALS, restored, als.isEquipmentSelectionProvided());
             preview = projectService.previewALSReplacement(projectId, alsId, replacement);
-            als = ALSDtoMapper.toDto(replacement);
         } catch (ValidationSizeException exception) {
             model.addAttribute("ALSErrors",
                     ValidationErrorFormatter.format(exception.getValidationResult()));
@@ -388,7 +388,10 @@ public class ProjectController
             model.addAttribute("ALSErrors", List.of(exception.getMessage()));
         }
         model.addAttribute("project", addALSImages(ProjectDtoMapper.toDto(preview)));
-        model.addAttribute("als", addALSImage(als));
+        if (replacement != null) {
+            als = ALSDtoMapper.toDto(replacement, sizeBounds);
+        }
+        model.addAttribute("als", als);
         model.addAttribute("projectId", projectId);
         model.addAttribute("alsId", alsId);
         return "alss/als";
@@ -404,6 +407,7 @@ public class ProjectController
             @ModelAttribute("als") ALSDTO als,
             Model model
     ) {
+        ALS replacement = null;
         try {
             ALS persistedALS = projectService.findALSInProject(projectId, alsId);
             als.setId(alsId);
@@ -419,7 +423,7 @@ public class ProjectController
                     equipmentService::findById,
                     sizeBounds
             );
-            ALS replacement = alsService.prepareConfiguration(persistedALS, restored, als.isEquipmentSelectionProvided());
+            replacement = alsService.prepareConfiguration(persistedALS, restored, als.isEquipmentSelectionProvided());
             ALS savedALS = projectService.replaceALSandSaveProject(
                     projectId,
                     alsId,
@@ -438,7 +442,10 @@ public class ProjectController
                     ValidationErrorFormatter.format(e.getValidationResult())
             );
 
-            model.addAttribute("als", addALSImage(als));
+            if (replacement != null) {
+                als = ALSDtoMapper.toDto(replacement, sizeBounds);
+            }
+            model.addAttribute("als", als);
 
             model.addAttribute(
                     "project",
@@ -450,7 +457,10 @@ public class ProjectController
             return "alss/als";
         } catch (IllegalArgumentException e) {
             model.addAttribute("ALSErrors", List.of(e.getMessage()));
-            model.addAttribute("als", addALSImage(als));
+            if (replacement != null) {
+                als = ALSDtoMapper.toDto(replacement, sizeBounds);
+            }
+            model.addAttribute("als", als);
             model.addAttribute("project", addALSImages(ProjectDtoMapper.toDto(projectService.findById(projectId))));
             model.addAttribute("projectId", projectId);
             model.addAttribute("alsId", alsId);
@@ -997,23 +1007,6 @@ public class ProjectController
         return project;
     }
 
-    private ALSDTO addALSImage(ALSDTO dto) {
-        try {
-            ALS existing = dto.getId() != null && dto.getId() > 0
-                    ? alsService.findById(dto.getId()) : null;
-            ALS restored = ALSDtoMapper.toDomain(
-                    dto,
-                    candidate -> TypeLb.valueOf(candidate.getType()),
-                    candidate -> TypeLb.valueOf(candidate.getType()),
-                    equipmentService::findById,
-                    sizeBounds
-            );
-            return ALSDtoMapper.toDto(alsService.prepareConfiguration(existing, restored, dto.isEquipmentSelectionProvided()), sizeBounds);
-        } catch (ValidationSizeException | IllegalArgumentException | IllegalStateException
-                 | NoSuchElementException exception) {
-            return dto;
-        }
-    }
 
 
 
