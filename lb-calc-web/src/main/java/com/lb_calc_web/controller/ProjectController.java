@@ -522,7 +522,7 @@ public class ProjectController
                             @PathVariable Long lcId, @ModelAttribute("lc") LCDTO lc, Model model) {
         ALS sourceALS = projectService.findALSInProject(projectId, alsId);
         lc.setId(lcId);
-        com.lb_calc_web.domain.model.Project preview = projectService.findById(projectId);
+        com.lb_calc_web.domain.model.Project preview;
         ALS updatedALS = sourceALS;
         LCDTO lcForm = lc;
         try {
@@ -536,8 +536,10 @@ public class ProjectController
             lcForm = LCDtoMapper.toDto(replacement, sizeBounds);
         } catch (ValidationSizeException exception) {
             model.addAttribute("errors", ValidationErrorFormatter.format(exception.getValidationResult()));
+            preview = projectService.findById(projectId);
         } catch (IllegalArgumentException | IllegalStateException | NoSuchElementException exception) {
             model.addAttribute("errors", List.of(exception.getMessage()));
+            preview = projectService.findById(projectId);
         }
         model.addAttribute("project", ProjectDtoMapper.toDto(preview, sizeBounds));
         model.addAttribute("als", ALSDtoMapper.toDto(updatedALS, sizeBounds));
@@ -659,7 +661,7 @@ public class ProjectController
                              @PathVariable Long lbcId, @ModelAttribute("lbc") LBCDTO lbc, Model model) {
         ALS sourceALS = projectService.findALSInProject(projectId, alsId);
         lbc.setId(lbcId);
-        com.lb_calc_web.domain.model.Project preview = projectService.findById(projectId);
+        com.lb_calc_web.domain.model.Project preview;
         ALS updatedALS = sourceALS;
         LBCDTO lbcForm = lbc;
         try {
@@ -671,8 +673,10 @@ public class ProjectController
             lbcForm = LBCDtoMapper.toDto(replacement, sizeBounds);
         } catch (ValidationSizeException exception) {
             model.addAttribute("errors", ValidationErrorFormatter.format(exception.getValidationResult()));
+            preview = projectService.findById(projectId);
         } catch (IllegalArgumentException | IllegalStateException | NoSuchElementException exception) {
             model.addAttribute("errors", List.of(exception.getMessage()));
+            preview = projectService.findById(projectId);
         }
         model.addAttribute("project", ProjectDtoMapper.toDto(preview, sizeBounds));
         model.addAttribute("als", ALSDtoMapper.toDto(updatedALS, sizeBounds));
@@ -777,8 +781,8 @@ public class ProjectController
                             @PathVariable Long lbId, @ModelAttribute("lb") LBDTO lb,
                             Model model) {
         lb.setId(lbId);
-        com.lb_calc_web.domain.model.Project preview = projectService.findById(projectId);
         ALS sourceALS = projectService.findALSInProject(projectId, alsId);
+        com.lb_calc_web.domain.model.Project preview;
         ALS updatedALS = sourceALS;
         LB replacement = null;
         try {
@@ -788,8 +792,10 @@ public class ProjectController
             updatedALS = candidateALS;
         } catch (IllegalArgumentException exception) {
             model.addAttribute("errors", List.of("Проверьте введённые параметры модуля."));
+            preview = projectService.findById(projectId);
         } catch (ValidationSizeException exception) {
             model.addAttribute("errors", ValidationErrorFormatter.format(exception.getValidationResult()));
+            preview = projectService.findById(projectId);
         }
         if (replacement != null) {
             lb = LBDtoMapper.toDto(replacement, sizeBounds);
@@ -957,11 +963,12 @@ public class ProjectController
     public ResponseEntity<Resource> saveProjectToExcel(
             @PathVariable Long id
     ) {
-        String filename = projectService.findById(id).getName() + ".xlsx";
+        var project = projectService.findById(id);
+        String filename = project.getName() + ".xlsx";
 
         InputStreamResource file =
                 new InputStreamResource(
-                        projectExcelExportService.exportToExcel(projectService.findById(id))
+                        projectExcelExportService.exportToExcel(project)
                 );
 
         return ResponseEntity.ok()
