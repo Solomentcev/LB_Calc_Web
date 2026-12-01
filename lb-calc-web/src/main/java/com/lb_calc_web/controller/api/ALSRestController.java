@@ -292,12 +292,6 @@ ALSDtoMapper.toDto(alsService.createALS(), sizeBounds)
     ) {
 
             ALS als = alsService.findById(alsId);
-            if (!(als.getControlModule() instanceof com.lb_calc_web.domain.model.LBC currentLBC)
-                    || !java.util.Objects.equals(currentLBC.getId(), lbcId)) {
-                throw new java.util.NoSuchElementException(
-                        "LBC с id " + lbcId + " не найден в ALS " + alsId
-                );
-            }
             lbc.setId(lbcId);
 
             LBC replacement = LBCDtoMapper.toDomain(
