@@ -125,6 +125,7 @@ public class LBCController extends BaseCatalogController {
             domain.getControlConfiguration().prepareFunctionalEquipment(
                     fallback, lbc.isEquipmentProvided(),
                     equipmentService.findAll(), equipmentService.findDefaultModels());
+            domain.setControlConfiguration(domain.getControlConfiguration());
             lbcService.validateForSave(domain);
             lbc = toDtoWithImage(domain);
         } catch (ValidationSizeException exception) {
@@ -156,6 +157,7 @@ public class LBCController extends BaseCatalogController {
             domain.getControlConfiguration().prepareFunctionalEquipment(
                     fallback, lbc.isEquipmentProvided(),
                     equipmentService.findAll(), equipmentService.findDefaultModels());
+            domain.setControlConfiguration(domain.getControlConfiguration());
             LBC saved = lbcService.saveLBC(domain);
 
             return "redirect:/lbcs/" + saved.getId();
