@@ -12,6 +12,7 @@ import com.lb_calc_web.mapper.dto.LBDtoMapper;
 import com.lb_calc_web.mapper.dto.LCDtoMapper;
 import com.lb_calc_web.service.ALSService;
 import com.lb_calc_web.service.LBService;
+import com.lb_calc_web.service.ProjectService;
 import com.lb_calc_web.service.LCService;
 import com.lb_calc_web.service.LCCatalogFilter;
 import com.lb_calc_web.service.ModuleCatalogFilter;
@@ -35,15 +36,27 @@ public class LBCalcWebController {
     private final ALSService alsService;
     private final LCService lcService;
     private final LBService lbService;
+    private final ProjectService projectService;
 
     public LBCalcWebController(
             ALSService alsService,
             LCService lcService,
-            LBService lbService
+            LBService lbService,
+            ProjectService projectService
     ) {
         this.alsService = alsService;
         this.lcService = lcService;
         this.lbService = lbService;
+        this.projectService = projectService;
+    }
+
+    /** Удаляет проект с проверкой прав текущего сотрудника. */
+    @PostMapping("/projects/{id}/delete")
+    public String deleteProject(
+            @org.springframework.web.bind.annotation.PathVariable Long id
+    ) {
+        projectService.deleteById(id);
+        return "redirect:/projects";
     }
 
     /** Отображает главную страницу приложения. */
