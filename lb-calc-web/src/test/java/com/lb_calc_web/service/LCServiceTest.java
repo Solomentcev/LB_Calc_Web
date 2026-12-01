@@ -19,6 +19,10 @@ import com.lb_calc_web.repository.EquipmentRepository;
 import com.lb_calc_web.service.validation.ValidationSizeException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 
 import java.lang.reflect.Field;
 import java.util.List;
@@ -64,6 +68,20 @@ class LCServiceTest {
                 repository, lockService,
                 TestDataFactory.createSizeValidator(), equipmentRepository, TestDataFactory.createSizeBounds(),
                 equipmentCatalogService);
+    }
+
+    @Test
+    void findPage_withoutFilters_shouldIgnoreNullSpecifications() {
+        Pageable pageable = PageRequest.of(0, 20);
+        LCCatalogFilter filter = new LCCatalogFilter(
+                null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null);
+        when(repository.findAll(any(Specification.class), eq(pageable)))
+                .thenReturn(Page.empty(pageable));
+
+        assertDoesNotThrow(() -> service.findPage(filter, pageable));
+
+        verify(repository).findAll(any(Specification.class), eq(pageable));
     }
 
     @Test
