@@ -56,10 +56,10 @@ public class ALSSizeValidator {
         boolean hasStorage = modules.stream()
                 .anyMatch(StorageModule.class::isInstance);
 
-        validateRange(result, "upperFrame", als.getUpperFrame(),
+        moduleValidator.validateRange(result, "upperFrame", als.getUpperFrame(),
                 bounds.getUpperFrameMin(), bounds.getUpperFrameMax(),
                 "Верхняя рама");
-        validateRange(result, "bottomFrame", als.getBottomFrame(),
+        moduleValidator.validateRange(result, "bottomFrame", als.getBottomFrame(),
                 bounds.getBottomFrameMin(), bounds.getBottomFrameMax(),
                 "Нижняя рама");
 
@@ -76,9 +76,9 @@ public class ALSSizeValidator {
             );
         }
 
-        validateRange(result, "height", als.getHeight(),
+        moduleValidator.validateRange(result, "height", als.getHeight(),
                 heightMin, bounds.getHeightMax(), "Высота ALS");
-        validateRange(result, "depth", als.getDepth(),
+        moduleValidator.validateRange(result, "depth", als.getDepth(),
                 bounds.getDepthMin(), bounds.getDepthMax(),
                 "Глубина ALS");
 
@@ -165,34 +165,6 @@ public class ALSSizeValidator {
         );
 
         return results;
-    }
-
-    private void validateRange(
-            ValidationResult result,
-            String field,
-            int value,
-            int min,
-            int max,
-            String label
-    ) {
-        validateRange(result, field, (long) value, min, max, label);
-    }
-
-    private void validateRange(
-            ValidationResult result,
-            String field,
-            long value,
-            long min,
-            long max,
-            String label
-    ) {
-        if (value < min) {
-            addError(result, field, label + " меньше допустимой",
-                    value, min, max);
-        } else if (value > max) {
-            addError(result, field, label + " больше допустимой",
-                    value, min, max);
-        }
     }
 
     private void addError(

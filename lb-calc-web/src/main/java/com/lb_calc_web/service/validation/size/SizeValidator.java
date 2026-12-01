@@ -41,9 +41,9 @@ public class SizeValidator {
     public void validateRange(
             ValidationResult result,
             String fieldName,
-            int value,
-            int min,
-            int max,
+            long value,
+            long min,
+            long max,
             String fieldLabel
     ) {
         moduleValidator.validateRange(

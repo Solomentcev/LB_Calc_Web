@@ -38,18 +38,6 @@ public class ModuleSizeValidator {
     public void validateRange(
             ValidationResult result,
             String fieldName,
-            int value,
-            int min,
-            int max,
-            String fieldLabel
-    ) {
-        validateRange(result, fieldName, (long) value,
-                min, max, fieldLabel);
-    }
-
-    private void validateRange(
-            ValidationResult result,
-            String fieldName,
             long value,
             long min,
             long max,
