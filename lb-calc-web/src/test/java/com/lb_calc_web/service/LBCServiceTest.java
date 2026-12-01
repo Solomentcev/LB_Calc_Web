@@ -116,9 +116,10 @@ class LBCServiceTest {
         when(equipmentService.findAll()).thenReturn(List.of(display));
         when(equipmentService.findDefaultModels()).thenReturn(Set.of(display));
 
-        domain.getControlConfiguration().prepareFunctionalEquipment(
+        var preparedConfiguration = domain.getControlConfiguration();
+        preparedConfiguration.prepareFunctionalEquipment(
                 null, false, equipmentService.findAll(), equipmentService.findDefaultModels());
-        domain.setControlConfiguration(domain.getControlConfiguration());
+        domain.setControlConfiguration(preparedConfiguration);
 
         assertEquals(Map.of(display, 1), domain.getEquipment());
     }
@@ -134,9 +135,10 @@ class LBCServiceTest {
                 domain.getControlConfiguration().getFunctionalConfiguration(),
                 Map.of(scanner, 2));
 
-        domain.getControlConfiguration().prepareFunctionalEquipment(
+        var preparedConfiguration = domain.getControlConfiguration();
+        preparedConfiguration.prepareFunctionalEquipment(
                 fallback, false, equipmentService.findAll(), equipmentService.findDefaultModels());
-        domain.setControlConfiguration(domain.getControlConfiguration());
+        domain.setControlConfiguration(preparedConfiguration);
 
         assertEquals(Map.of(scanner, 2), domain.getEquipment());
         
@@ -148,9 +150,10 @@ class LBCServiceTest {
         LBC domain = TestDataFactory.validLBC(null);
         var fallback = domain.getControlConfiguration();
 
-        domain.getControlConfiguration().prepareFunctionalEquipment(
+        var preparedConfiguration = domain.getControlConfiguration();
+        preparedConfiguration.prepareFunctionalEquipment(
                 fallback, true, equipmentService.findAll(), equipmentService.findDefaultModels());
-        domain.setControlConfiguration(domain.getControlConfiguration());
+        domain.setControlConfiguration(preparedConfiguration);
 
         
     }
@@ -165,9 +168,10 @@ class LBCServiceTest {
                 DisplayPurpose.INCH_17, current.getAccess(), current.getPayment(), current.getPrinter()));
         domain.setControlConfiguration(updated);
 
-        domain.getControlConfiguration().prepareFunctionalEquipment(
+        var preparedConfiguration = domain.getControlConfiguration();
+        preparedConfiguration.prepareFunctionalEquipment(
                 fallback, true, equipmentService.findAll(), equipmentService.findDefaultModels());
-        domain.setControlConfiguration(domain.getControlConfiguration());
+        domain.setControlConfiguration(preparedConfiguration);
 
         
     }
