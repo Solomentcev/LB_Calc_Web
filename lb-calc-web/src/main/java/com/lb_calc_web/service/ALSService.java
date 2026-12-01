@@ -29,6 +29,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.lb_calc_web.repository.specification.CatalogSpecifications;
+import org.springframework.data.domain.Page;
+import Pageable;
+import org.springframework.data.jpa.domain.Specification;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -90,45 +94,35 @@ public class ALSService {
      * Access проверяется через EXISTS, чтобы не размножать строки из ElementCollection.
      */
     @Transactional(readOnly = true)
-    public org.springframework.data.domain.Page<ALS> findPage(
-            ModuleCatalogFilter filter, org.springframework.data.domain.Pageable pageable
+    public Page<ALS> findPage(
+            ModuleCatalogFilter filter, Pageable pageable
     ) {
-        logger.debug("Поиск АКХ по фильтрам: page={}, size={}", pageable.getPageNumber(), pageable.getPageSize());
+        Objects.requireNonNull(filter, "Фильтр не должен быть null");
+        Objects.requireNonNull(pageable, "Параметры страницы не должны быть null");
 
-        java.util.List<org.springframework.data.jpa.domain.Specification<ALSEntity>> specifications =
-                new java.util.ArrayList<>();
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.id(filter.id()));
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.containsIgnoreCase(
-                "name", filter.name()));
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.range(
-                "height", filter.heightMin(), filter.heightMax()));
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.range(
-                "width", filter.widthMin(), filter.widthMax()));
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.range(
-                "depth", filter.depthMin(), filter.depthMax()));
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.range(
-                "upperFrame", filter.upperFrameMin(), filter.upperFrameMax()));
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.range(
-                "bottomFrame", filter.bottomFrameMin(), filter.bottomFrameMax()));
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.range(
-                "countCells", filter.countCellsMin(), filter.countCellsMax()));
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.equal(
-                "positionControlModule", filter.positionControlModule() == null
-                        ? null : filter.positionControlModule().name()));
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.equal(
-                "displayPurpose", filter.displayPurpose()));
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.accessPurpose(
-                filter.accessPurpose()));
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.equal(
-                "paymentPurpose", filter.paymentPurpose()));
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.equal(
-                "printerPurpose", filter.printerPurpose()));
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.equal(
-                "colorBody", filter.colorBody()));
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.equal(
-                "colorDoor", filter.colorDoor()));
-        var specification = com.lb_calc_web.repository.specification.CatalogSpecifications.all(specifications);
-        return alsRepository.findAll(specification, pageable).map(entity -> ALSEntityMapper.toDomain(entity, sizeBounds));
+        logger.debug("Поиск АКХ: page={}, size={}", pageable.getPageNumber(), pageable.getPageSize());
+
+        List<Specification<ALSEntity>> specifications = List.of(
+                CatalogSpecifications.id(filter.id()),
+                CatalogSpecifications.containsIgnoreCase("name", filter.name()),
+                CatalogSpecifications.range("height", filter.heightMin(), filter.heightMax()),
+                CatalogSpecifications.range("width", filter.widthMin(), filter.widthMax()),
+                CatalogSpecifications.range("depth", filter.depthMin(), filter.depthMax()),
+                CatalogSpecifications.range("upperFrame", filter.upperFrameMin(), filter.upperFrameMax()),
+                CatalogSpecifications.range("bottomFrame", filter.bottomFrameMin(), filter.bottomFrameMax()),
+                CatalogSpecifications.range("countCells", filter.countCellsMin(), filter.countCellsMax()),
+                CatalogSpecifications.equal("positionControlModule", filter.positionControlModule() == null
+                        ? null : filter.positionControlModule().name()),
+                CatalogSpecifications.equal("displayPurpose", filter.displayPurpose()),
+                CatalogSpecifications.accessPurpose(filter.accessPurpose()),
+                CatalogSpecifications.equal("paymentPurpose", filter.paymentPurpose()),
+                CatalogSpecifications.equal("printerPurpose", filter.printerPurpose()),
+                CatalogSpecifications.equal("colorBody", filter.colorBody()),
+                CatalogSpecifications.equal("colorDoor", filter.colorDoor())
+        );
+        Specification<ALSEntity> specification = CatalogSpecifications.all(specifications);
+        return alsRepository.findAll(specification, pageable)
+                .map(entity -> ALSEntityMapper.toDomain(entity, sizeBounds));
     }
 
     /** Возвращает все сохранённые конфигурации ALS. */

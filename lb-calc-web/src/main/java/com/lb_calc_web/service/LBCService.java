@@ -4,6 +4,10 @@ import com.lb_calc_web.domain.attributes.Colors;
 import com.lb_calc_web.domain.attributes.DirectionDoorOpening;
 import com.lb_calc_web.domain.attributes.TypeLb;
 import com.lb_calc_web.domain.model.ControlConfiguration;
+import com.lb_calc_web.repository.specification.CatalogSpecifications;
+import org.springframework.data.domain.Page;
+import Pageable;
+import org.springframework.data.jpa.domain.Specification;
 
 import com.lb_calc_web.domain.model.FunctionalConfiguration;
 import com.lb_calc_web.domain.model.LBC;
@@ -107,34 +111,33 @@ public class LBCService {
 
     /** Возвращает страницу LBC с фильтрами по столбцам до пагинации. */
     @Transactional(readOnly = true)
-    public org.springframework.data.domain.Page<LBC> findPage(
-            ModuleCatalogFilter filter, org.springframework.data.domain.Pageable pageable
+    public Page<LBC> findPage(
+            ModuleCatalogFilter filter, Pageable pageable
     ) {
+        Objects.requireNonNull(filter, "Фильтр не должен быть null");
+        Objects.requireNonNull(pageable, "Параметры страницы не должны быть null");
+
         logger.debug("Поиск страницы LBC: page={}, size={}", pageable.getPageNumber(), pageable.getPageSize());
 
-        java.util.List<org.springframework.data.jpa.domain.Specification<LBCEntity>> specifications =
-                new java.util.ArrayList<>();
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.id(filter.id()));
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.containsIgnoreCase("name", filter.name()));
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.equal("type", filter.type() == null || filter.type().isBlank()
-                ? null : TypeLb.valueOf(filter.type())));
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.range(
-                "height", filter.heightMin(), filter.heightMax()));
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.range(
-                "width", filter.widthMin(), filter.widthMax()));
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.range(
-                "depth", filter.depthMin(), filter.depthMax()));
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.range(
-                "countCells", filter.countCellsMin(), filter.countCellsMax()));
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.equal("displayPurpose", filter.displayPurpose()));
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.accessPurpose(
-                filter.accessPurpose()));
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.equal("paymentPurpose", filter.paymentPurpose()));
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.equal("printerPurpose", filter.printerPurpose()));
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.equal("colorBody", filter.colorBody()));
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.equal("colorDoor", filter.colorDoor()));
-        var specification = com.lb_calc_web.repository.specification.CatalogSpecifications.all(specifications);
-        return lbcRepository.findAll(specification, pageable).map(entity -> LBCEntityMapper.toDomain(entity, sizeBounds));
+        List<Specification<LBCEntity>> specifications = List.of(
+                CatalogSpecifications.id(filter.id()),
+                CatalogSpecifications.containsIgnoreCase("name", filter.name()),
+                CatalogSpecifications.equal("type", filter.type() == null || filter.type().isBlank()
+                        ? null : TypeLb.valueOf(filter.type())),
+                CatalogSpecifications.range("height", filter.heightMin(), filter.heightMax()),
+                CatalogSpecifications.range("width", filter.widthMin(), filter.widthMax()),
+                CatalogSpecifications.range("depth", filter.depthMin(), filter.depthMax()),
+                CatalogSpecifications.range("countCells", filter.countCellsMin(), filter.countCellsMax()),
+                CatalogSpecifications.equal("displayPurpose", filter.displayPurpose()),
+                CatalogSpecifications.accessPurpose(filter.accessPurpose()),
+                CatalogSpecifications.equal("paymentPurpose", filter.paymentPurpose()),
+                CatalogSpecifications.equal("printerPurpose", filter.printerPurpose()),
+                CatalogSpecifications.equal("colorBody", filter.colorBody()),
+                CatalogSpecifications.equal("colorDoor", filter.colorDoor())
+        );
+        Specification<LBCEntity> specification = CatalogSpecifications.all(specifications);
+        return lbcRepository.findAll(specification, pageable)
+                .map(entity -> LBCEntityMapper.toDomain(entity, sizeBounds));
     }
 
     /** Возвращает все сохранённые комбинированные модули LBC. */

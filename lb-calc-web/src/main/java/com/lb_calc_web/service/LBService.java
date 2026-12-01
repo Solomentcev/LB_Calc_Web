@@ -15,6 +15,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.lb_calc_web.repository.specification.CatalogSpecifications;
+import org.springframework.data.domain.Page;
+import Pageable;
+import org.springframework.data.jpa.domain.Specification;
 
 import java.util.Comparator;
 import java.util.List;
@@ -89,35 +93,32 @@ public class LBService {
 
     /** Возвращает страницу LB с фильтрами по столбцам до пагинации. */
     @Transactional(readOnly = true)
-    public org.springframework.data.domain.Page<LB> findPage(
-            ModuleCatalogFilter filter, org.springframework.data.domain.Pageable pageable
+    public Page<LB> findPage(
+            ModuleCatalogFilter filter, Pageable pageable
     ) {
+        Objects.requireNonNull(filter, "Фильтр не должен быть null");
+        Objects.requireNonNull(pageable, "Параметры страницы не должны быть null");
+
         logger.debug("Поиск страницы LB: page={}, size={}", pageable.getPageNumber(), pageable.getPageSize());
 
-        java.util.List<org.springframework.data.jpa.domain.Specification<LBEntity>> specifications =
-                new java.util.ArrayList<>();
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.id(filter.id()));
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.containsIgnoreCase("name", filter.name()));
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.equal("type", filter.type() == null || filter.type().isBlank()
-                ? null : TypeLb.valueOf(filter.type())));
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.range(
-                "height", filter.heightMin(), filter.heightMax()));
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.range(
-                "width", filter.widthMin(), filter.widthMax()));
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.range(
-                "depth", filter.depthMin(), filter.depthMax()));
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.range(
-                "upperFrame", filter.upperFrameMin(), filter.upperFrameMax()));
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.range(
-                "bottomFrame", filter.bottomFrameMin(), filter.bottomFrameMax()));
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.range(
-                "countCells", filter.countCellsMin(), filter.countCellsMax()));
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.equal(
-                "directionDoorOpening", filter.directionDoorOpening()));
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.equal("colorBody", filter.colorBody()));
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.equal("colorDoor", filter.colorDoor()));
-        var specification = com.lb_calc_web.repository.specification.CatalogSpecifications.all(specifications);
-        return lbRepository.findAll(specification, pageable).map(entity -> LBEntityMapper.toDomain(entity, sizeBounds));
+        List<Specification<LBEntity>> specifications = List.of(
+                CatalogSpecifications.id(filter.id()),
+                CatalogSpecifications.containsIgnoreCase("name", filter.name()),
+                CatalogSpecifications.equal("type", filter.type() == null || filter.type().isBlank()
+                        ? null : TypeLb.valueOf(filter.type())),
+                CatalogSpecifications.range("height", filter.heightMin(), filter.heightMax()),
+                CatalogSpecifications.range("width", filter.widthMin(), filter.widthMax()),
+                CatalogSpecifications.range("depth", filter.depthMin(), filter.depthMax()),
+                CatalogSpecifications.range("upperFrame", filter.upperFrameMin(), filter.upperFrameMax()),
+                CatalogSpecifications.range("bottomFrame", filter.bottomFrameMin(), filter.bottomFrameMax()),
+                CatalogSpecifications.range("countCells", filter.countCellsMin(), filter.countCellsMax()),
+                CatalogSpecifications.equal("directionDoorOpening", filter.directionDoorOpening()),
+                CatalogSpecifications.equal("colorBody", filter.colorBody()),
+                CatalogSpecifications.equal("colorDoor", filter.colorDoor())
+        );
+        Specification<LBEntity> specification = CatalogSpecifications.all(specifications);
+        return lbRepository.findAll(specification, pageable)
+                .map(entity -> LBEntityMapper.toDomain(entity, sizeBounds));
     }
 
     /** Возвращает все сохранённые модули хранения LB. */

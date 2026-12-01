@@ -2,6 +2,9 @@ package com.lb_calc_web.service;
 
 import com.lb_calc_web.domain.attributes.Colors;
 import com.lb_calc_web.domain.model.ControlConfiguration;
+import com.lb_calc_web.repository.specification.CatalogSpecifications;
+import org.springframework.data.domain.Page;
+import Pageable;
 
 import com.lb_calc_web.domain.model.FunctionalConfiguration;
 import com.lb_calc_web.domain.model.LC;
@@ -102,36 +105,28 @@ public class LCService {
      * Access проверяется через EXISTS, чтобы не размножать строки из-за ElementCollection.
      */
     @Transactional(readOnly = true)
-    public org.springframework.data.domain.Page<LC> findPage(
-            LCCatalogFilter filter, org.springframework.data.domain.Pageable pageable
+    public Page<LC> findPage(
+            LCCatalogFilter filter, Pageable pageable
     ) {
+        Objects.requireNonNull(filter, "Фильтр не должен быть null");
+        Objects.requireNonNull(pageable, "Параметры страницы не должны быть null");
+
         logger.debug("Поиск страницы LC: page={}, size={}", pageable.getPageNumber(), pageable.getPageSize());
 
-        List<Specification<LCEntity>> specifications = java.util.Arrays.asList(
-                com.lb_calc_web.repository.specification.CatalogSpecifications.id(filter.id()),
-                com.lb_calc_web.repository.specification.CatalogSpecifications.containsIgnoreCase(
-                        "name", filter.name()),
-                com.lb_calc_web.repository.specification.CatalogSpecifications.range(
-                        "height", filter.heightMin(), filter.heightMax()),
-                com.lb_calc_web.repository.specification.CatalogSpecifications.range(
-                        "width", filter.widthMin(), filter.widthMax()),
-                com.lb_calc_web.repository.specification.CatalogSpecifications.range(
-                        "depth", filter.depthMin(), filter.depthMax()),
-                com.lb_calc_web.repository.specification.CatalogSpecifications.equal(
-                        "displayPurpose", filter.displayPurpose()),
-                com.lb_calc_web.repository.specification.CatalogSpecifications.accessPurpose(
-                        filter.accessPurpose()),
-                com.lb_calc_web.repository.specification.CatalogSpecifications.equal(
-                        "paymentPurpose", filter.paymentPurpose()),
-                com.lb_calc_web.repository.specification.CatalogSpecifications.equal(
-                        "printerPurpose", filter.printerPurpose()),
-                com.lb_calc_web.repository.specification.CatalogSpecifications.equal(
-                        "colorBody", filter.colorBody()),
-                com.lb_calc_web.repository.specification.CatalogSpecifications.equal(
-                        "colorDoor", filter.colorDoor())
+        List<Specification<LCEntity>> specifications = List.of(
+                CatalogSpecifications.id(filter.id()),
+                CatalogSpecifications.containsIgnoreCase("name", filter.name()),
+                CatalogSpecifications.range("height", filter.heightMin(), filter.heightMax()),
+                CatalogSpecifications.range("width", filter.widthMin(), filter.widthMax()),
+                CatalogSpecifications.range("depth", filter.depthMin(), filter.depthMax()),
+                CatalogSpecifications.equal("displayPurpose", filter.displayPurpose()),
+                CatalogSpecifications.accessPurpose(filter.accessPurpose()),
+                CatalogSpecifications.equal("paymentPurpose", filter.paymentPurpose()),
+                CatalogSpecifications.equal("printerPurpose", filter.printerPurpose()),
+                CatalogSpecifications.equal("colorBody", filter.colorBody()),
+                CatalogSpecifications.equal("colorDoor", filter.colorDoor())
         );
-        var specification =
-                com.lb_calc_web.repository.specification.CatalogSpecifications.all(specifications);
+        Specification<LCEntity> specification = CatalogSpecifications.all(specifications);
         return lcRepository.findAll(specification, pageable)
                 .map(entity -> LCEntityMapper.toDomain(entity, sizeBounds));
     }

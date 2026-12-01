@@ -15,6 +15,10 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.lb_calc_web.repository.specification.CatalogSpecifications;
+import org.springframework.data.domain.Page;
+import Pageable;
+import org.springframework.data.jpa.domain.Specification;
 
 import java.util.Comparator;
 import java.util.List;
@@ -178,28 +182,26 @@ public class EmployeeService implements UserDetailsService {
      * Фильтрация выполняется в БД до сортировки и пагинации.
      */
     @Transactional(readOnly = true)
-    public org.springframework.data.domain.Page<Employee> findProfilesPage(
-            EmployeeCatalogFilter filter, org.springframework.data.domain.Pageable pageable
+    public Page<Employee> findProfilesPage(
+            EmployeeCatalogFilter filter, Pageable pageable
     ) {
-        logger.debug("Поиск страницы профилей сотрудников: page={}, size={}", pageable.getPageNumber(), pageable.getPageSize());
+        Objects.requireNonNull(filter, "Фильтр не должен быть null");
+        Objects.requireNonNull(pageable, "Параметры страницы не должны быть null");
 
-        List<org.springframework.data.jpa.domain.Specification<EmployeeEntity>> specifications = java.util.Arrays.asList(
-                com.lb_calc_web.repository.specification.CatalogSpecifications.id(filter.id()),
-                com.lb_calc_web.repository.specification.CatalogSpecifications.containsIgnoreCase(
-                        "firstName", filter.firstName()),
-                com.lb_calc_web.repository.specification.CatalogSpecifications.containsIgnoreCase(
-                        "lastName", filter.lastName()),
-                com.lb_calc_web.repository.specification.CatalogSpecifications.containsIgnoreCase(
-                        "email", filter.email()),
-                com.lb_calc_web.repository.specification.CatalogSpecifications.equal("role", filter.role()),
-                com.lb_calc_web.repository.specification.CatalogSpecifications.equal("active", filter.active()),
-                com.lb_calc_web.repository.specification.CatalogSpecifications.range(
-                        "registrationDate", filter.registrationDateFrom(), filter.registrationDateTo())
+        logger.debug("Поиск страницы сотрудников: page={}, size={}", pageable.getPageNumber(), pageable.getPageSize());
+
+        List<Specification<EmployeeEntity>> specifications = List.of(
+                CatalogSpecifications.id(filter.id()),
+                CatalogSpecifications.containsIgnoreCase("firstName", filter.firstName()),
+                CatalogSpecifications.containsIgnoreCase("lastName", filter.lastName()),
+                CatalogSpecifications.containsIgnoreCase("email", filter.email()),
+                CatalogSpecifications.equal("role", filter.role()),
+                CatalogSpecifications.equal("active", filter.active()),
+                CatalogSpecifications.range("registrationDate", filter.registrationDateFrom(), filter.registrationDateTo())
         );
-        var specification =
-                com.lb_calc_web.repository.specification.CatalogSpecifications.all(specifications);
+        Specification<EmployeeEntity> specification = CatalogSpecifications.all(specifications);
         return employeeRepository.findAll(specification, pageable)
-                .map(EmployeeEntityMapper::toDomain);
+                .map(entity -> EmployeeEntityMapper.toDomain(entity));
     }
 
     /** Возвращает статусы только для сотрудников текущей страницы каталога. */

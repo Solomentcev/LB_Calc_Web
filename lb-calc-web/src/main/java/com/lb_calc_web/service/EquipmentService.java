@@ -8,9 +8,11 @@ import com.lb_calc_web.repository.EquipmentRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
+import Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.lb_calc_web.repository.specification.CatalogSpecifications;
+import org.springframework.data.jpa.domain.Specification;
 
 import java.util.Comparator;
 import java.util.List;
@@ -39,34 +41,25 @@ public class EquipmentService {
      */
     @Transactional(readOnly = true)
     public Page<Equipment> findPage(EquipmentCatalogFilter filter, Pageable pageable) {
-        logger.debug("Поиск страницы оборудования: page={}, size={}", pageable.getPageNumber(), pageable.getPageSize());
-
-        Objects.requireNonNull(filter, "Фильтры каталога оборудования не должны быть null");
+        Objects.requireNonNull(filter, "Фильтр не должен быть null");
         Objects.requireNonNull(pageable, "Параметры страницы не должны быть null");
 
-        List<org.springframework.data.jpa.domain.Specification<EquipmentEntity>> specifications = java.util.Arrays.asList(
-                com.lb_calc_web.repository.specification.CatalogSpecifications.id(filter.id()),
-                com.lb_calc_web.repository.specification.CatalogSpecifications.containsIgnoreCase(
-                        "name", filter.name()),
-                com.lb_calc_web.repository.specification.CatalogSpecifications.containsIgnoreCase(
-                        "purpose", filter.purpose()),
-                com.lb_calc_web.repository.specification.CatalogSpecifications.containsIgnoreCase(
-                        "description", filter.description()),
-                com.lb_calc_web.repository.specification.CatalogSpecifications.equal(
-                        "functionalType", filter.functionalType()),
-                com.lb_calc_web.repository.specification.CatalogSpecifications.equal(
-                        "category", filter.category()),
-                com.lb_calc_web.repository.specification.CatalogSpecifications.range(
-                        "width", filter.widthMin(), filter.widthMax()),
-                com.lb_calc_web.repository.specification.CatalogSpecifications.range(
-                        "height", filter.heightMin(), filter.heightMax()),
-                com.lb_calc_web.repository.specification.CatalogSpecifications.range(
-                        "depth", filter.depthMin(), filter.depthMax())
+        logger.debug("Поиск страницы оборудования: page={}, size={}", pageable.getPageNumber(), pageable.getPageSize());
+
+        List<Specification<EquipmentEntity>> specifications = List.of(
+                CatalogSpecifications.id(filter.id()),
+                CatalogSpecifications.containsIgnoreCase("name", filter.name()),
+                CatalogSpecifications.containsIgnoreCase("purpose", filter.purpose()),
+                CatalogSpecifications.containsIgnoreCase("description", filter.description()),
+                CatalogSpecifications.equal("functionalType", filter.functionalType()),
+                CatalogSpecifications.equal("category", filter.category()),
+                CatalogSpecifications.range("width", filter.widthMin(), filter.widthMax()),
+                CatalogSpecifications.range("height", filter.heightMin(), filter.heightMax()),
+                CatalogSpecifications.range("depth", filter.depthMin(), filter.depthMax())
         );
-        var specification =
-                com.lb_calc_web.repository.specification.CatalogSpecifications.all(specifications);
+        Specification<EquipmentEntity> specification = CatalogSpecifications.all(specifications);
         return equipmentRepository.findAll(specification, pageable)
-                .map(EquipmentEntityMapper::toDomain);
+                .map(entity -> EquipmentEntityMapper.toDomain(entity));
     }
 
     /** Возвращает все модели оборудования из каталога. */

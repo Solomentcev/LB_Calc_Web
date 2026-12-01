@@ -26,6 +26,9 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.lb_calc_web.repository.specification.CatalogSpecifications;
+import org.springframework.data.domain.Page;
+import Pageable;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -77,34 +80,27 @@ public class ProjectService {
      * коллекция ALS не загружается вместе со страницей.
      */
     @Transactional(readOnly = true)
-    public org.springframework.data.domain.Page<Project> findPage(
-            ProjectCatalogFilter filter, org.springframework.data.domain.Pageable pageable
+    public Page<Project> findPage(
+            ProjectCatalogFilter filter, Pageable pageable
     ) {
+        Objects.requireNonNull(filter, "Фильтр не должен быть null");
+        Objects.requireNonNull(pageable, "Параметры страницы не должны быть null");
+
         logger.debug("Поиск страницы проектов: page={}, size={}", pageable.getPageNumber(), pageable.getPageSize());
 
-        List<Specification<ProjectEntity>> specifications = java.util.Arrays.asList(
-                com.lb_calc_web.repository.specification.CatalogSpecifications.id(filter.id()),
-                com.lb_calc_web.repository.specification.CatalogSpecifications.containsIgnoreCase(
-                        "name", filter.name()),
-                com.lb_calc_web.repository.specification.CatalogSpecifications.containsIgnoreCase(
-                        "company", filter.company()),
-                com.lb_calc_web.repository.specification.CatalogSpecifications.containsIgnoreCase(
-                        "description", filter.description()),
-                com.lb_calc_web.repository.specification.CatalogSpecifications.containsIgnoreCase(
-                        "createdBy.firstName", filter.createdByFirstName()),
-                com.lb_calc_web.repository.specification.CatalogSpecifications.containsIgnoreCase(
-                        "createdBy.lastName", filter.createdByLastName()),
-                com.lb_calc_web.repository.specification.CatalogSpecifications.containsIgnoreCase(
-                        "updatedBy.firstName", filter.updatedByFirstName()),
-                com.lb_calc_web.repository.specification.CatalogSpecifications.containsIgnoreCase(
-                        "updatedBy.lastName", filter.updatedByLastName()),
-                com.lb_calc_web.repository.specification.CatalogSpecifications.range(
-                        "createdAt", filter.createdAtFrom(), filter.createdAtTo()),
-                com.lb_calc_web.repository.specification.CatalogSpecifications.range(
-                        "updatedAt", filter.updatedAtFrom(), filter.updatedAtTo())
+        List<Specification<ProjectEntity>> specifications = List.of(
+                CatalogSpecifications.id(filter.id()),
+                CatalogSpecifications.containsIgnoreCase("name", filter.name()),
+                CatalogSpecifications.containsIgnoreCase("company", filter.company()),
+                CatalogSpecifications.containsIgnoreCase("description", filter.description()),
+                CatalogSpecifications.containsIgnoreCase("createdBy.firstName", filter.createdByFirstName()),
+                CatalogSpecifications.containsIgnoreCase("createdBy.lastName", filter.createdByLastName()),
+                CatalogSpecifications.containsIgnoreCase("updatedBy.firstName", filter.updatedByFirstName()),
+                CatalogSpecifications.containsIgnoreCase("updatedBy.lastName", filter.updatedByLastName()),
+                CatalogSpecifications.range("createdAt", filter.createdAtFrom(), filter.createdAtTo()),
+                CatalogSpecifications.range("updatedAt", filter.updatedAtFrom(), filter.updatedAtTo())
         );
-        var specification =
-                com.lb_calc_web.repository.specification.CatalogSpecifications.all(specifications);
+        Specification<ProjectEntity> specification = CatalogSpecifications.all(specifications);
         return projectRepository.findAll(specification, pageable)
                 .map(entity -> ProjectEntityMapper.toDomain(
                         entity,
