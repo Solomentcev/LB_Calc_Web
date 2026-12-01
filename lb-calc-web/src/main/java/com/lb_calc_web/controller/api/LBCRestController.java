@@ -6,7 +6,7 @@ import com.lb_calc_web.domain.model.LBC;
 import com.lb_calc_web.dto.LBCDTO;
 import com.lb_calc_web.mapper.dto.LBCDtoMapper;
 import com.lb_calc_web.service.LBCService;
-import com.lb_calc_web.service.EquipmentCatalogService;
+import com.lb_calc_web.service.EquipmentService;
 import com.lb_calc_web.service.validation.size.SizeBounds;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
@@ -107,16 +107,16 @@ import java.util.List;
 public class LBCRestController {
 
     private final LBCService lbcService;
-    private final EquipmentCatalogService equipmentCatalogService;
+    private final EquipmentService equipmentService;
     private final SizeBounds sizeBounds;
 
     public LBCRestController(
             LBCService lbcService,
-            EquipmentCatalogService equipmentCatalogService,
+            EquipmentService equipmentService,
             SizeBounds sizeBounds
     ) {
         this.lbcService = lbcService;
-        this.equipmentCatalogService = equipmentCatalogService;
+        this.equipmentService = equipmentService;
         this.sizeBounds = sizeBounds;
     }
 
@@ -153,9 +153,13 @@ public class LBCRestController {
         LBC domain = LBCDtoMapper.toDomain(
                 dto,
                 TypeLb.valueOf(dto.getType()),
-                equipmentCatalogService::findById, sizeBounds
+                equipmentService::findById, sizeBounds
         );
-        lbcService.prepareFunctionalEquipment(domain, dto.isEquipmentProvided());
+        var fallback = domain.getId() == null ? null
+                : lbcService.findById(domain.getId()).getControlConfiguration();
+        domain.getControlConfiguration().prepareFunctionalEquipment(
+                fallback, dto.isEquipmentProvided(),
+                equipmentService.findAll(), equipmentService.findDefaultModels());
         LBCDTO saved = LBCDtoMapper.toDto(lbcService.saveLBC(domain));
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.success("LBC успешно сохранён", saved));
