@@ -17,7 +17,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
-import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -131,7 +130,7 @@ public class EquipmentService {
     /** Находит модель оборудования по идентификатору. */
     @Transactional(readOnly = true)
     public Equipment findById(Long id) {
-        return EquipmentEntityMapper.toDomain(findEntity(id));
+        return EquipmentEntityMapper.toDomain(equipmentRepository.findEntityById(id));
     }
 
     /** Сохраняет модель оборудования после проверки её параметров. */
@@ -149,7 +148,7 @@ public class EquipmentService {
                     .existsByFunctionalTypeAndPurposeAndDefaultModelTrue(
                             equipment.getFunctionalType(), equipment.getPurpose().toString()));
         } else {
-            entity = findEntity(equipment.getId());
+            entity = equipmentRepository.findEntityById(equipment.getId());
             if (equipmentRepository.countModuleReferencesByEquipmentId(equipment.getId()) > 0
                     && hasChanged(equipment, entity)) {
                 throw new IllegalStateException(
@@ -189,7 +188,7 @@ public class EquipmentService {
     /** Удаляет модель оборудования по идентификатору. */
     @Transactional
     public void delete(Long id) {
-        EquipmentEntity entity = findEntity(id);
+        EquipmentEntity entity = equipmentRepository.findEntityById(id);
         if (equipmentRepository.countModuleReferencesByEquipmentId(id) > 0) {
             throw new IllegalStateException(
                     "Нельзя удалить модель оборудования: она установлена в одном или нескольких модулях");
@@ -224,11 +223,4 @@ public class EquipmentService {
                 || equipment.getDepth() != entity.getDepth();
     }
 
-    /** Находит сущность оборудования и проверяет корректность идентификатора. */
-    private EquipmentEntity findEntity(Long id) {
-        if (id == null || id <= 0) {
-            throw new NoSuchElementException("Модель оборудования с id=" + id + " не найдена");
-        }
-        return equipmentRepository.findEntityById(id);
-    }
 }

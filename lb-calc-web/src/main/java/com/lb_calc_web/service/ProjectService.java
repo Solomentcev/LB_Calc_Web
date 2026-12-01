@@ -120,7 +120,10 @@ public class ProjectService {
                 .orElse((root, query, builder) -> builder.conjunction());
 
         return projectRepository.findAll(specification, pageable)
-                .map(entity -> ProjectEntityMapper.toDomain(entity, alsEntity -> ALSEntityMapper.toDomain(alsEntity, sizeBounds)));
+                .map(entity -> ProjectEntityMapper.toDomain(
+                        entity,
+                        alsEntity -> ALSEntityMapper.toDomain(alsEntity, sizeBounds)
+                ));
     }
 
     private void addTextFilter(

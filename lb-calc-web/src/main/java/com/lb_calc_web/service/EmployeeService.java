@@ -143,7 +143,7 @@ public class EmployeeService implements UserDetailsService {
     @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     @Transactional
     public void deactivateById(Long id) {
-        EmployeeEntity entity = getRequiredEntity(id);
+        EmployeeEntity entity = employeeRepository.findEntityById(id);
 
         if (entity.isActive()) {
             entity.setActive(false);
@@ -161,7 +161,7 @@ public class EmployeeService implements UserDetailsService {
     @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     @Transactional
     public void activateById(Long id) {
-        EmployeeEntity entity = getRequiredEntity(id);
+        EmployeeEntity entity = employeeRepository.findEntityById(id);
 
         if (!entity.isActive()) {
             entity.setActive(true);
@@ -180,7 +180,7 @@ public class EmployeeService implements UserDetailsService {
     @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     @Transactional(readOnly = true)
     public boolean isActive(Long id) {
-        return getRequiredEntity(id).isActive();
+        return employeeRepository.findEntityById(id).isActive();
     }
 
     /**
@@ -262,13 +262,6 @@ public class EmployeeService implements UserDetailsService {
         return employeeRepository.findAllById(ids).stream()
                 .collect(java.util.stream.Collectors.toMap(
                         EmployeeEntity::getId, EmployeeEntity::isActive));
-    }
-
-    private EmployeeEntity getRequiredEntity(Long id) {
-        if (id == null || id <= 0) {
-            throw new NoSuchElementException("Сотрудник с id=" + id + " не найден");
-        }
-        return employeeRepository.findEntityById(id);
     }
 
     /**

@@ -127,7 +127,7 @@ public class LBService {
                 .toList();
     }
 
-        /** Возвращает LB по идентификатору. */
+    /** Возвращает LB по идентификатору. */
     @Transactional(readOnly = true)
     public LB findById(Long id) {
         logger.debug("Поиск LB по id={}", id);

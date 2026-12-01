@@ -142,7 +142,7 @@ public class LBCService {
                 .toList();
     }
 
-        /** Находит комбинированный модуль LBC по идентификатору. */
+    /** Находит комбинированный модуль LBC по идентификатору. */
     @Transactional(readOnly = true)
     public LBC findById(Long id) {
         if (id == null || id <= 0) {
