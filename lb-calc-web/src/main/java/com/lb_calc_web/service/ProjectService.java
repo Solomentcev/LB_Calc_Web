@@ -173,7 +173,7 @@ return projectRepository.findAllWithUsers()
     public Project saveProject(Project requested) {
         Objects.requireNonNull(requested, "Проект не должен быть null");
 
-        ProjectEntity existing = requested.getId() == null ? null
+        ProjectEntity existing = requested.getId() == null || requested.getId() <= 0 ? null
                 : projectRepository.findEntityById(requested.getId());
         Employee currentEmployee = employeeService.getCurrentEmployee();
         assertCanModifyProject(existing, currentEmployee);
@@ -254,19 +254,7 @@ return projectRepository.findAllWithUsers()
                 "Удаление проекта(id={})...",
                 id
         );
-        if (id == null || id <= 0) {
-            throw new NoSuchElementException("Проект с id " + id + " не найден");
-        }
-
-        ProjectEntity entity =
-                projectRepository.findById(id)
-                        .orElseThrow(
-                                () -> new NoSuchElementException(
-                                        "Проект с id "
-                                                + id
-                                                + " не найден"
-                                )
-                        );
+        ProjectEntity entity = projectRepository.findEntityById(id);
 
         assertCanModifyProject(
                 entity,

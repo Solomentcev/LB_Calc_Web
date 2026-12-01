@@ -73,16 +73,7 @@ public class EmployeeService implements UserDetailsService {
      */
     @Transactional(readOnly = true)
     public Employee loadUserById(Long id) {
-        if (id == null || id <= 0) {
-            throw new NoSuchElementException("Пользователь с id=" + id + " не найден");
-        }
-        EmployeeEntity entity = employeeRepository
-                .findById(id)
-                .orElseThrow(() ->
-                        new NoSuchElementException(
-                                "Пользователь с id=" + id + " не найден"
-                        )
-                );
+        EmployeeEntity entity = employeeRepository.findEntityById(id);
 
         return EmployeeEntityMapper.toDomain(entity);
     }
@@ -111,15 +102,7 @@ public class EmployeeService implements UserDetailsService {
 
         logger.info("Обновление учётной записи сотрудника: id={}", employee.getId());
 
-        EmployeeEntity entity = employeeRepository
-                .findById(employee.getId())
-                .orElseThrow(() ->
-                        new NoSuchElementException(
-                                "Сотрудник с id=" +
-                                        employee.getId() +
-                                        " не найден"
-                        )
-                );
+        EmployeeEntity entity = employeeRepository.findEntityById(employee.getId());
 
         EmployeeEntityMapper.updateEntity(employee, entity);
 
@@ -289,10 +272,7 @@ public class EmployeeService implements UserDetailsService {
 
         Object principal = authentication.getPrincipal();
         if (principal instanceof EmployeePrincipal employeePrincipal) {
-            return employeeRepository.findById(employeePrincipal.getId())
-                    .orElseThrow(() -> new NoSuchElementException(
-                            "Пользователь с id=" + employeePrincipal.getId() + " не найден"
-                    ));
+            return employeeRepository.findEntityById(employeePrincipal.getId());
         }
 
         return employeeRepository.findByEmail(authentication.getName())
