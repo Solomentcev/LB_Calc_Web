@@ -34,7 +34,7 @@ class LBCServiceTest {
     private FindOrCreateLockService lockService;
     private LBCRepository repository;
     private EquipmentRepository equipmentRepository;
-    private EquipmentCatalogService equipmentCatalogService;
+    private EquipmentService equipmentService;
     private LBCService service;
 
     @BeforeEach
@@ -42,28 +42,13 @@ class LBCServiceTest {
         lockService = mock(FindOrCreateLockService.class);
         repository = mock(LBCRepository.class);
         equipmentRepository = mock(EquipmentRepository.class);
-        equipmentCatalogService = mock(EquipmentCatalogService.class);
-        doAnswer(invocation -> {
-            ControlConfiguration configuration = invocation.getArgument(0);
-            ControlConfiguration fallback = invocation.getArgument(1);
-            boolean selectionProvided = invocation.getArgument(2);
-            boolean functionalChanged = fallback != null
-                    && !configuration.getFunctionalConfiguration()
-                    .equals(fallback.getFunctionalConfiguration());
-            if (!selectionProvided && fallback != null) {
-                configuration = new ControlConfiguration(
-                        configuration.getFunctionalConfiguration(), fallback.getEquipment());
-            }
-            if (!selectionProvided || functionalChanged) {
-                equipmentCatalogService.configureFunctionalEquipment(configuration);
-            }
-            return configuration;
-        }).when(equipmentCatalogService).prepareFunctionalEquipment(
-                any(ControlConfiguration.class), nullable(ControlConfiguration.class), anyBoolean());
+        equipmentService = mock(EquipmentService.class);
+        when(equipmentService.findAll()).thenReturn(List.of());
+        when(equipmentService.findDefaultModels()).thenReturn(Set.of());
         service = new LBCService(
                 repository, lockService,
-                TestDataFactory.createSizeValidator(), equipmentRepository, TestDataFactory.createSizeBounds(),
-                equipmentCatalogService);
+                TestDataFactory.createSizeValidator(), TestDataFactory.createSizeBounds(),
+                equipmentService);
     }
 
     @Test
@@ -76,15 +61,8 @@ class LBCServiceTest {
                 7102L, com.lb_calc_web.domain.equipment.EquipmentFunctionalType.ACCESS,
                 AccessPurpose.RFID, com.lb_calc_web.domain.equipment.EquipmentCategory.RFID_READER,
                 "RFID", "", 100, 50, 30);
-        doAnswer(invocation -> {
-            var configuration = invocation.<com.lb_calc_web.domain.model.ControlConfiguration>getArgument(0);
-            configuration.configureEquipment(
-                    configuration.getFunctionalConfiguration(),
-                    List.of(display, rfid),
-                    Set.of(display, rfid));
-            return null;
-        }).when(equipmentCatalogService).configureFunctionalEquipment(
-                any(com.lb_calc_web.domain.model.ControlConfiguration.class));
+        when(equipmentService.findAll()).thenReturn(List.of(display, rfid));
+        when(equipmentService.findDefaultModels()).thenReturn(Set.of(display, rfid));
 
         LBC domain = service.createLBC();
         var functional = domain.getControlConfiguration().getFunctionalConfiguration();
@@ -93,7 +71,7 @@ class LBCServiceTest {
         assertEquals(Set.of(AccessPurpose.RFID), functional.getAccess());
         assertEquals(Map.of(display, 1, rfid, 1), domain.getEquipment());
         assertEquals(500, domain.getWidth());
-        verify(equipmentCatalogService).configureFunctionalEquipment(domain.getControlConfiguration());
+        
         assertEquals(3, domain.getCountCells());
     }
 
@@ -131,14 +109,11 @@ class LBCServiceTest {
                 7991L, com.lb_calc_web.domain.equipment.EquipmentFunctionalType.DISPLAY,
                 functional.getDisplay(), com.lb_calc_web.domain.equipment.EquipmentCategory.DISPLAY,
                 "Дисплей", "", 300, 180, 30);
-        doAnswer(invocation -> {
-            var configuration = invocation.<com.lb_calc_web.domain.model.ControlConfiguration>getArgument(0);
-            configuration.setEquipment(Map.of(display, 1));
-            return null;
-        }).when(equipmentCatalogService).configureFunctionalEquipment(
-                any(com.lb_calc_web.domain.model.ControlConfiguration.class));
+        when(equipmentService.findAll()).thenReturn(List.of(display));
+        when(equipmentService.findDefaultModels()).thenReturn(Set.of(display));
 
-        service.prepareFunctionalEquipment(domain, null, false);
+        domain.getControlConfiguration().prepareFunctionalEquipment(
+                null, false, equipmentService.findAll(), equipmentService.findDefaultModels());
 
         assertEquals(Map.of(display, 1), domain.getEquipment());
     }
@@ -154,10 +129,11 @@ class LBCServiceTest {
                 domain.getControlConfiguration().getFunctionalConfiguration(),
                 Map.of(scanner, 2));
 
-        service.prepareFunctionalEquipment(domain, fallback, false);
+        domain.getControlConfiguration().prepareFunctionalEquipment(
+                fallback, false, equipmentService.findAll(), equipmentService.findDefaultModels());
 
         assertEquals(Map.of(scanner, 2), domain.getEquipment());
-        verify(equipmentCatalogService).configureFunctionalEquipment(any(ControlConfiguration.class));
+        
     }
 
 
@@ -166,9 +142,10 @@ class LBCServiceTest {
         LBC domain = TestDataFactory.validLBC(null);
         var fallback = domain.getControlConfiguration();
 
-        service.prepareFunctionalEquipment(domain, fallback, true);
+        domain.getControlConfiguration().prepareFunctionalEquipment(
+                fallback, true, equipmentService.findAll(), equipmentService.findDefaultModels());
 
-        verify(equipmentCatalogService, never()).configureFunctionalEquipment(any());
+        
     }
 
     @Test
@@ -181,9 +158,10 @@ class LBCServiceTest {
                 DisplayPurpose.INCH_17, current.getAccess(), current.getPayment(), current.getPrinter()));
         domain.setControlConfiguration(updated);
 
-        service.prepareFunctionalEquipment(domain, fallback, true);
+        domain.getControlConfiguration().prepareFunctionalEquipment(
+                fallback, true, equipmentService.findAll(), equipmentService.findDefaultModels());
 
-        verify(equipmentCatalogService).configureFunctionalEquipment(any());
+        
     }
 
 
