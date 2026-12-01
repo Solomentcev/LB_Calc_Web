@@ -62,7 +62,7 @@
             <tr th:each="lc : ${lcs}">
                 <td th:text="${lc.id}"></td><td th:text="${lc.name}"></td><td th:text="${lc.height}"></td><td th:text="${lc.width}"></td><td th:text="${lc.depth}"></td>
                 <td th:text="${lc.functionalConfiguration.display}"></td><td th:text="${lc.functionalConfiguration.accessDisplay}"></td><td th:text="${lc.functionalConfiguration.payment}"></td><td th:text="${lc.functionalConfiguration.printer}"></td>
-                <td th:text="${lc.colorBody}"></td><td th:text="${lc.colorDoor}"></td><td class="d-flex"><a th:href="@{/lcs/{id}(id=${lc.id})}" class="btn btn-primary btn-sm mr-1">Изменить</a><form th:action="@{/lcs/{id}/delete(id=${lc.id})}" method="post" onsubmit="return confirm('Удалить LC из каталога?')"><button type="submit" class="btn btn-outline-danger btn-sm">Удалить</button></form></td>
+                <td th:text="${lc.colorBody}"></td><td th:text="${lc.colorDoor}"></td><td><div class="d-flex align-items-center flex-nowrap"><a th:href="@{/lcs/{id}(id=${lc.id})}" class="btn btn-primary btn-sm mr-1 text-nowrap">Изменить</a><form class="mb-0" th:action="@{/lcs/{id}/delete(id=${lc.id})}" method="post" onsubmit="return confirm('Удалить LC из каталога?')"><button type="submit" class="btn btn-outline-danger btn-sm text-nowrap">Удалить</button></form></div></td>
             </tr>
             <tr th:if="${#lists.isEmpty(lcs)}"><td colspan="12" class="text-center">Нет модулей, соответствующих фильтрам</td></tr>
             </tbody>
