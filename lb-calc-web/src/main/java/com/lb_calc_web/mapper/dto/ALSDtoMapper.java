@@ -2,8 +2,6 @@ package com.lb_calc_web.mapper.dto;
 
 import com.lb_calc_web.service.validation.size.SizeBounds;
 
-import com.lb_calc_web.domain.attributes.PositionControlModule;
-import com.lb_calc_web.domain.attributes.TypeLb;
 import com.lb_calc_web.domain.model.ALS;
 import com.lb_calc_web.domain.model.LB;
 import com.lb_calc_web.domain.model.LBC;
@@ -100,9 +98,10 @@ public final class ALSDtoMapper {
             throw new IllegalStateException("ALS должен содержать модуль управления");
         }
 
-        List<Module> modules = dto.getModuleOrder() == null
-                ? restoreLegacyOrder(dto, equipmentLookup, bounds)
-                : restoreExplicitOrder(dto, equipmentLookup, bounds);
+        if (dto.getModuleOrder() == null) {
+            throw new IllegalStateException("moduleOrder не должен быть null");
+        }
+        List<Module> modules = restoreExplicitOrder(dto, equipmentLookup, bounds);
 
         ALS domain = new ALS(
                 dto.getHeight(),
@@ -126,36 +125,13 @@ public final class ALSDtoMapper {
             ));
         }
 
-        if (dto.getModuleOrder() != null
-                && dto.getPositionControlModule() != null
+        if (dto.getPositionControlModule() != null
                 && !dto.getPositionControlModule().isBlank()
                 && !domain.getPositionControlModule().name().equals(dto.getPositionControlModule())) {
             throw new IllegalStateException(
                     "positionControlModule не соответствует физическому порядку moduleOrder");
         }
         return domain;
-    }
-
-    private static List<Module> restoreLegacyOrder(
-            ALSDTO dto,
-            Function<Long, com.lb_calc_web.domain.equipment.Equipment> equipmentLookup,
-            SizeBounds bounds
-    ) {
-        List<LBDTO> lbDtos = dto.getLbList() == null ? List.of() : dto.getLbList();
-        List<Module> modules = new ArrayList<>();
-        for (LBDTO lbDto : lbDtos) {
-            if (lbDto == null) {
-                throw new IllegalStateException("Список LB содержит пустой элемент");
-            }
-            modules.add(LBDtoMapper.toDomain(lbDto, TypeLb.valueOf(lbDto.getType()), bounds));
-        }
-
-        Module control = dto.getLBC() != null
-                ? LBCDtoMapper.toDomain(dto.getLBC(), TypeLb.valueOf(dto.getLBC().getType()), equipmentLookup, bounds)
-                : LCDtoMapper.toDomain(
-                        dto.getLC(), equipmentLookup,
-                        bounds);
-        return insertControlModule(modules, control, dto.getPositionControlModule());
     }
 
     private static List<Module> restoreExplicitOrder(
@@ -184,7 +160,7 @@ public final class ALSDtoMapper {
                         throw new IllegalStateException("Список LB содержит пустой элемент");
                     }
                     usedLbIndexes[index] = true;
-                    modules.add(LBDtoMapper.toDomain(lbDto, TypeLb.valueOf(lbDto.getType()), bounds));
+                    modules.add(LBDtoMapper.toDomain(lbDto, bounds));
                 }
                 case "LC" -> {
                     if (item.getIndex() != 0 || dto.getLC() == null || controlModuleUsed) {
@@ -201,7 +177,7 @@ public final class ALSDtoMapper {
                     }
                     controlModuleUsed = true;
                     modules.add(LBCDtoMapper.toDomain(
-                            dto.getLBC(), TypeLb.valueOf(dto.getLBC().getType()), equipmentLookup,
+                            dto.getLBC(), equipmentLookup,
                             bounds));
                 }
                 default -> throw new IllegalStateException(
@@ -221,30 +197,4 @@ public final class ALSDtoMapper {
         return modules;
     }
 
-    private static List<Module> insertControlModule(
-            List<Module> storageModules,
-            Module controlModule,
-            String position
-    ) {
-        List<Module> modules = new ArrayList<>(storageModules);
-        PositionControlModule controlPosition = PositionControlModule.valueOf(
-                position == null || position.isBlank()
-                        ? PositionControlModule.CENTER.name()
-                        : position
-        );
-
-        int index = switch (controlPosition) {
-            case LEFT -> 0;
-            case RIGHT -> modules.size();
-            case CENTER -> {
-                if (modules.size() == 1) {
-                    throw new IllegalStateException(
-                            "Положение CENTER недопустимо для ALS с одним LB");
-                }
-                yield modules.size() / 2;
-            }
-        };
-        modules.add(index, controlModule);
-        return modules;
-    }
 }
