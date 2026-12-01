@@ -1,7 +1,9 @@
 package com.lb_calc_web.mapper.entity;
 
 import com.lb_calc_web.TestDataFactory;
-import com.lb_calc_web.domain.equipment.Equipment;
+import com.lb_calc_web.domain.model.LB;
+import com.lb_calc_web.domain.model.LBC;
+import com.lb_calc_web.domain.model.LC;
 import com.lb_calc_web.entity.EquipmentEntity;
 import com.lb_calc_web.entity.LBEntity;
 import com.lb_calc_web.entity.LBCEntity;
@@ -13,12 +15,21 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class ModuleEntityMapperTest {
 
-    private static EquipmentEntity unresolvedEquipment(Equipment equipment) {
+    private static EquipmentEntity unresolvedEquipment(com.lb_calc_web.domain.equipment.Equipment equipment) {
         throw new AssertionError("В этом тесте не ожидается разрешение оборудования");
     }
 
     private static ModuleEntity toEntity(com.lb_calc_web.domain.model.Module module) {
-        return ModuleEntityMapper.toEntity(module, ModuleEntityMapperTest::unresolvedEquipment);
+        if (module instanceof LBC lbc) {
+            return LBCEntityMapper.toEntity(lbc, ModuleEntityMapperTest::unresolvedEquipment);
+        }
+        if (module instanceof LB lb) {
+            return LBEntityMapper.toEntity(lb);
+        }
+        if (module instanceof LC lc) {
+            return LCEntityMapper.toEntity(lc, ModuleEntityMapperTest::unresolvedEquipment);
+        }
+        throw new IllegalArgumentException("Неподдерживаемый тип модуля");
     }
 
     private static com.lb_calc_web.domain.model.Module toDomain(ModuleEntity entity) {
@@ -26,30 +37,6 @@ class ModuleEntityMapperTest {
                 entity,
                 TestDataFactory.createSizeBounds()
         );
-    }
-
-    @Test
-    void toEntity_shouldCreateLBEntity() {
-        var domain = TestDataFactory.validLB(null);
-        ModuleEntity entity = toEntity(domain);
-        assertInstanceOf(LBEntity.class, entity);
-        assertEquals(domain, toDomain(entity));
-    }
-
-    @Test
-    void toEntity_shouldCreateLCEntity() {
-        var domain = TestDataFactory.validLC(null);
-        ModuleEntity entity = toEntity(domain);
-        assertInstanceOf(LCEntity.class, entity);
-        assertEquals(domain, toDomain(entity));
-    }
-
-    @Test
-    void toEntity_shouldCreateLBCEntity() {
-        var domain = TestDataFactory.validLBC(null);
-        ModuleEntity entity = toEntity(domain);
-        assertInstanceOf(LBCEntity.class, entity);
-        assertEquals(domain, toDomain(entity));
     }
 
     @Test
@@ -124,12 +111,6 @@ class ModuleEntityMapperTest {
     @Test
     void toDomain_shouldReturnNullForNullEntity() {
         assertNull(toDomain(null));
-    }
-
-    @Test
-    void toEntity_shouldRejectNullDomain() {
-        assertThrows(NullPointerException.class,
-                () -> ModuleEntityMapper.toEntity(null, ModuleEntityMapperTest::unresolvedEquipment));
     }
 
     @Test
