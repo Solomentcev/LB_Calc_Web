@@ -329,14 +329,7 @@ return projectRepository.findAllWithUsers()
      */
     @Transactional(readOnly = true)
     public LBC findLBCInProject(Long projectId, Long alsId, Long lbcId) {
-        ALS als = findALSInProject(projectId, alsId);
-        LBC lbc = als.getLBC();
-        if (lbc == null || !Objects.equals(lbc.getId(), lbcId)) {
-            throw new NoSuchElementException(
-                    "LBC с id " + lbcId + " не найден в ALS " + alsId
-            );
-        }
-        return lbc;
+        return alsService.findLBCInALS(findALSInProject(projectId, alsId), lbcId);
     }
 
     /**
