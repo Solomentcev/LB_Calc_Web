@@ -39,6 +39,8 @@ public class EquipmentService {
      */
     @Transactional(readOnly = true)
     public Page<Equipment> findPage(EquipmentCatalogFilter filter, Pageable pageable) {
+        logger.debug("Поиск страницы оборудования: page={}, size={}", pageable.getPageNumber(), pageable.getPageSize());
+
         Objects.requireNonNull(filter, "Фильтры каталога оборудования не должны быть null");
         Objects.requireNonNull(pageable, "Параметры страницы не должны быть null");
 
@@ -70,6 +72,8 @@ public class EquipmentService {
     /** Возвращает все модели оборудования из каталога. */
     @Transactional(readOnly = true)
     public List<Equipment> findAll() {
+        logger.debug("Получение списка моделей оборудования");
+
         return equipmentRepository.findAll().stream()
                 .map(EquipmentEntityMapper::toDomain)
                 .sorted(Comparator.comparing(Equipment::getFunctionalType)
@@ -82,6 +86,8 @@ public class EquipmentService {
     /** Возвращает модели оборудования, отмеченные в каталоге как используемые по умолчанию. */
     @Transactional(readOnly = true)
     public Set<Equipment> findDefaultModels() {
+        logger.debug("Получение моделей оборудования по умолчанию");
+
         return equipmentRepository.findAll().stream()
                 .filter(EquipmentEntity::isDefaultModel)
                 .map(EquipmentEntityMapper::toDomain)
@@ -91,6 +97,8 @@ public class EquipmentService {
     /** Находит модель оборудования по идентификатору. */
     @Transactional(readOnly = true)
     public Equipment findById(Long id) {
+        logger.debug("Поиск модели оборудования: id={}", id);
+
         return EquipmentEntityMapper.toDomain(equipmentRepository.findEntityById(id));
     }
 

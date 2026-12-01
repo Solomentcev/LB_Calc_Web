@@ -93,6 +93,8 @@ public class ALSService {
     public org.springframework.data.domain.Page<ALS> findPage(
             ModuleCatalogFilter filter, org.springframework.data.domain.Pageable pageable
     ) {
+        logger.debug("Поиск АКХ по фильтрам: page={}, size={}", pageable.getPageNumber(), pageable.getPageSize());
+
         java.util.List<org.springframework.data.jpa.domain.Specification<ALSEntity>> specifications =
                 new java.util.ArrayList<>();
         specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.id(filter.id()));
@@ -142,6 +144,8 @@ public class ALSService {
     /** Находит конфигурацию ALS по идентификатору. */
     @Transactional(readOnly = true)
     public ALS findById(Long id) {
+        logger.debug("Загрузка АКХ: id={}", id);
+
         return ALSEntityMapper.toDomain(alsRepository.findEntityById(id), sizeBounds);
     }
 
@@ -218,6 +222,8 @@ public class ALSService {
     /** Удаляет сохранённую конфигурацию ALS. */
     @Transactional
     public void deleteALS(Long id) {
+        logger.debug("Удаление АКХ: id={}", id);
+
         ALSEntity entity = alsRepository.findEntityById(id);
         if (projectALSRepository.existsByAls_Id(id)) {
             throw new IllegalStateException(
@@ -228,6 +234,8 @@ public class ALSService {
 
     /** Добавляет в ALS новый модуль хранения LB. */
     public ALS addNewLB(ALS als) {
+        logger.debug("Добавление LB в АКХ: alsId={}", als.getId());
+
         Objects.requireNonNull(als, "ALS не должен быть null");
         als.addStorageModule(lbService.createLB(
                 als.getHeight(), als.getDepth(), als.getUpperFrame(), als.getBottomFrame(),
@@ -237,6 +245,8 @@ public class ALSService {
 
     /** Удаляет из ALS выбранный экземпляр LB. */
     public ALS deleteLB(ALS als, Long lbId) {
+        logger.debug("Удаление LB из АКХ: alsId={}, lbId={}", als.getId(), lbId);
+
         Objects.requireNonNull(als, "ALS не должен быть null");
         Objects.requireNonNull(lbId, "Идентификатор LB не должен быть null");
         List<Module> modules = als.getModules();
@@ -252,6 +262,8 @@ public class ALSService {
 
     /** Заменяет только выбранный экземпляр LB в конфигурации ALS. */
     public ALS replaceLB(ALS als, Long lbId, LB replacement) {
+        logger.debug("Замена LB в АКХ: alsId={}, lbId={}, replacementId={}", als.getId(), lbId, replacement.getId());
+
         Objects.requireNonNull(als, "ALS не должен быть null");
         Objects.requireNonNull(lbId, "Идентификатор LB не должен быть null");
         Objects.requireNonNull(replacement, "Новый LB не должен быть null");
@@ -268,6 +280,8 @@ public class ALSService {
 
     /** Находит модуль указанного типа внутри конфигурации ALS. */
     public <T extends Module> T findModuleInALS(ALS als, Long moduleId, Class<T> moduleType) {
+        logger.debug("Поиск модуля в АКХ: alsId={}, moduleId={}, type={}", als.getId(), moduleId, moduleType.getSimpleName());
+
         Objects.requireNonNull(als, "ALS не должен быть null");
         Objects.requireNonNull(moduleId, "Идентификатор модуля не должен быть null");
         Objects.requireNonNull(moduleType, "Тип модуля не должен быть null");
@@ -285,6 +299,8 @@ public class ALSService {
 
     /** Заменяет модуль управления ALS, проверяя его тип и идентификатор. */
     public ALS replaceControlModule(ALS als, ControlModule replacement) {
+        logger.debug("Замена модуля управления АКХ: alsId={}, replacementType={}", als.getId(), replacement == null ? null : replacement.getClass().getSimpleName());
+
         Objects.requireNonNull(als, "ALS не должен быть null");
         Objects.requireNonNull(replacement, "Новый модуль управления не должен быть null");
         if (!(replacement instanceof Module replacementModule)) {
@@ -306,6 +322,8 @@ public class ALSService {
      * Заменяет LBC модулем LC. Встроенная часть хранения LBC удаляется.
      */
     public ALS replaceWithNewLC(ALS als) {
+        logger.debug("Преобразование LBC в LC: alsId={}", als.getId());
+
         Objects.requireNonNull(als, "ALS не должен быть null");
         LBC current = als.getLBC();
         if (current == null) {
@@ -332,11 +350,15 @@ public class ALSService {
     /** Заменяет LBC на LC и сохраняет обновлённую ALS. */
     @Transactional
     public ALS replaceWithNewLCandSaveALS(Long alsId) {
+        logger.debug("Преобразование LBC в LC с сохранением АКХ: alsId={}", alsId);
+
         return saveALS(replaceWithNewLC(findById(alsId)));
     }
 
     /** Заменяет управляющий модуль ALS новым модулем LBC. */
     public ALS replaceWithNewLBC(ALS als) {
+        logger.debug("Замена модуля управления на LBC: alsId={}", als.getId());
+
         Objects.requireNonNull(als, "ALS не должен быть null");
         LBC replacement = lbcService.createLBC(
                 als.getHeight(), als.getDepth(), als.getUpperFrame(), als.getBottomFrame(),
@@ -353,12 +375,16 @@ public class ALSService {
     /** Добавляет LB в сохранённую ALS и сохраняет обновлённую конфигурацию. */
     @Transactional
     public ALS addNewLBandSaveALS(Long alsId) {
+        logger.debug("Добавление LB с сохранением АКХ: alsId={}", alsId);
+
         return saveALS(addNewLB(findById(alsId)));
     }
 
     /** Удаляет выбранный LB из сохранённой ALS и сохраняет результат. */
     @Transactional
     public ALS deleteLBandSaveALS(Long alsId, Long lbId) {
+        logger.debug("Удаление LB с сохранением АКХ: alsId={}, lbId={}", alsId, lbId);
+
         return saveALS(deleteLB(findById(alsId), lbId));
     }
 
@@ -367,6 +393,8 @@ public class ALSService {
     public ALS replaceControlModuleAndSaveALS(
             ALS als, ControlModule replacement, boolean equipmentSelectionProvided
     ) {
+        logger.debug("Замена модуля управления с сохранением АКХ: alsId={}, replacementType={}, equipmentSelectionProvided={}", als == null ? null : als.getId(), replacement == null ? null : replacement.getClass().getSimpleName(), equipmentSelectionProvided);
+
         prepareForReplacement(als, replacement, equipmentSelectionProvided);
         return saveALS(replaceControlModule(als, replacement));
     }
@@ -374,6 +402,8 @@ public class ALSService {
     /** Заменяет управляющий модуль на новый LBC и сохраняет ALS. */
     @Transactional
     public ALS replaceWithNewLBCandSaveALS(Long alsId) {
+        logger.debug("Замена модуля управления на LBC с сохранением АКХ: alsId={}", alsId);
+
         return saveALS(replaceWithNewLBC(findById(alsId)));
     }
 
@@ -385,6 +415,8 @@ public class ALSService {
     public ALS prepareConfiguration(
             ALS existing, ALS restored, boolean equipmentSelectionProvided
     ) {
+        logger.debug("Подготовка конфигурации АКХ: existingId={}, restoredId={}, equipmentSelectionProvided={}", existing == null ? null : existing.getId(), restored == null ? null : restored.getId(), equipmentSelectionProvided);
+
         Objects.requireNonNull(restored, "Восстановленная ALS не должна быть null");
         ControlConfiguration fallback = existing == null ? null
                 : existing.getControlModule().getControlConfiguration();
@@ -403,6 +435,8 @@ public class ALSService {
     public void prepareForReplacement(
             ALS existing, ControlModule domain, boolean equipmentSelectionProvided
     ) {
+        logger.debug("Подготовка замены модуля управления: alsId={}, replacementType={}, equipmentSelectionProvided={}", als == null ? null : als.getId(), replacement == null ? null : replacement.getClass().getSimpleName(), equipmentSelectionProvided);
+
         Objects.requireNonNull(existing, "Исходная ALS не должна быть null");
         Objects.requireNonNull(domain, "Новый модуль управления не должен быть null");
 
@@ -546,6 +580,8 @@ public class ALSService {
 
     /** Проверяет геометрию ALS и всех вложенных модулей перед сохранением или предварительным просмотром. */
     public void validateForSave(ALS domain) {
+        logger.debug("Проверка конфигурации АКХ перед сохранением: alsId={}", domain == null ? null : domain.getId());
+
         var errors = sizeValidator.deepValidateALS(domain).stream()
                 .filter(result -> !result.isValid())
                 .flatMap(result -> result.getErrors().stream())

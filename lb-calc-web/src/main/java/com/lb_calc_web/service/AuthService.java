@@ -83,6 +83,8 @@ public class AuthService {
             principal =
                     employeeService.loadUserByUsername(email);
         } catch (UsernameNotFoundException e) {
+        logger.debug("Попытка аутентификации пользователя");
+
 
             throw new AuthException(
                     "Пользователь не найден"
@@ -137,6 +139,8 @@ public class AuthService {
     public AuthTokens refresh(
             @NonNull String refreshToken
     ) {
+        logger.debug("Обновление пары токенов");
+
 
         Claims claims =
                 jwtService.getRefreshClaims(refreshToken);
@@ -178,6 +182,8 @@ public class AuthService {
             String password,
             String confirmPassword
     ) {
+        logger.info("Регистрация нового пользователя");
+
         validatePasswords(password, confirmPassword);
         Employee domain = new Employee(
                 firstName, lastName, email, LocalDate.now(), Role.ROLE_MANAGER);
@@ -194,6 +200,8 @@ public class AuthService {
             String password,
             String confirmPassword
     ) {
+        logger.info("Создание учётной записи сотрудника: role={}", role);
+
         validatePasswords(password, confirmPassword);
         Employee domain = new Employee(
                 firstName, lastName, email, LocalDate.now(), role);
@@ -210,6 +218,8 @@ public class AuthService {
             Long employeeId,
             String newPassword
     ) {
+        logger.info("Изменение пароля сотрудника: employeeId={}", employeeId);
+
         if (employeeId == null || employeeId <= 0) {
             throw new IllegalArgumentException("Некорректный идентификатор сотрудника");
         }

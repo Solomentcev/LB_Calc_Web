@@ -44,6 +44,8 @@ public class EmployeeService implements UserDetailsService {
     @Override
     @Transactional(readOnly = true)
     public EmployeePrincipal loadUserByUsername(String email) {
+        logger.debug("Загрузка учётной записи для аутентификации");
+
 
         EmployeeEntity entity = employeeRepository
                 .findByEmail(email)
@@ -67,6 +69,8 @@ public class EmployeeService implements UserDetailsService {
      */
     @Transactional(readOnly = true)
     public Employee findById(Long id) {
+        logger.debug("Поиск сотрудника: id={}", id);
+
         EmployeeEntity entity = employeeRepository.findEntityById(id);
 
         return EmployeeEntityMapper.toDomain(entity);
@@ -147,6 +151,8 @@ public class EmployeeService implements UserDetailsService {
     @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     @Transactional(readOnly = true)
     public boolean isActive(Long id) {
+        logger.debug("Проверка активности сотрудника: id={}", id);
+
         return employeeRepository.findEntityById(id).isActive();
     }
 
@@ -158,6 +164,8 @@ public class EmployeeService implements UserDetailsService {
     @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     @Transactional(readOnly = true)
     public java.util.Map<Long, Boolean> getActiveStatuses() {
+        logger.debug("Получение статусов активности сотрудников");
+
         return employeeRepository.findAll().stream()
                 .collect(java.util.stream.Collectors.toMap(
                         EmployeeEntity::getId,
@@ -173,6 +181,8 @@ public class EmployeeService implements UserDetailsService {
     public org.springframework.data.domain.Page<Employee> findProfilesPage(
             EmployeeCatalogFilter filter, org.springframework.data.domain.Pageable pageable
     ) {
+        logger.debug("Поиск страницы профилей сотрудников: page={}, size={}", pageable.getPageNumber(), pageable.getPageSize());
+
         List<org.springframework.data.jpa.domain.Specification<EmployeeEntity>> specifications = java.util.Arrays.asList(
                 com.lb_calc_web.repository.specification.CatalogSpecifications.id(filter.id()),
                 com.lb_calc_web.repository.specification.CatalogSpecifications.containsIgnoreCase(
@@ -196,6 +206,8 @@ public class EmployeeService implements UserDetailsService {
     @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     @Transactional(readOnly = true)
     public java.util.Map<Long, Boolean> getActiveStatuses(Iterable<Long> ids) {
+        logger.debug("Получение статусов активности сотрудников");
+
         return employeeRepository.findAllById(ids).stream()
                 .collect(java.util.stream.Collectors.toMap(
                         EmployeeEntity::getId, EmployeeEntity::isActive));
@@ -207,6 +219,8 @@ public class EmployeeService implements UserDetailsService {
      */
     @Transactional(readOnly = true)
     public List<Employee> findAllProfiles() {
+        logger.debug("Получение списка профилей сотрудников");
+
         return employeeRepository.findAll().stream()
                 .map(EmployeeEntityMapper::toDomain)
                 .toList();
@@ -216,6 +230,8 @@ public class EmployeeService implements UserDetailsService {
     @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     @Transactional(readOnly = true)
     public List<Employee> findAll() {
+        logger.debug("Получение списка сотрудников для администрирования");
+
 
         List<EmployeeEntity> entities =
                 employeeRepository.findAll();
@@ -232,6 +248,8 @@ public class EmployeeService implements UserDetailsService {
     /** Проверяет наличие учётной записи с указанным email. */
     @Transactional(readOnly = true)
     public boolean existsByEmail(String email) {
+        logger.debug("Проверка наличия учётной записи по email");
+
 
         return employeeRepository.existsByEmail(email);
     }
@@ -241,6 +259,8 @@ public class EmployeeService implements UserDetailsService {
      */
     @Transactional(readOnly = true)
     public Employee getCurrentEmployee() {
+        logger.debug("Получение текущего сотрудника");
+
         return EmployeeEntityMapper.toDomain(getCurrentEmployeeEntity());
     }
 
