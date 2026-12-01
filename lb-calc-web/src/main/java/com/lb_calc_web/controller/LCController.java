@@ -97,6 +97,7 @@ public class LCController extends BaseCatalogController {
             domain.getControlConfiguration().prepareFunctionalEquipment(
                     fallback, lc.isEquipmentProvided(),
                     equipmentService.findAll(), equipmentService.findDefaultModels());
+            domain.setControlConfiguration(domain.getControlConfiguration());
             lcService.validateForSave(domain);
             lc = toDtoWithImage(domain);
         } catch (ValidationSizeException exception) {
@@ -134,6 +135,7 @@ public class LCController extends BaseCatalogController {
             domain.getControlConfiguration().prepareFunctionalEquipment(
                     fallback, lc.isEquipmentProvided(),
                     equipmentService.findAll(), equipmentService.findDefaultModels());
+            domain.setControlConfiguration(domain.getControlConfiguration());
             LC savedLC = lcService.saveLC(domain);
 
             return "redirect:/lcs/" + savedLC.getId();
