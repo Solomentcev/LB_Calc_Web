@@ -99,7 +99,7 @@ class LBCServiceTest {
         dto.setEquipmentProvided(true);
 
         LBC restored = LBCDtoMapper.toDomain(
-                dto, TestDataFactory.validLBC(null).getTypeLb(), idValue -> {
+                dto, idValue -> {
                     assertEquals(72L, idValue);
                     return equipment;
                 }, TestDataFactory.createSizeBounds());

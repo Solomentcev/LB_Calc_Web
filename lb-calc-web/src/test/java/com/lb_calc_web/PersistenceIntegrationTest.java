@@ -692,8 +692,7 @@ class PersistenceIntegrationTest {
                     projectId,
                     changedALS.getId(),
                     changedLB.getId(),
-                    LBDtoMapper.toDomain(changedLBDTO, TypeLb.valueOf(changedLBDTO.getType()),
-                            TestDataFactory.createSizeBounds())
+                    LBDtoMapper.toDomain(changedLBDTO, TestDataFactory.createSizeBounds())
             );
 
             Long removedLBId = changedALS.getStorageModules().stream()
@@ -742,7 +741,7 @@ class PersistenceIntegrationTest {
                     projectId,
                     independentAlsId,
                     changedLBCDTO.getId(),
-                    LBCDtoMapper.toDomain(changedLBCDTO, TypeLb.valueOf(changedLBCDTO.getType()), equipmentService::findById, TestDataFactory.createSizeBounds()),
+                    LBCDtoMapper.toDomain(changedLBCDTO, equipmentService::findById, TestDataFactory.createSizeBounds()),
                     changedLBCDTO.isEquipmentProvided()
             );
             assertEquals(

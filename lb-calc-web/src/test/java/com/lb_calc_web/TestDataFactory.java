@@ -148,7 +148,7 @@ public final class TestDataFactory {
 
     /** Восстанавливает LB для теста с типом, заданным в тестовом DTO. */
     public static LB restoreLB(LBDTO dto) {
-        return com.lb_calc_web.mapper.dto.LBDtoMapper.toDomain(dto, TypeLb.valueOf(dto.getType()), createSizeBounds());
+        return com.lb_calc_web.mapper.dto.LBDtoMapper.toDomain(dto, createSizeBounds());
     }
 
     public static LBCDTO validLBCDTO(Long id) {
@@ -186,7 +186,6 @@ public final class TestDataFactory {
     public static LBC validLBC(Long id) {
         return LBCDtoMapper.toDomain(
                 validLBCDTO(id),
-                type1(),
                 equipmentId -> {
                     throw new IllegalStateException("Оборудование в тестовой конфигурации не загружается");
                 },
