@@ -8,6 +8,7 @@ import com.lb_calc_web.domain.model.LB;
 import com.lb_calc_web.domain.model.LC;
 import com.lb_calc_web.domain.model.LBC;
 import com.lb_calc_web.mapper.dto.ALSDtoMapper;
+import com.lb_calc_web.mapper.dto.EmployeeDtoMapper;
 import com.lb_calc_web.mapper.dto.ProjectDtoMapper;
 import com.lb_calc_web.mapper.dto.LCDtoMapper;
 import com.lb_calc_web.mapper.dto.LBCDtoMapper;
@@ -249,11 +250,10 @@ public class ProjectController
                         ? projectService.findById(projectId)
                         : projectService.initProject(dto.getCompany());
 
-        ProjectDTO metadataDto = ProjectDtoMapper.toDto(metadata, null);
-        dto.setCreatedBy(metadataDto.getCreatedBy());
-        dto.setCreatedAt(metadataDto.getCreatedAt());
-        dto.setUpdatedBy(metadataDto.getUpdatedBy());
-        dto.setUpdatedAt(metadataDto.getUpdatedAt());
+        dto.setCreatedBy(EmployeeDtoMapper.toDto(metadata.getCreatedBy()));
+        dto.setCreatedAt(metadata.getCreatedAt());
+        dto.setUpdatedBy(EmployeeDtoMapper.toDto(metadata.getUpdatedBy()));
+        dto.setUpdatedAt(metadata.getUpdatedAt());
     }
 
     /**
@@ -944,12 +944,7 @@ public class ProjectController
     public ResponseEntity<Resource> saveProjectToExcel(
             @PathVariable Long id
     ) {
-        ProjectDTO project =
-                ProjectDtoMapper.toDto(projectService.findById(id), null);
-
-        String filename =
-                project.getName()
-                        + ".xlsx";
+        String filename = projectService.findById(id).getName() + ".xlsx";
 
         InputStreamResource file =
                 new InputStreamResource(

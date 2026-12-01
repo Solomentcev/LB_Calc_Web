@@ -102,8 +102,8 @@ public class LBController extends BaseCatalogController {
 
         try {
 
-            LBDTO savedLB =
-                    LBDtoMapper.toDto(lbService.saveLB(LBDtoMapper.toDomain(lb, TypeLb.valueOf(lb.getType()), sizeBounds)), sizeBounds);
+            LB savedLB =
+                    lbService.saveLB(LBDtoMapper.toDomain(lb, TypeLb.valueOf(lb.getType()), sizeBounds));
 
             return "redirect:/lbs/" + savedLB.getId();
 
