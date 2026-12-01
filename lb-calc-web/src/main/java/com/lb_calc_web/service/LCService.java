@@ -10,6 +10,8 @@ import com.lb_calc_web.domain.model.ControlConfiguration;
 import com.lb_calc_web.domain.model.FunctionalConfiguration;
 import com.lb_calc_web.domain.model.LC;
 import com.lb_calc_web.repository.domain.LCStore;
+import com.lb_calc_web.repository.LCRepository;
+import com.lb_calc_web.entity.LCEntity;
 import com.lb_calc_web.service.validation.ValidationResult;
 import com.lb_calc_web.service.validation.ValidationSizeException;
 import com.lb_calc_web.service.validation.size.SizeValidator;
@@ -31,18 +33,21 @@ public class LCService {
 
     private final FindOrCreateLockService findOrCreateLockService;
     private final LCStore lcStore;
+    private final LCRepository lcRepository;
     private final SizeValidator sizeValidator;
     private final SizeBounds sizeBounds;
     private final EquipmentService equipmentService;
 
     public LCService(
             LCStore lcStore,
+            LCRepository lcRepository,
             FindOrCreateLockService findOrCreateLockService,
             SizeValidator sizeValidator,
             SizeBounds sizeBounds,
             EquipmentService equipmentService
     ) {
         this.lcStore = Objects.requireNonNull(lcStore);
+        this.lcRepository = Objects.requireNonNull(lcRepository);
         this.findOrCreateLockService = Objects.requireNonNull(findOrCreateLockService);
         this.sizeValidator = Objects.requireNonNull(sizeValidator);
         this.sizeBounds = Objects.requireNonNull(sizeBounds);
@@ -100,6 +105,12 @@ public class LCService {
     public List<LC> findAll() {
         logger.debug("Получение списка LC");
         return lcStore.findAll();
+    }
+
+    /** Временная операция связывания LC с ALS; будет перенесена в persistence-адаптер ALS. */
+    @Transactional(readOnly = true)
+    public LCEntity findEntityById(Long id) {
+        return lcRepository.findEntityById(id);
     }
 
     /** Находит доменную модель управляющего модуля LC по идентификатору. */
