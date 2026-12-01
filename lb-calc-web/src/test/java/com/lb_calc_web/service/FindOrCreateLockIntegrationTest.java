@@ -109,27 +109,27 @@ class FindOrCreateLockIntegrationTest {
     @Test
     void saveConfigurations_shouldReuseIdenticalNestedConfigurations() {
         ALS alsDomain = alsService.prepareConfiguration(
-                null, TestDataFactory.validALS(0L), false);
+                null, TestDataFactory.validALS(null), false);
         ALS als = alsService.saveALS(alsDomain);
         ALS sameAlsDomain = alsService.prepareConfiguration(
                 null, TestDataFactory.validALS(null), false);
         ALS sameAls = alsService.saveALS(sameAlsDomain);
 
         ALS lbcAlsDomain = alsService.prepareConfiguration(
-                null, TestDataFactory.restoreALS(TestDataFactory.validLBCALSDTO(0L)), false);
+                null, TestDataFactory.restoreALS(TestDataFactory.validLBCALSDTO(null)), false);
         ALS lbcAls = alsService.saveALS(lbcAlsDomain);
         ALS sameLbcAlsDomain = alsService.prepareConfiguration(
                 null, TestDataFactory.restoreALS(TestDataFactory.validLBCALSDTO(null)), false);
         ALS sameLbcAls = alsService.saveALS(sameLbcAlsDomain);
 
-        LC lcDomain = TestDataFactory.validLC(0L);
+        LC lcDomain = TestDataFactory.validLC(null);
         configureEquipment(lcDomain);
         LC lc = lcService.saveLC(lcDomain);
         LC sameLcDomain = TestDataFactory.validLC(null);
         configureEquipment(sameLcDomain);
         LC sameLc = lcService.saveLC(sameLcDomain);
 
-        LBC lbcDomain = TestDataFactory.validLBC(0L);
+        LBC lbcDomain = TestDataFactory.validLBC(null);
         configureEquipment(lbcDomain);
         LBC lbc = lbcService.saveLBC(lbcDomain);
         LBC sameLbcDomain = TestDataFactory.validLBC(null);
