@@ -388,8 +388,7 @@ public class ProjectController
         ALSDTO persisted = ALSDtoMapper.toDto(persistedALS, sizeBounds);
         als.setLC(persisted.getLC());
         als.setLBC(persisted.getLBC());
-        com.lb_calc_web.domain.model.Project preview =
-                projectService.findById(projectId);
+        com.lb_calc_web.domain.model.Project preview;
         ALS replacement = null;
         try {
             ALS restored = ALSDtoMapper.toDomain(
@@ -402,8 +401,10 @@ public class ProjectController
         } catch (ValidationSizeException exception) {
             model.addAttribute("ALSErrors",
                     ValidationErrorFormatter.format(exception.getValidationResult()));
+            preview = projectService.findById(projectId);
         } catch (IllegalArgumentException exception) {
             model.addAttribute("ALSErrors", List.of(exception.getMessage()));
+            preview = projectService.findById(projectId);
         }
         model.addAttribute("project", ProjectDtoMapper.toDto(preview, sizeBounds));
         if (replacement != null) {
