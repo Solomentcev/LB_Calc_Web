@@ -519,7 +519,6 @@ public class ProjectController
     public String refreshLC(@PathVariable Long projectId, @PathVariable Long alsId,
                             @PathVariable Long lcId, @ModelAttribute("lc") LCDTO lc, Model model) {
         ALS sourceALS = projectService.findALSInProject(projectId, alsId);
-        projectService.findLCInProject(projectId, alsId, lcId);
         lc.setId(lcId);
         com.lb_calc_web.domain.model.Project preview = projectService.findById(projectId);
         ALS updatedALS = sourceALS;
@@ -564,7 +563,6 @@ public class ProjectController
         LC replacement = null;
         try {
             lc.setId(lcId);
-            projectService.findLCInProject(projectId, alsId, lcId);
             replacement = LCDtoMapper.toDomain(
             lc, equipmentService::findById,
                     sizeBounds);
@@ -658,7 +656,6 @@ public class ProjectController
     public String refreshLBC(@PathVariable Long projectId, @PathVariable Long alsId,
                              @PathVariable Long lbcId, @ModelAttribute("lbc") LBCDTO lbc, Model model) {
         ALS sourceALS = projectService.findALSInProject(projectId, alsId);
-        projectService.findLBCInProject(projectId, alsId, lbcId);
         lbc.setId(lbcId);
         com.lb_calc_web.domain.model.Project preview = projectService.findById(projectId);
         ALS updatedALS = sourceALS;
@@ -701,7 +698,6 @@ public class ProjectController
         LBC replacement = null;
         try {
             lbc.setId(lbcId);
-            projectService.findLBCInProject(projectId, alsId, lbcId);
             replacement = LBCDtoMapper.toDomain(lbc, equipmentService::findById, sizeBounds);
             ALS savedALS = projectService.saveControlModuleAtProject(
                     projectId,
@@ -778,7 +774,6 @@ public class ProjectController
     public String refreshLB(@PathVariable Long projectId, @PathVariable Long alsId,
                             @PathVariable Long lbId, @ModelAttribute("lb") LBDTO lb,
                             Model model) {
-        projectService.findLBInProject(projectId, alsId, lbId);
         lb.setId(lbId);
         com.lb_calc_web.domain.model.Project preview = projectService.findById(projectId);
         ALS sourceALS = projectService.findALSInProject(projectId, alsId);
@@ -821,7 +816,6 @@ public class ProjectController
     ) {
         LB replacement = null;
         try {
-            projectService.findLBInProject(projectId, alsId, lbId);
             lb.setId(lbId);
             replacement = LBDtoMapper.toDomain(lb, sizeBounds);
             ALS savedALS = projectService.saveLBAtProject(
