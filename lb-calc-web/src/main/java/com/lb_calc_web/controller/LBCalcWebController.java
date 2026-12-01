@@ -20,6 +20,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
@@ -154,5 +155,19 @@ public class LBCalcWebController {
         model.addAttribute("size", pageable.getPageSize());
         model.addAttribute("directionDoorOpeningList", List.of(DirectionDoorOpening.values()));
         return "lbs/lbs";
+    }
+
+    /** Удаляет LB из каталога, если он не используется в ALS. */
+    @PostMapping("/lbs/{id}/delete")
+    public String deleteLB(@org.springframework.web.bind.annotation.PathVariable Long id) {
+        lbService.deleteLB(id);
+        return "redirect:/lbs";
+    }
+
+    /** Удаляет LC из каталога, если он не используется в ALS. */
+    @PostMapping("/lcs/{id}/delete")
+    public String deleteLC(@org.springframework.web.bind.annotation.PathVariable Long id) {
+        lcService.deleteLC(id);
+        return "redirect:/lcs";
     }
 }
