@@ -234,7 +234,7 @@ public class ALSService {
 
     /** Добавляет в ALS новый модуль хранения LB. */
     public ALS addNewLB(ALS als) {
-        logger.debug("Добавление LB в АКХ: alsId={}", als.getId());
+        logger.debug("Добавление LB в АКХ: alsId={}", als == null ? null : als.getId());
 
         Objects.requireNonNull(als, "ALS не должен быть null");
         als.addStorageModule(lbService.createLB(
@@ -245,7 +245,7 @@ public class ALSService {
 
     /** Удаляет из ALS выбранный экземпляр LB. */
     public ALS deleteLB(ALS als, Long lbId) {
-        logger.debug("Удаление LB из АКХ: alsId={}, lbId={}", als.getId(), lbId);
+        logger.debug("Удаление LB из АКХ: alsId={}, lbId={}", als == null ? null : als.getId(), lbId);
 
         Objects.requireNonNull(als, "ALS не должен быть null");
         Objects.requireNonNull(lbId, "Идентификатор LB не должен быть null");
@@ -262,7 +262,7 @@ public class ALSService {
 
     /** Заменяет только выбранный экземпляр LB в конфигурации ALS. */
     public ALS replaceLB(ALS als, Long lbId, LB replacement) {
-        logger.debug("Замена LB в АКХ: alsId={}, lbId={}, replacementId={}", als.getId(), lbId, replacement.getId());
+        logger.debug("Замена LB в АКХ: alsId={}, lbId={}, replacementId={}", als == null ? null : als.getId(), lbId, replacement == null ? null : replacement.getId());
 
         Objects.requireNonNull(als, "ALS не должен быть null");
         Objects.requireNonNull(lbId, "Идентификатор LB не должен быть null");
@@ -280,7 +280,7 @@ public class ALSService {
 
     /** Находит модуль указанного типа внутри конфигурации ALS. */
     public <T extends Module> T findModuleInALS(ALS als, Long moduleId, Class<T> moduleType) {
-        logger.debug("Поиск модуля в АКХ: alsId={}, moduleId={}, type={}", als.getId(), moduleId, moduleType.getSimpleName());
+        logger.debug("Поиск модуля в АКХ: alsId={}, moduleId={}, type={}", als == null ? null : als.getId(), moduleId, moduleType == null ? null : moduleType.getSimpleName());
 
         Objects.requireNonNull(als, "ALS не должен быть null");
         Objects.requireNonNull(moduleId, "Идентификатор модуля не должен быть null");
@@ -322,7 +322,7 @@ public class ALSService {
      * Заменяет LBC модулем LC. Встроенная часть хранения LBC удаляется.
      */
     public ALS replaceWithNewLC(ALS als) {
-        logger.debug("Преобразование LBC в LC: alsId={}", als.getId());
+        logger.debug("Преобразование LBC в LC: alsId={}", als == null ? null : als.getId());
 
         Objects.requireNonNull(als, "ALS не должен быть null");
         LBC current = als.getLBC();
@@ -357,7 +357,7 @@ public class ALSService {
 
     /** Заменяет управляющий модуль ALS новым модулем LBC. */
     public ALS replaceWithNewLBC(ALS als) {
-        logger.debug("Замена модуля управления на LBC: alsId={}", als.getId());
+        logger.debug("Замена модуля управления на LBC: alsId={}", als == null ? null : als.getId());
 
         Objects.requireNonNull(als, "ALS не должен быть null");
         LBC replacement = lbcService.createLBC(
