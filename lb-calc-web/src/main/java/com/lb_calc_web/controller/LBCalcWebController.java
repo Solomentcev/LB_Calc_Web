@@ -113,14 +113,8 @@ public class LBCalcWebController extends BaseCatalogController {
                 displayPurpose, accessPurpose, paymentPurpose, printerPurpose, colorBody, colorDoor);
         var result = lcService.findPage(filter, pageable).map(lc -> LCDtoMapper.toDto(lc, sizeBounds));
         model.addAttribute("lcs", result.getContent());
-        model.addAttribute("page", result);
         model.addAttribute("filters", filter);
-        model.addAttribute("sort", Set.of("id", "name", "height", "width", "depth",
-                "displayPurpose", "accessSort", "paymentPurpose", "printerPurpose",
-                "colorBody", "colorDoor").contains(sort) ? sort : "id");
-        model.addAttribute("direction", pageable.getSort().stream().findFirst()
-                .map(order -> order.getDirection().name().toLowerCase()).orElse("asc"));
-        model.addAttribute("size", pageable.getPageSize());
+        CatalogPageSupport.addModelAttributes(model, result, pageable, "/lcs", CatalogPageSupport.sortOptions());
         return "lcs/lcs";
     }
 
@@ -139,12 +133,8 @@ public class LBCalcWebController extends BaseCatalogController {
         Pageable pageable = CatalogPageSupport.pageable(page, size, sort, direction, "id", allowedSorts);
         var result = lbService.findPage(filter, pageable).map(LBDtoMapper::toDto);
         model.addAttribute("lbs", result.getContent());
-        model.addAttribute("page", result);
         model.addAttribute("filters", filter);
-        model.addAttribute("sort", allowedSorts.contains(sort) ? sort : "id");
-        model.addAttribute("direction", pageable.getSort().stream().findFirst()
-                .map(order -> order.getDirection().name().toLowerCase()).orElse("asc"));
-        model.addAttribute("size", pageable.getPageSize());
+        CatalogPageSupport.addModelAttributes(model, result, pageable, "/lbs", CatalogPageSupport.sortOptions());
         return "lbs/lbs";
     }
 
