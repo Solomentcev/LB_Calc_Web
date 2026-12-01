@@ -19,40 +19,47 @@ import java.util.List;
 /** Общие справочные значения для серверных представлений. */
 public abstract class BaseCatalogController {
 
+    protected final List<Colors> colorsList = Arrays.asList(Colors.values());
+    protected final List<PositionControlModule> positionControlModuleList =
+            Arrays.asList(PositionControlModule.values());
+
+    protected final List<DirectionDoorOpening> directionDoorOpeningList =
+            Arrays.asList(DirectionDoorOpening.values());
+
     /** Возвращает допустимые функциональные назначения дисплея. */
     @ModelAttribute("displayPurposes")
     public List<DisplayPurpose> displayPurposes() {
-        return List.of(DisplayPurpose.values());
+        return Arrays.asList(DisplayPurpose.values());
     }
 
     /** Возвращает допустимые способы доступа. */
     @ModelAttribute("accessPurposes")
     public List<AccessPurpose> accessPurposes() {
-        return List.of(AccessPurpose.values());
+        return Arrays.asList(AccessPurpose.values());
     }
 
     /** Возвращает допустимые назначения оплаты. */
     @ModelAttribute("paymentPurposes")
     public List<PaymentPurpose> paymentPurposes() {
-        return List.of(PaymentPurpose.values());
+        return Arrays.asList(PaymentPurpose.values());
     }
 
     /** Возвращает допустимые назначения печати. */
     @ModelAttribute("printerPurposes")
     public List<PrinterPurpose> printerPurposes() {
-        return List.of(PrinterPurpose.values());
+        return Arrays.asList(PrinterPurpose.values());
     }
 
     /** Возвращает справочник цветов для выбора в формах каталога. */
     @ModelAttribute("colorsList")
     public List<Colors> colorsList() {
-        return List.of(Colors.values());
+        return colorsList;
     }
 
     /** Возвращает допустимые положения управляющего модуля. */
     @ModelAttribute("positionControlModuleList")
     public List<PositionControlModule> positionControlModuleList() {
-        return List.of(PositionControlModule.values());
+        return positionControlModuleList;
     }
 
     /** Возвращает типы LB, разрешённые конфигурацией приложения. */
@@ -70,7 +77,7 @@ public abstract class BaseCatalogController {
     /** Возвращает допустимые направления открывания дверей. */
     @ModelAttribute("directionDoorOpeningList")
     public List<DirectionDoorOpening> directionDoorOpeningList() {
-        return List.of(DirectionDoorOpening.values());
+        return directionDoorOpeningList;
     }
 
 }
