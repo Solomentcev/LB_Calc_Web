@@ -1,6 +1,5 @@
 package com.lb_calc_web.controller;
 
-import com.lb_calc_web.domain.attributes.TypeLb;
 import com.lb_calc_web.dto.ALSDTO;
 import com.lb_calc_web.dto.LBCDTO;
 import com.lb_calc_web.dto.LCDTO;
@@ -167,7 +166,7 @@ public class ALSController extends BaseCatalogController {
         alsService.findModuleInALS(als, lbId, LB.class);
         lb.setId(lbId);
         try {
-            LB replacement = LBDtoMapper.toDomain(lb, TypeLb.valueOf(lb.getType()), sizeBounds);
+            LB replacement = LBDtoMapper.toDomain(lb, sizeBounds);
             als = alsService.replaceLB(als.copy(), lbId, replacement);
             lb = LBDtoMapper.toDto(replacement, sizeBounds);
         } catch (IllegalArgumentException exception) {
@@ -194,7 +193,7 @@ public class ALSController extends BaseCatalogController {
             alsService.findModuleInALS(als, lbId, LB.class);
             lb.setId(lbId);
 
-            LB replacement = LBDtoMapper.toDomain(lb, TypeLb.valueOf(lb.getType()), sizeBounds);
+            LB replacement = LBDtoMapper.toDomain(lb, sizeBounds);
             ALS saved = alsService.saveALS(alsService.replaceLB(als, lbId, replacement));
             return "redirect:/alss/" + saved.getId();
         } catch (ValidationSizeException e) {
@@ -328,9 +327,7 @@ public class ALSController extends BaseCatalogController {
             com.lb_calc_web.domain.model.ALS als = alsService.findById(alsId);
             lbc.setId(lbcId);
 
-            LBC replacement = LBCDtoMapper.toDomain(
-                    lbc, TypeLb.valueOf(lbc.getType()),
-                    equipmentService::findById, sizeBounds);
+            LBC replacement = LBCDtoMapper.toDomain(lbc, equipmentService::findById, sizeBounds);
             com.lb_calc_web.domain.model.ALS saved =
                     alsService.replaceControlModuleAndSaveALS(als, replacement, lbc.isEquipmentProvided());
             return "redirect:/alss/" + saved.getId();
@@ -358,9 +355,7 @@ public class ALSController extends BaseCatalogController {
         alsService.findModuleInALS(source, lbcId, com.lb_calc_web.domain.model.LBC.class);
         lbc.setId(lbcId);
         try {
-            LBC replacement = LBCDtoMapper.toDomain(
-                    lbc, TypeLb.valueOf(lbc.getType()),
-                    equipmentService::findById, sizeBounds);
+            LBC replacement = LBCDtoMapper.toDomain(lbc, equipmentService::findById, sizeBounds);
             alsService.prepareForReplacement(source, replacement, lbc.isEquipmentProvided());
             source = alsService.replaceControlModule(source.copy(), replacement);
             lbc = LBCDtoMapper.toDto(replacement, sizeBounds);

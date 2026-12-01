@@ -1,7 +1,6 @@
 package com.lb_calc_web.mapper.dto;
 
 import com.lb_calc_web.TestDataFactory;
-import com.lb_calc_web.domain.attributes.TypeLb;
 import com.lb_calc_web.domain.equipment.Equipment;
 import java.util.function.Function;
 import com.lb_calc_web.domain.model.LBC;
@@ -12,16 +11,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class LBCDtoMapperTest {
 
-    private static final class TestDataFactoryType {
-        private static TypeLb type(LBCDTO dto) {
-            return TypeLb.valueOf(dto.getType());
-        }
-    }
-
     @Test
     void toDomain_shouldMapFunctionalAndStructuralConfiguration() {
         LBCDTO dto = TestDataFactory.validLBCDTO(1L);
-        LBC domain = LBCDtoMapper.toDomain(dto, TestDataFactoryType.type(dto), id -> { throw new IllegalStateException(); },
+        LBC domain = LBCDtoMapper.toDomain(dto, id -> { throw new IllegalStateException(); },
                 TestDataFactory.createSizeBounds());
 
         assertNotNull(domain);

@@ -1,6 +1,5 @@
 package com.lb_calc_web.controller;
 
-import com.lb_calc_web.domain.attributes.TypeLb;
 import com.lb_calc_web.domain.model.LBC;
 import com.lb_calc_web.mapper.dto.EquipmentDtoMapper;
 import com.lb_calc_web.service.EquipmentService;
@@ -111,9 +110,7 @@ public class LBCController extends BaseCatalogController {
     public String refreshLBC(@ModelAttribute("lbc") LBCDTO lbc, Model model) {
         model.addAttribute("pageContext", "CATALOG");
         try {
-            LBC domain = LBCDtoMapper.toDomain(
-                    lbc, TypeLb.valueOf(lbc.getType()),
-                    equipmentService::findById, sizeBounds);
+            LBC domain = LBCDtoMapper.toDomain(lbc, equipmentService::findById, sizeBounds);
             var fallback = domain.getId() == null ? null
                     : lbcService.findById(domain.getId()).getControlConfiguration();
             var preparedConfiguration = domain.getControlConfiguration();
@@ -142,9 +139,7 @@ public class LBCController extends BaseCatalogController {
     ) {
         model.addAttribute("pageContext", "CATALOG");
         try {
-            LBC domain = LBCDtoMapper.toDomain(
-                    lbc, TypeLb.valueOf(lbc.getType()),
-                    equipmentService::findById, sizeBounds);
+            LBC domain = LBCDtoMapper.toDomain(lbc, equipmentService::findById, sizeBounds);
             var fallback = domain.getId() == null ? null
                     : lbcService.findById(domain.getId()).getControlConfiguration();
             var preparedConfiguration = domain.getControlConfiguration();

@@ -1,6 +1,5 @@
 package com.lb_calc_web.controller.api;
 
-import com.lb_calc_web.domain.attributes.TypeLb;
 import com.lb_calc_web.controller.api.response.ApiResponse;
 import com.lb_calc_web.dto.ALSDTO;
 import com.lb_calc_web.dto.LBCDTO;
@@ -551,10 +550,7 @@ public class ProjectRestController {
 
             projectService.findLBCInProject(projectId, alsId, lbcId);
             lbc.setId(lbcId);
-            LBC replacement = LBCDtoMapper.toDomain(
-                    lbc,
-                    TypeLb.valueOf(lbc.getType()),
-                    equipmentService::findById, sizeBounds);
+            LBC replacement = LBCDtoMapper.toDomain(lbc, equipmentService::findById, sizeBounds);
             ALS savedALS = projectService.saveControlModuleAtProject(
                     projectId,
                     alsId,
@@ -630,8 +626,7 @@ public class ProjectRestController {
                 );
             }
 
-            LB replacement = LBDtoMapper.toDomain(
-                    lb, TypeLb.valueOf(lb.getType()), sizeBounds);
+            LB replacement = LBDtoMapper.toDomain(lb, sizeBounds);
             ALS savedALS = projectService.saveLBAtProject(
                     projectId,
                     alsId,

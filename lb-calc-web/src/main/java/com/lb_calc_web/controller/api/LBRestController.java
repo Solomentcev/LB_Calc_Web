@@ -1,6 +1,5 @@
 package com.lb_calc_web.controller.api;
 
-import com.lb_calc_web.domain.attributes.TypeLb;
 import com.lb_calc_web.controller.api.response.ApiResponse;
 import com.lb_calc_web.dto.LBDTO;
 import com.lb_calc_web.mapper.dto.LBDtoMapper;
@@ -202,7 +201,7 @@ public class LBRestController {
                 dto != null ? dto.getType() : null
         );
 
-            LBDTO saved = LBDtoMapper.toDto(lbService.saveLB(LBDtoMapper.toDomain(dto, TypeLb.valueOf(dto.getType()), sizeBounds)), null);
+            LBDTO saved = LBDtoMapper.toDto(lbService.saveLB(LBDtoMapper.toDomain(dto, sizeBounds)), null);
 
             return ResponseEntity.status(HttpStatus.CREATED).body(
                     ApiResponse.success(

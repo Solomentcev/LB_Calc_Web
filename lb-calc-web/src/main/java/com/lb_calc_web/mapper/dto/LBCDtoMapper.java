@@ -11,7 +11,6 @@ import com.lb_calc_web.dto.LBCDTO;
 import com.lb_calc_web.service.image.LBCImageService;
 
 import java.util.List;
-import java.util.Objects;
 import java.util.function.Function;
 
 /** Преобразует LBC между транспортной и доменной моделями. */
@@ -57,19 +56,14 @@ public final class LBCDtoMapper {
     /** Восстанавливает LBC с заданными ограничениями физической геометрии. */
     public static LBC toDomain(
             LBCDTO dto,
-            TypeLb typeLb,
             Function<Long, Equipment> equipmentLookup,
             SizeBounds bounds
     ) {
         if (dto == null) {
             return null;
         }
-        Objects.requireNonNull(typeLb, "Тип LBC не должен быть null");
+        TypeLb typeLb = TypeLb.valueOf(dto.getType());
         Objects.requireNonNull(equipmentLookup, "equipmentLookup не должен быть null");
-        if (!Objects.equals(dto.getType(), typeLb.getType())) {
-            throw new IllegalArgumentException(
-                    "Переданный конструктивный тип не соответствует типу DTO LBC");
-        }
 
         ControlConfiguration configuration = ControlConfigurationDtoMapper.toDomain(
                 dto.getFunctionalConfiguration(),

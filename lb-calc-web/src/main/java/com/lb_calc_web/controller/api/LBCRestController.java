@@ -1,6 +1,5 @@
 package com.lb_calc_web.controller.api;
 
-import com.lb_calc_web.domain.attributes.TypeLb;
 import com.lb_calc_web.controller.api.response.ApiResponse;
 import com.lb_calc_web.domain.model.LBC;
 import com.lb_calc_web.dto.LBCDTO;
@@ -150,11 +149,7 @@ public class LBCRestController {
     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "Модуль LBC создан")
     @Operation(summary = "Сохранить LBC")
     public ResponseEntity<ApiResponse<LBCDTO>> saveLBC(@RequestBody @Valid LBCDTO dto) {
-        LBC domain = LBCDtoMapper.toDomain(
-                dto,
-                TypeLb.valueOf(dto.getType()),
-                equipmentService::findById, sizeBounds
-        );
+        LBC domain = LBCDtoMapper.toDomain(dto, equipmentService::findById, sizeBounds);
         var fallback = domain.getId() == null ? null
                 : lbcService.findById(domain.getId()).getControlConfiguration();
         var preparedConfiguration = domain.getControlConfiguration();

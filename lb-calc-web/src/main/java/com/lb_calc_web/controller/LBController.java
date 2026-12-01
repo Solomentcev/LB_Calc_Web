@@ -1,6 +1,5 @@
 package com.lb_calc_web.controller;
 
-import com.lb_calc_web.domain.attributes.TypeLb;
 import com.lb_calc_web.service.validation.size.SizeBounds;
 import com.lb_calc_web.domain.model.LB;
 import com.lb_calc_web.dto.LBDTO;
@@ -76,7 +75,7 @@ public class LBController extends BaseCatalogController {
     public String refreshLB(@ModelAttribute("lb") LBDTO lb, Model model) {
         model.addAttribute("pageContext", "CATALOG");
         try {
-            lb = LBDtoMapper.toDto(LBDtoMapper.toDomain(lb, TypeLb.valueOf(lb.getType()), sizeBounds), sizeBounds);
+            lb = LBDtoMapper.toDto(LBDtoMapper.toDomain(lb, sizeBounds), sizeBounds);
         } catch (IllegalArgumentException exception) {
             model.addAttribute("errors", List.of("Проверьте введённые параметры модуля."));
         }
@@ -103,7 +102,7 @@ public class LBController extends BaseCatalogController {
         try {
 
             LB savedLB =
-                    lbService.saveLB(LBDtoMapper.toDomain(lb, TypeLb.valueOf(lb.getType()), sizeBounds));
+                    lbService.saveLB(LBDtoMapper.toDomain(lb, sizeBounds));
 
             return "redirect:/lbs/" + savedLB.getId();
 

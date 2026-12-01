@@ -8,7 +8,6 @@ import com.lb_calc_web.dto.LBDTO;
 import com.lb_calc_web.service.validation.size.SizeBounds;
 import com.lb_calc_web.service.image.LBImageService;
 
-import java.util.Objects;
 
 /** Преобразует доменную модель LB в DTO и восстанавливает её из DTO. */
 public final class LBDtoMapper {
@@ -52,16 +51,12 @@ public final class LBDtoMapper {
      * Преобразует DTO в доменную модель с конструктивным типом,
      * разрешённым application-слоем.
      */
-    public static LB toDomain(LBDTO dto, TypeLb typeLb, SizeBounds bounds) {
+    public static LB toDomain(LBDTO dto, SizeBounds bounds) {
         if (dto == null) {
             return null;
         }
 
-        Objects.requireNonNull(typeLb, "Тип LB не должен быть null");
-        if (!Objects.equals(dto.getType(), typeLb.getType())) {
-            throw new IllegalArgumentException(
-                    "Переданный конструктивный тип не соответствует типу DTO LB");
-        }
+        TypeLb typeLb = TypeLb.valueOf(dto.getType());
 
         LB domain = new LB(
                 dto.getHeight(),

@@ -1,6 +1,5 @@
 package com.lb_calc_web.controller;
 
-import com.lb_calc_web.domain.attributes.TypeLb;
 import com.lb_calc_web.dto.ALSDTO;
 import com.lb_calc_web.service.EquipmentService;
 import com.lb_calc_web.domain.model.ALS;
@@ -665,10 +664,7 @@ public class ProjectController
         ALS updatedALS = sourceALS;
         LBCDTO lbcForm = lbc;
         try {
-            com.lb_calc_web.domain.model.LBC replacement = LBCDtoMapper.toDomain(
-                    lbc, TypeLb.valueOf(lbc.getType()),
-                    equipmentService::findById,
-                    sizeBounds);
+            com.lb_calc_web.domain.model.LBC replacement = LBCDtoMapper.toDomain(lbc, equipmentService::findById, sizeBounds);
             alsService.prepareForReplacement(sourceALS, replacement, lbc.isEquipmentProvided());
             ALS candidateALS = alsService.replaceControlModule(sourceALS.copy(), replacement);
             preview = projectService.previewALSReplacement(projectId, alsId, candidateALS);
@@ -706,10 +702,7 @@ public class ProjectController
         try {
             lbc.setId(lbcId);
             projectService.findLBCInProject(projectId, alsId, lbcId);
-            replacement = LBCDtoMapper.toDomain(
-                    lbc, TypeLb.valueOf(lbc.getType()),
-                    equipmentService::findById,
-                    sizeBounds);
+            replacement = LBCDtoMapper.toDomain(lbc, equipmentService::findById, sizeBounds);
             ALS savedALS = projectService.saveControlModuleAtProject(
                     projectId,
                     alsId,
@@ -792,8 +785,7 @@ public class ProjectController
         ALS updatedALS = sourceALS;
         LB replacement = null;
         try {
-            replacement = LBDtoMapper.toDomain(
-                    lb, TypeLb.valueOf(lb.getType()), sizeBounds);
+            replacement = LBDtoMapper.toDomain(lb, sizeBounds);
             ALS candidateALS = alsService.replaceLB(sourceALS.copy(), lbId, replacement);
             preview = projectService.previewALSReplacement(projectId, alsId, candidateALS);
             updatedALS = candidateALS;
@@ -831,8 +823,7 @@ public class ProjectController
         try {
             projectService.findLBInProject(projectId, alsId, lbId);
             lb.setId(lbId);
-            replacement = LBDtoMapper.toDomain(
-                    lb, TypeLb.valueOf(lb.getType()), sizeBounds);
+            replacement = LBDtoMapper.toDomain(lb, sizeBounds);
             ALS savedALS = projectService.saveLBAtProject(
                     projectId,
                     alsId,
