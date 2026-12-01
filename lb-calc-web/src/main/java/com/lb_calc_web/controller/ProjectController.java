@@ -153,8 +153,10 @@ public class ProjectController
                                  @ModelAttribute("project") ProjectDTO project,
                                  Model model) {
         project.setId(id);
-        populateServerMetadata(project, id);
-        populateProjectComposition(project, id);
+        com.lb_calc_web.domain.model.Project persisted =
+                id != null && id > 0 ? projectService.findById(id) : null;
+        populateServerMetadata(project, persisted);
+        populateProjectComposition(project, persisted);
         try {
             com.lb_calc_web.domain.model.Project domain =
                     ProjectDtoMapper.toDomain(project, dto -> {
@@ -192,8 +194,10 @@ public class ProjectController
              * ID из URL имеет приоритет над значением формы.
              */
             project.setId(id);
-            populateServerMetadata(project, id);
-            populateProjectComposition(project, id);
+            com.lb_calc_web.domain.model.Project persisted =
+                    id != null && id > 0 ? projectService.findById(id) : null;
+            populateServerMetadata(project, persisted);
+            populateProjectComposition(project, persisted);
 
             com.lb_calc_web.domain.model.Project domain =
                     com.lb_calc_web.mapper.dto.ProjectDtoMapper.toDomain(
@@ -238,11 +242,12 @@ public class ProjectController
      * @param dto DTO проекта из формы
      * @param projectId идентификатор проекта из URL
      */
-    private void populateServerMetadata(ProjectDTO dto, Long projectId) {
+    private void populateServerMetadata(
+            ProjectDTO dto,
+            com.lb_calc_web.domain.model.Project persisted
+    ) {
         com.lb_calc_web.domain.model.Project metadata =
-                projectId != null && projectId > 0
-                        ? projectService.findById(projectId)
-                        : projectService.initProject(dto.getCompany());
+                persisted != null ? persisted : projectService.initProject(dto.getCompany());
 
         dto.setCreatedBy(EmployeeDtoMapper.toDto(metadata.getCreatedBy()));
         dto.setCreatedAt(metadata.getCreatedAt());
@@ -259,10 +264,13 @@ public class ProjectController
      * @param dto DTO проекта из формы
      * @param projectId идентификатор проекта
      */
-    private void populateProjectComposition(ProjectDTO dto, Long projectId) {
-        if (projectId != null && projectId > 0) {
-            ProjectDTO persisted = ProjectDtoMapper.toDto(projectService.findById(projectId), sizeBounds);
-            dto.setAlsList(persisted.getAlsList());
+    private void populateProjectComposition(
+            ProjectDTO dto,
+            com.lb_calc_web.domain.model.Project persisted
+    ) {
+        if (persisted != null) {
+            ProjectDTO persistedDto = ProjectDtoMapper.toDto(persisted, sizeBounds);
+            dto.setAlsList(persistedDto.getAlsList());
         } else if (dto.getAlsList() == null || dto.getAlsList().isEmpty()) {
             dto.setAlsList(List.of(ALSDtoMapper.toDto(alsService.createALS(), sizeBounds)));
         } else {
@@ -307,7 +315,7 @@ public class ProjectController
          */
         if (id == null || id <= 0) {
             draft.getAlsList().add(ALSDtoMapper.toDto(alsService.createALS(), sizeBounds));
-            populateProjectComposition(draft, id);
+            populateProjectComposition(draft, null);
             model.addAttribute("project", draft);
             return "projects/project";
         }
