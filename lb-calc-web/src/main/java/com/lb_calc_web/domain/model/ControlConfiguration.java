@@ -67,7 +67,7 @@ public class ControlConfiguration {
 
     /**
      * Обновляет функциональные назначения и удаляет оборудование, которое больше им не соответствует.
-     * Недостающие модели подбираются методом {@link #configureEquipment} из каталога.
+     * Недостающие модели подбираются методом {@link #prepareFunctionalEquipment} из каталога.
      */
     public void setFunctionalConfiguration(FunctionalConfiguration configuration) {
         FunctionalConfiguration normalized = RESOLVER.normalize(Objects.requireNonNull(
@@ -85,16 +85,32 @@ public class ControlConfiguration {
      * Уже выбранные совместимые модели и их количества сохраняются; системное оборудование
      * не затрагивается функциональными требованиями.
      */
-    public void configureEquipment(
-            FunctionalConfiguration configuration,
+    public void prepareFunctionalEquipment(
+            ControlConfiguration fallback,
+            boolean equipmentSelectionProvided,
             java.util.Collection<Equipment> catalog,
             java.util.Set<Equipment> defaultModels
     ) {
         Objects.requireNonNull(catalog, "Каталог оборудования не должен быть null");
         Objects.requireNonNull(defaultModels, "Модели по умолчанию не должны быть null");
 
-        FunctionalConfiguration normalized = RESOLVER.normalize(Objects.requireNonNull(
-                configuration, "Функциональная конфигурация не должна быть null"));
+        boolean functionalChanged = fallback != null
+                && !functionalConfiguration.equals(fallback.functionalConfiguration);
+        if (!equipmentSelectionProvided && fallback != null) {
+            equipment.clear();
+            equipment.putAll(copyEquipment(fallback.equipment));
+        }
+        if (!equipmentSelectionProvided || functionalChanged) {
+            prepareEquipment(catalog, defaultModels);
+        }
+    }
+
+    /** Подбирает недостающие физические модели для текущих функциональных назначений. */
+    private void prepareEquipment(
+            java.util.Collection<Equipment> catalog,
+            java.util.Set<Equipment> defaultModels
+    ) {
+        FunctionalConfiguration normalized = functionalConfiguration;
         Map<Equipment, Integer> selected =
                 new LinkedHashMap<>(RESOLVER.retainRequiredEquipment(normalized, equipment));
         Map<EquipmentFunctionalType, java.util.Set<EquipmentPurpose>> requirements =
