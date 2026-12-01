@@ -21,6 +21,7 @@ import com.lb_calc_web.repository.LBRepository;
 import com.lb_calc_web.repository.LCRepository;
 import com.lb_calc_web.repository.LBCRepository;
 import com.lb_calc_web.repository.ProjectALSRepository;
+import com.lb_calc_web.service.validation.ValidationResult;
 import com.lb_calc_web.service.validation.ValidationSizeException;
 import com.lb_calc_web.service.validation.size.SizeValidator;
 import com.lb_calc_web.service.validation.size.SizeBounds;
@@ -407,12 +408,19 @@ public class ALSService {
         );
         domain.setControlConfiguration(configuration);
 
-        if (domain instanceof LC lc) {
-            lcService.validateForSave(lc);
-        } else if (domain instanceof LBC lbc) {
-            lbcService.validateForSave(lbc);
-        } else {
+        if (!(domain instanceof LC) && !(domain instanceof LBC)) {
             throw new IllegalArgumentException("Неподдерживаемый тип модуля управления");
+        }
+
+        try {
+            configuration.validateEquipmentRequirements();
+        } catch (IllegalStateException exception) {
+            ValidationResult result = new ValidationResult(
+                    domain instanceof LC ? "LC" : "LBC",
+                    domain instanceof Module module ? module.getId() : null
+            );
+            result.addError("domainModel", exception.getMessage(), null, null, null);
+            throw new ValidationSizeException(result);
         }
     }
 
