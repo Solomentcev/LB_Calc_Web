@@ -6,6 +6,7 @@ import com.lb_calc_web.domain.attributes.TypeLb;
 import com.lb_calc_web.domain.model.LB;
 import com.lb_calc_web.dto.LBDTO;
 import com.lb_calc_web.service.validation.size.SizeBounds;
+import com.lb_calc_web.service.image.LBImageService;
 
 import java.util.Objects;
 
@@ -41,6 +42,7 @@ public final class LBDtoMapper {
         TypeLb typeLb = domain.getTypeLb();
         dto.setType(typeLb.getType());
         dto.setDoorThickness(domain.getDoorThickness());
+        dto.setStringLBImage(LBImageService.getStringLBImage(domain));
         return dto;
     }
 
