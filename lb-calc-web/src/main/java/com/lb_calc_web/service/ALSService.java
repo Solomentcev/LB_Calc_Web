@@ -22,7 +22,6 @@ import com.lb_calc_web.mapper.entity.LBCEntityMapper;
 import com.lb_calc_web.mapper.entity.LCEntityMapper;
 import com.lb_calc_web.mapper.entity.ModuleEntityMapper;
 import com.lb_calc_web.repository.ALSRepository;
-import com.lb_calc_web.repository.EquipmentRepository;
 import com.lb_calc_web.repository.LBRepository;
 import com.lb_calc_web.repository.LBCRepository;
 import com.lb_calc_web.repository.LCRepository;
@@ -59,8 +58,7 @@ public class ALSService {
     private final LCService lcService;
     private final LBCService lbcService;
     private final SizeValidator sizeValidator;
-    private final EquipmentRepository equipmentRepository;
-    private final EquipmentCatalogService equipmentCatalogService;
+    private final EquipmentService equipmentService;
     private final SizeBounds sizeBounds;
 
     public ALSService(
@@ -74,8 +72,7 @@ public class ALSService {
             LBCService lbcService,
             FindOrCreateLockService findOrCreateLockService,
             SizeValidator sizeValidator,
-            EquipmentRepository equipmentRepository,
-            EquipmentCatalogService equipmentCatalogService,
+            EquipmentService equipmentService,
             SizeBounds sizeBounds
     ) {
         this.alsRepository = Objects.requireNonNull(alsRepository);
@@ -88,9 +85,19 @@ public class ALSService {
         this.lbcService = Objects.requireNonNull(lbcService);
         this.findOrCreateLockService = Objects.requireNonNull(findOrCreateLockService);
         this.sizeValidator = Objects.requireNonNull(sizeValidator);
-        this.equipmentRepository = Objects.requireNonNull(equipmentRepository);
-        this.equipmentCatalogService = Objects.requireNonNull(equipmentCatalogService);
+        this.equipmentService = Objects.requireNonNull(equipmentService);
         this.sizeBounds = Objects.requireNonNull(sizeBounds);
+    }
+
+    /** Загружает JPA-сущности ALS одним запросом по набору идентификаторов. */
+    @Transactional(readOnly = true)
+    public java.util.Map<Long, ALSEntity> findEntitiesByIds(java.util.Collection<Long> ids) {
+        Objects.requireNonNull(ids, "Список идентификаторов ALS не должен быть null");
+        if (ids.isEmpty()) {
+            return java.util.Map.of();
+        }
+        return alsRepository.findAllById(ids).stream()
+                .collect(java.util.stream.Collectors.toMap(ALSEntity::getId, entity -> entity));
     }
 
     /**
@@ -134,14 +141,14 @@ public class ALSService {
         specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.equal(
                 "colorDoor", filter.colorDoor()));
         var specification = com.lb_calc_web.repository.specification.CatalogSpecifications.all(specifications);
-        return alsRepository.findAll(specification, pageable).map(entity -> toDomain(entity));
+        return alsRepository.findAll(specification, pageable).map(entity -> ALSEntityMapper.toDomain(entity, sizeBounds));
     }
 
     /** Преобразует загруженную JPA-сущность ALS в доменную модель. */
     @Transactional(readOnly = true)
     public ALS restoreDomain(ALSEntity entity) {
         Objects.requireNonNull(entity, "ALSEntity не должна быть null");
-        return toDomain(entity);
+        return ALSEntityMapper.toDomain(entity, sizeBounds);
     }
 
     /** Возвращает все сохранённые конфигурации ALS. */
@@ -429,7 +436,7 @@ public class ALSService {
         Objects.requireNonNull(restored, "Восстановленная ALS не должна быть null");
         ControlConfiguration fallback = existing == null ? null
                 : existing.getControlModule().getControlConfiguration();
-        restored.setControlConfiguration(equipmentCatalogService.prepareFunctionalEquipment(
+        restored.setControlConfiguration(prepareFunctionalEquipment(
                 restored.getControlModule().getControlConfiguration(),
                 fallback,
                 equipmentSelectionProvided));
@@ -444,9 +451,9 @@ public class ALSService {
             ALS existing, LC domain, boolean equipmentSelectionProvided
     ) {
         Objects.requireNonNull(existing, "Исходная ALS не должна быть null");
-        lcService.prepareFunctionalEquipment(
-                domain, existing.getControlModule().getControlConfiguration(),
-                equipmentSelectionProvided);
+        domain.getControlConfiguration().prepareFunctionalEquipment(
+                existing.getControlModule().getControlConfiguration(),
+                equipmentSelectionProvided, equipmentService.findAll(), equipmentService.findDefaultModels());
         lcService.validateForSave(domain);
     }
 
@@ -460,9 +467,9 @@ public class ALSService {
             ALS existing, LBC domain, boolean equipmentSelectionProvided
     ) {
         Objects.requireNonNull(existing, "Исходная ALS не должна быть null");
-        lbcService.prepareFunctionalEquipment(
-                domain, existing.getControlModule().getControlConfiguration(),
-                equipmentSelectionProvided);
+        domain.getControlConfiguration().prepareFunctionalEquipment(
+                existing.getControlModule().getControlConfiguration(),
+                equipmentSelectionProvided, equipmentService.findAll(), equipmentService.findDefaultModels());
         lbcService.validateForSave(domain);
     }
 
@@ -535,7 +542,7 @@ public class ALSService {
                         domain.getFunctionalConfiguration().getPrinter())
                 .stream()
                 .filter(entity -> !Objects.equals(entity.getId(), domain.getId()))
-                .filter(entity -> domain.equals(toDomain(entity)))
+                .filter(entity -> domain.equals(ALSEntityMapper.toDomain(entity, sizeBounds)))
                 .findFirst();
     }
 
@@ -544,7 +551,7 @@ public class ALSService {
         Objects.requireNonNull(cache, "Кэш модулей не должен быть null");
 
         for (ModuleEntity entity : cache) {
-            if (isSameModuleType(domain, entity) && domain.equals(toDomain(entity))) {
+            if (isSameModuleType(domain, entity) && domain.equals(ModuleEntityMapper.toDomain(entity, sizeBounds))) {
                 return entity;
             }
         }
@@ -587,7 +594,7 @@ public class ALSService {
                 }
             }
             LCEntity saved = lcRepository.save(
-                    LCEntityMapper.toEntity(lc, this::findEquipmentEntity));
+                    LCEntityMapper.toEntity(lc, equipmentService::findEquipmentEntity));
             lcRepository.flush();
             cache.add(saved);
             return saved;
@@ -629,34 +636,6 @@ public class ALSService {
         return (domain instanceof LBC && entity instanceof LBCEntity)
                 || (domain instanceof LB && entity instanceof LBEntity)
                 || (domain instanceof LC && entity instanceof LCEntity);
-    }
-
-    private ALS toDomain(ALSEntity entity) {
-        return ALSEntityMapper.toDomain(
-                entity,
-                sizeBounds
-        );
-    }
-
-    private Module toDomain(ModuleEntity entity) {
-        return ModuleEntityMapper.toDomain(
-                entity,
-                sizeBounds
-        );
-    }
-
-    private EquipmentEntity findEquipmentEntity(
-            com.lb_calc_web.domain.equipment.Equipment equipment
-    ) {
-        Objects.requireNonNull(equipment, "Оборудование не должно быть null");
-        Long id = equipment.getId();
-        if (id == null || id <= 0) {
-            throw new IllegalArgumentException(
-                    "Модель оборудования должна иметь положительный идентификатор");
-        }
-        return equipmentRepository.findById(id)
-                .orElseThrow(() -> new NoSuchElementException(
-                        "Модель оборудования с id=" + id + " не найдена"));
     }
 
     /** Проверяет геометрию ALS и всех вложенных модулей перед сохранением или предварительным просмотром. */
