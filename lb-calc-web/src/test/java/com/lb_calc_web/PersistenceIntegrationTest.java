@@ -27,6 +27,9 @@ import com.lb_calc_web.dto.LBDTO;
 import com.lb_calc_web.dto.ProjectDTO;
 import com.lb_calc_web.service.ProjectService;
 import com.lb_calc_web.service.ALSService;
+import com.lb_calc_web.service.LBService;
+import com.lb_calc_web.service.LCService;
+import com.lb_calc_web.service.LBCService;
 import com.lb_calc_web.service.EquipmentService;
 import com.lb_calc_web.entity.ALSEntity;
 import com.lb_calc_web.entity.EmployeeEntity;
@@ -111,6 +114,15 @@ class PersistenceIntegrationTest {
     @Autowired
     private ALSService alsService;
 
+    @Autowired
+    private LBService lbService;
+
+    @Autowired
+    private LCService lcService;
+
+    @Autowired
+    private LBCService lbcService;
+
 
     private ModuleEntity saveModule(Module module) {
         if (module instanceof LB lb) {
@@ -161,6 +173,43 @@ class PersistenceIntegrationTest {
                 "Модули, сохранённые до ошибки, должны откатиться вместе с транзакцией");
         assertEquals(alsCountBefore, alsRepository.count(),
                 "ALS не должна сохраняться при ошибке разрешения оборудования");
+    }
+
+
+    @Test
+    void moduleDeletion_shouldRejectReferencedModulesAndDeleteOrphans() {
+        ALS als = alsService.prepareConfiguration(
+                null, TestDataFactory.validALS(null), false);
+        ALS savedAls = alsService.saveALS(als);
+
+        LB lb = savedAls.getStorageModules().stream()
+                .filter(LB.class::isInstance)
+                .map(LB.class::cast)
+                .findFirst()
+                .orElseThrow();
+        com.lb_calc_web.domain.model.LC lc = savedAls.getLC();
+
+        assertThrows(IllegalStateException.class, () -> lbService.deleteLB(lb.getId()));
+        assertThrows(IllegalStateException.class, () -> lcService.deleteLC(lc.getId()));
+
+        alsService.deleteALS(savedAls.getId());
+
+        assertDoesNotThrow(() -> lbService.deleteLB(lb.getId()));
+        assertDoesNotThrow(() -> lcService.deleteLC(lc.getId()));
+
+        ALS lbcAls = alsService.prepareConfiguration(
+                null,
+                TestDataFactory.restoreALS(TestDataFactory.validLBCALSDTO(null)),
+                false
+        );
+        ALS savedLbcAls = alsService.saveALS(lbcAls);
+        var lbc = savedLbcAls.getLBC();
+
+        assertNotNull(lbc);
+        assertThrows(IllegalStateException.class, () -> lbcService.deleteLBC(lbc.getId()));
+
+        alsService.deleteALS(savedLbcAls.getId());
+        assertDoesNotThrow(() -> lbcService.deleteLBC(lbc.getId()));
     }
 
     @Test
