@@ -4,7 +4,7 @@ import com.lb_calc_web.controller.api.response.ApiResponse;
 import com.lb_calc_web.domain.equipment.Equipment;
 import com.lb_calc_web.dto.EquipmentDTO;
 import com.lb_calc_web.mapper.dto.EquipmentDtoMapper;
-import com.lb_calc_web.service.EquipmentCatalogService;
+import com.lb_calc_web.service.EquipmentService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -99,17 +99,17 @@ import java.util.List;
 )
 public class EquipmentRestController {
 
-    private final EquipmentCatalogService equipmentCatalogService;
+    private final EquipmentService equipmentService;
 
-    public EquipmentRestController(EquipmentCatalogService equipmentCatalogService) {
-        this.equipmentCatalogService = equipmentCatalogService;
+    public EquipmentRestController(EquipmentService equipmentService) {
+        this.equipmentService = equipmentService;
     }
 
     /** Возвращает список моделей оборудования. */
     @GetMapping
     @Operation(summary = "Получить каталог оборудования")
     public ResponseEntity<ApiResponse<List<EquipmentDTO>>> findAll() {
-        List<EquipmentDTO> result = equipmentCatalogService.findAll().stream()
+        List<EquipmentDTO> result = equipmentService.findAll().stream()
                 .map(EquipmentDtoMapper::toDto).toList();
         return ResponseEntity.ok(ApiResponse.success(result));
     }
@@ -119,7 +119,7 @@ public class EquipmentRestController {
     @Operation(summary = "Получить модель оборудования по ID")
     public ResponseEntity<ApiResponse<EquipmentDTO>> findById(@PathVariable @Positive Long id) {
         return ResponseEntity.ok(ApiResponse.success(
-                EquipmentDtoMapper.toDto(equipmentCatalogService.findById(id))));
+                EquipmentDtoMapper.toDto(equipmentService.findById(id))));
     }
 
     /** Создаёт модель оборудования. */
@@ -127,7 +127,7 @@ public class EquipmentRestController {
     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "Модель оборудования создана")
     @Operation(summary = "Добавить модель оборудования")
     public ResponseEntity<ApiResponse<EquipmentDTO>> create(@Valid @RequestBody EquipmentDTO dto) {
-        Equipment saved = equipmentCatalogService.save(EquipmentDtoMapper.toDomain(dto, null));
+        Equipment saved = equipmentService.save(EquipmentDtoMapper.toDomain(dto, null));
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success(
                 "Модель оборудования создана", EquipmentDtoMapper.toDto(saved)));
     }
@@ -139,7 +139,7 @@ public class EquipmentRestController {
             @PathVariable @Positive Long id,
             @Valid @RequestBody EquipmentDTO dto
     ) {
-        Equipment saved = equipmentCatalogService.save(EquipmentDtoMapper.toDomain(dto, id));
+        Equipment saved = equipmentService.save(EquipmentDtoMapper.toDomain(dto, id));
         return ResponseEntity.ok(ApiResponse.success(
                 "Модель оборудования обновлена", EquipmentDtoMapper.toDto(saved)));
     }
@@ -148,7 +148,7 @@ public class EquipmentRestController {
     @DeleteMapping("/{id}")
     @Operation(summary = "Удалить модель оборудования")
     public ResponseEntity<ApiResponse<Void>> delete(@PathVariable @Positive Long id) {
-        equipmentCatalogService.delete(id);
+        equipmentService.delete(id);
         return ResponseEntity.ok(ApiResponse.success("Модель оборудования удалена"));
     }
 }
