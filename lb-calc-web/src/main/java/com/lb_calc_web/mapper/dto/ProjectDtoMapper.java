@@ -12,7 +12,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.time.LocalDate;
 import java.util.function.Function;
 
 /**
@@ -157,6 +156,26 @@ public final class ProjectDtoMapper {
      */
     public static Project toDomain(
             ProjectDTO dto,
+            Function<ALSDTO, ALS> alsMapper
+    ) {
+        return toDomain(dto, alsMapper, null);
+    }
+
+    /**
+     * Преобразует редактируемые поля DTO, сохраняя серверные метаданные
+     * и состав проекта из существующего доменного состояния.
+     *
+     * @param dto DTO с изменяемыми полями формы
+     * @param serverState актуальное состояние проекта из хранилища
+     * @return доменный проект
+     */
+    public static Project toDomain(ProjectDTO dto, Project serverState) {
+        Objects.requireNonNull(serverState, "Серверное состояние проекта не должно быть null");
+        return toDomain(dto, null, serverState);
+    }
+
+    private static Project toDomain(
+            ProjectDTO dto,
             Function<ALSDTO, ALS> alsMapper,
             Project serverState
     ) {
@@ -164,7 +183,9 @@ public final class ProjectDtoMapper {
             return null;
         }
 
-        Objects.requireNonNull(alsMapper, "alsMapper не должен быть null");
+        if (serverState == null) {
+            Objects.requireNonNull(alsMapper, "alsMapper не должен быть null");
+        }
 
         LocalDate createdAt;
         Employee createdBy;
@@ -177,10 +198,7 @@ public final class ProjectDtoMapper {
             createdBy = serverState.getCreatedBy();
             updatedAt = serverState.getUpdatedAt();
             updatedBy = serverState.getUpdatedBy();
-            quantityALS = new LinkedHashMap<>();
-            serverState.getQuantityALS().forEach((als, quantity) ->
-                    quantityALS.put(als.copy(), quantity)
-            );
+            quantityALS = serverState.getQuantityALS();
         } else {
             if (dto.getCreatedBy() == null) {
                 throw new IllegalArgumentException(
