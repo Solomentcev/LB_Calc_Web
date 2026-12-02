@@ -90,7 +90,7 @@ public class LBCService {
         FunctionalConfiguration functional = sizeBounds.getLbcDefaultFunctionalConfiguration();
 
         ControlConfiguration controlConfiguration = new ControlConfiguration(functional, Map.of());
-        equipmentService.prepareFunctionalConfiguration(controlConfiguration, null, false);
+        equipmentService.prepareFunctionalConfiguration(controlConfiguration, null);
 
         return new LBC(
                 height,
@@ -168,8 +168,13 @@ public class LBCService {
         logger.debug("Проверка LBC перед сохранением: id={}", domain == null ? null : domain.getId());
 
         Objects.requireNonNull(domain, "LBC не должен быть null");
+        ControlConfiguration configuration = domain.getControlConfiguration();
+        ControlConfiguration fallback = domain.getId() == null
+                ? null : findById(domain.getId()).getControlConfiguration();
+        equipmentService.prepareFunctionalConfiguration(configuration, fallback);
+        domain.setControlConfiguration(configuration);
         try {
-            domain.getControlConfiguration().validateEquipmentRequirements();
+            configuration.validateEquipmentRequirements();
         } catch (IllegalStateException exception) {
             ValidationResult result = new ValidationResult("LBC", domain.getId());
             result.addError("domainModel", exception.getMessage(), null, null, null);
