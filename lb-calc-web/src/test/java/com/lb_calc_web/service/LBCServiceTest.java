@@ -44,7 +44,7 @@ class LBCServiceTest {
         equipmentRepository = mock(EquipmentRepository.class);
         equipmentService = mock(EquipmentService.class);
         doCallRealMethod().when(equipmentService).prepareFunctionalConfiguration(
-                any(ControlConfiguration.class), nullable(ControlConfiguration.class), anyBoolean());
+                any(ControlConfiguration.class), nullable(ControlConfiguration.class));
         when(equipmentService.findAll()).thenReturn(List.of());
         when(equipmentService.findDefaultModels()).thenReturn(Set.of());
         when(equipmentRepository.findEntityById(anyLong())).thenAnswer(invocation -> {
