@@ -151,11 +151,9 @@ public class ProjectController
                                  @ModelAttribute("project") ProjectDTO project,
                                  Model model) {
         project.setId(id);
-        com.lb_calc_web.domain.model.Project serverState =
-                id != null && id > 0 ? projectService.findById(id) : projectService.createProject();
         try {
             com.lb_calc_web.domain.model.Project domain =
-                    ProjectDtoMapper.toDomain(project, serverState);
+                    ProjectDtoMapper.toDomain(project, null);
             project = ProjectDtoMapper.toDto(projectService.previewProject(domain), sizeBounds);
         } catch (ValidationSizeException exception) {
             model.addAttribute("projectErrors",
@@ -181,11 +179,8 @@ public class ProjectController
              * ID из URL имеет приоритет над значением формы.
              */
             project.setId(id);
-            com.lb_calc_web.domain.model.Project serverState =
-                    id != null && id > 0 ? projectService.findById(id) : projectService.createProject();
-
             com.lb_calc_web.domain.model.Project domain =
-                    ProjectDtoMapper.toDomain(project, serverState);
+                    ProjectDtoMapper.toDomain(project, null);
             com.lb_calc_web.domain.model.Project saved =
                     projectService.saveProject(domain);
 
