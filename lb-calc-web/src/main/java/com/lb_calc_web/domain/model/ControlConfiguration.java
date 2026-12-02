@@ -19,28 +19,37 @@ public class ControlConfiguration {
     private final Map<Equipment, Integer> equipment;
     private final Map<Long, Integer> selectedEquipmentIds;
 
-    public ControlConfiguration(FunctionalConfiguration functionalConfiguration,
-                                Map<?, Integer> equipment) {
+    public ControlConfiguration(
+            FunctionalConfiguration functionalConfiguration,
+            Map<Equipment, Integer> equipment
+    ) {
+        this(functionalConfiguration, equipment, Map.of());
+    }
+
+    /**
+     * Создаёт конфигурацию с уже восстановленными моделями и выбранными идентификаторами
+     * оборудования, которые будут разрешены сервисом по каталогу.
+     */
+    public ControlConfiguration(
+            FunctionalConfiguration functionalConfiguration,
+            Map<Equipment, Integer> equipment,
+            Map<Long, Integer> selectedEquipmentIds
+    ) {
         this.functionalConfiguration = RESOLVER.normalize(Objects.requireNonNull(
                 functionalConfiguration, "Функциональная конфигурация не должна быть null"));
-        Objects.requireNonNull(equipment, "Состав оборудования не должен быть null");
-        Map<Equipment, Integer> selected = new LinkedHashMap<>();
+        this.equipment = new LinkedHashMap<>(RESOLVER.retainRequiredEquipment(
+                this.functionalConfiguration, copyEquipment(equipment)));
         this.selectedEquipmentIds = new LinkedHashMap<>();
-        equipment.forEach((item, quantity) -> {
-            Integer count = Objects.requireNonNull(quantity, "Количество оборудования не должно быть null");
-            if (count < 1) throw new IllegalArgumentException(
-                    "Количество оборудования должно быть не меньше 1");
-            if (item instanceof Equipment model) {
-                selected.merge(model, count, Math::addExact);
-            } else if (item instanceof Long id && id > 0) {
-                this.selectedEquipmentIds.merge(id, count, Math::addExact);
-            } else {
-                throw new IllegalArgumentException("Состав оборудования должен содержать модели или их идентификаторы");
+        Objects.requireNonNull(selectedEquipmentIds, "Идентификаторы оборудования не должны быть null");
+        selectedEquipmentIds.forEach((id, quantity) -> {
+            if (id == null || id <= 0) {
+                throw new IllegalArgumentException("Идентификатор модели оборудования должен быть положительным");
             }
+            if (quantity == null || quantity < 1) {
+                throw new IllegalArgumentException("Количество оборудования должно быть не меньше 1");
+            }
+            this.selectedEquipmentIds.merge(id, quantity, Math::addExact);
         });
-        validateEquipment(selected);
-        this.equipment = new LinkedHashMap<>(
-                RESOLVER.retainRequiredEquipment(this.functionalConfiguration, selected));
     }
 
     /** Создаёт независимую карту оборудования и проверяет количества моделей. */
@@ -123,6 +132,7 @@ public class ControlConfiguration {
                     "Модель оборудования не найдена в каталоге: " + id);
             resolved.merge(model, quantity, Math::addExact);
         });
+        validateEquipment(resolved);
         equipment.clear();
         equipment.putAll(resolved);
         selectedEquipmentIds.clear();
@@ -284,9 +294,11 @@ public class ControlConfiguration {
 
     /** @return независимая копия функциональных назначений и установленного оборудования */
     public ControlConfiguration copy() {
-        Map<Object, Integer> selected = new LinkedHashMap<>(equipment);
-        selected.putAll(selectedEquipmentIds);
-        return new ControlConfiguration(functionalConfiguration, selected);
+        return new ControlConfiguration(
+                functionalConfiguration,
+                equipment,
+                selectedEquipmentIds
+        );
     }
 
     @Override
