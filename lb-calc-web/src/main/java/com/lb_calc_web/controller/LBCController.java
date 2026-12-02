@@ -108,12 +108,11 @@ public class LBCController extends BaseCatalogController {
     public String refreshLBC(@ModelAttribute("lbc") LBCDTO lbc, Model model) {
         model.addAttribute("pageContext", "CATALOG");
         try {
-            LBC domain = LBCDtoMapper.toDomain(lbc, equipmentService::findById, sizeBounds);
+            LBC domain = LBCDtoMapper.toDomain(lbc, sizeBounds);
             var fallback = domain.getId() == null ? null
                     : lbcService.findById(domain.getId()).getControlConfiguration();
             var preparedConfiguration = domain.getControlConfiguration();
-            equipmentService.prepareFunctionalConfiguration(
-                    preparedConfiguration, fallback, lbc.isEquipmentProvided());
+            equipmentService.prepareFunctionalConfiguration(preparedConfiguration, fallback);
             domain.setControlConfiguration(preparedConfiguration);
             lbcService.validateForSave(domain);
             lbc = LBCDtoMapper.toDto(domain, sizeBounds);
@@ -137,11 +136,11 @@ public class LBCController extends BaseCatalogController {
     ) {
         model.addAttribute("pageContext", "CATALOG");
         try {
-            LBC domain = LBCDtoMapper.toDomain(lbc, equipmentService::findById, sizeBounds);
+            LBC domain = LBCDtoMapper.toDomain(lbc, sizeBounds);
             var fallback = domain.getId() == null ? null
                     : lbcService.findById(domain.getId()).getControlConfiguration();
             var preparedConfiguration = domain.getControlConfiguration();
-            equipmentService.prepareFunctionalConfiguration(preparedConfiguration, fallback, lbc.isEquipmentProvided());
+            equipmentService.prepareFunctionalConfiguration(preparedConfiguration, fallback);
             domain.setControlConfiguration(preparedConfiguration);
             LBC saved = lbcService.saveLBC(domain);
 
