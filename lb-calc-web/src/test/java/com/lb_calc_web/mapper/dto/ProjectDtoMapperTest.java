@@ -38,13 +38,7 @@ class ProjectDtoMapperTest {
         dto.setName("Изменённое название");
         dto.setCompany("Изменённая компания");
 
-        Project result = ProjectDtoMapper.toDomain(
-                dto,
-                alsDto -> {
-                    throw new AssertionError("Состав должен браться из серверной модели");
-                },
-                serverState
-        );
+        Project result = ProjectDtoMapper.toDomain(dto, serverState);
 
         assertEquals("Изменённое название", result.getName());
         assertEquals("Изменённая компания", result.getCompany());
