@@ -832,10 +832,11 @@ class PersistenceIntegrationTest {
     }
 
     private ALS restoreAlsDto(ALSDTO dto) {
-        return ALSDtoMapper.toDomain(
+        ALS restored = ALSDtoMapper.toDomain(
                 dto,
                 TestDataFactory.createSizeBounds()
         );
+        return alsService.prepareConfiguration(null, restored);
     }
 
 }
