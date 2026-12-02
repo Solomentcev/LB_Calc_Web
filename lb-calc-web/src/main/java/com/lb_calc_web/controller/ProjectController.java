@@ -7,7 +7,6 @@ import com.lb_calc_web.domain.model.LB;
 import com.lb_calc_web.domain.model.LC;
 import com.lb_calc_web.domain.model.LBC;
 import com.lb_calc_web.mapper.dto.ALSDtoMapper;
-import com.lb_calc_web.mapper.dto.EmployeeDtoMapper;
 import com.lb_calc_web.mapper.dto.ProjectDtoMapper;
 import com.lb_calc_web.mapper.dto.LCDtoMapper;
 import com.lb_calc_web.mapper.dto.LBCDtoMapper;
@@ -35,7 +34,6 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.NoSuchElementException;
 
@@ -153,10 +151,8 @@ public class ProjectController
                                  @ModelAttribute("project") ProjectDTO project,
                                  Model model) {
         project.setId(id);
-        com.lb_calc_web.domain.model.Project persisted =
-                id != null && id > 0 ? projectService.findById(id) : null;
-        populateServerMetadata(project, persisted);
-        populateProjectComposition(project, persisted);
+        com.lb_calc_web.domain.model.Project serverState =
+                id != null && id > 0 ? projectService.findById(id) : projectService.createProject();
         try {
             com.lb_calc_web.domain.model.Project domain =
                     ProjectDtoMapper.toDomain(project, dto -> {
@@ -168,7 +164,7 @@ public class ProjectController
                                 sizeBounds
                         );
                         return alsService.prepareConfiguration(existing, restored, dto.isEquipmentSelectionProvided());
-                    });
+                    }, serverState);
             project = ProjectDtoMapper.toDto(projectService.previewProject(domain), sizeBounds);
         } catch (ValidationSizeException exception) {
             model.addAttribute("projectErrors",
@@ -194,10 +190,8 @@ public class ProjectController
              * ID из URL имеет приоритет над значением формы.
              */
             project.setId(id);
-            com.lb_calc_web.domain.model.Project persisted =
-                    id != null && id > 0 ? projectService.findById(id) : null;
-            populateServerMetadata(project, persisted);
-            populateProjectComposition(project, persisted);
+            com.lb_calc_web.domain.model.Project serverState =
+                    id != null && id > 0 ? projectService.findById(id) : projectService.createProject();
 
             com.lb_calc_web.domain.model.Project domain =
                     com.lb_calc_web.mapper.dto.ProjectDtoMapper.toDomain(
@@ -211,7 +205,8 @@ public class ProjectController
                                 sizeBounds
                         );
                         return alsService.prepareConfiguration(existing, restored, dto.isEquipmentSelectionProvided());
-                    }
+                    },
+                            serverState
                     );
             com.lb_calc_web.domain.model.Project saved =
                     projectService.saveProject(domain);
@@ -233,74 +228,6 @@ public class ProjectController
     }
 
     /**
-     * Восстанавливает серверные метаданные проекта перед преобразованием DTO в Domain.
-     *
-     * <p>HTML-форма не является источником данных о создателе и датах проекта.
-     * Для нового проекта метаданные формируются для текущего сотрудника,
-     * для существующего — берутся из сохранённого проекта.</p>
-     *
-     * @param dto DTO проекта из формы
-     * @param persisted сохранённая доменная модель проекта или null для нового проекта
-     */
-    private void populateServerMetadata(
-            ProjectDTO dto,
-            com.lb_calc_web.domain.model.Project persisted
-    ) {
-        com.lb_calc_web.domain.model.Project metadata =
-                persisted != null ? persisted : projectService.initProject(dto.getCompany());
-
-        dto.setCreatedBy(EmployeeDtoMapper.toDto(metadata.getCreatedBy()));
-        dto.setCreatedAt(metadata.getCreatedAt());
-        dto.setUpdatedBy(EmployeeDtoMapper.toDto(metadata.getUpdatedBy()));
-        dto.setUpdatedAt(metadata.getUpdatedAt());
-    }
-
-    /**
-     * Восстанавливает состав проекта, который не редактируется на странице проекта.
-     *
-     * <p>Для существующего проекта состав берётся из сохранённой доменной модели.
-     * Для нового проекта создаётся начальная конфигурация АКХ.</p>
-     *
-     * @param dto DTO проекта из формы
-     * @param persisted сохранённая доменная модель проекта или null для нового проекта
-     */
-    private void populateProjectComposition(
-            ProjectDTO dto,
-            com.lb_calc_web.domain.model.Project persisted
-    ) {
-        if (persisted != null) {
-            ProjectDTO persistedDto = ProjectDtoMapper.toDto(persisted, sizeBounds);
-            dto.setAlsList(persistedDto.getAlsList());
-        } else if (dto.getAlsList() == null || dto.getAlsList().isEmpty()) {
-            dto.setAlsList(List.of(ALSDtoMapper.toDto(alsService.createALS(), sizeBounds)));
-        } else {
-            List<ALSDTO> preparedAlsList = new ArrayList<>(dto.getAlsList().size());
-            for (ALSDTO alsDto : dto.getAlsList()) {
-                try {
-                    ALS existing = alsDto.getId() != null && alsDto.getId() > 0
-                            ? alsService.findById(alsDto.getId()) : null;
-                    ALS restored = ALSDtoMapper.toDomain(
-                            alsDto,
-                            equipmentService::findById,
-                            sizeBounds
-                    );
-                    ALS prepared = alsService.prepareConfiguration(
-                            existing,
-                            restored,
-                            alsDto.isEquipmentSelectionProvided()
-                    );
-                    preparedAlsList.add(ALSDtoMapper.toDto(prepared, sizeBounds));
-                } catch (ValidationSizeException | IllegalArgumentException
-                         | IllegalStateException | NoSuchElementException exception) {
-                    preparedAlsList.add(alsDto);
-                }
-            }
-            dto.setAlsList(preparedAlsList);
-        }
-        ProjectDtoMapper.recalculateQuantityALS(dto);
-    }
-
-    /**
      * Добавление ALS в проект.
      */
     @PostMapping("/{id}/addALS")
@@ -315,7 +242,7 @@ public class ProjectController
          */
         if (id == null || id <= 0) {
             draft.getAlsList().add(ALSDtoMapper.toDto(alsService.createALS(), sizeBounds));
-            populateProjectComposition(draft, null);
+            ProjectDtoMapper.recalculateQuantityALS(draft);
             model.addAttribute("project", draft);
             return "projects/project";
         }
