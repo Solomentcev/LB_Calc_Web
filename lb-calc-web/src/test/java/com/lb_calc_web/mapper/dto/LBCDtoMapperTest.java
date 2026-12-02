@@ -1,8 +1,6 @@
 package com.lb_calc_web.mapper.dto;
 
 import com.lb_calc_web.TestDataFactory;
-import com.lb_calc_web.domain.equipment.Equipment;
-import java.util.function.Function;
 import com.lb_calc_web.domain.model.LBC;
 import com.lb_calc_web.dto.LBCDTO;
 import org.junit.jupiter.api.Test;
@@ -14,8 +12,7 @@ class LBCDtoMapperTest {
     @Test
     void toDomain_shouldMapFunctionalAndStructuralConfiguration() {
         LBCDTO dto = TestDataFactory.validLBCDTO(1L);
-        LBC domain = LBCDtoMapper.toDomain(dto, id -> { throw new IllegalStateException(); },
-                TestDataFactory.createSizeBounds());
+        LBC domain = LBCDtoMapper.toDomain(dto, TestDataFactory.createSizeBounds());
 
         assertNotNull(domain);
         assertEquals(dto.getHeight(), domain.getHeight());
@@ -32,8 +29,7 @@ class LBCDtoMapperTest {
     @Test
     void roundTrip_shouldPreserveFunctionalConfiguration() {
         LBCDTO source = TestDataFactory.validLBCDTO(1L);
-        LBC domain = LBCDtoMapper.toDomain(source, id -> { throw new IllegalStateException(); },
-                TestDataFactory.createSizeBounds());
+        LBC domain = LBCDtoMapper.toDomain(source, TestDataFactory.createSizeBounds());
         LBCDTO result = LBCDtoMapper.toDto(domain, null);
 
         assertEquals(source.getType(), result.getType());
