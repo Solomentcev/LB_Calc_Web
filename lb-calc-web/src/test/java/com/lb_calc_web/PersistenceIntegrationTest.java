@@ -179,7 +179,7 @@ class PersistenceIntegrationTest {
     @Test
     void moduleDeletion_shouldRejectReferencedModulesAndDeleteOrphans() {
         ALS als = alsService.prepareConfiguration(
-                null, TestDataFactory.validALS(null), false);
+                null, TestDataFactory.validALS(null));
         ALS savedAls = alsService.saveALS(als);
         ALS persistedAls = alsService.findById(savedAls.getId());
 
@@ -200,9 +200,7 @@ class PersistenceIntegrationTest {
 
         ALS lbcAls = alsService.prepareConfiguration(
                 null,
-                TestDataFactory.restoreALS(TestDataFactory.validLBCALSDTO(null)),
-                false
-        );
+                TestDataFactory.restoreALS(TestDataFactory.validLBCALSDTO(null)));
         ALS savedLbcAls = alsService.saveALS(lbcAls);
         ALS persistedLbcAls = alsService.findById(savedLbcAls.getId());
         var lbc = persistedLbcAls.getLBC();
@@ -248,7 +246,7 @@ class PersistenceIntegrationTest {
         lbcFunctional.setPayment(PaymentPurpose.NONE);
         lbcFunctional.setPrinter(PrinterPurpose.ABSENT);
         dto.getLBC().setSelectedEquipment(List.of(TestDataFactory.selectedEquipment(saved.getId(), 1)));
-        dto.getLBC().setEquipmentProvided(true);
+        dto.getLBC()
 
         ALS domainALS = restoreAlsDto(dto);
         Map<Module, ModuleEntity> resolvedModules = new HashMap<>();
@@ -405,7 +403,7 @@ class PersistenceIntegrationTest {
                 TestDataFactory.selectedEquipment(display.getId(), 1),
                 TestDataFactory.selectedEquipment(barcode.getId(), 2),
                 TestDataFactory.selectedEquipment(rfid.getId(), 1)));
-        lbcALS.getLBC().setEquipmentProvided(true);
+        lbcALS.getLBC()
 
         ALS domainALS = restoreAlsDto(lbcALS);
         Map<Module, ModuleEntity> resolvedModules = new HashMap<>();
@@ -615,9 +613,9 @@ class PersistenceIntegrationTest {
         try {
             Employee employee = EmployeeEntityMapper.toDomain(employeeEntity);
             ALS repeatedALS = alsService.prepareConfiguration(
-                    null, restoreAlsDto(TestDataFactory.validALSDTO(null)), false);
+                    null, restoreAlsDto(TestDataFactory.validALSDTO(null)));
             ALS independentALS = alsService.prepareConfiguration(
-                    null, restoreAlsDto(TestDataFactory.validLBCALSDTO(null)), false);
+                    null, restoreAlsDto(TestDataFactory.validLBCALSDTO(null)));
 
             Project requested = new Project(
                     "ProjectService replacement",
@@ -715,12 +713,12 @@ class PersistenceIntegrationTest {
                     EquipmentCategory.BAR_READER, "Сканер штрихкода для LC");
             changedLCDTO.getFunctionalConfiguration().setAccess(Set.of(AccessPurpose.BAR_CODE));
             changedLCDTO.setSelectedEquipment(List.of(TestDataFactory.selectedEquipment(barcodeScanner.getId(), 1)));
-            changedLCDTO.setEquipmentProvided(true);
+            changedLCDTO
             ALS changedWithLC = projectService.saveControlModuleAtProject(
                     projectId,
                     changedALS.getId(),
                     changedLCDTO.getId(),
-                    LCDtoMapper.toDomain(changedLCDTO, equipmentService::findById, TestDataFactory.createSizeBounds()),
+                    LCDtoMapper.toDomain(changedLCDTO, TestDataFactory.createSizeBounds()),
                     changedLCDTO.isEquipmentProvided()
             );
             var selectedLCEquipment = LCDtoMapper.toDto(changedWithLC.getLC()).getSelectedEquipment();
@@ -736,12 +734,12 @@ class PersistenceIntegrationTest {
             LBCDTO changedLBCDTO = LBCDtoMapper.toDto(independentConfiguration.getLBC(), null);
             changedLBCDTO.getFunctionalConfiguration().setAccess(Set.of(AccessPurpose.BAR_CODE));
             changedLBCDTO.setSelectedEquipment(List.of(TestDataFactory.selectedEquipment(barcodeScanner.getId(), 1)));
-            changedLBCDTO.setEquipmentProvided(true);
+            changedLBCDTO
             ALS changedWithLBC = projectService.saveControlModuleAtProject(
                     projectId,
                     independentAlsId,
                     changedLBCDTO.getId(),
-                    LBCDtoMapper.toDomain(changedLBCDTO, equipmentService::findById, TestDataFactory.createSizeBounds()),
+                    LBCDtoMapper.toDomain(changedLBCDTO, TestDataFactory.createSizeBounds()),
                     changedLBCDTO.isEquipmentProvided()
             );
             assertEquals(
@@ -844,7 +842,6 @@ class PersistenceIntegrationTest {
     private ALS restoreAlsDto(ALSDTO dto) {
         return ALSDtoMapper.toDomain(
                 dto,
-                equipmentService::findById,
                 TestDataFactory.createSizeBounds()
         );
     }
