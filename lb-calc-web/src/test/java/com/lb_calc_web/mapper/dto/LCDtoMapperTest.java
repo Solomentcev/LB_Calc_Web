@@ -72,7 +72,9 @@ LC restored = LCDtoMapper.toDomain(dto, TestDataFactory.createSizeBounds());
                 502L, EquipmentFunctionalType.ACCESS, AccessPurpose.RFID,
                 EquipmentCategory.RFID_READER, "RFID", "", 100, 50, 30);
 
-        restored.getControlConfiguration().prepareFunctionalEquipment(null, List.of(selected), Set.of());
+        ControlConfiguration configuration = restored.getControlConfiguration();
+        configuration.prepareFunctionalEquipment(null, List.of(selected), Set.of());
+        restored.setControlConfiguration(configuration);
 
         assertEquals(2, restored.getEquipment().values().stream().mapToInt(Integer::intValue).sum());
     }
