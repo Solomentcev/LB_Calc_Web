@@ -2,7 +2,6 @@ package com.lb_calc_web.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.fasterxml.jackson.annotation.JsonProperty;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
@@ -44,10 +43,7 @@ public class LCDTO {
     /** Выбранные модели с названиями и характеристиками для отображения в форме. */
     @Valid
     private List<EquipmentDTO> selectedEquipment = new ArrayList<>();
-    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
-    private boolean equipmentProvided;
-
-    @JsonIgnore
+@JsonIgnore
     private String stringLCImage;
 
     public LCDTO() {
@@ -138,15 +134,7 @@ public class LCDTO {
         this.selectedEquipment = selectedEquipment == null ? new ArrayList<>() : new ArrayList<>(selectedEquipment);
     }
 
-    public boolean isEquipmentProvided() {
-        return equipmentProvided;
-    }
-
-    public void setEquipmentProvided(boolean provided) {
-        this.equipmentProvided = provided;
-    }
-
-    public String getStringLCImage() {
+public String getStringLCImage() {
         return stringLCImage;
     }
 
