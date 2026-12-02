@@ -397,9 +397,7 @@ return projectRepository.findAllWithUsers()
             Long projectId,
             Long alsId,
             Long controlModuleId,
-            ControlModule replacement,
-            boolean equipmentSelectionProvided
-    ) {
+            ControlModule replacement) {
         logger.debug("Сохранение модуля управления проекта: projectId={}, alsId={}, controlModuleId={}", projectId, alsId, controlModuleId);
 
         Objects.requireNonNull(replacement, "Модуль управления не должен быть null");
@@ -411,7 +409,7 @@ return projectRepository.findAllWithUsers()
         ALS original = findDomainALS(domain, alsId);
         replacementModule.setId(controlModuleId);
 
-        alsService.prepareForReplacement(original, replacement, equipmentSelectionProvided);
+        alsService.prepareForReplacement(original, replacement);
         ALS updated = alsService.replaceControlModule(original.copy(), replacement);
         replaceProjectConfiguration(domain, original, updated);
 
