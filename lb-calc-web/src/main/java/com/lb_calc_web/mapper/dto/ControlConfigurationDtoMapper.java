@@ -1,9 +1,7 @@
 package com.lb_calc_web.mapper.dto;
 
-import com.lb_calc_web.domain.equipment.Equipment;
 import com.lb_calc_web.domain.model.ControlConfiguration;
 import com.lb_calc_web.domain.model.FunctionalConfigurationResolver;
-import com.lb_calc_web.domain.equipment.EquipmentCategory;
 import com.lb_calc_web.domain.equipment.EquipmentFunctionalType;
 import com.lb_calc_web.domain.equipment.EquipmentPurpose;
 import com.lb_calc_web.domain.model.FunctionalConfiguration;
@@ -11,7 +9,6 @@ import com.lb_calc_web.dto.FunctionalConfigurationDTO;
 import com.lb_calc_web.dto.EquipmentDTO;
 
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -62,7 +59,7 @@ public final class ControlConfigurationDtoMapper {
     /** Преобразует выбранные модели оборудования и функциональные назначения в доменную конфигурацию. */
     public static ControlConfiguration toDomain(FunctionalConfigurationDTO functionalDto, List<EquipmentDTO> selectedEquipment) {
         FunctionalConfiguration functional = toFunctionalDomain(functionalDto);
-        Map<Equipment, Integer> equipment = new LinkedHashMap<>();
+        Map<Long, Integer> equipmentIds = new java.util.LinkedHashMap<>();
         if (selectedEquipment != null) {
             for (EquipmentDTO selection : selectedEquipment) {
                 if (selection == null) throw new IllegalArgumentException("Строка комплектации не должна быть пустой");
@@ -71,13 +68,12 @@ public final class ControlConfigurationDtoMapper {
                 if (equipmentId <= 0) throw new IllegalArgumentException("Идентификатор модели оборудования должен быть положительным");
                 Integer quantity = selection.getQuantity();
                 if (quantity == null || quantity < 1) throw new IllegalArgumentException("Количество оборудования должно быть не меньше 1");
-                Equipment model = EquipmentDtoMapper.toDomain(selection, equipmentId);
-                if (equipment.putIfAbsent(model, quantity) != null) {
+                if (equipmentIds.putIfAbsent(equipmentId, quantity) != null) {
                     throw new IllegalArgumentException("Одна модель оборудования не может быть указана несколько раз");
                 }
             }
         }
-        return new ControlConfiguration(functional, equipment);
+        return new ControlConfiguration(functional, equipmentIds);
     }
 
     /** Создаёт строку комплектации для обязательного назначения без выбранной модели. */
