@@ -16,7 +16,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.function.Function;
 
 /** Преобразует функциональную конфигурацию и комплектацию управляющего модуля между DTO и доменом. */
 public final class ControlConfigurationDtoMapper {
@@ -60,64 +59,25 @@ public final class ControlConfigurationDtoMapper {
         return List.copyOf(result);
     }
 
-    /**
-     * Восстанавливает доменную конфигурацию, разрешая ID выбранного оборудования
-     * в актуальные модели. Сохранённая комплектация восстанавливается сервисом.
-     */
-    public static ControlConfiguration toDomain(
-            FunctionalConfigurationDTO functionalDto,
-            List<EquipmentDTO> selectedEquipment,
-            boolean equipmentProvided,
-            Function<Long, Equipment> equipmentLookup
-    ) {
-        Objects.requireNonNull(equipmentLookup, "Функция поиска оборудования не должна быть null");
+    /** Преобразует выбранные модели оборудования и функциональные назначения в доменную конфигурацию. */
+    public static ControlConfiguration toDomain(FunctionalConfigurationDTO functionalDto, List<EquipmentDTO> selectedEquipment) {
         FunctionalConfiguration functional = toFunctionalDomain(functionalDto);
         Map<Equipment, Integer> equipment = new LinkedHashMap<>();
-
-        if (equipmentProvided && selectedEquipment != null) {
-            toEquipmentIds(selectedEquipment).forEach((equipmentId, quantity) -> {
-                if (equipmentId == null || equipmentId <= 0) {
-                    throw new IllegalArgumentException(
-                            "Идентификатор модели оборудования должен быть положительным");
+        if (selectedEquipment != null) {
+            for (EquipmentDTO selection : selectedEquipment) {
+                if (selection == null) throw new IllegalArgumentException("Строка комплектации не должна быть пустой");
+                if (selection.getId() == null) continue;
+                Long equipmentId = selection.getId();
+                if (equipmentId <= 0) throw new IllegalArgumentException("Идентификатор модели оборудования должен быть положительным");
+                Integer quantity = selection.getQuantity();
+                if (quantity == null || quantity < 1) throw new IllegalArgumentException("Количество оборудования должно быть не меньше 1");
+                Equipment model = EquipmentDtoMapper.toDomain(selection, equipmentId);
+                if (equipment.putIfAbsent(model, quantity) != null) {
+                    throw new IllegalArgumentException("Одна модель оборудования не может быть указана несколько раз");
                 }
-                if (quantity == null || quantity < 1) {
-                    throw new IllegalArgumentException(
-                            "Количество оборудования должно быть не меньше 1");
-                }
-                Equipment model = Objects.requireNonNull(
-                        equipmentLookup.apply(equipmentId),
-                        "Модель оборудования не найдена: " + equipmentId);
-                equipment.put(model, quantity);
-            });
+            }
         }
         return new ControlConfiguration(functional, equipment);
-    }
-
-    /** Преобразует выбранные в форме модели оборудования в идентификаторы и количества. */
-    private static Map<Long, Integer> toEquipmentIds(List<EquipmentDTO> selections) {
-        Map<Long, Integer> result = new LinkedHashMap<>();
-        if (selections == null) {
-            return result;
-        }
-        for (EquipmentDTO selection : selections) {
-            if (selection == null) {
-                throw new IllegalArgumentException("Строка комплектации не должна быть пустой");
-            }
-            if (selection.getId() == null) {
-                continue;
-            }
-            if (selection.getId() <= 0) {
-                throw new IllegalArgumentException("Идентификатор модели оборудования должен быть положительным");
-            }
-            Integer quantity = selection.getQuantity();
-            if (quantity == null || quantity < 1) {
-                throw new IllegalArgumentException("Количество оборудования должно быть не меньше 1");
-            }
-            if (result.putIfAbsent(selection.getId(), quantity) != null) {
-                throw new IllegalArgumentException("Одна модель оборудования не может быть указана несколько раз");
-            }
-        }
-        return result;
     }
 
     /** Создаёт строку комплектации для обязательного назначения без выбранной модели. */
