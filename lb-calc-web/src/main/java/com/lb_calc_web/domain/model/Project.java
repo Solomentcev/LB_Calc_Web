@@ -111,15 +111,8 @@ public class Project {
                 "Компания не должна быть null"
         );
 
-        this.createdAt = Objects.requireNonNull(
-                createdAt,
-                "Дата создания не должна быть null"
-        );
-
-        this.createdBy = Objects.requireNonNull(
-                createdBy,
-                "Создатель проекта не должен быть null"
-        );
+        this.createdAt = createdAt;
+        this.createdBy = createdBy;
 
         this.updatedAt = createdAt;
         this.updatedBy = createdBy;
@@ -601,26 +594,6 @@ public class Project {
         Objects.requireNonNull(
                 company,
                 "Компания не должна быть null"
-        );
-
-        Objects.requireNonNull(
-                createdAt,
-                "Дата создания не должна быть null"
-        );
-
-        Objects.requireNonNull(
-                createdBy,
-                "Создатель проекта не должен быть null"
-        );
-
-        Objects.requireNonNull(
-                updatedAt,
-                "Дата изменения не должна быть null"
-        );
-
-        Objects.requireNonNull(
-                updatedBy,
-                "Автор изменения не должен быть null"
         );
 
         Objects.requireNonNull(
