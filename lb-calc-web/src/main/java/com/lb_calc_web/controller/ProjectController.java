@@ -292,7 +292,7 @@ public class ProjectController
         ALS replacement = null;
         try {
             ALS restored = ALSDtoMapper.toDomain(als, sizeBounds);
-            replacement = alsService.prepareConfiguration(persistedALS, restored, als.isEquipmentSelectionProvided());
+            replacement = alsService.prepareConfiguration(persistedALS, restored);
             preview = projectService.previewALSReplacement(projectId, alsId, replacement);
         } catch (ValidationSizeException exception) {
             model.addAttribute("ALSErrors",
