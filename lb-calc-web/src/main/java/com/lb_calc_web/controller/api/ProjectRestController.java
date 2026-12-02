@@ -232,7 +232,8 @@ public class ProjectRestController {
                                 sizeBounds
                         );
                         return alsService.prepareConfiguration(existing, restored, dto.isEquipmentSelectionProvided());
-                    }
+                    },
+                    null
             );
             Project saved = projectService.saveProject(domain);
 
@@ -270,7 +271,8 @@ public class ProjectRestController {
                                 sizeBounds
                         );
                         return alsService.prepareConfiguration(existing, restored, dto.isEquipmentSelectionProvided());
-                    }
+                    },
+                    null
             );
             Project saved = projectService.saveProject(domain);
 
