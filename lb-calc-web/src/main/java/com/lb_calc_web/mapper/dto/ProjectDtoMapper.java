@@ -1,7 +1,6 @@
 package com.lb_calc_web.mapper.dto;
 
 import com.lb_calc_web.domain.model.ALS;
-import com.lb_calc_web.domain.model.Employee;
 import com.lb_calc_web.domain.model.Project;
 import com.lb_calc_web.service.validation.size.SizeBounds;
 import com.lb_calc_web.dto.ALSDTO;
@@ -163,10 +162,10 @@ public final class ProjectDtoMapper {
         Project project = Project.restore(
                 dto.getName(),
                 dto.getCompany(),
-                dto.getCreatedAt(),
-                dto.getCreatedBy() == null ? null : EmployeeDtoMapper.toDomain(dto.getCreatedBy()),
-                dto.getUpdatedAt(),
-                dto.getUpdatedBy() == null ? null : EmployeeDtoMapper.toDomain(dto.getUpdatedBy()),
+                null,
+                null,
+                null,
+                null,
                 quantityALS
         );
         project.setId(dto.getId() == null || dto.getId() <= 0 ? null : dto.getId());
