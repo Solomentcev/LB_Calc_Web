@@ -86,13 +86,11 @@ public class LCController extends BaseCatalogController {
     public String refreshLC(@ModelAttribute("lc") LCDTO lc, Model model) {
         model.addAttribute("pageContext", "CATALOG");
         try {
-            LC domain = LCDtoMapper.toDomain(
-                    lc, equipmentService::findById, sizeBounds);
+            LC domain = LCDtoMapper.toDomain(lc, sizeBounds);
             var fallback = domain.getId() == null ? null
                     : lcService.findById(domain.getId()).getControlConfiguration();
             var preparedConfiguration = domain.getControlConfiguration();
-            equipmentService.prepareFunctionalConfiguration(
-                    preparedConfiguration, fallback, lc.isEquipmentProvided());
+            equipmentService.prepareFunctionalConfiguration(preparedConfiguration, fallback);
             domain.setControlConfiguration(preparedConfiguration);
             lcService.validateForSave(domain);
             lc = LCDtoMapper.toDto(domain, sizeBounds);
@@ -123,12 +121,11 @@ public class LCController extends BaseCatalogController {
         );
 
         try {
-            LC domain = LCDtoMapper.toDomain(
-                    lc, equipmentService::findById, sizeBounds);
+            LC domain = LCDtoMapper.toDomain(lc, sizeBounds);
             var fallback = domain.getId() == null ? null
                     : lcService.findById(domain.getId()).getControlConfiguration();
             var preparedConfiguration = domain.getControlConfiguration();
-            equipmentService.prepareFunctionalConfiguration(preparedConfiguration, fallback, lc.isEquipmentProvided());
+            equipmentService.prepareFunctionalConfiguration(preparedConfiguration, fallback);
             domain.setControlConfiguration(preparedConfiguration);
             LC savedLC = lcService.saveLC(domain);
 
