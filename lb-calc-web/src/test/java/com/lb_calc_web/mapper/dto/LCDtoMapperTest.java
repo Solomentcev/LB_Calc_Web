@@ -2,6 +2,7 @@ package com.lb_calc_web.mapper.dto;
 
 import com.lb_calc_web.TestDataFactory;
 import com.lb_calc_web.domain.equipment.AccessPurpose;
+import com.lb_calc_web.domain.equipment.Equipment;
 import com.lb_calc_web.domain.equipment.EquipmentCategory;
 import com.lb_calc_web.domain.equipment.EquipmentFunctionalType;
 import com.lb_calc_web.domain.model.ControlConfiguration;
