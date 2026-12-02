@@ -111,17 +111,17 @@ class FindOrCreateLockIntegrationTest {
     @Transactional
     void saveConfigurations_shouldReuseIdenticalNestedConfigurations() {
         ALS alsDomain = alsService.prepareConfiguration(
-                null, TestDataFactory.validALS(null), false);
+                null, TestDataFactory.validALS(null));
         ALS als = alsService.saveALS(alsDomain);
         ALS sameAlsDomain = alsService.prepareConfiguration(
-                null, TestDataFactory.validALS(null), false);
+                null, TestDataFactory.validALS(null));
         ALS sameAls = alsService.saveALS(sameAlsDomain);
 
         ALS lbcAlsDomain = alsService.prepareConfiguration(
-                null, TestDataFactory.restoreALS(TestDataFactory.validLBCALSDTO(null)), false);
+                null, TestDataFactory.restoreALS(TestDataFactory.validLBCALSDTO(null)));
         ALS lbcAls = alsService.saveALS(lbcAlsDomain);
         ALS sameLbcAlsDomain = alsService.prepareConfiguration(
-                null, TestDataFactory.restoreALS(TestDataFactory.validLBCALSDTO(null)), false);
+                null, TestDataFactory.restoreALS(TestDataFactory.validLBCALSDTO(null)));
         ALS sameLbcAls = alsService.saveALS(sameLbcAlsDomain);
 
         LC lcDomain = TestDataFactory.validLC(null);
@@ -225,8 +225,7 @@ class FindOrCreateLockIntegrationTest {
     /** Подбирает физические модели каталога для функциональных требований модуля. */
     private void configureEquipment(com.lb_calc_web.domain.model.ControlModule module) {
         var configuration = module.getControlConfiguration();
-        configuration.prepareFunctionalEquipment(
-                null, false, equipmentService.findAll(), equipmentService.findDefaultModels());
+        configuration.prepareFunctionalEquipment(null, equipmentService.findAll(), equipmentService.findDefaultModels());
         module.setControlConfiguration(configuration);
     }
 
