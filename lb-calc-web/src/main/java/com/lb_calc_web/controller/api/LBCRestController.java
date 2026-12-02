@@ -5,7 +5,6 @@ import com.lb_calc_web.domain.model.LBC;
 import com.lb_calc_web.dto.LBCDTO;
 import com.lb_calc_web.mapper.dto.LBCDtoMapper;
 import com.lb_calc_web.service.LBCService;
-import com.lb_calc_web.service.EquipmentService;
 import com.lb_calc_web.service.validation.size.SizeBounds;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
@@ -106,16 +105,13 @@ import java.util.List;
 public class LBCRestController {
 
     private final LBCService lbcService;
-    private final EquipmentService equipmentService;
     private final SizeBounds sizeBounds;
 
     public LBCRestController(
             LBCService lbcService,
-            EquipmentService equipmentService,
             SizeBounds sizeBounds
     ) {
         this.lbcService = lbcService;
-        this.equipmentService = equipmentService;
         this.sizeBounds = sizeBounds;
     }
 
