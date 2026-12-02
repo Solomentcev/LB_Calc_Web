@@ -386,12 +386,10 @@ public class ALSService {
 
     /** Заменяет модуль управления в ALS и сохраняет обновлённую конфигурацию. */
     @Transactional
-    public ALS replaceControlModuleAndSaveALS(
-            ALS als, ControlModule replacement, boolean equipmentSelectionProvided
-    ) {
-        logger.debug("Замена модуля управления с сохранением АКХ: alsId={}, replacementType={}, equipmentSelectionProvided={}", als == null ? null : als.getId(), replacement == null ? null : replacement.getClass().getSimpleName(), equipmentSelectionProvided);
+    public ALS replaceControlModuleAndSaveALS(ALS als, ControlModule replacement) {
+        logger.debug("Замена модуля управления с сохранением АКХ: alsId={}, replacementType={}", als == null ? null : als.getId(), replacement == null ? null : replacement.getClass().getSimpleName());
 
-        prepareForReplacement(als, replacement, equipmentSelectionProvided);
+        prepareForReplacement(als, replacement);
         return saveALS(replaceControlModule(als, replacement));
     }
 
@@ -408,17 +406,15 @@ public class ALSService {
      * Подбирает недостающую физическую комплектацию и сохраняет идентичность
      * неизменённых модулей относительно исходной конфигурации.
      */
-    public ALS prepareConfiguration(
-            ALS existing, ALS restored, boolean equipmentSelectionProvided
-    ) {
-        logger.debug("Подготовка конфигурации АКХ: existingId={}, restoredId={}, equipmentSelectionProvided={}", existing == null ? null : existing.getId(), restored == null ? null : restored.getId(), equipmentSelectionProvided);
+    public ALS prepareConfiguration(ALS existing, ALS restored) {
+        logger.debug("Подготовка конфигурации АКХ: existingId={}, restoredId={}", existing == null ? null : existing.getId(), restored == null ? null : restored.getId());
 
         Objects.requireNonNull(restored, "Восстановленная ALS не должна быть null");
         ControlConfiguration fallback = existing == null ? null
                 : existing.getControlModule().getControlConfiguration();
         ControlConfiguration configuration = restored.getControlModule().getControlConfiguration();
         equipmentService.prepareFunctionalConfiguration(
-                configuration, fallback, equipmentSelectionProvided);
+                configuration, fallback);
         restored.setControlConfiguration(configuration);
         return preserveExistingModules(existing, restored);
     }
@@ -427,17 +423,15 @@ public class ALSService {
      * Подготавливает модуль управления к замене в ALS: согласует физическую
      * комплектацию и проверяет требования конкретного типа модуля.
      */
-    public void prepareForReplacement(
-            ALS existing, ControlModule domain, boolean equipmentSelectionProvided
-    ) {
-        logger.debug("Подготовка замены модуля управления: alsId={}, replacementType={}, equipmentSelectionProvided={}", existing == null ? null : existing.getId(), domain == null ? null : domain.getClass().getSimpleName(), equipmentSelectionProvided);
+    public void prepareForReplacement(ALS existing, ControlModule domain) {
+        logger.debug("Подготовка замены модуля управления: alsId={}, replacementType={}", existing == null ? null : existing.getId(), domain == null ? null : domain.getClass().getSimpleName());
 
         Objects.requireNonNull(existing, "Исходная ALS не должна быть null");
         Objects.requireNonNull(domain, "Новый модуль управления не должен быть null");
 
         ControlConfiguration configuration = domain.getControlConfiguration();
         equipmentService.prepareFunctionalConfiguration(
-                configuration, existing.getControlModule().getControlConfiguration(), equipmentSelectionProvided);
+                configuration, existing.getControlModule().getControlConfiguration());
         domain.setControlConfiguration(configuration);
 
         if (!(domain instanceof LC) && !(domain instanceof LBC)) {
