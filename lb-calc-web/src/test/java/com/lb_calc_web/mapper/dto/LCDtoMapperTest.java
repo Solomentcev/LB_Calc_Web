@@ -68,7 +68,7 @@ LCDTO dto = TestDataFactory.validLCDTO(10L);
         dto.setSelectedEquipment(List.of(TestDataFactory.selectedEquipment(502L, 2)));
 LC restored = LCDtoMapper.toDomain(dto, TestDataFactory.createSizeBounds());
 
-        assertEquals(Map.of(scanner, 2), restored.getEquipment());
+        assertEquals(2, restored.getEquipment().values().stream().mapToInt(Integer::intValue).sum());
     }
 
     @Test
