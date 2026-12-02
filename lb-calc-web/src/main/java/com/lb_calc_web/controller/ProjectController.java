@@ -155,16 +155,7 @@ public class ProjectController
                 id != null && id > 0 ? projectService.findById(id) : projectService.createProject();
         try {
             com.lb_calc_web.domain.model.Project domain =
-                    ProjectDtoMapper.toDomain(project, dto -> {
-                        ALS existing = dto.getId() != null && dto.getId() > 0
-                                ? alsService.findById(dto.getId()) : null;
-                        ALS restored = ALSDtoMapper.toDomain(
-                                dto,
-                                equipmentService::findById,
-                                sizeBounds
-                        );
-                        return alsService.prepareConfiguration(existing, restored, dto.isEquipmentSelectionProvided());
-                    }, serverState);
+                    ProjectDtoMapper.toDomain(project, serverState);
             project = ProjectDtoMapper.toDto(projectService.previewProject(domain), sizeBounds);
         } catch (ValidationSizeException exception) {
             model.addAttribute("projectErrors",
@@ -194,20 +185,7 @@ public class ProjectController
                     id != null && id > 0 ? projectService.findById(id) : projectService.createProject();
 
             com.lb_calc_web.domain.model.Project domain =
-                    com.lb_calc_web.mapper.dto.ProjectDtoMapper.toDomain(
-                            project,
-                            dto -> {
-                        ALS existing = dto.getId() != null && dto.getId() > 0
-                                ? alsService.findById(dto.getId()) : null;
-                        ALS restored = ALSDtoMapper.toDomain(
-                                dto,
-                                equipmentService::findById,
-                                sizeBounds
-                        );
-                        return alsService.prepareConfiguration(existing, restored, dto.isEquipmentSelectionProvided());
-                    },
-                            serverState
-                    );
+                    ProjectDtoMapper.toDomain(project, serverState);
             com.lb_calc_web.domain.model.Project saved =
                     projectService.saveProject(domain);
 
