@@ -74,7 +74,7 @@ public final class ControlConfigurationDtoMapper {
                 }
             }
         }
-        return new ControlConfiguration(functional, equipmentIds);
+        return new ControlConfiguration(functional, Map.of(), equipmentIds);
     }
 
     /** Создаёт строку комплектации для обязательного назначения без выбранной модели. */
