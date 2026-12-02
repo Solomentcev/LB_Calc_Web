@@ -153,7 +153,7 @@ public class ProjectController
         project.setId(id);
         try {
             com.lb_calc_web.domain.model.Project domain =
-                    ProjectDtoMapper.toDomain(project, null);
+                    ProjectDtoMapper.toDomain(project, sizeBounds);
             project = ProjectDtoMapper.toDto(projectService.previewProject(domain), sizeBounds);
         } catch (ValidationSizeException exception) {
             model.addAttribute("projectErrors",
@@ -180,7 +180,7 @@ public class ProjectController
              */
             project.setId(id);
             com.lb_calc_web.domain.model.Project domain =
-                    ProjectDtoMapper.toDomain(project, null);
+                    ProjectDtoMapper.toDomain(project, sizeBounds);
             com.lb_calc_web.domain.model.Project saved =
                     projectService.saveProject(domain);
 
