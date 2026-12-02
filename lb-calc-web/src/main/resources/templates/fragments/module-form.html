@@ -48,8 +48,7 @@
         <p>Выберите физические модели для назначенных функций и укажите их количество.</p>
     </div>
     <div class="module-section__body">
-        <input type="hidden" name="equipmentProvided" value="true">
-        <div id="equipment-selection-list">
+<div id="equipment-selection-list">
             <div class="module-equipment-row equipment-selection-row"
                  th:each="selection, selectionStat : *{selectedEquipment}">
                 <input type="hidden" th:field="*{selectedEquipment[__${selectionStat.index}__].functionalType}">
