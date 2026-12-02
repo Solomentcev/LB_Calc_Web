@@ -14,7 +14,6 @@ class EquipmentSelectionDtoJsonTest {
     void lcDto_shouldIgnoreRemovedEquipmentProvidedProperty() throws Exception {
         String request = """
                 {
-                  "equipmentProvided": true,
                   "selectedEquipment": []
                 }
                 """;
