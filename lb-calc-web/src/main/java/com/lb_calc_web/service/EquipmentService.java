@@ -95,16 +95,10 @@ public class EquipmentService {
      * используя каталог и модели, выбранные по умолчанию.
      */
     @Transactional(readOnly = true)
-    public void prepareFunctionalConfiguration(
-            ControlConfiguration configuration,
-            ControlConfiguration fallback,
-            boolean equipmentSelectionProvided
-    ) {
+    public void prepareFunctionalConfiguration(ControlConfiguration configuration, ControlConfiguration fallback) {
         Objects.requireNonNull(configuration, "Конфигурация управления не должна быть null");
-        logger.debug("Подготовка комплектации: fallbackPresent={}, selectionProvided={}",
-                fallback != null, equipmentSelectionProvided);
-        configuration.prepareFunctionalEquipment(
-                fallback, equipmentSelectionProvided, findAll(), findDefaultModels());
+        logger.debug("Подготовка комплектации: fallbackPresent={}, selectedCount={}", fallback != null, configuration.getEquipment().size());
+        configuration.prepareFunctionalEquipment(fallback, findAll(), findDefaultModels());
     }
 
     /** Находит модель оборудования по идентификатору. */
