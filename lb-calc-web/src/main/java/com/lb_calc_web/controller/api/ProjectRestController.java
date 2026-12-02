@@ -18,7 +18,6 @@ import com.lb_calc_web.mapper.dto.LCDtoMapper;
 import com.lb_calc_web.mapper.dto.LBCDtoMapper;
 import com.lb_calc_web.mapper.dto.LBDtoMapper;
 import com.lb_calc_web.service.ALSService;
-import com.lb_calc_web.service.EquipmentService;
 import com.lb_calc_web.service.validation.size.SizeBounds;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
@@ -134,20 +133,17 @@ public class ProjectRestController {
     private final ProjectService projectService;
     private final ALSService alsService;
     private final ProjectExcelExportService projectExcelExportService;
-    private final EquipmentService equipmentService;
     private final SizeBounds sizeBounds;
 
     public ProjectRestController(
             ProjectService projectService,
             ALSService alsService,
             ProjectExcelExportService projectExcelExportService,
-            EquipmentService equipmentService,
             SizeBounds sizeBounds
     ) {
         this.projectService = projectService;
         this.alsService = alsService;
         this.projectExcelExportService = projectExcelExportService;
-        this.equipmentService = equipmentService;
         this.sizeBounds = sizeBounds;
     }
 
