@@ -98,18 +98,16 @@ class LCServiceTest {
     }
 
     @Test
-    void restoreDomain_shouldResolveEquipmentByLongId() throws Exception {
+    void restoreDomain_shouldResolveEquipmentByLongId() {
         Equipment equipment = new Equipment(
                 71L, EquipmentFunctionalType.ACCESS, AccessPurpose.RFID,
                 EquipmentCategory.RFID_READER, "RFID", "", 100, 50, 30);
-        EquipmentEntity equipmentEntity = EquipmentEntityMapper.toEntity(equipment);
-        Field id = EquipmentEntity.class.getDeclaredField("id");
-        id.setAccessible(true);
-        id.set(equipmentEntity, 71L);
-        when(equipmentRepository.findById(71L)).thenReturn(Optional.of(equipmentEntity));
+        when(equipmentService.findAll()).thenReturn(List.of(equipment));
         LCDTO dto = TestDataFactory.validLCDTO(null);
         dto.setSelectedEquipment(List.of(TestDataFactory.selectedEquipment(71L, 2)));
-LC restored = LCDtoMapper.toDomain(dto, TestDataFactory.createSizeBounds());
+        LC restored = LCDtoMapper.toDomain(dto, TestDataFactory.createSizeBounds());
+
+        equipmentService.prepareFunctionalConfiguration(restored.getControlConfiguration(), null);
 
         assertEquals(2, restored.getControlConfiguration().getQuantity(equipment));
     }
