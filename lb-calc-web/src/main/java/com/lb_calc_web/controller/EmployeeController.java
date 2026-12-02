@@ -11,8 +11,6 @@ import com.lb_calc_web.service.AuthService;
 import com.lb_calc_web.service.EmployeeCatalogFilter;
 import com.lb_calc_web.service.EmployeeService;
 import jakarta.validation.Valid;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.data.domain.Pageable;
@@ -31,9 +29,6 @@ import java.util.Objects;
 /** MVC-контроллер управления учётными записями сотрудников. */
 @Controller
 public class EmployeeController {
-
-    private static final Logger logger =
-            LoggerFactory.getLogger(EmployeeController.class);
 
     private final List<Role> roles;
     private final EmployeeService employeeService;
