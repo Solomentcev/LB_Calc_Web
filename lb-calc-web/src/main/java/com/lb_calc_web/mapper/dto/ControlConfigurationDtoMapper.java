@@ -1,7 +1,6 @@
 package com.lb_calc_web.mapper.dto;
 
 import com.lb_calc_web.domain.model.ControlConfiguration;
-import com.lb_calc_web.domain.model.FunctionalConfigurationResolver;
 import com.lb_calc_web.domain.equipment.EquipmentFunctionalType;
 import com.lb_calc_web.domain.equipment.EquipmentCategory;
 import com.lb_calc_web.domain.equipment.EquipmentPurpose;
@@ -17,9 +16,6 @@ import java.util.Set;
 
 /** Преобразует функциональную конфигурацию и комплектацию управляющего модуля между DTO и доменом. */
 public final class ControlConfigurationDtoMapper {
-
-    private static final FunctionalConfigurationResolver RESOLVER =
-            new FunctionalConfigurationResolver();
 
     private ControlConfigurationDtoMapper() {
     }
@@ -48,11 +44,9 @@ public final class ControlConfigurationDtoMapper {
             result.add(dto);
         });
 
-        RESOLVER.findMissingRequirements(
-                configuration.getFunctionalConfiguration(),
-                configuration.getEquipment()
-        ).forEach((type, purposes) -> purposes.forEach(purpose ->
-                result.add(createUnselectedEquipment(type, purpose))));
+        configuration.getMissingEquipmentRequirements()
+                .forEach((type, purposes) -> purposes.forEach(purpose ->
+                        result.add(createUnselectedEquipment(type, purpose))));
 
         return List.copyOf(result);
     }
