@@ -203,7 +203,7 @@ class ALSServiceTest {
         ALS existing = service.findById(15L);
         var dto = com.lb_calc_web.mapper.dto.ALSDtoMapper.toDto(existing);
         ALS restored = service.prepareConfiguration(existing,
-                restoreAlsDto(dto), false);
+                restoreAlsDto(dto));
 
         assertEquals("Сохранённое название АКХ", restored.getName());
         assertEquals("Сохранённое описание АКХ", restored.getDescription());
@@ -253,14 +253,7 @@ class ALSServiceTest {
         assertEquals(3, result.getModules().size());
     }
     private ALS restoreAlsDto(ALSDTO dto) {
-        return ALSDtoMapper.toDomain(
-                dto,
-                equipmentId -> {
-                    throw new IllegalStateException(
-                            "Оборудование в этом тесте не должно загружаться");
-                },
-                TestDataFactory.createSizeBounds()
-        );
+        return ALSDtoMapper.toDomain(dto, TestDataFactory.createSizeBounds());
     }
 
 }
