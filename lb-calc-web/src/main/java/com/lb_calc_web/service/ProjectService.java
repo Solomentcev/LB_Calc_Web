@@ -184,15 +184,13 @@ return projectRepository.findAllWithUsers()
                 && requested.getCompany() != null && !requested.getCompany().isBlank()
                 && requested.getCreatedAt() != null
                 && requested.getCreatedBy() != null
-                && !requested.getQuantityALS().isEmpty()
-                && requested.getQuantityALS().keySet().stream().allMatch(als -> {
-                    try {
-                        als.getControlModule().getControlConfiguration().validateEquipmentRequirements();
-                        return true;
-                    } catch (IllegalStateException exception) {
-                        return false;
-                    }
-                })) {
+                && !requested.getQuantityALS().isEmpty()) {
+            requested.getQuantityALS().forEach((als, quantity) -> {
+                ALS prepared = alsService.prepareConfiguration(null, als);
+                for (int index = 0; index < quantity; index++) {
+                    requested.replaceALS(als, prepared);
+                }
+            });
             validateProject(requested);
             return requested;
         }
