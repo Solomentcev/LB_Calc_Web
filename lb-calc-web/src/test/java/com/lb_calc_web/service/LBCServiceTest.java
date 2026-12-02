@@ -82,21 +82,17 @@ class LBCServiceTest {
     }
 
     @Test
-    void restoreDomain_shouldResolveEquipmentByLongId() throws Exception {
-        var equipment = new com.lb_calc_web.domain.equipment.Equipment(
-                72L,
-                com.lb_calc_web.domain.equipment.EquipmentFunctionalType.ACCESS,
-                AccessPurpose.RFID,
+    void restoreDomain_shouldResolveEquipmentByLongId() {
+        Equipment equipment = new Equipment(
+                72L, EquipmentFunctionalType.ACCESS, AccessPurpose.RFID,
                 com.lb_calc_web.domain.equipment.EquipmentCategory.RFID_READER,
                 "RFID", "", 100, 50, 30);
-        EquipmentEntity equipmentEntity = EquipmentEntityMapper.toEntity(equipment);
-        Field id = EquipmentEntity.class.getDeclaredField("id");
-        id.setAccessible(true);
-        id.set(equipmentEntity, 72L);
-        when(equipmentRepository.findById(72L)).thenReturn(Optional.of(equipmentEntity));
+        when(equipmentService.findAll()).thenReturn(List.of(equipment));
         LBCDTO dto = TestDataFactory.validLBCDTO(null);
         dto.setSelectedEquipment(List.of(TestDataFactory.selectedEquipment(72L, 3)));
-LBC restored = LBCDtoMapper.toDomain(dto, TestDataFactory.createSizeBounds());
+        LBC restored = LBCDtoMapper.toDomain(dto, TestDataFactory.createSizeBounds());
+
+        equipmentService.prepareFunctionalConfiguration(restored.getControlConfiguration(), null);
 
         assertEquals(3, restored.getControlConfiguration().getQuantity(equipment));
     }
