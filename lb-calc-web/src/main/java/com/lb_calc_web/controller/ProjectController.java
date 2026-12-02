@@ -291,11 +291,7 @@ public class ProjectController
         com.lb_calc_web.domain.model.Project preview;
         ALS replacement = null;
         try {
-            ALS restored = ALSDtoMapper.toDomain(
-                    als,
-                    equipmentService::findById,
-                    sizeBounds
-            );
+            ALS restored = ALSDtoMapper.toDomain(als, sizeBounds);
             replacement = alsService.prepareConfiguration(persistedALS, restored, als.isEquipmentSelectionProvided());
             preview = projectService.previewALSReplacement(projectId, alsId, replacement);
         } catch (ValidationSizeException exception) {
@@ -335,11 +331,7 @@ public class ProjectController
             ALSDTO persisted = ALSDtoMapper.toDto(persistedALS, sizeBounds);
             als.setLC(persisted.getLC());
             als.setLBC(persisted.getLBC());
-            ALS restored = ALSDtoMapper.toDomain(
-                    als,
-                    equipmentService::findById,
-                    sizeBounds
-            );
+            ALS restored = ALSDtoMapper.toDomain(als, sizeBounds);
             replacement = alsService.prepareConfiguration(persistedALS, restored, als.isEquipmentSelectionProvided());
             ALS savedALS = projectService.replaceALSandSaveProject(
                     projectId,
@@ -427,9 +419,7 @@ public class ProjectController
         ALS updatedALS = sourceALS;
         LCDTO lcForm = lc;
         try {
-            com.lb_calc_web.domain.model.LC replacement = LCDtoMapper.toDomain(
-            lc, equipmentService::findById,
-                    sizeBounds);
+            com.lb_calc_web.domain.model.LC replacement = LCDtoMapper.toDomain(lc, sizeBounds);
             alsService.prepareForReplacement(sourceALS, replacement, lc.isEquipmentProvided());
             ALS candidateALS = alsService.replaceControlModule(sourceALS.copy(), replacement);
             preview = projectService.previewALSReplacement(projectId, alsId, candidateALS);
@@ -468,9 +458,7 @@ public class ProjectController
         LC replacement = null;
         try {
             lc.setId(lcId);
-            replacement = LCDtoMapper.toDomain(
-            lc, equipmentService::findById,
-                    sizeBounds);
+            replacement = LCDtoMapper.toDomain(lc, sizeBounds);
             ALS savedALS = projectService.saveControlModuleAtProject(
                     projectId,
                     alsId,
@@ -566,7 +554,7 @@ public class ProjectController
         ALS updatedALS = sourceALS;
         LBCDTO lbcForm = lbc;
         try {
-            com.lb_calc_web.domain.model.LBC replacement = LBCDtoMapper.toDomain(lbc, equipmentService::findById, sizeBounds);
+            com.lb_calc_web.domain.model.LBC replacement = LBCDtoMapper.toDomain(lbc, sizeBounds);
             alsService.prepareForReplacement(sourceALS, replacement, lbc.isEquipmentProvided());
             ALS candidateALS = alsService.replaceControlModule(sourceALS.copy(), replacement);
             preview = projectService.previewALSReplacement(projectId, alsId, candidateALS);
@@ -605,7 +593,7 @@ public class ProjectController
         LBC replacement = null;
         try {
             lbc.setId(lbcId);
-            replacement = LBCDtoMapper.toDomain(lbc, equipmentService::findById, sizeBounds);
+            replacement = LBCDtoMapper.toDomain(lbc, sizeBounds);
             ALS savedALS = projectService.saveControlModuleAtProject(
                     projectId,
                     alsId,
