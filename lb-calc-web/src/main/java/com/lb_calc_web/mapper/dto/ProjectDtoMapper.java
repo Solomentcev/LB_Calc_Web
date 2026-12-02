@@ -11,8 +11,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
-import java.util.function.Function;
 
 /**
  * Преобразует Project между доменной моделью и DTO.
@@ -152,15 +150,14 @@ public final class ProjectDtoMapper {
      * @param alsMapper преобразователь вложенной ALS
      * @return доменный проект или {@code null}
      */
-    public static Project toDomain(ProjectDTO dto, Function<ALSDTO, ALS> alsMapper) {
+    public static Project toDomain(ProjectDTO dto, SizeBounds bounds) {
         if (dto == null) {
             return null;
         }
 
         Map<ALS, Integer> quantityALS = new LinkedHashMap<>();
         if (dto.getAlsList() != null && !dto.getAlsList().isEmpty()) {
-            Objects.requireNonNull(alsMapper, "alsMapper не должен быть null");
-            quantityALS = toDomainQuantityALS(dto, alsMapper);
+            quantityALS = toDomainQuantityALS(dto, bounds);
         }
 
         Project project = Project.restore(
@@ -205,7 +202,7 @@ public final class ProjectDtoMapper {
      */
     private static Map<ALS, Integer> toDomainQuantityALS(
             ProjectDTO dto,
-            Function<ALSDTO, ALS> alsMapper
+            SizeBounds bounds
     ) {
         Map<ALS, Integer> result =
                 new LinkedHashMap<>();
@@ -225,11 +222,7 @@ public final class ProjectDtoMapper {
                 );
             }
 
-            ALS als =
-                    Objects.requireNonNull(
-                            alsMapper.apply(alsDto),
-                            "ALS не должен быть null"
-                    );
+            ALS als = ALSDtoMapper.toDomain(alsDto, bounds);
 
             result.merge(
                     als,
