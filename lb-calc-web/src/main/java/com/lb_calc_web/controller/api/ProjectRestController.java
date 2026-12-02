@@ -217,10 +217,7 @@ public class ProjectRestController {
              */
             project.setId(0L);
 
-            Project domain = ProjectDtoMapper.toDomain(
-                    project,
-                    dto -> ALSDtoMapper.toDomain(dto, sizeBounds)
-            );
+            Project domain = ProjectDtoMapper.toDomain(project, sizeBounds);
             Project saved = projectService.saveProject(domain);
 
             return ResponseEntity
@@ -246,10 +243,7 @@ public class ProjectRestController {
              */
             project.setId(id);
 
-            Project domain = ProjectDtoMapper.toDomain(
-                    project,
-                    dto -> ALSDtoMapper.toDomain(dto, sizeBounds)
-            );
+            Project domain = ProjectDtoMapper.toDomain(project, sizeBounds);
             Project saved = projectService.saveProject(domain);
 
             return ResponseEntity.ok(
