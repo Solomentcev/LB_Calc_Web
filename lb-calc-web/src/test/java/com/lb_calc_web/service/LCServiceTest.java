@@ -48,7 +48,7 @@ class LCServiceTest {
         equipmentRepository = mock(EquipmentRepository.class);
         equipmentService = mock(EquipmentService.class);
         doCallRealMethod().when(equipmentService).prepareFunctionalConfiguration(
-                any(ControlConfiguration.class), nullable(ControlConfiguration.class), anyBoolean());
+                any(ControlConfiguration.class), nullable(ControlConfiguration.class));
         when(equipmentService.findAll()).thenReturn(List.of());
         when(equipmentService.findDefaultModels()).thenReturn(Set.of());
         when(equipmentRepository.findEntityById(anyLong())).thenAnswer(invocation -> {
@@ -109,12 +109,7 @@ class LCServiceTest {
         when(equipmentRepository.findById(71L)).thenReturn(Optional.of(equipmentEntity));
         LCDTO dto = TestDataFactory.validLCDTO(null);
         dto.setSelectedEquipment(List.of(TestDataFactory.selectedEquipment(71L, 2)));
-        dto.setEquipmentProvided(true);
-
-        LC restored = LCDtoMapper.toDomain(dto, idValue -> {
-            assertEquals(71L, idValue);
-            return equipment;
-        }, TestDataFactory.createSizeBounds());
+LC restored = LCDtoMapper.toDomain(dto, TestDataFactory.createSizeBounds());
 
         assertEquals(2, restored.getControlConfiguration().getQuantity(equipment));
     }
@@ -122,12 +117,7 @@ class LCServiceTest {
     @Test
     void mapper_shouldNotRestoreEquipmentWhenSelectionListIsOmitted() {
         LCDTO dto = TestDataFactory.validLCDTO(17L);
-        dto.setEquipmentProvided(false);
-
-        LC restored = LCDtoMapper.toDomain(dto, idValue -> {
-            fail("Для отсутствующей комплектации поиск оборудования не требуется");
-            return null;
-        }, TestDataFactory.createSizeBounds());
+LC restored = LCDtoMapper.toDomain(dto, TestDataFactory.createSizeBounds());
 
         assertTrue(restored.getEquipment().isEmpty());
         verifyNoInteractions(equipmentRepository);
@@ -142,10 +132,7 @@ class LCServiceTest {
         functional.setPrinter(com.lb_calc_web.domain.equipment.PrinterPurpose.ABSENT);
         dto.setFunctionalConfiguration(functional);
 
-        LC restored = LCDtoMapper.toDomain(dto, idValue -> {
-            fail("Для отсутствующей комплектации поиск оборудования не требуется");
-            return null;
-        }, TestDataFactory.createSizeBounds());
+        LC restored = LCDtoMapper.toDomain(dto, TestDataFactory.createSizeBounds());
 
         assertTrue(restored.getControlConfiguration().getFunctionalConfiguration()
                 .getAccess().isEmpty());
@@ -157,10 +144,7 @@ class LCServiceTest {
         LCDTO dto = TestDataFactory.validLCDTO(19L);
         dto.setFunctionalConfiguration(new com.lb_calc_web.dto.FunctionalConfigurationDTO());
 
-        LC restored = LCDtoMapper.toDomain(dto, idValue -> {
-            fail("Для отсутствующей комплектации поиск оборудования не требуется");
-            return null;
-        }, TestDataFactory.createSizeBounds());
+        LC restored = LCDtoMapper.toDomain(dto, TestDataFactory.createSizeBounds());
 
         assertEquals(DisplayPurpose.NONE,
                 restored.getControlConfiguration().getFunctionalConfiguration().getDisplay());
@@ -172,12 +156,7 @@ class LCServiceTest {
     void mapper_shouldKeepExplicitlyEmptySelectionEmpty() {
         LCDTO dto = TestDataFactory.validLCDTO(18L);
         dto.setSelectedEquipment(List.of());
-        dto.setEquipmentProvided(true);
-
-        LC restored = LCDtoMapper.toDomain(dto, idValue -> {
-            fail("Для пустого выбора каталог вызываться не должен");
-            return null;
-        }, TestDataFactory.createSizeBounds());
+LC restored = LCDtoMapper.toDomain(dto, TestDataFactory.createSizeBounds());
 
         assertTrue(restored.getControlConfiguration().getEquipment().isEmpty());
     }
