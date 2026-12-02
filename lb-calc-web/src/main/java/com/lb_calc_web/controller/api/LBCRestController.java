@@ -149,12 +149,10 @@ public class LBCRestController {
     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "Модуль LBC создан")
     @Operation(summary = "Сохранить LBC")
     public ResponseEntity<ApiResponse<LBCDTO>> saveLBC(@RequestBody @Valid LBCDTO dto) {
-        LBC domain = LBCDtoMapper.toDomain(dto, equipmentService::findById, sizeBounds);
+        LBC domain = LBCDtoMapper.toDomain(dto, sizeBounds);
         var fallback = domain.getId() == null ? null
                 : lbcService.findById(domain.getId()).getControlConfiguration();
-        equipmentService.prepareFunctionalConfiguration(
-                domain.getControlConfiguration(), fallback, dto.isEquipmentProvided());
-        LBCDTO saved = LBCDtoMapper.toDto(lbcService.saveLBC(domain), null);
+LBCDTO saved = LBCDtoMapper.toDto(lbcService.saveLBC(domain), null);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.success("LBC успешно сохранён", saved));
     }
