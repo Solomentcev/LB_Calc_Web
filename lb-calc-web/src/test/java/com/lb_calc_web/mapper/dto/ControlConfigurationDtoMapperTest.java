@@ -69,12 +69,7 @@ class ControlConfigurationDtoMapperTest {
 
         ControlConfiguration result = ControlConfigurationDtoMapper.toDomain(
                 ControlConfigurationDtoMapper.toFunctionalDto(functional),
-                List.of(placeholder),
-                true,
-                ignored -> {
-                    throw new AssertionError("Для пустого выбора каталог вызываться не должен");
-                }
-        );
+                List.of(placeholder));
 
         assertEquals(functional, result.getFunctionalConfiguration());
         assertTrue(result.getEquipment().isEmpty());
