@@ -145,87 +145,31 @@ public final class ProjectDtoMapper {
     }
 
     /**
-     * Преобразует DTO проекта в доменную модель с заданным преобразованием ALS.
-     *
-     * <p>Application-слой может передать преобразователь, который разрешает
-     * конструктивные параметры вложенных модулей из конфигурации приложения.</p>
+     * Преобразует DTO проекта в доменную модель.
+     * Серверные метаданные и отсутствующий в форме состав восстанавливает сервис.
      *
      * @param dto DTO проекта
-     * @param alsMapper преобразователь DTO ALS в доменную модель
+     * @param alsMapper преобразователь вложенной ALS
      * @return доменный проект или {@code null}
      */
-    public static Project toDomain(
-            ProjectDTO dto,
-            Function<ALSDTO, ALS> alsMapper
-    ) {
-        return toDomain(dto, alsMapper, null);
-    }
-
-    /**
-     * Преобразует редактируемые поля DTO, сохраняя серверные метаданные
-     * и состав проекта из существующего доменного состояния.
-     *
-     * @param dto DTO с изменяемыми полями формы
-     * @param serverState актуальное состояние проекта из хранилища
-     * @return доменный проект
-     */
-    public static Project toDomain(ProjectDTO dto, Project serverState) {
-        Objects.requireNonNull(serverState, "Серверное состояние проекта не должно быть null");
-        return toDomain(dto, null, serverState);
-    }
-
-    private static Project toDomain(
-            ProjectDTO dto,
-            Function<ALSDTO, ALS> alsMapper,
-            Project serverState
-    ) {
+    public static Project toDomain(ProjectDTO dto, Function<ALSDTO, ALS> alsMapper) {
         if (dto == null) {
             return null;
         }
 
-        if (serverState == null) {
+        Map<ALS, Integer> quantityALS = new LinkedHashMap<>();
+        if (dto.getAlsList() != null && !dto.getAlsList().isEmpty()) {
             Objects.requireNonNull(alsMapper, "alsMapper не должен быть null");
-        }
-
-        LocalDate createdAt;
-        Employee createdBy;
-        LocalDate updatedAt;
-        Employee updatedBy;
-        Map<ALS, Integer> quantityALS;
-
-        if (serverState != null) {
-            createdAt = serverState.getCreatedAt();
-            createdBy = serverState.getCreatedBy();
-            updatedAt = serverState.getUpdatedAt();
-            updatedBy = serverState.getUpdatedBy();
-            quantityALS = serverState.getQuantityALS();
-        } else {
-            if (dto.getCreatedBy() == null) {
-                throw new IllegalArgumentException(
-                        "Создатель проекта не должен быть null"
-                );
-            }
-
-            if (dto.getUpdatedBy() == null) {
-                throw new IllegalArgumentException(
-                        "Автор последнего изменения проекта не должен быть null"
-                );
-            }
-
-            createdAt = dto.getCreatedAt();
-            createdBy = EmployeeDtoMapper.toDomain(dto.getCreatedBy());
-            updatedAt = dto.getUpdatedAt();
-            updatedBy = EmployeeDtoMapper.toDomain(dto.getUpdatedBy());
             quantityALS = toDomainQuantityALS(dto, alsMapper);
         }
 
         Project project = Project.restore(
                 dto.getName(),
                 dto.getCompany(),
-                createdAt,
-                createdBy,
-                updatedAt,
-                updatedBy,
+                dto.getCreatedAt(),
+                dto.getCreatedBy() == null ? null : EmployeeDtoMapper.toDomain(dto.getCreatedBy()),
+                dto.getUpdatedAt(),
+                dto.getUpdatedBy() == null ? null : EmployeeDtoMapper.toDomain(dto.getUpdatedBy()),
                 quantityALS
         );
         project.setId(dto.getId() == null || dto.getId() <= 0 ? null : dto.getId());
