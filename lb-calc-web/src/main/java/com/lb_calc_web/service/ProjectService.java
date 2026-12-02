@@ -184,7 +184,15 @@ return projectRepository.findAllWithUsers()
                 && requested.getCompany() != null && !requested.getCompany().isBlank()
                 && requested.getCreatedAt() != null
                 && requested.getCreatedBy() != null
-                && !requested.getQuantityALS().isEmpty()) {
+                && !requested.getQuantityALS().isEmpty()
+                && requested.getQuantityALS().keySet().stream().allMatch(als -> {
+                    try {
+                        als.getControlModule().getControlConfiguration().validateEquipmentRequirements();
+                        return true;
+                    } catch (IllegalStateException exception) {
+                        return false;
+                    }
+                })) {
             validateProject(requested);
             return requested;
         }
