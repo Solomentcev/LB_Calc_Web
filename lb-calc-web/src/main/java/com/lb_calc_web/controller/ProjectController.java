@@ -332,7 +332,7 @@ public class ProjectController
             als.setLC(persisted.getLC());
             als.setLBC(persisted.getLBC());
             ALS restored = ALSDtoMapper.toDomain(als, sizeBounds);
-            replacement = alsService.prepareConfiguration(persistedALS, restored, als.isEquipmentSelectionProvided());
+            replacement = alsService.prepareConfiguration(persistedALS, restored);
             ALS savedALS = projectService.replaceALSandSaveProject(
                     projectId,
                     alsId,
