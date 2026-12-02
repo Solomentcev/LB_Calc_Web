@@ -5,7 +5,6 @@ import com.lb_calc_web.domain.model.LC;
 import com.lb_calc_web.dto.LCDTO;
 import com.lb_calc_web.mapper.dto.LCDtoMapper;
 import com.lb_calc_web.service.LCService;
-import com.lb_calc_web.service.EquipmentService;
 import com.lb_calc_web.service.validation.size.SizeBounds;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -111,16 +110,13 @@ public class LCRestController {
             LoggerFactory.getLogger(LCRestController.class);
 
     private final LCService lcService;
-    private final EquipmentService equipmentService;
     private final SizeBounds sizeBounds;
 
     public LCRestController(
             LCService lcService,
-            EquipmentService equipmentService,
             SizeBounds sizeBounds
     ) {
         this.lcService = lcService;
-        this.equipmentService = equipmentService;
         this.sizeBounds = sizeBounds;
     }
 
