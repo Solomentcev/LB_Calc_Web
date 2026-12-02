@@ -223,16 +223,7 @@ public class ProjectRestController {
 
             Project domain = ProjectDtoMapper.toDomain(
                     project,
-                    dto -> {
-                        ALS existing = dto.getId() != null && dto.getId() > 0
-                                ? alsService.findById(dto.getId()) : null;
-                        ALS restored = ALSDtoMapper.toDomain(
-                                dto,
-                                equipmentService::findById,
-                                sizeBounds
-                        );
-                        return alsService.prepareConfiguration(existing, restored, dto.isEquipmentSelectionProvided());
-                    }
+                    dto -> ALSDtoMapper.toDomain(dto, sizeBounds)
             );
             Project saved = projectService.saveProject(domain);
 
@@ -261,16 +252,7 @@ public class ProjectRestController {
 
             Project domain = ProjectDtoMapper.toDomain(
                     project,
-                    dto -> {
-                        ALS existing = dto.getId() != null && dto.getId() > 0
-                                ? alsService.findById(dto.getId()) : null;
-                        ALS restored = ALSDtoMapper.toDomain(
-                                dto,
-                                equipmentService::findById,
-                                sizeBounds
-                        );
-                        return alsService.prepareConfiguration(existing, restored, dto.isEquipmentSelectionProvided());
-                    }
+                    dto -> ALSDtoMapper.toDomain(dto, sizeBounds)
             );
             Project saved = projectService.saveProject(domain);
 
@@ -361,12 +343,8 @@ public class ProjectRestController {
 
             als.setId(alsId);
             ALS existing = projectService.findALSInProject(projectId, alsId);
-            ALS restored = ALSDtoMapper.toDomain(
-                    als,
-                    equipmentService::findById,
-                    sizeBounds
-            );
-            ALS replacement = alsService.prepareConfiguration(existing, restored, als.isEquipmentSelectionProvided());
+            ALS restored = ALSDtoMapper.toDomain(als, sizeBounds);
+            ALS replacement = alsService.prepareConfiguration(existing, restored);
             ALS saved = projectService.replaceALSandSaveProject(
                     projectId,
                     alsId,
@@ -450,14 +428,12 @@ public class ProjectRestController {
 
             lc.setId(lcId);
             LC replacement = LCDtoMapper.toDomain(
-            lc, equipmentService::findById, sizeBounds);
+            lc, sizeBounds);
             ALS savedALS = projectService.saveControlModuleAtProject(
                     projectId,
                     alsId,
                     lcId,
-                    replacement,
-                    lc.isEquipmentProvided()
-            );
+                    replacement);
             LCDTO saved = LCDtoMapper.toDto(savedALS.getLC());
 
             return ResponseEntity.ok(
@@ -539,14 +515,12 @@ public class ProjectRestController {
     ) {
 
             lbc.setId(lbcId);
-            LBC replacement = LBCDtoMapper.toDomain(lbc, equipmentService::findById, sizeBounds);
+            LBC replacement = LBCDtoMapper.toDomain(lbc, sizeBounds);
             ALS savedALS = projectService.saveControlModuleAtProject(
                     projectId,
                     alsId,
                     lbcId,
-                    replacement,
-                    lbc.isEquipmentProvided()
-            );
+                    replacement);
             LBCDTO saved = LBCDtoMapper.toDto(savedALS.getLBC(), null);
 
             return ResponseEntity.ok(
