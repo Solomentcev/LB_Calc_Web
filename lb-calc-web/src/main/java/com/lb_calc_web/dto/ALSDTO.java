@@ -2,7 +2,6 @@ package com.lb_calc_web.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.fasterxml.jackson.annotation.JsonProperty;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
@@ -206,14 +205,7 @@ public class ALSDTO {
         this.lbc = lbc;
     }
 
-    /** Возвращает, передавал ли клиент выбор физического оборудования управляющего модуля. */
-    @JsonIgnore
-    public boolean isEquipmentSelectionProvided() {
-        return lc != null ? lc.isEquipmentProvided()
-                : lbc != null && lbc.isEquipmentProvided();
-    }
-
-    public FunctionalConfigurationDTO getFunctionalConfiguration() {
+public FunctionalConfigurationDTO getFunctionalConfiguration() {
         return functionalConfiguration;
     }
 
