@@ -179,22 +179,6 @@ return projectRepository.findAllWithUsers()
 
         Objects.requireNonNull(requested, "Проект не должен быть null");
 
-        if (requested.getId() == null
-                && requested.getName() != null && !requested.getName().isBlank()
-                && requested.getCompany() != null && !requested.getCompany().isBlank()
-                && requested.getCreatedAt() != null
-                && requested.getCreatedBy() != null
-                && !requested.getQuantityALS().isEmpty()) {
-            requested.getQuantityALS().forEach((als, quantity) -> {
-                ALS prepared = alsService.prepareConfiguration(null, als);
-                for (int index = 0; index < quantity; index++) {
-                    requested.replaceALS(als, prepared);
-                }
-            });
-            validateProject(requested);
-            return requested;
-        }
-
         ProjectEntity existing = requested.getId() == null || requested.getId() <= 0 ? null
                 : projectRepository.findById(requested.getId()).orElseThrow(() ->
                 new NoSuchElementException("Проект с id " + requested.getId() + " не найден"));
@@ -579,6 +563,22 @@ return projectRepository.findAllWithUsers()
         logger.debug("Проверка проекта без сохранения: projectId={}", requested == null ? null : requested.getId());
 
         Objects.requireNonNull(requested, "Проект не должен быть null");
+
+        if (requested.getId() == null
+                && requested.getName() != null && !requested.getName().isBlank()
+                && requested.getCompany() != null && !requested.getCompany().isBlank()
+                && requested.getCreatedAt() != null
+                && requested.getCreatedBy() != null
+                && !requested.getQuantityALS().isEmpty()) {
+            requested.getQuantityALS().forEach((als, quantity) -> {
+                ALS prepared = alsService.prepareConfiguration(null, als);
+                for (int index = 0; index < quantity; index++) {
+                    requested.replaceALS(als, prepared);
+                }
+            });
+            validateProject(requested);
+            return requested;
+        }
 
         ProjectEntity existing = requested.getId() == null || requested.getId() <= 0
                 ? null
