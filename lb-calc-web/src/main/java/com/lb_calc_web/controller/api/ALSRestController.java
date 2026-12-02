@@ -185,12 +185,8 @@ ALSDtoMapper.toDto(alsService.createALS(), sizeBounds)
 
             dto.setId(0L);
 
-            ALS restored = ALSDtoMapper.toDomain(
-                    dto,
-                    equipmentService::findById,
-                    sizeBounds
-            );
-            restored = alsService.prepareConfiguration(null, restored, dto.isEquipmentSelectionProvided());
+            ALS restored = ALSDtoMapper.toDomain(dto, sizeBounds);
+            restored = alsService.prepareConfiguration(null, restored);
             ALS savedDomain = alsService.saveALS(restored);
             ALSDTO saved = ALSDtoMapper.toDto(savedDomain, sizeBounds);
 
@@ -218,12 +214,8 @@ ALSDtoMapper.toDto(alsService.createALS(), sizeBounds)
             dto.setId(id);
 
             ALS existing = alsService.findById(id);
-            ALS restored = ALSDtoMapper.toDomain(
-                    dto,
-                    equipmentService::findById,
-                    sizeBounds
-            );
-            restored = alsService.prepareConfiguration(existing, restored, dto.isEquipmentSelectionProvided());
+            ALS restored = ALSDtoMapper.toDomain(dto, sizeBounds);
+            restored = alsService.prepareConfiguration(existing, restored);
             ALS savedDomain = alsService.saveALS(restored);
             ALSDTO saved = ALSDtoMapper.toDto(savedDomain, sizeBounds);
 
@@ -285,12 +277,8 @@ ALSDtoMapper.toDto(alsService.createALS(), sizeBounds)
             ALS als = alsService.findById(alsId);
             lbc.setId(lbcId);
 
-            LBC replacement = LBCDtoMapper.toDomain(
-                    lbc,
-                    equipmentService::findById,
-                    sizeBounds
-            );
-            ALS saved = alsService.replaceControlModuleAndSaveALS(als, replacement, lbc.isEquipmentProvided());
+            LBC replacement = LBCDtoMapper.toDomain(lbc, sizeBounds);
+            ALS saved = alsService.replaceControlModuleAndSaveALS(als, replacement);
             com.lb_calc_web.domain.model.LBC savedLBC =
                     (com.lb_calc_web.domain.model.LBC) saved.getControlModule();
             return ResponseEntity.ok(
