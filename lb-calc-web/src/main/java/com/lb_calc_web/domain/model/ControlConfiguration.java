@@ -37,8 +37,10 @@ public class ControlConfiguration {
     ) {
         this.functionalConfiguration = RESOLVER.normalize(Objects.requireNonNull(
                 functionalConfiguration, "Функциональная конфигурация не должна быть null"));
+        Map<Equipment, Integer> selected = copyEquipment(equipment);
+        validateEquipment(selected);
         this.equipment = new LinkedHashMap<>(RESOLVER.retainRequiredEquipment(
-                this.functionalConfiguration, copyEquipment(equipment)));
+                this.functionalConfiguration, selected));
         this.selectedEquipmentIds = new LinkedHashMap<>();
         Objects.requireNonNull(selectedEquipmentIds, "Идентификаторы оборудования не должны быть null");
         selectedEquipmentIds.forEach((id, quantity) -> {
