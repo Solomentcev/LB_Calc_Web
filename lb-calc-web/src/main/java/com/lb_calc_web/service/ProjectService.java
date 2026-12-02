@@ -251,11 +251,11 @@ return projectRepository.findAllWithUsers()
         Map<ALS, Integer> configurations = new java.util.LinkedHashMap<>();
         requested.forEach((configuration, quantity) -> {
             ALS candidate = configuration.copy();
-            if (candidate.getId() != null) {
-                ALS persisted = alsService.findById(candidate.getId());
-                if (!persisted.equals(candidate)) {
-                    candidate.setId(null);
-                }
+            ALS persisted = candidate.getId() == null
+                    ? null : alsService.findById(candidate.getId());
+            candidate = alsService.prepareConfiguration(persisted, candidate);
+            if (persisted != null && !persisted.equals(candidate)) {
+                candidate.setId(null);
             }
             configurations.put(candidate, quantity);
         });
@@ -590,6 +590,8 @@ return projectRepository.findAllWithUsers()
                             alsEntity -> ALSEntityMapper.toDomain(alsEntity, sizeBounds)
                     ).getQuantityALS();
         }
+
+        configurations = resolveProjectConfigurations(configurations);
 
         Project restored = Project.restore(
                 name,
