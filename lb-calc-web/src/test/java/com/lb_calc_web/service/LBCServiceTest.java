@@ -96,13 +96,7 @@ class LBCServiceTest {
         when(equipmentRepository.findById(72L)).thenReturn(Optional.of(equipmentEntity));
         LBCDTO dto = TestDataFactory.validLBCDTO(null);
         dto.setSelectedEquipment(List.of(TestDataFactory.selectedEquipment(72L, 3)));
-        dto.setEquipmentProvided(true);
-
-        LBC restored = LBCDtoMapper.toDomain(
-                dto, idValue -> {
-                    assertEquals(72L, idValue);
-                    return equipment;
-                }, TestDataFactory.createSizeBounds());
+LBC restored = LBCDtoMapper.toDomain(dto, TestDataFactory.createSizeBounds());
 
         assertEquals(3, restored.getControlConfiguration().getQuantity(equipment));
     }
@@ -119,8 +113,7 @@ class LBCServiceTest {
         when(equipmentService.findDefaultModels()).thenReturn(Set.of(display));
 
         var preparedConfiguration = domain.getControlConfiguration();
-        preparedConfiguration.prepareFunctionalEquipment(
-                null, false, equipmentService.findAll(), equipmentService.findDefaultModels());
+        preparedConfiguration.prepareFunctionalEquipment(null, equipmentService.findAll(), equipmentService.findDefaultModels());
         domain.setControlConfiguration(preparedConfiguration);
 
         assertEquals(Map.of(display, 1), domain.getEquipment());
@@ -138,8 +131,7 @@ class LBCServiceTest {
                 Map.of(scanner, 2));
 
         var preparedConfiguration = domain.getControlConfiguration();
-        preparedConfiguration.prepareFunctionalEquipment(
-                fallback, false, equipmentService.findAll(), equipmentService.findDefaultModels());
+        preparedConfiguration.prepareFunctionalEquipment(fallback, equipmentService.findAll(), equipmentService.findDefaultModels());
         domain.setControlConfiguration(preparedConfiguration);
 
         assertEquals(Map.of(scanner, 2), domain.getEquipment());
@@ -153,8 +145,7 @@ class LBCServiceTest {
         var fallback = domain.getControlConfiguration();
 
         var preparedConfiguration = domain.getControlConfiguration();
-        preparedConfiguration.prepareFunctionalEquipment(
-                fallback, true, equipmentService.findAll(), equipmentService.findDefaultModels());
+        preparedConfiguration.prepareFunctionalEquipment(fallback, equipmentService.findAll(), equipmentService.findDefaultModels());
         domain.setControlConfiguration(preparedConfiguration);
 
         
@@ -171,8 +162,7 @@ class LBCServiceTest {
         domain.setControlConfiguration(updated);
 
         var preparedConfiguration = domain.getControlConfiguration();
-        preparedConfiguration.prepareFunctionalEquipment(
-                fallback, true, equipmentService.findAll(), equipmentService.findDefaultModels());
+        preparedConfiguration.prepareFunctionalEquipment(fallback, equipmentService.findAll(), equipmentService.findDefaultModels());
         domain.setControlConfiguration(preparedConfiguration);
 
         
