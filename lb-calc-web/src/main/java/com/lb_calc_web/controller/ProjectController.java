@@ -420,7 +420,7 @@ public class ProjectController
         LCDTO lcForm = lc;
         try {
             com.lb_calc_web.domain.model.LC replacement = LCDtoMapper.toDomain(lc, sizeBounds);
-            alsService.prepareForReplacement(sourceALS, replacement, lc.isEquipmentProvided());
+            alsService.prepareForReplacement(sourceALS, replacement);
             ALS candidateALS = alsService.replaceControlModule(sourceALS.copy(), replacement);
             preview = projectService.previewALSReplacement(projectId, alsId, candidateALS);
             updatedALS = candidateALS;
@@ -463,9 +463,7 @@ public class ProjectController
                     projectId,
                     alsId,
                     lcId,
-                    replacement,
-                    lc.isEquipmentProvided()
-            );
+                    replacement);
 
             return "redirect:/projects/"
                     + projectId
@@ -555,7 +553,7 @@ public class ProjectController
         LBCDTO lbcForm = lbc;
         try {
             com.lb_calc_web.domain.model.LBC replacement = LBCDtoMapper.toDomain(lbc, sizeBounds);
-            alsService.prepareForReplacement(sourceALS, replacement, lbc.isEquipmentProvided());
+            alsService.prepareForReplacement(sourceALS, replacement);
             ALS candidateALS = alsService.replaceControlModule(sourceALS.copy(), replacement);
             preview = projectService.previewALSReplacement(projectId, alsId, candidateALS);
             updatedALS = candidateALS;
@@ -598,9 +596,7 @@ public class ProjectController
                     projectId,
                     alsId,
                     lbcId,
-                    replacement,
-                    lbc.isEquipmentProvided()
-            );
+                    replacement);
 
             return "redirect:/projects/"
                     + projectId
