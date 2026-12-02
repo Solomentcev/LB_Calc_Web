@@ -9,7 +9,6 @@ import com.lb_calc_web.domain.model.LBC;
 import com.lb_calc_web.mapper.dto.LCDtoMapper;
 import com.lb_calc_web.dto.LBCDTO;
 import com.lb_calc_web.service.ALSService;
-import com.lb_calc_web.service.EquipmentService;
 import com.lb_calc_web.service.validation.size.SizeBounds;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
@@ -109,16 +108,13 @@ import java.util.List;
 public class ALSRestController {
 
     private final ALSService alsService;
-    private final EquipmentService equipmentService;
     private final SizeBounds sizeBounds;
 
     public ALSRestController(
             ALSService alsService,
-            EquipmentService equipmentService,
             SizeBounds sizeBounds
     ) {
         this.alsService = alsService;
-        this.equipmentService = equipmentService;
         this.sizeBounds = sizeBounds;
     }
 
