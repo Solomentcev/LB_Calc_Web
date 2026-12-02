@@ -17,12 +17,27 @@ public class ControlConfiguration {
 
     private FunctionalConfiguration functionalConfiguration;
     private final Map<Equipment, Integer> equipment;
+    private final Map<Long, Integer> selectedEquipmentIds;
 
     public ControlConfiguration(FunctionalConfiguration functionalConfiguration,
-                                Map<Equipment, Integer> equipment) {
+                                Map<?, Integer> equipment) {
         this.functionalConfiguration = RESOLVER.normalize(Objects.requireNonNull(
                 functionalConfiguration, "Функциональная конфигурация не должна быть null"));
-        Map<Equipment, Integer> selected = copyEquipment(equipment);
+        Objects.requireNonNull(equipment, "Состав оборудования не должен быть null");
+        Map<Equipment, Integer> selected = new LinkedHashMap<>();
+        this.selectedEquipmentIds = new LinkedHashMap<>();
+        equipment.forEach((item, quantity) -> {
+            Integer count = Objects.requireNonNull(quantity, "Количество оборудования не должно быть null");
+            if (count < 1) throw new IllegalArgumentException(
+                    "Количество оборудования должно быть не меньше 1");
+            if (item instanceof Equipment model) {
+                selected.merge(model, count, Math::addExact);
+            } else if (item instanceof Long id && id > 0) {
+                this.selectedEquipmentIds.merge(id, count, Math::addExact);
+            } else {
+                throw new IllegalArgumentException("Состав оборудования должен содержать модели или их идентификаторы");
+            }
+        });
         validateEquipment(selected);
         this.equipment = new LinkedHashMap<>(
                 RESOLVER.retainRequiredEquipment(this.functionalConfiguration, selected));
@@ -92,20 +107,25 @@ public class ControlConfiguration {
     ) {
         Objects.requireNonNull(catalog, "Каталог оборудования не должен быть null");
         Objects.requireNonNull(defaultModels, "Модели по умолчанию не должны быть null");
-        if (equipment.isEmpty() && fallback != null) {
+        if (equipment.isEmpty() && selectedEquipmentIds.isEmpty() && fallback != null) {
             equipment.putAll(copyEquipment(fallback.equipment));
         }
         Map<Long, Equipment> catalogById = catalog.stream()
                 .collect(java.util.stream.Collectors.toMap(Equipment::getId, model -> model));
         Map<Equipment, Integer> resolved = new LinkedHashMap<>();
         equipment.forEach((selected, quantity) -> {
-            Equipment model = catalogById.get(selected.getId());
-            if (model == null) throw new IllegalArgumentException(
-                    "Модель оборудования не найдена в каталоге: " + selected.getId());
+            Equipment model = catalogById.getOrDefault(selected.getId(), selected);
             resolved.put(model, quantity);
+        });
+        selectedEquipmentIds.forEach((id, quantity) -> {
+            Equipment model = catalogById.get(id);
+            if (model == null) throw new IllegalArgumentException(
+                    "Модель оборудования не найдена в каталоге: " + id);
+            resolved.merge(model, quantity, Math::addExact);
         });
         equipment.clear();
         equipment.putAll(resolved);
+        selectedEquipmentIds.clear();
         prepareEquipment(catalog, defaultModels);
     }
 
@@ -258,12 +278,15 @@ public class ControlConfiguration {
                 functionalConfiguration, equipment, updated);
         equipment.clear();
         equipment.putAll(updated);
+        selectedEquipmentIds.clear();
         functionalConfiguration = RESOLVER.normalize(resolved);
     }
 
     /** @return независимая копия функциональных назначений и установленного оборудования */
     public ControlConfiguration copy() {
-        return new ControlConfiguration(functionalConfiguration, equipment);
+        Map<Object, Integer> selected = new LinkedHashMap<>(equipment);
+        selected.putAll(selectedEquipmentIds);
+        return new ControlConfiguration(functionalConfiguration, selected);
     }
 
     @Override
@@ -271,12 +294,13 @@ public class ControlConfiguration {
         if (this == object) return true;
         if (!(object instanceof ControlConfiguration other)) return false;
         return functionalConfiguration.equals(other.functionalConfiguration)
-                && equipment.equals(other.equipment);
+                && equipment.equals(other.equipment)
+                && selectedEquipmentIds.equals(other.selectedEquipmentIds);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(functionalConfiguration, equipment);
+        return Objects.hash(functionalConfiguration, equipment, selectedEquipmentIds);
     }
 
     @Override
@@ -284,6 +308,7 @@ public class ControlConfiguration {
         return "ControlConfiguration{" +
                 "functionalConfiguration=" + functionalConfiguration +
                 ", equipment=" + equipment +
+                ", selectedEquipmentIds=" + selectedEquipmentIds +
                 '}';
     }
 }
