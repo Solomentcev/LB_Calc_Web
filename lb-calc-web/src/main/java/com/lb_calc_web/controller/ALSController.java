@@ -74,12 +74,8 @@ public class ALSController extends BaseCatalogController {
                 als.setLC(persisted.getLC());
                 als.setLBC(persisted.getLBC());
             }
-            ALS restored = ALSDtoMapper.toDomain(
-                    als,
-                    equipmentService::findById,
-                    sizeBounds
-            );
-            restored = alsService.prepareConfiguration(existing, restored, als.isEquipmentSelectionProvided());
+            ALS restored = ALSDtoMapper.toDomain(als, sizeBounds);
+            restored = alsService.prepareConfiguration(existing, restored);
             alsService.validateForSave(restored);
             als = ALSDtoMapper.toDto(restored, sizeBounds);
         } catch (ValidationSizeException exception) {
@@ -108,12 +104,8 @@ public class ALSController extends BaseCatalogController {
                 als.setLBC(persisted.getLBC());
             }
 
-            ALS restored = ALSDtoMapper.toDomain(
-                    als,
-                    equipmentService::findById,
-                    sizeBounds
-            );
-            ALS domain = alsService.prepareConfiguration(existing, restored, als.isEquipmentSelectionProvided());
+            ALS restored = ALSDtoMapper.toDomain(als, sizeBounds);
+            ALS domain = alsService.prepareConfiguration(existing, restored);
             ALS saved = alsService.saveALS(domain);
             return "redirect:/alss/" + saved.getId();
         } catch (ValidationSizeException e) {
@@ -240,10 +232,9 @@ public class ALSController extends BaseCatalogController {
             com.lb_calc_web.domain.model.ALS als = alsService.findById(alsId);
             lc.setId(lcId);
 
-            LC replacement = LCDtoMapper.toDomain(
-            lc, equipmentService::findById, sizeBounds);
+            LC replacement = LCDtoMapper.toDomain(lc, sizeBounds);
             com.lb_calc_web.domain.model.ALS saved =
-                    alsService.replaceControlModuleAndSaveALS(als, replacement, lc.isEquipmentProvided());
+                    alsService.replaceControlModuleAndSaveALS(als, replacement);
             return "redirect:/alss/" + saved.getId();
         } catch (ValidationSizeException e) {
             model.addAttribute("errors", ValidationErrorFormatter.format(e.getValidationResult()));
@@ -270,9 +261,8 @@ public class ALSController extends BaseCatalogController {
         com.lb_calc_web.domain.model.ALS source = alsService.findById(alsId);
         lc.setId(lcId);
         try {
-            LC replacement = LCDtoMapper.toDomain(
-            lc, equipmentService::findById, sizeBounds);
-            alsService.prepareForReplacement(source, replacement, lc.isEquipmentProvided());
+            LC replacement = LCDtoMapper.toDomain(lc, sizeBounds);
+            alsService.prepareForReplacement(source, replacement);
             source = alsService.replaceControlModule(source.copy(), replacement);
             lc = LCDtoMapper.toDto(replacement, sizeBounds);
         } catch (ValidationSizeException exception) {
@@ -320,9 +310,9 @@ public class ALSController extends BaseCatalogController {
             com.lb_calc_web.domain.model.ALS als = alsService.findById(alsId);
             lbc.setId(lbcId);
 
-            LBC replacement = LBCDtoMapper.toDomain(lbc, equipmentService::findById, sizeBounds);
+            LBC replacement = LBCDtoMapper.toDomain(lbc, sizeBounds);
             com.lb_calc_web.domain.model.ALS saved =
-                    alsService.replaceControlModuleAndSaveALS(als, replacement, lbc.isEquipmentProvided());
+                    alsService.replaceControlModuleAndSaveALS(als, replacement);
             return "redirect:/alss/" + saved.getId();
         } catch (ValidationSizeException e) {
             model.addAttribute("errors", ValidationErrorFormatter.format(e.getValidationResult()));
@@ -347,8 +337,8 @@ public class ALSController extends BaseCatalogController {
         com.lb_calc_web.domain.model.ALS source = alsService.findById(alsId);
         lbc.setId(lbcId);
         try {
-            LBC replacement = LBCDtoMapper.toDomain(lbc, equipmentService::findById, sizeBounds);
-            alsService.prepareForReplacement(source, replacement, lbc.isEquipmentProvided());
+            LBC replacement = LBCDtoMapper.toDomain(lbc, sizeBounds);
+            alsService.prepareForReplacement(source, replacement);
             source = alsService.replaceControlModule(source.copy(), replacement);
             lbc = LBCDtoMapper.toDto(replacement, sizeBounds);
         } catch (ValidationSizeException exception) {
