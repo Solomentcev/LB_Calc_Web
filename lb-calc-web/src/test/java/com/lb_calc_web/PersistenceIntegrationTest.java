@@ -246,7 +246,6 @@ class PersistenceIntegrationTest {
         lbcFunctional.setPayment(PaymentPurpose.NONE);
         lbcFunctional.setPrinter(PrinterPurpose.ABSENT);
         dto.getLBC().setSelectedEquipment(List.of(TestDataFactory.selectedEquipment(saved.getId(), 1)));
-        dto.getLBC()
 
         ALS domainALS = restoreAlsDto(dto);
         Map<Module, ModuleEntity> resolvedModules = new HashMap<>();
@@ -403,7 +402,6 @@ class PersistenceIntegrationTest {
                 TestDataFactory.selectedEquipment(display.getId(), 1),
                 TestDataFactory.selectedEquipment(barcode.getId(), 2),
                 TestDataFactory.selectedEquipment(rfid.getId(), 1)));
-        lbcALS.getLBC()
 
         ALS domainALS = restoreAlsDto(lbcALS);
         Map<Module, ModuleEntity> resolvedModules = new HashMap<>();
@@ -713,14 +711,11 @@ class PersistenceIntegrationTest {
                     EquipmentCategory.BAR_READER, "Сканер штрихкода для LC");
             changedLCDTO.getFunctionalConfiguration().setAccess(Set.of(AccessPurpose.BAR_CODE));
             changedLCDTO.setSelectedEquipment(List.of(TestDataFactory.selectedEquipment(barcodeScanner.getId(), 1)));
-            changedLCDTO
             ALS changedWithLC = projectService.saveControlModuleAtProject(
                     projectId,
                     changedALS.getId(),
                     changedLCDTO.getId(),
-                    LCDtoMapper.toDomain(changedLCDTO, TestDataFactory.createSizeBounds()),
-                    changedLCDTO.isEquipmentProvided()
-            );
+                    LCDtoMapper.toDomain(changedLCDTO, TestDataFactory.createSizeBounds()));
             var selectedLCEquipment = LCDtoMapper.toDto(changedWithLC.getLC()).getSelectedEquipment();
             assertEquals(2, selectedLCEquipment.size());
             var selectedBarcodeScanner = selectedLCEquipment.stream()
@@ -734,14 +729,11 @@ class PersistenceIntegrationTest {
             LBCDTO changedLBCDTO = LBCDtoMapper.toDto(independentConfiguration.getLBC(), null);
             changedLBCDTO.getFunctionalConfiguration().setAccess(Set.of(AccessPurpose.BAR_CODE));
             changedLBCDTO.setSelectedEquipment(List.of(TestDataFactory.selectedEquipment(barcodeScanner.getId(), 1)));
-            changedLBCDTO
             ALS changedWithLBC = projectService.saveControlModuleAtProject(
                     projectId,
                     independentAlsId,
                     changedLBCDTO.getId(),
-                    LBCDtoMapper.toDomain(changedLBCDTO, TestDataFactory.createSizeBounds()),
-                    changedLBCDTO.isEquipmentProvided()
-            );
+                    LBCDtoMapper.toDomain(changedLBCDTO, TestDataFactory.createSizeBounds()));
             assertEquals(
                     Set.of(AccessPurpose.BAR_CODE),
                     LBCDtoMapper.toDto(changedWithLBC.getLBC(), null)
