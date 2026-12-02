@@ -146,7 +146,7 @@ public final class ProjectDtoMapper {
      * Серверные метаданные и отсутствующий в форме состав восстанавливает сервис.
      *
      * @param dto DTO проекта
-     * @param alsMapper преобразователь вложенной ALS
+     * @param bounds ограничения геометрии для восстановления вложенных модулей
      * @return доменный проект или {@code null}
      */
     public static Project toDomain(ProjectDTO dto, SizeBounds bounds) {
