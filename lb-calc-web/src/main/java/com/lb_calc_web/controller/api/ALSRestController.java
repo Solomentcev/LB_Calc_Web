@@ -5,9 +5,7 @@ import com.lb_calc_web.dto.ALSDTO;
 import com.lb_calc_web.mapper.dto.ALSDtoMapper;
 import com.lb_calc_web.mapper.dto.LBCDtoMapper;
 import com.lb_calc_web.domain.model.ALS;
-import com.lb_calc_web.domain.model.LC;
 import com.lb_calc_web.domain.model.LBC;
-import com.lb_calc_web.domain.model.ControlModule;
 import com.lb_calc_web.mapper.dto.LCDtoMapper;
 import com.lb_calc_web.dto.LBCDTO;
 import com.lb_calc_web.service.ALSService;
@@ -18,8 +16,6 @@ import jakarta.validation.constraints.Positive;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -111,11 +107,6 @@ import java.util.List;
         )
 )
 public class ALSRestController {
-
-    private static final Logger logger =
-            LoggerFactory.getLogger(
-                    ALSRestController.class
-            );
 
     private final ALSService alsService;
     private final EquipmentService equipmentService;
