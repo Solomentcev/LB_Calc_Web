@@ -212,6 +212,16 @@ return projectRepository.findAllWithUsers()
                         existing.getCreatedBy()
                 );
 
+        Map<ALS, Integer> requestedConfigurations = requested.getQuantityALS();
+        if (requestedConfigurations.isEmpty()) {
+            requestedConfigurations = existing == null
+                    ? Map.of(alsService.createALS(), 1)
+                    : ProjectEntityMapper.toDomain(
+                            existing,
+                            alsEntity -> ALSEntityMapper.toDomain(alsEntity, sizeBounds)
+                    ).getQuantityALS();
+        }
+
         Project domain = Project.restore(
                 name,
                 company,
@@ -219,7 +229,7 @@ return projectRepository.findAllWithUsers()
                 createdBy,
                 today,
                 currentEmployee,
-                resolveProjectConfigurations(requested.getQuantityALS())
+                resolveProjectConfigurations(requestedConfigurations)
         );
         domain.setId(existing == null ? null : existing.getId());
 
@@ -555,8 +565,48 @@ return projectRepository.findAllWithUsers()
         logger.debug("Проверка проекта без сохранения: projectId={}", requested == null ? null : requested.getId());
 
         Objects.requireNonNull(requested, "Проект не должен быть null");
-        validateProject(requested);
-        return requested;
+
+        ProjectEntity existing = requested.getId() == null || requested.getId() <= 0
+                ? null
+                : projectRepository.findById(requested.getId()).orElseThrow(() ->
+                new NoSuchElementException("Проект с id " + requested.getId() + " не найден"));
+        Employee currentEmployee = employeeService.getCurrentEmployee();
+        assertCanModifyProject(existing, currentEmployee);
+        LocalDate today = LocalDate.now();
+
+        String company = requested.getCompany();
+        if (company == null || company.isBlank()) {
+            company = existing == null ? getDefaultCompany() : existing.getCompany();
+        }
+        String name = requested.getName();
+        if (name == null || name.isBlank()) {
+            name = existing == null ? company + "_" + today : existing.getName();
+        }
+
+        Map<ALS, Integer> configurations = requested.getQuantityALS();
+        if (configurations.isEmpty()) {
+            configurations = existing == null
+                    ? Map.of(alsService.createALS(), 1)
+                    : ProjectEntityMapper.toDomain(
+                            existing,
+                            alsEntity -> ALSEntityMapper.toDomain(alsEntity, sizeBounds)
+                    ).getQuantityALS();
+        }
+
+        Project restored = Project.restore(
+                name,
+                company,
+                existing == null ? today : existing.getCreatedAt(),
+                existing == null
+                        ? currentEmployee
+                        : com.lb_calc_web.mapper.entity.EmployeeEntityMapper.toDomain(existing.getCreatedBy()),
+                today,
+                currentEmployee,
+                configurations
+        );
+        restored.setId(existing == null ? null : existing.getId());
+        validateProject(restored);
+        return restored;
     }
 
     /**
