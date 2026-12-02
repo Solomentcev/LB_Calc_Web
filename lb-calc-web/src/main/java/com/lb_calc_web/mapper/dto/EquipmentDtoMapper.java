@@ -2,6 +2,7 @@ package com.lb_calc_web.mapper.dto;
 
 import com.lb_calc_web.domain.equipment.Equipment;
 import com.lb_calc_web.domain.equipment.EquipmentFunctionalType;
+import com.lb_calc_web.domain.equipment.EquipmentCategory;
 import com.lb_calc_web.domain.equipment.EquipmentPurpose;
 import com.lb_calc_web.dto.EquipmentDTO;
 
@@ -19,13 +20,22 @@ public final class EquipmentDtoMapper {
         EquipmentFunctionalType type = Objects.requireNonNull(
                 dto.getFunctionalType(), "Функциональный тип оборудования не должен быть null");
         EquipmentPurpose purpose = type.parsePurpose(dto.getPurpose());
+        EquipmentCategory category = dto.getCategory() == null
+                ? java.util.Arrays.stream(EquipmentCategory.values())
+                        .filter(candidate -> candidate.getFunctionalType() == type
+                                && candidate.supports(purpose))
+                        .findFirst()
+                        .orElseThrow(() -> new IllegalArgumentException(
+                                "Для назначения " + purpose + " не определена категория оборудования"))
+                : dto.getCategory();
 
         return new Equipment(
                 id,
                 type,
                 purpose,
-                dto.getCategory(),
-                dto.getName(),
+                category,
+                dto.getName() == null || dto.getName().isBlank()
+                        ? "Выбранная модель #" + id : dto.getName(),
                 dto.getDescription(),
                 dto.getWidth(),
                 dto.getHeight(),
