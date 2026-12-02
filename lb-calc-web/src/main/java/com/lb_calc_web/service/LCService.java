@@ -155,6 +155,12 @@ public class LCService {
         logger.debug("Проверка LC перед сохранением: id={}", domain == null ? null : domain.getId());
 
         Objects.requireNonNull(domain, "LC не должен быть null");
+        ValidationResult validationResult = sizeValidator.validateLC(domain);
+        validationResult.setObjectId(domain.getId());
+        if (!validationResult.isValid()) {
+            throw new ValidationSizeException(validationResult);
+        }
+
         ControlConfiguration configuration = domain.getControlConfiguration();
         ControlConfiguration fallback = domain.getId() == null
                 ? null : findById(domain.getId()).getControlConfiguration();
@@ -168,7 +174,7 @@ public class LCService {
             throw new ValidationSizeException(result);
         }
 
-        ValidationResult validationResult = sizeValidator.validateLC(domain);
+        validationResult = sizeValidator.validateLC(domain);
         validationResult.setObjectId(domain.getId());
         if (!validationResult.isValid()) {
             throw new ValidationSizeException(validationResult);
