@@ -146,9 +146,7 @@ public class LBCRestController {
     @Operation(summary = "Сохранить LBC")
     public ResponseEntity<ApiResponse<LBCDTO>> saveLBC(@RequestBody @Valid LBCDTO dto) {
         LBC domain = LBCDtoMapper.toDomain(dto, sizeBounds);
-        var fallback = domain.getId() == null ? null
-                : lbcService.findById(domain.getId()).getControlConfiguration();
-LBCDTO saved = LBCDtoMapper.toDto(lbcService.saveLBC(domain), null);
+        LBCDTO saved = LBCDtoMapper.toDto(lbcService.saveLBC(domain), null);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.success("LBC успешно сохранён", saved));
     }
