@@ -84,13 +84,6 @@ public final class ALSDtoMapper {
         if (dto == null) {
             return null;
         }
-if (dto.getLC() != null && dto.getLBC() != null) {
-            throw new IllegalStateException("ALS не может одновременно содержать LC и LBC");
-        }
-        if (dto.getLC() == null && dto.getLBC() == null) {
-            throw new IllegalStateException("ALS должен содержать модуль управления");
-        }
-
         List<Module> modules = dto.getModuleOrder() == null
                 ? restoreLegacyOrder(dto, bounds)
                 : restoreExplicitOrder(dto, bounds);
