@@ -195,8 +195,7 @@ LC restored = LCDtoMapper.toDomain(dto, TestDataFactory.createSizeBounds());
         when(equipmentService.findDefaultModels()).thenReturn(Set.of(display));
 
         var preparedConfiguration = domain.getControlConfiguration();
-        preparedConfiguration.prepareFunctionalEquipment(
-                null, false, equipmentService.findAll(), equipmentService.findDefaultModels());
+        preparedConfiguration.prepareFunctionalEquipment(null, equipmentService.findAll(), equipmentService.findDefaultModels());
         domain.setControlConfiguration(preparedConfiguration);
 
         assertEquals(Map.of(display, 1), domain.getEquipment());
@@ -235,8 +234,7 @@ LC restored = LCDtoMapper.toDomain(dto, TestDataFactory.createSizeBounds());
                 Map.of(scanner, 2));
 
         var preparedConfiguration = domain.getControlConfiguration();
-        preparedConfiguration.prepareFunctionalEquipment(
-                fallback, false, equipmentService.findAll(), equipmentService.findDefaultModels());
+        preparedConfiguration.prepareFunctionalEquipment(fallback, equipmentService.findAll(), equipmentService.findDefaultModels());
         domain.setControlConfiguration(preparedConfiguration);
 
         assertEquals(Map.of(scanner, 2), domain.getEquipment());
@@ -250,8 +248,7 @@ LC restored = LCDtoMapper.toDomain(dto, TestDataFactory.createSizeBounds());
         ControlConfiguration fallback = domain.getControlConfiguration();
 
         var preparedConfiguration = domain.getControlConfiguration();
-        preparedConfiguration.prepareFunctionalEquipment(
-                fallback, true, equipmentService.findAll(), equipmentService.findDefaultModels());
+        preparedConfiguration.prepareFunctionalEquipment(fallback, equipmentService.findAll(), equipmentService.findDefaultModels());
         domain.setControlConfiguration(preparedConfiguration);
 
         
@@ -268,8 +265,7 @@ LC restored = LCDtoMapper.toDomain(dto, TestDataFactory.createSizeBounds());
         domain.setControlConfiguration(updated);
 
         var preparedConfiguration = domain.getControlConfiguration();
-        preparedConfiguration.prepareFunctionalEquipment(
-                fallback, true, equipmentService.findAll(), equipmentService.findDefaultModels());
+        preparedConfiguration.prepareFunctionalEquipment(fallback, equipmentService.findAll(), equipmentService.findDefaultModels());
         domain.setControlConfiguration(preparedConfiguration);
 
         
