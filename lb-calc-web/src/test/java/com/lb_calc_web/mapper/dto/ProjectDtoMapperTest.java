@@ -19,7 +19,7 @@ class ProjectDtoMapperTest {
         dto.setName("Изменённое название");
         dto.setCompany("Изменённая компания");
 
-        Project result = ProjectDtoMapper.toDomain(dto, alsDto -> TestDataFactory.validALS(10L));
+        Project result = ProjectDtoMapper.toDomain(dto, TestDataFactory.createSizeBounds());
 
         assertEquals("Изменённое название", result.getName());
         assertEquals("Изменённая компания", result.getCompany());
@@ -29,15 +29,14 @@ class ProjectDtoMapperTest {
 
     @Test
     void toDomain_shouldMapALSListFromSubmittedDto() {
-        ALSDTO alsDto = new ALSDTO();
-        alsDto.setHeight(1940);
+        ALSDTO alsDto = TestDataFactory.validALSDTO(10L);
 
         ProjectDTO dto = new ProjectDTO();
         dto.setName("Проект");
         dto.setCompany("Компания");
         dto.setAlsList(List.of(alsDto));
 
-        Project result = ProjectDtoMapper.toDomain(dto, submitted -> TestDataFactory.validALS(10L));
+        Project result = ProjectDtoMapper.toDomain(dto, TestDataFactory.createSizeBounds());
 
         assertEquals(1, result.getQuantityALS().size());
         assertEquals(1, result.getQuantityALS().values().iterator().next());
