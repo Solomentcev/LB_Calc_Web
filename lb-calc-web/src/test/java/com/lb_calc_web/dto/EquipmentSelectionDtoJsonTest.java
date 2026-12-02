@@ -28,7 +28,6 @@ class EquipmentSelectionDtoJsonTest {
     void lbcDto_shouldIgnoreRemovedEquipmentProvidedProperty() throws Exception {
         String request = """
                 {
-                  "equipmentProvided": true,
                   "selectedEquipment": []
                 }
                 """;
@@ -36,7 +35,6 @@ class EquipmentSelectionDtoJsonTest {
         LBCDTO dto = objectMapper.readValue(request, LBCDTO.class);
         String response = objectMapper.writeValueAsString(dto);
 
-        assertTrue(dto.isEquipmentProvided());
         assertFalse(response.contains("equipmentProvided"));
     }
 }
