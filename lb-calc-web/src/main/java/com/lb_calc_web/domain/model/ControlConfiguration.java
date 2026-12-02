@@ -87,22 +87,26 @@ public class ControlConfiguration {
      */
     public void prepareFunctionalEquipment(
             ControlConfiguration fallback,
-            boolean equipmentSelectionProvided,
             java.util.Collection<Equipment> catalog,
             java.util.Set<Equipment> defaultModels
     ) {
         Objects.requireNonNull(catalog, "Каталог оборудования не должен быть null");
         Objects.requireNonNull(defaultModels, "Модели по умолчанию не должны быть null");
-
-        boolean functionalChanged = fallback != null
-                && !functionalConfiguration.equals(fallback.functionalConfiguration);
-        if (!equipmentSelectionProvided && fallback != null) {
-            equipment.clear();
+        if (equipment.isEmpty() && fallback != null) {
             equipment.putAll(copyEquipment(fallback.equipment));
         }
-        if (!equipmentSelectionProvided || functionalChanged) {
-            prepareEquipment(catalog, defaultModels);
-        }
+        Map<Long, Equipment> catalogById = catalog.stream()
+                .collect(java.util.stream.Collectors.toMap(Equipment::getId, model -> model));
+        Map<Equipment, Integer> resolved = new LinkedHashMap<>();
+        equipment.forEach((selected, quantity) -> {
+            Equipment model = catalogById.get(selected.getId());
+            if (model == null) throw new IllegalArgumentException(
+                    "Модель оборудования не найдена в каталоге: " + selected.getId());
+            resolved.put(model, quantity);
+        });
+        equipment.clear();
+        equipment.putAll(resolved);
+        prepareEquipment(catalog, defaultModels);
     }
 
     /** Подбирает недостающие физические модели для текущих функциональных назначений. */
