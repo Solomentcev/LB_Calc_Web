@@ -181,9 +181,7 @@ public class LCRestController {
                         ? dto.getFunctionalConfiguration().getDisplay() : null
         );
         LC domain = LCDtoMapper.toDomain(dto, sizeBounds);
-        var fallback = domain.getId() == null ? null
-                : lcService.findById(domain.getId()).getControlConfiguration();
-LCDTO saved = LCDtoMapper.toDto(lcService.saveLC(domain));
+        LCDTO saved = LCDtoMapper.toDto(lcService.saveLC(domain));
         return ResponseEntity.status(HttpStatus.CREATED).body(
                 ApiResponse.success("LC успешно сохранён", saved)
         );
