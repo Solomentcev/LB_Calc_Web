@@ -12,6 +12,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.time.LocalDate;
 import java.util.function.Function;
 
 /**
@@ -156,7 +157,8 @@ public final class ProjectDtoMapper {
      */
     public static Project toDomain(
             ProjectDTO dto,
-            Function<ALSDTO, ALS> alsMapper
+            Function<ALSDTO, ALS> alsMapper,
+            Project serverState
     ) {
         if (dto == null) {
             return null;
@@ -164,40 +166,47 @@ public final class ProjectDtoMapper {
 
         Objects.requireNonNull(alsMapper, "alsMapper не должен быть null");
 
-        if (dto.getCreatedBy() == null) {
-            throw new IllegalArgumentException(
-                    "Создатель проекта не должен быть null"
+        LocalDate createdAt;
+        Employee createdBy;
+        LocalDate updatedAt;
+        Employee updatedBy;
+        Map<ALS, Integer> quantityALS;
+
+        if (serverState != null) {
+            createdAt = serverState.getCreatedAt();
+            createdBy = serverState.getCreatedBy();
+            updatedAt = serverState.getUpdatedAt();
+            updatedBy = serverState.getUpdatedBy();
+            quantityALS = new LinkedHashMap<>();
+            serverState.getQuantityALS().forEach((als, quantity) ->
+                    quantityALS.put(als.copy(), quantity)
             );
+        } else {
+            if (dto.getCreatedBy() == null) {
+                throw new IllegalArgumentException(
+                        "Создатель проекта не должен быть null"
+                );
+            }
+
+            if (dto.getUpdatedBy() == null) {
+                throw new IllegalArgumentException(
+                        "Автор последнего изменения проекта не должен быть null"
+                );
+            }
+
+            createdAt = dto.getCreatedAt();
+            createdBy = EmployeeDtoMapper.toDomain(dto.getCreatedBy());
+            updatedAt = dto.getUpdatedAt();
+            updatedBy = EmployeeDtoMapper.toDomain(dto.getUpdatedBy());
+            quantityALS = toDomainQuantityALS(dto, alsMapper);
         }
-
-        if (dto.getUpdatedBy() == null) {
-            throw new IllegalArgumentException(
-                    "Автор последнего изменения проекта не должен быть null"
-            );
-        }
-
-        Employee createdBy =
-                EmployeeDtoMapper.toDomain(
-                        dto.getCreatedBy()
-                );
-
-        Employee updatedBy =
-                EmployeeDtoMapper.toDomain(
-                        dto.getUpdatedBy()
-                );
-
-        Map<ALS, Integer> quantityALS =
-                toDomainQuantityALS(
-                        dto,
-                        alsMapper
-                );
 
         Project project = Project.restore(
                 dto.getName(),
                 dto.getCompany(),
-                dto.getCreatedAt(),
+                createdAt,
                 createdBy,
-                dto.getUpdatedAt(),
+                updatedAt,
                 updatedBy,
                 quantityALS
         );
