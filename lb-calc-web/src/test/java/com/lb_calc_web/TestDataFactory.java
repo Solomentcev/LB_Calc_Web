@@ -108,13 +108,7 @@ public final class TestDataFactory {
     }
 
     public static LC validLC(Long id) {
-        return com.lb_calc_web.mapper.dto.LCDtoMapper.toDomain(
-                validLCDTO(id),
-                equipmentId -> {
-                    throw new IllegalStateException("Оборудование в тестовой конфигурации не загружается");
-                },
-                createSizeBounds()
-        );
+        return com.lb_calc_web.mapper.dto.LCDtoMapper.toDomain(validLCDTO(id), createSizeBounds());
     }
 
     public static LBDTO validLBDTO(Long id) {
@@ -184,13 +178,7 @@ public final class TestDataFactory {
     }
 
     public static LBC validLBC(Long id) {
-        return LBCDtoMapper.toDomain(
-                validLBCDTO(id),
-                equipmentId -> {
-                    throw new IllegalStateException("Оборудование в тестовой конфигурации не загружается");
-                },
-                createSizeBounds()
-        );
+        return LBCDtoMapper.toDomain(validLBCDTO(id), createSizeBounds());
     }
 
     public static ALSDTO validALSDTO(Long id) {
@@ -285,13 +273,7 @@ return als;
 
     /** Восстанавливает тестовую ALS с геометрическими настройками из properties. */
     public static ALS restoreALS(ALSDTO dto) {
-        return ALSDtoMapper.toDomain(
-                dto,
-                equipmentId -> {
-                    throw new IllegalStateException("Оборудование в тестовой конфигурации не загружается");
-                },
-                createSizeBounds()
-        );
+        return ALSDtoMapper.toDomain(dto, createSizeBounds());
     }
 
     private static Long offsetId(Long id, long offset) {
