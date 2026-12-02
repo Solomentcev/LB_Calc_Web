@@ -87,12 +87,7 @@ public class LCController extends BaseCatalogController {
         model.addAttribute("pageContext", "CATALOG");
         try {
             LC domain = LCDtoMapper.toDomain(lc, sizeBounds);
-            var fallback = domain.getId() == null ? null
-                    : lcService.findById(domain.getId()).getControlConfiguration();
-            var preparedConfiguration = domain.getControlConfiguration();
-            equipmentService.prepareFunctionalConfiguration(preparedConfiguration, fallback);
-            domain.setControlConfiguration(preparedConfiguration);
-            lcService.validateForSave(domain);
+lcService.validateForSave(domain);
             lc = LCDtoMapper.toDto(domain, sizeBounds);
         } catch (ValidationSizeException exception) {
             model.addAttribute("errors", ValidationErrorFormatter.format(exception.getValidationResult()));
@@ -122,12 +117,7 @@ public class LCController extends BaseCatalogController {
 
         try {
             LC domain = LCDtoMapper.toDomain(lc, sizeBounds);
-            var fallback = domain.getId() == null ? null
-                    : lcService.findById(domain.getId()).getControlConfiguration();
-            var preparedConfiguration = domain.getControlConfiguration();
-            equipmentService.prepareFunctionalConfiguration(preparedConfiguration, fallback);
-            domain.setControlConfiguration(preparedConfiguration);
-            LC savedLC = lcService.saveLC(domain);
+LC savedLC = lcService.saveLC(domain);
 
             return "redirect:/lcs/" + savedLC.getId();
 
