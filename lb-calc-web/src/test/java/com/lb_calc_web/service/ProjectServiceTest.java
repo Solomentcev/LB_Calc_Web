@@ -113,7 +113,7 @@ class ProjectServiceTest {
         dto.setAlsList(java.util.List.of(invalidALS));
 
         com.lb_calc_web.domain.model.Project domain =
-                ProjectDtoMapper.toDomain(dto, TestDataFactory::restoreALS, null);
+                ProjectDtoMapper.toDomain(dto, TestDataFactory::restoreALS);
 
         assertThrows(
                 ValidationSizeException.class,
@@ -237,7 +237,7 @@ class ProjectServiceTest {
         dto.setCreatedAt(java.time.LocalDate.of(2026, 9, 18));
         dto.setUpdatedAt(java.time.LocalDate.of(2026, 9, 18));
         com.lb_calc_web.domain.model.Project project =
-                ProjectDtoMapper.toDomain(dto, TestDataFactory::restoreALS, null);
+                ProjectDtoMapper.toDomain(dto, TestDataFactory::restoreALS);
 
         assertThrows(
                 AccessDeniedException.class,
