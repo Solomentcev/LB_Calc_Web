@@ -19,8 +19,6 @@ import com.lb_calc_web.dto.LBCDTO;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import java.util.function.Function;
-
 /** Преобразует транспортную модель ALS в доменную конфигурацию и обратно. */
 public final class ALSDtoMapper {
 
@@ -82,17 +80,11 @@ public final class ALSDtoMapper {
     }
 
     /** Восстанавливает ALS с настройками физической геометрии LC и LBC. */
-    public static ALS toDomain(
-            ALSDTO dto,
-            Function<Long, com.lb_calc_web.domain.equipment.Equipment> equipmentLookup,
-            SizeBounds bounds
-    ) {
+    public static ALS toDomain(ALSDTO dto, SizeBounds bounds) {
         if (dto == null) {
             return null;
         }
-        Objects.requireNonNull(equipmentLookup, "equipmentLookup не должен быть null");
-
-        if (dto.getLC() != null && dto.getLBC() != null) {
+if (dto.getLC() != null && dto.getLBC() != null) {
             throw new IllegalStateException("ALS не может одновременно содержать LC и LBC");
         }
         if (dto.getLC() == null && dto.getLBC() == null) {
@@ -100,8 +92,8 @@ public final class ALSDtoMapper {
         }
 
         List<Module> modules = dto.getModuleOrder() == null
-                ? restoreLegacyOrder(dto, equipmentLookup, bounds)
-                : restoreExplicitOrder(dto, equipmentLookup, bounds);
+                ? restoreLegacyOrder(dto, bounds)
+                : restoreExplicitOrder(dto, bounds);
 
         ALS domain = new ALS(
                 dto.getHeight(),
@@ -135,11 +127,7 @@ public final class ALSDtoMapper {
         return domain;
     }
 
-    private static List<Module> restoreLegacyOrder(
-            ALSDTO dto,
-            Function<Long, com.lb_calc_web.domain.equipment.Equipment> equipmentLookup,
-            SizeBounds bounds
-    ) {
+    private static List<Module> restoreLegacyOrder(ALSDTO dto, SizeBounds bounds) {
         List<LBDTO> lbDtos = dto.getLbList() == null ? List.of() : dto.getLbList();
         List<Module> modules = new ArrayList<>();
         for (LBDTO lbDto : lbDtos) {
@@ -150,18 +138,12 @@ public final class ALSDtoMapper {
         }
 
         Module control = dto.getLBC() != null
-                ? LBCDtoMapper.toDomain(dto.getLBC(), equipmentLookup, bounds)
-                : LCDtoMapper.toDomain(
-                        dto.getLC(), equipmentLookup,
-                        bounds);
+                ? LBCDtoMapper.toDomain(dto.getLBC(), bounds)
+                : LCDtoMapper.toDomain(dto.getLC(), bounds);
         return insertControlModule(modules, control, dto.getPositionControlModule());
     }
 
-    private static List<Module> restoreExplicitOrder(
-            ALSDTO dto,
-            Function<Long, com.lb_calc_web.domain.equipment.Equipment> equipmentLookup,
-            SizeBounds bounds
-    ) {
+    private static List<Module> restoreExplicitOrder(ALSDTO dto, SizeBounds bounds) {
         List<LBDTO> lbDtos = dto.getLbList() == null ? List.of() : dto.getLbList();
         boolean[] usedLbIndexes = new boolean[lbDtos.size()];
         boolean controlModuleUsed = false;
@@ -190,18 +172,14 @@ public final class ALSDtoMapper {
                         throw new IllegalStateException("moduleOrder содержит недопустимую ссылку на LC");
                     }
                     controlModuleUsed = true;
-                    modules.add(LCDtoMapper.toDomain(
-                            dto.getLC(), equipmentLookup,
-                            bounds));
+                    modules.add(LCDtoMapper.toDomain(dto.getLC(), bounds));
                 }
                 case "LBC" -> {
                     if (item.getIndex() != 0 || dto.getLBC() == null || controlModuleUsed) {
                         throw new IllegalStateException("moduleOrder содержит недопустимую ссылку на LBC");
                     }
                     controlModuleUsed = true;
-                    modules.add(LBCDtoMapper.toDomain(
-                            dto.getLBC(), equipmentLookup,
-                            bounds));
+                    modules.add(LBCDtoMapper.toDomain(dto.getLBC(), bounds));
                 }
                 default -> throw new IllegalStateException(
                         "Неизвестный тип модуля в moduleOrder: " + item.getType());
