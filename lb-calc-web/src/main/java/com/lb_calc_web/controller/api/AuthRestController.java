@@ -123,7 +123,7 @@ public class AuthRestController {
     @Operation(summary = "Обновить токены", description = "Выдаёт новую пару токенов по обязательному заголовку Refresh-Token.")
     @PostMapping("/refresh")
     public ResponseEntity<ApiResponse<JwtResponse>> refresh(@RequestHeader(value = "Refresh-Token") String refreshToken) {
-        if (refreshToken == null || refreshToken.isBlank()) {
+        if (refreshToken.isBlank()) {
             throw new IllegalArgumentException("Refresh token is missing");
         }
 
