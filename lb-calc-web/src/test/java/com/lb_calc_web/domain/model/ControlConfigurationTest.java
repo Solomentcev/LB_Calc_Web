@@ -321,8 +321,7 @@ class ControlConfigurationTest {
         ControlConfiguration configuration = new ControlConfiguration(
                 functional, Map.of(selectedRfid, 3));
 
-        configuration.prepareFunctionalEquipment(null, false,
-                java.util.List.of(selectedRfid, defaultDisplay, defaultPayment),
+        configuration.prepareFunctionalEquipment(null, java.util.List.of(selectedRfid, defaultDisplay, defaultPayment),
                 Set.of(defaultDisplay, defaultPayment));
 
         assertEquals(Map.of(selectedRfid, 3, defaultDisplay, 1, defaultPayment, 1),
