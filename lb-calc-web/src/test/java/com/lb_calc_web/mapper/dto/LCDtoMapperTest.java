@@ -2,7 +2,6 @@ package com.lb_calc_web.mapper.dto;
 
 import com.lb_calc_web.TestDataFactory;
 import com.lb_calc_web.domain.equipment.AccessPurpose;
-import com.lb_calc_web.domain.equipment.Equipment;
 import com.lb_calc_web.domain.equipment.EquipmentCategory;
 import com.lb_calc_web.domain.equipment.EquipmentFunctionalType;
 import com.lb_calc_web.domain.model.ControlConfiguration;
@@ -64,17 +63,9 @@ class LCDtoMapperTest {
 
     @Test
     void toDomain_shouldResolveOnlySelectedEquipmentIds() {
-        Equipment scanner = new Equipment(
-                502L, EquipmentFunctionalType.ACCESS, AccessPurpose.RFID,
-                EquipmentCategory.RFID_READER, "Сканер", "", 0, 0, 0);
-        LCDTO dto = TestDataFactory.validLCDTO(10L);
+LCDTO dto = TestDataFactory.validLCDTO(10L);
         dto.setSelectedEquipment(List.of(TestDataFactory.selectedEquipment(502L, 2)));
-        dto.setEquipmentProvided(true);
-
-        LC restored = LCDtoMapper.toDomain(dto, id -> {
-            assertEquals(502L, id);
-            return scanner;
-        }, TestDataFactory.createSizeBounds());
+LC restored = LCDtoMapper.toDomain(dto, TestDataFactory.createSizeBounds());
 
         assertEquals(Map.of(scanner, 2), restored.getEquipment());
     }
@@ -82,11 +73,7 @@ class LCDtoMapperTest {
     @Test
     void toDomain_shouldNotRestoreEquipmentWhenSelectionWasNotSubmitted() {
         LCDTO dto = TestDataFactory.validLCDTO(11L);
-        dto.setEquipmentProvided(false);
-
-        LC restored = LCDtoMapper.toDomain(dto, id -> {
-            throw new AssertionError("Без выбранных ID поиск оборудования не требуется");
-        }, TestDataFactory.createSizeBounds());
+LC restored = LCDtoMapper.toDomain(dto, TestDataFactory.createSizeBounds());
 
         assertTrue(restored.getEquipment().isEmpty());
     }
@@ -94,12 +81,9 @@ class LCDtoMapperTest {
     @Test
     void toDomain_shouldKeepExplicitlyEmptySelectionEmpty() {
         LCDTO dto = TestDataFactory.validLCDTO(12L);
-        dto.setEquipmentProvided(true);
-        dto.setSelectedEquipment(List.of());
+dto.setSelectedEquipment(List.of());
 
-        LC restored = LCDtoMapper.toDomain(dto, id -> {
-            throw new AssertionError("Для пустого выбора каталог вызываться не должен");
-        }, TestDataFactory.createSizeBounds());
+        LC restored = LCDtoMapper.toDomain(dto, TestDataFactory.createSizeBounds());
 
         assertTrue(restored.getEquipment().isEmpty());
     }
