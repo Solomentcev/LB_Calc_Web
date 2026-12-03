@@ -45,7 +45,6 @@ class LBCServiceTest {
         equipmentRepository = mock(EquipmentRepository.class);
         equipmentService = mock(EquipmentService.class);
         when(equipmentService.findAll()).thenReturn(List.of());
-        when(equipmentService.findDefaultModels()).thenReturn(Set.of());
         when(equipmentRepository.findEntityById(anyLong())).thenAnswer(invocation -> {
             Long id = invocation.getArgument(0);
             return equipmentRepository.findById(id).orElseThrow();
@@ -67,7 +66,6 @@ class LBCServiceTest {
                 AccessPurpose.RFID, com.lb_calc_web.domain.equipment.EquipmentCategory.RFID_READER,
                 "RFID", "", 100, 50, 30, true);
         when(equipmentService.findAll()).thenReturn(List.of(display, rfid));
-        when(equipmentService.findDefaultModels()).thenReturn(Set.of(display, rfid));
 
         LBC domain = service.createLBC();
         var functional = domain.getControlConfiguration().getFunctionalConfiguration();

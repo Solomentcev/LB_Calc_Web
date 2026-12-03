@@ -49,7 +49,6 @@ class LCServiceTest {
         equipmentRepository = mock(EquipmentRepository.class);
         equipmentService = mock(EquipmentService.class);
         when(equipmentService.findAll()).thenReturn(List.of());
-        when(equipmentService.findDefaultModels()).thenReturn(Set.of());
         when(equipmentRepository.findEntityById(anyLong())).thenAnswer(invocation -> {
             Long id = invocation.getArgument(0);
             return equipmentRepository.findById(id).orElseThrow();
@@ -83,7 +82,6 @@ class LCServiceTest {
                 702L, EquipmentFunctionalType.ACCESS, AccessPurpose.RFID,
                 EquipmentCategory.RFID_READER, "RFID", "", 100, 50, 30, true);
         when(equipmentService.findAll()).thenReturn(List.of(display, rfid));
-        when(equipmentService.findDefaultModels()).thenReturn(Set.of(display, rfid));
 
         LC domain = service.createLC();
         var functional = domain.getControlConfiguration().getFunctionalConfiguration();
