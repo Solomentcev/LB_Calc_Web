@@ -101,9 +101,11 @@ class LCServiceTest {
                 EquipmentCategory.RFID_READER, "RFID", "", 100, 50, 30);
         when(equipmentService.findAll()).thenReturn(List.of(equipment));
         LCDTO dto = TestDataFactory.validLCDTO(null);
-        dto.setSelectedEquipment(List.of(TestDataFactory.selectedEquipment(71L, 2)));
-        LC restored = LCDtoMapper.toDomain(
-                dto, TestDataFactory.createSizeBounds(), List.of(equipment));
+        com.lb_calc_web.dto.EquipmentDTO selected =
+                com.lb_calc_web.mapper.dto.EquipmentDtoMapper.toDto(equipment);
+        selected.setQuantity(2);
+        dto.setSelectedEquipment(List.of(selected));
+        LC restored = LCDtoMapper.toDomain(dto, TestDataFactory.createSizeBounds());
 
         assertEquals(2, restored.getControlConfiguration().getQuantity(equipment));
     }
