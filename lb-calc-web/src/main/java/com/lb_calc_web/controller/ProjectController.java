@@ -418,27 +418,26 @@ public class ProjectController
     @PostMapping("/{projectId}/alss/{alsId}/lcs/{lcId}/refresh")
     public String refreshLC(@PathVariable Long projectId, @PathVariable Long alsId,
                             @PathVariable Long lcId, @ModelAttribute("lc") LCDTO lc, Model model) {
-        ALS sourceALS = projectService.findALSInProject(projectId, alsId);
         lc.setId(lcId);
         com.lb_calc_web.domain.model.Project preview;
-        ALS updatedALS = sourceALS;
         LCDTO lcForm = lc;
         try {
             com.lb_calc_web.domain.model.LC replacement = LCDtoMapper.toDomain(lc, sizeBounds);
-            ALS candidateALS = alsService.replaceControlModule(sourceALS.copy(), replacement);
-            preview = projectService.previewALSReplacement(projectId, alsId, candidateALS);
-            updatedALS = preview.getQuantityALS().keySet().stream()
-                    .filter(configuration -> alsId.equals(configuration.getId()))
-                    .findFirst()
-                    .orElseThrow(() -> new IllegalStateException(
-                            "Подготовленная ALS отсутствует в предварительном просмотре проекта"));
-            lcForm = DtoImageAssembler.toLCDto(updatedALS.getLC(), sizeBounds);
+            preview = projectService.previewModuleReplacement(projectId, alsId, lcId, replacement);
         } catch (ValidationSizeException exception) {
             model.addAttribute("errors", ValidationErrorFormatter.format(exception.getValidationResult()));
             preview = projectService.findById(projectId);
         } catch (IllegalArgumentException | IllegalStateException | NoSuchElementException exception) {
             model.addAttribute("errors", List.of(exception.getMessage()));
             preview = projectService.findById(projectId);
+        }
+        ALS updatedALS = preview.getQuantityALS().keySet().stream()
+                .filter(configuration -> alsId.equals(configuration.getId()))
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException(
+                        "ALS отсутствует в предварительном просмотре проекта"));
+        if (preview != null && updatedALS.getLC() != null) {
+            lcForm = DtoImageAssembler.toLCDto(updatedALS.getLC(), sizeBounds);
         }
         model.addAttribute("project", ProjectDtoMapper.toDto(preview, null));
         model.addAttribute("als", ALSDtoMapper.toDto(updatedALS, null));
@@ -554,27 +553,26 @@ public class ProjectController
     @PostMapping("/{projectId}/alss/{alsId}/lbcs/{lbcId}/refresh")
     public String refreshLBC(@PathVariable Long projectId, @PathVariable Long alsId,
                              @PathVariable Long lbcId, @ModelAttribute("lbc") LBCDTO lbc, Model model) {
-        ALS sourceALS = projectService.findALSInProject(projectId, alsId);
         lbc.setId(lbcId);
         com.lb_calc_web.domain.model.Project preview;
-        ALS updatedALS = sourceALS;
         LBCDTO lbcForm = lbc;
         try {
             com.lb_calc_web.domain.model.LBC replacement = LBCDtoMapper.toDomain(lbc, sizeBounds);
-            ALS candidateALS = alsService.replaceControlModule(sourceALS.copy(), replacement);
-            preview = projectService.previewALSReplacement(projectId, alsId, candidateALS);
-            updatedALS = preview.getQuantityALS().keySet().stream()
-                    .filter(configuration -> alsId.equals(configuration.getId()))
-                    .findFirst()
-                    .orElseThrow(() -> new IllegalStateException(
-                            "Подготовленная ALS отсутствует в предварительном просмотре проекта"));
-            lbcForm = DtoImageAssembler.toLBCDto(updatedALS.getLBC());
+            preview = projectService.previewModuleReplacement(projectId, alsId, lbcId, replacement);
         } catch (ValidationSizeException exception) {
             model.addAttribute("errors", ValidationErrorFormatter.format(exception.getValidationResult()));
             preview = projectService.findById(projectId);
         } catch (IllegalArgumentException | IllegalStateException | NoSuchElementException exception) {
             model.addAttribute("errors", List.of(exception.getMessage()));
             preview = projectService.findById(projectId);
+        }
+        ALS updatedALS = preview.getQuantityALS().keySet().stream()
+                .filter(configuration -> alsId.equals(configuration.getId()))
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException(
+                        "ALS отсутствует в предварительном просмотре проекта"));
+        if (updatedALS.getLBC() != null) {
+            lbcForm = DtoImageAssembler.toLBCDto(updatedALS.getLBC());
         }
         model.addAttribute("project", ProjectDtoMapper.toDto(preview, null));
         model.addAttribute("als", ALSDtoMapper.toDto(updatedALS, null));
@@ -676,15 +674,11 @@ public class ProjectController
                             @PathVariable Long lbId, @ModelAttribute("lb") LBDTO lb,
                             Model model) {
         lb.setId(lbId);
-        ALS sourceALS = projectService.findALSInProject(projectId, alsId);
         com.lb_calc_web.domain.model.Project preview;
-        ALS updatedALS = sourceALS;
         LB replacement = null;
         try {
             replacement = LBDtoMapper.toDomain(lb, sizeBounds);
-            ALS candidateALS = alsService.replaceLB(sourceALS.copy(), lbId, replacement);
-            preview = projectService.previewALSReplacement(projectId, alsId, candidateALS);
-            updatedALS = candidateALS;
+            preview = projectService.previewModuleReplacement(projectId, alsId, lbId, replacement);
         } catch (IllegalArgumentException exception) {
             model.addAttribute("errors", List.of("Проверьте введённые параметры модуля."));
             preview = projectService.findById(projectId);
@@ -692,6 +686,11 @@ public class ProjectController
             model.addAttribute("errors", ValidationErrorFormatter.format(exception.getValidationResult()));
             preview = projectService.findById(projectId);
         }
+        ALS updatedALS = preview.getQuantityALS().keySet().stream()
+                .filter(configuration -> alsId.equals(configuration.getId()))
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException(
+                        "ALS отсутствует в предварительном просмотре проекта"));
         if (replacement != null) {
             lb = DtoImageAssembler.toLBDto(replacement);
         }
