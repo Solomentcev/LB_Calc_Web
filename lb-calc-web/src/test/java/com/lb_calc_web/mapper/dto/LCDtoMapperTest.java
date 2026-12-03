@@ -71,16 +71,20 @@ LCDTO dto = TestDataFactory.validLCDTO(10L);
         selected.setQuantity(2);
         selected.setFunctionalType(EquipmentFunctionalType.ACCESS);
         selected.setPurpose(AccessPurpose.RFID.name());
-        selected.setCategory(EquipmentCategory.RFID_READER);
-        selected.setName("RFID");
-        selected.setDescription("");
-        selected.setWidth(100);
-        selected.setHeight(50);
-        selected.setDepth(30);
+        // MVC-форма отправляет ID, функциональный тип, назначение и количество.
+        // Остальные характеристики сервис восстановит по ID из каталога.
+        selected.setCategory(null);
+        selected.setName(null);
+        selected.setDescription(null);
+        selected.setWidth(0);
+        selected.setHeight(0);
+        selected.setDepth(0);
         dto.setSelectedEquipment(List.of(selected));
         LC restored = LCDtoMapper.toDomain(dto, TestDataFactory.createSizeBounds());
 
-        assertEquals(2, restored.getEquipment().values().stream().mapToInt(Integer::intValue).sum());
+        var restoredEquipment = restored.getEquipment().keySet().iterator().next();
+        assertEquals(2, restored.getControlConfiguration().getQuantity(restoredEquipment));
+        assertEquals(EquipmentCategory.RFID_READER, restoredEquipment.getCategory());
     }
 
     @Test
