@@ -3,11 +3,9 @@ package com.lb_calc_web.mapper.dto;
 import com.lb_calc_web.domain.attributes.Colors;
 import com.lb_calc_web.domain.configuration.SizeBounds;
 import com.lb_calc_web.domain.model.LC;
-import com.lb_calc_web.domain.equipment.Equipment;
 import com.lb_calc_web.domain.model.ControlConfiguration;
 import com.lb_calc_web.dto.LCDTO;
 
-import java.util.List;
 /** Преобразует LC между транспортной и доменной моделями. */
 public final class LCDtoMapper {
 
@@ -43,22 +41,15 @@ public final class LCDtoMapper {
         return toDto(domain);
     }
 
-    /** Восстанавливает LC с настройками геометрии приложения. */
+    /** Восстанавливает LC из DTO; разрешение идентификаторов оборудования выполняет сервис. */
     public static LC toDomain(LCDTO dto, SizeBounds bounds) {
-        return toDomain(dto, bounds, List.of());
-    }
-
-    /** Восстанавливает LC, разрешая выбранные модели по каталогу оборудования. */
-    public static LC toDomain(LCDTO dto, SizeBounds bounds, List<Equipment> catalog) {
         if (dto == null) {
             return null;
         }
-ControlConfiguration configuration = ControlConfigurationDtoMapper.toDomain(
+        ControlConfiguration configuration = ControlConfigurationDtoMapper.toDomain(
                 dto.getFunctionalConfiguration(),
-                dto.getSelectedEquipment(),
-                catalog
+                dto.getSelectedEquipment()
         );
-
         LC domain = new LC(
                 dto.getHeight(),
                 dto.getWidth(),
