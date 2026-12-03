@@ -421,9 +421,11 @@ public class ProjectController
         lc.setId(lcId);
         com.lb_calc_web.domain.model.Project preview;
         LCDTO lcForm = lc;
+        boolean replacementPreviewed = false;
         try {
             com.lb_calc_web.domain.model.LC replacement = LCDtoMapper.toDomain(lc, sizeBounds);
             preview = projectService.previewModuleReplacement(projectId, alsId, lcId, replacement);
+            replacementPreviewed = true;
         } catch (ValidationSizeException exception) {
             model.addAttribute("errors", ValidationErrorFormatter.format(exception.getValidationResult()));
             preview = projectService.findById(projectId);
@@ -436,7 +438,7 @@ public class ProjectController
                 .findFirst()
                 .orElseThrow(() -> new IllegalStateException(
                         "ALS отсутствует в предварительном просмотре проекта"));
-        if (preview != null && updatedALS.getLC() != null) {
+        if (replacementPreviewed && updatedALS.getLC() != null) {
             lcForm = DtoImageAssembler.toLCDto(updatedALS.getLC(), sizeBounds);
         }
         model.addAttribute("project", ProjectDtoMapper.toDto(preview, null));
@@ -556,9 +558,11 @@ public class ProjectController
         lbc.setId(lbcId);
         com.lb_calc_web.domain.model.Project preview;
         LBCDTO lbcForm = lbc;
+        boolean replacementPreviewed = false;
         try {
             com.lb_calc_web.domain.model.LBC replacement = LBCDtoMapper.toDomain(lbc, sizeBounds);
             preview = projectService.previewModuleReplacement(projectId, alsId, lbcId, replacement);
+            replacementPreviewed = true;
         } catch (ValidationSizeException exception) {
             model.addAttribute("errors", ValidationErrorFormatter.format(exception.getValidationResult()));
             preview = projectService.findById(projectId);
@@ -571,7 +575,7 @@ public class ProjectController
                 .findFirst()
                 .orElseThrow(() -> new IllegalStateException(
                         "ALS отсутствует в предварительном просмотре проекта"));
-        if (updatedALS.getLBC() != null) {
+        if (replacementPreviewed && updatedALS.getLBC() != null) {
             lbcForm = DtoImageAssembler.toLBCDto(updatedALS.getLBC());
         }
         model.addAttribute("project", ProjectDtoMapper.toDto(preview, null));
