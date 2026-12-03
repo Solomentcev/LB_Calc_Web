@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Field;
 import java.util.List;
+import java.util.ArrayList;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -194,17 +195,18 @@ class LBCServiceTest {
         return List.of(display, rfid);
     }
 
-    private void stubEquipment(List<com.lb_calc_web.domain.equipment.Equipment> models)
-            throws Exception {
+    private void stubEquipment(List<com.lb_calc_web.domain.equipment.Equipment> models) throws Exception {
         Field idField = EquipmentEntity.class.getDeclaredField("id");
         idField.setAccessible(true);
+        List<EquipmentEntity> entities = new ArrayList<>();
         for (var model : models) {
             EquipmentEntity entity = EquipmentEntityMapper.toEntity(model);
             idField.set(entity, model.getId());
             when(equipmentRepository.findById(model.getId())).thenReturn(Optional.of(entity));
+            entities.add(entity);
         }
+        when(equipmentRepository.findAllById(anyIterable())).thenReturn(entities);
     }
-
     @Test
     void saveLBC_shouldPersistNewConfiguration() throws Exception {
         LBC domain = TestDataFactory.validLBC(null);

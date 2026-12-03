@@ -26,6 +26,7 @@ import org.springframework.data.jpa.domain.Specification;
 
 import java.lang.reflect.Field;
 import java.util.List;
+import java.util.ArrayList;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -286,13 +287,15 @@ LC restored = LCDtoMapper.toDomain(dto, TestDataFactory.createSizeBounds());
     private void stubEquipment(List<Equipment> models) throws Exception {
         Field idField = EquipmentEntity.class.getDeclaredField("id");
         idField.setAccessible(true);
-        for (Equipment model : models) {
+        List<EquipmentEntity> entities = new ArrayList<>();
+        for (var model : models) {
             EquipmentEntity entity = EquipmentEntityMapper.toEntity(model);
             idField.set(entity, model.getId());
             when(equipmentRepository.findById(model.getId())).thenReturn(Optional.of(entity));
+            entities.add(entity);
         }
+        when(equipmentRepository.findAllById(anyIterable())).thenReturn(entities);
     }
-
     @Test
     void saveLC_shouldPersistUsingExistingEquipmentReferences() throws Exception {
         LC domain = TestDataFactory.validLC(null);
