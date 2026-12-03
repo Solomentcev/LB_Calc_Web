@@ -49,18 +49,7 @@ public class SizeBounds {
     private final int lbcTechnicalCellMinHeight;
     private final int lbcEquipmentClearance;
     private final int lbcDisplayCenterHeight;
-    private final int type1DeltaWidth;
-    private final int type1ShelfThickness;
-    private final int type1ServiceZoneWidth;
-    private final int type2DeltaWidth;
-    private final int type2ShelfThickness;
-    private final int type2ServiceZoneWidth;
-    private final int type3DeltaWidth;
-    private final int type3ShelfThickness;
-    private final int type3ServiceZoneWidth;
-    private final int type4DeltaWidth;
-    private final int type4ShelfThickness;
-    private final int type4ServiceZoneWidth;
+    private final Map<TypeLb, TypeGeometry> typeGeometry;
     private final Defaults defaults;
 
 
@@ -169,22 +158,10 @@ public class SizeBounds {
         this.lbcEquipmentClearance = lbcGeometry.equipmentClearance();
         this.lbcDisplayCenterHeight = lbcGeometry.displayCenterHeight();
 
-        TypeGeometry type1 = requiredType(typeGeometry, TypeLb.TYPE1);
-        this.type1DeltaWidth = type1.deltaWidth();
-        this.type1ShelfThickness = type1.shelfThickness();
-        this.type1ServiceZoneWidth = type1.serviceZoneWidth();
-        TypeGeometry type2 = requiredType(typeGeometry, TypeLb.TYPE2);
-        this.type2DeltaWidth = type2.deltaWidth();
-        this.type2ShelfThickness = type2.shelfThickness();
-        this.type2ServiceZoneWidth = type2.serviceZoneWidth();
-        TypeGeometry type3 = requiredType(typeGeometry, TypeLb.TYPE3);
-        this.type3DeltaWidth = type3.deltaWidth();
-        this.type3ShelfThickness = type3.shelfThickness();
-        this.type3ServiceZoneWidth = type3.serviceZoneWidth();
-        TypeGeometry type4 = requiredType(typeGeometry, TypeLb.TYPE4);
-        this.type4DeltaWidth = type4.deltaWidth();
-        this.type4ShelfThickness = type4.shelfThickness();
-        this.type4ServiceZoneWidth = type4.serviceZoneWidth();
+        this.typeGeometry = Map.copyOf(typeGeometry);
+        for (TypeLb type : TypeLb.values()) {
+            requiredType(this.typeGeometry, type);
+        }
 
         validateBounds();
     }
@@ -215,10 +192,8 @@ public class SizeBounds {
                 || lbcStorageCellMinWidth <= 0 || lbcTechnicalCellMinWidth <= 0
                 || lbcTechnicalCellMinHeight <= 0 || lbcEquipmentClearance < 0
                 || lbcDisplayCenterHeight <= 0
-                || type1DeltaWidth < 0 || type1ShelfThickness < 0 || type1ServiceZoneWidth < 0
-                || type2DeltaWidth < 0 || type2ShelfThickness < 0 || type2ServiceZoneWidth < 0
-                || type3DeltaWidth < 0 || type3ShelfThickness < 0 || type3ServiceZoneWidth < 0
-                || type4DeltaWidth < 0 || type4ShelfThickness < 0 || type4ServiceZoneWidth < 0) {
+                || typeGeometry.values().stream().anyMatch(type ->
+                        type.deltaWidth() < 0 || type.shelfThickness() < 0 || type.serviceZoneWidth() < 0)) {
             throw new IllegalArgumentException("Размерные ограничения содержат недопустимые значения");
         }
         validateDefault("высота", heightDefault, heightMin, heightMax);
@@ -245,32 +220,21 @@ public class SizeBounds {
 
     /** Возвращает добавочную ширину корпуса для конструктивного типа LB/LBC, мм. */
     public int getTypeDeltaWidth(TypeLb type) {
-        return switch (type) {
-            case TYPE1 -> type1DeltaWidth;
-            case TYPE2 -> type2DeltaWidth;
-            case TYPE3 -> type3DeltaWidth;
-            case TYPE4 -> type4DeltaWidth;
-        };
+        return requiredType(type).deltaWidth();
     }
 
     /** Возвращает толщину полки для конструктивного типа LB/LBC, мм. */
     public int getTypeShelfThickness(TypeLb type) {
-        return switch (type) {
-            case TYPE1 -> type1ShelfThickness;
-            case TYPE2 -> type2ShelfThickness;
-            case TYPE3 -> type3ShelfThickness;
-            case TYPE4 -> type4ShelfThickness;
-        };
+        return requiredType(type).shelfThickness();
     }
 
     /** Возвращает ширину сервисной зоны для конструктивного типа LB/LBC, мм. */
     public int getTypeServiceZoneWidth(TypeLb type) {
-        return switch (type) {
-            case TYPE1 -> type1ServiceZoneWidth;
-            case TYPE2 -> type2ServiceZoneWidth;
-            case TYPE3 -> type3ServiceZoneWidth;
-            case TYPE4 -> type4ServiceZoneWidth;
-        };
+        return requiredType(type).serviceZoneWidth();
+    }
+
+    private TypeGeometry requiredType(TypeLb type) {
+        return requiredType(typeGeometry, type);
     }
 
     public int getLcMinimumWidth() {
