@@ -416,7 +416,7 @@ public class ProjectRestController {
 
             lc.setId(lcId);
             LC replacement = LCDtoMapper.toDomain(
-            lc, sizeBounds);
+            lc, sizeBounds, equipmentService.findAll());
             ALS savedALS = projectService.saveControlModuleAtProject(
                     projectId,
                     alsId,
