@@ -331,6 +331,26 @@ class ControlConfigurationTest {
 
 
     @Test
+    void prepareFunctionalEquipment_shouldUseCombinedPaymentModelForSinglePaymentRequirement() {
+        Equipment combinedPayment = new Equipment(
+                71L, EquipmentFunctionalType.PAYMENT, PaymentPurpose.CARDS_AND_CASH,
+                EquipmentCategory.PAYMENT_TERMINAL, "Комбинированный терминал", "", 0, 0, 0, true);
+
+        for (PaymentPurpose payment : java.util.List.of(PaymentPurpose.CARDS, PaymentPurpose.CASH)) {
+            ControlConfiguration configuration = new ControlConfiguration(
+                    functionalConfiguration(
+                            DisplayPurpose.NONE, Set.of(), payment, PrinterPurpose.ABSENT),
+                    Map.of());
+
+            configuration.prepareFunctionalEquipment(null, java.util.List.of(combinedPayment));
+
+            assertEquals(Map.of(combinedPayment, 1), configuration.getEquipment());
+            assertDoesNotThrow(configuration::validateEquipmentRequirements);
+        }
+    }
+
+
+    @Test
     void equalsAndHashCode_shouldCompareEquipmentAndQuantitiesWithoutMapOrder() {
         Equipment rfid = new Equipment(
                 901L, EquipmentFunctionalType.ACCESS, AccessPurpose.RFID,
