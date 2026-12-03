@@ -124,17 +124,30 @@ class PersistenceIntegrationTest {
     private LBCService lbcService;
 
 
+    private Map<Long, EquipmentEntity> resolveEquipmentEntities(
+            com.lb_calc_web.domain.model.ControlModule module
+    ) {
+        Set<Long> ids = module.getControlConfiguration().getEquipment().keySet().stream()
+                .map(Equipment::getId)
+                .collect(java.util.stream.Collectors.toSet());
+        if (ids.contains(null)) {
+            throw new IllegalStateException("У выбранной модели оборудования отсутствует идентификатор");
+        }
+        return equipmentRepository.findAllById(ids).stream()
+                .collect(java.util.stream.Collectors.toMap(EquipmentEntity::getId, entity -> entity));
+    }
+
     private ModuleEntity saveModule(Module module) {
         if (module instanceof LB lb) {
             return lbRepository.saveAndFlush(LBEntityMapper.toEntity(lb));
         }
         if (module instanceof com.lb_calc_web.domain.model.LC lc) {
-            return lcRepository.saveAndFlush(LCEntityMapper.toEntity(
-                    lc, equipment -> equipmentRepository.findById(equipment.getId()).orElseThrow()));
+            return lcRepository.saveAndFlush(
+                    LCEntityMapper.toEntity(lc, resolveEquipmentEntities(lc)));
         }
         if (module instanceof com.lb_calc_web.domain.model.LBC lbc) {
-            return lbcRepository.saveAndFlush(LBCEntityMapper.toEntity(
-                    lbc, equipment -> equipmentRepository.findById(equipment.getId()).orElseThrow()));
+            return lbcRepository.saveAndFlush(
+                    LBCEntityMapper.toEntity(lbc, resolveEquipmentEntities(lbc)));
         }
         throw new IllegalArgumentException("Неподдерживаемый тип модуля: " + module.getClass().getName());
     }
