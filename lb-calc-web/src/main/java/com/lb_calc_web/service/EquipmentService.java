@@ -77,6 +77,35 @@ public class EquipmentService {
                 .toList();
     }
 
+    /** Возвращает модели оборудования, отмеченные в каталоге как используемые по умолчанию. */
+    @Transactional(readOnly = true)
+    public Set<Equipment> findDefaultModels() {
+        logger.debug("Получение моделей оборудования по умолчанию");
+
+        return findAll().stream()
+                .filter(Equipment::isDefaultModel)
+                .collect(Collectors.toUnmodifiableSet());
+    }
+
+    /**
+     * Подготавливает физическое оборудование по одному снимку каталога.
+     */
+    @Transactional(readOnly = true)
+    public void prepareFunctionalConfiguration(
+            ControlConfiguration configuration,
+            ControlConfiguration fallback
+    ) {
+        Objects.requireNonNull(configuration, "Конфигурация управления не должна быть null");
+        logger.debug("Подготовка комплектации: fallbackPresent={}, selectedCount={}",
+                fallback != null, configuration.getEquipment().size());
+
+        List<Equipment> catalog = findAll();
+        Set<Equipment> defaultModels = catalog.stream()
+                .filter(Equipment::isDefaultModel)
+                .collect(Collectors.toUnmodifiableSet());
+        configuration.prepareFunctionalEquipment(fallback, catalog, defaultModels);
+    }
+
     /** Находит модель оборудования по идентификатору. */
     @Transactional(readOnly = true)
     public Equipment findById(Long id) {
