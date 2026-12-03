@@ -670,8 +670,10 @@ return projectRepository.findAllWithUsers()
         Objects.requireNonNull(replacement, "Новая ALS не должна быть null");
         Project project = findById(projectId);
         ALS current = findDomainALS(project, alsId);
-        // Управляющий модуль редактируется отдельно; скрытые поля формы ALS не являются источником его состояния.
-        replacement.replaceControlModule(current.getControlModule());
+        // Физическая модель управляющего модуля берётся из агрегата, а функции — из формы ALS.
+        ControlModule controlModule = current.getControlModule();
+        controlModule.setFunctionalConfiguration(replacement.getFunctionalConfiguration());
+        replacement.replaceControlModule(controlModule);
         replacement = alsService.prepareConfiguration(current, replacement);
         replacement.setId(alsId);
         project.replaceALS(current, replacement);
