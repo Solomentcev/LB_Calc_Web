@@ -57,7 +57,7 @@ class ALSServiceTest {
                 configuration = new ControlConfiguration(
                         configuration.getFunctionalConfiguration(), fallback.getEquipment());
             }
-            if (!selectionProvided || functionalChanged) {
+            if (functionalChanged || (!selectionProvided && fallback == null)) {
                 equipmentCatalogService.configureFunctionalEquipment(configuration);
             }
             return configuration;
