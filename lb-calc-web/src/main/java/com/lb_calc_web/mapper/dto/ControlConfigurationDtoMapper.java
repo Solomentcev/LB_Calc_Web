@@ -5,8 +5,8 @@ import com.lb_calc_web.domain.equipment.Equipment;
 import com.lb_calc_web.domain.equipment.EquipmentFunctionalType;
 import com.lb_calc_web.domain.equipment.EquipmentCategory;
 import com.lb_calc_web.domain.equipment.EquipmentPurpose;
-import com.lb_calc_web.domain.equipment.PaymentPurpose;
 import com.lb_calc_web.domain.model.FunctionalConfiguration;
+import com.lb_calc_web.domain.model.FunctionalConfigurationResolver;
 import com.lb_calc_web.dto.FunctionalConfigurationDTO;
 import com.lb_calc_web.dto.EquipmentDTO;
 
@@ -19,6 +19,9 @@ import java.util.Set;
 
 /** Преобразует функциональную конфигурацию и комплектацию управляющего модуля между DTO и доменом. */
 public final class ControlConfigurationDtoMapper {
+
+    private static final FunctionalConfigurationResolver RESOLVER =
+            new FunctionalConfigurationResolver();
 
     private ControlConfigurationDtoMapper() {
     }
@@ -47,8 +50,11 @@ public final class ControlConfigurationDtoMapper {
             result.add(dto);
         });
 
-        findMissingRequirements(configuration).forEach((type, purposes) -> purposes.forEach(purpose ->
-                result.add(createUnselectedEquipment(type, purpose))));
+        RESOLVER.findMissingRequirements(
+                        configuration.getFunctionalConfiguration(),
+                        configuration.getEquipment())
+                .forEach((type, purposes) -> purposes.forEach(purpose ->
+                        result.add(createUnselectedEquipment(type, purpose))));
 
         return List.copyOf(result);
     }
@@ -90,34 +96,6 @@ public final class ControlConfigurationDtoMapper {
             }
         }
         return new ControlConfiguration(functional, selectedModels);
-    }
-
-    /** Определяет отсутствующие модели для отображения незаполненных строк комплектации. */
-    private static Map<EquipmentFunctionalType, Set<EquipmentPurpose>> findMissingRequirements(
-            ControlConfiguration configuration
-    ) {
-        Map<EquipmentFunctionalType, Set<EquipmentPurpose>> missing = new LinkedHashMap<>();
-        Map<Equipment, Integer> selected = configuration.getEquipment();
-        configuration.getRequiredEquipment().forEach((type, purposes) -> {
-            Set<EquipmentPurpose> absent = purposes.stream()
-                    .filter(required -> selected.keySet().stream()
-                            .noneMatch(model -> model.getFunctionalType() == type
-                                    && supportsRequirement(model, required)))
-                    .collect(java.util.stream.Collectors.toCollection(java.util.LinkedHashSet::new));
-            if (!absent.isEmpty()) {
-                missing.put(type, Set.copyOf(absent));
-            }
-        });
-        return missing;
-    }
-
-    /** Учитывает комбинированную платёжную модель при построении строк комплектации. */
-    private static boolean supportsRequirement(Equipment model, EquipmentPurpose required) {
-        if (model.getFunctionalType() == EquipmentFunctionalType.PAYMENT
-                && model.getPurpose() == PaymentPurpose.CARDS_AND_CASH) {
-            return required == PaymentPurpose.CARDS || required == PaymentPurpose.CASH;
-        }
-        return model.getPurpose().equals(required);
     }
 
     /** Создаёт строку комплектации для обязательного назначения без выбранной модели. */
