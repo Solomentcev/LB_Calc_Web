@@ -332,7 +332,7 @@ public class ProjectRestController {
     ) {
 
             als.setId(alsId);
-            ALS restored = ALSDtoMapper.toDomain(als, sizeBounds, equipmentService.findAll());
+            ALS restored = ALSDtoMapper.toDomain(als, sizeBounds);
             ALS saved = projectService.replaceALSandSaveProject(
                     projectId,
                     alsId,
@@ -503,7 +503,7 @@ public class ProjectRestController {
     ) {
 
             lbc.setId(lbcId);
-            LBC replacement = LBCDtoMapper.toDomain(lbc, sizeBounds, equipmentService.findAll());
+            LBC replacement = LBCDtoMapper.toDomain(lbc, sizeBounds);
             ALS savedALS = projectService.saveControlModuleAtProject(
                     projectId,
                     alsId,
