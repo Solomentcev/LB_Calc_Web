@@ -587,12 +587,17 @@ public class ProjectRestController {
                     .get(lbIndex);
             LBDTO saved = LBDtoMapper.toDto(savedLB, null);
 
-            return ResponseEntity.ok(
-                    ApiResponse.success(
+            return ResponseEntity.ok()
+                    .header(
+                            HttpHeaders.LOCATION,
+                            "/api/v1/projects/" + projectId
+                                    + "/als/" + savedALS.getId()
+                                    + "/lb/" + savedLB.getId()
+                    )
+                    .body(ApiResponse.success(
                             "LB updated successfully",
                             saved
-                    )
-            );
+                    ));
 
     }
 
