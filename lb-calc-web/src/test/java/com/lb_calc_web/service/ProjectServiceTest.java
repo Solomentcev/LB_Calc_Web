@@ -172,6 +172,10 @@ class ProjectServiceTest {
         );
 
         verify(projectRepository, never()).save(any(ProjectEntity.class));
+        verify(alsService, never()).prepareConfiguration(
+                any(com.lb_calc_web.domain.model.ALS.class),
+                any(com.lb_calc_web.domain.model.ALS.class)
+        );
     }
 
     @Test
