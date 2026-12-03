@@ -416,8 +416,12 @@ public class ALSService {
         ControlConfiguration fallback = existing == null ? null
                 : existing.getControlModule().getControlConfiguration();
         ControlConfiguration configuration = restored.getControlModule().getControlConfiguration();
-        configuration.prepareFunctionalEquipment(fallback, equipmentService.findAll());
-        restored.setControlConfiguration(configuration);
+        if (fallback != null && configuration.equals(fallback)) {
+            restored.setControlConfiguration(fallback.copy());
+        } else {
+            configuration.prepareFunctionalEquipment(fallback, equipmentService.findAll());
+            restored.setControlConfiguration(configuration);
+        }
         return preserveExistingModules(existing, restored);
     }
 
@@ -432,9 +436,13 @@ public class ALSService {
         Objects.requireNonNull(domain, "Новый модуль управления не должен быть null");
 
         ControlConfiguration configuration = domain.getControlConfiguration();
-        configuration.prepareFunctionalEquipment(
-                existing.getControlModule().getControlConfiguration(), equipmentService.findAll());
-        domain.setControlConfiguration(configuration);
+        ControlConfiguration fallback = existing.getControlModule().getControlConfiguration();
+        if (configuration.equals(fallback)) {
+            domain.setControlConfiguration(fallback.copy());
+        } else {
+            configuration.prepareFunctionalEquipment(fallback, equipmentService.findAll());
+            domain.setControlConfiguration(configuration);
+        }
 
         if (!(domain instanceof LC) && !(domain instanceof LBC)) {
             throw new IllegalArgumentException("Неподдерживаемый тип модуля управления");
