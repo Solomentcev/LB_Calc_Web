@@ -388,6 +388,14 @@ public class ALSService {
         return saveALS(deleteLB(findById(alsId), lbId));
     }
 
+    /** Заменяет выбранный LB в сохранённой ALS и сохраняет результат. */
+    @Transactional
+    public ALS replaceLBandSaveALS(Long alsId, Long lbId, LB replacement) {
+        logger.debug("Замена LB с сохранением АКХ: alsId={}, lbId={}", alsId, lbId);
+
+        return saveALS(replaceLB(findById(alsId), lbId, replacement));
+    }
+
     /** Заменяет модуль управления в ALS и сохраняет обновлённую конфигурацию. */
     @Transactional
     public ALS replaceControlModuleAndSaveALS(ALS als, ControlModule replacement) {
