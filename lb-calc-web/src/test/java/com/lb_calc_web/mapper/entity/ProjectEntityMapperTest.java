@@ -68,10 +68,7 @@ class ProjectEntityMapperTest {
         assertSame(entity, entity.getAlsEntries().get(0).getProject());
         assertSame(alsEntity, entity.getAlsEntries().get(0).getAls());
 
-        Project restored = ProjectEntityMapper.toDomain(
-                entity,
-                entityForAls -> ALSEntityMapper.toDomain(entityForAls, TestDataFactory.createSizeBounds())
-        );
+        Project restored = ProjectEntityMapper.toDomain(entity, TestDataFactory.createSizeBounds());
 
         assertEquals(als, restored.getQuantityALS().keySet().iterator().next());
         assertEquals(domain.getName(), restored.getName());

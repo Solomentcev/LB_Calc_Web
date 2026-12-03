@@ -3,6 +3,7 @@ package com.lb_calc_web.mapper.entity;
 import com.lb_calc_web.domain.model.ALS;
 import com.lb_calc_web.domain.model.Employee;
 import com.lb_calc_web.domain.model.Project;
+import com.lb_calc_web.service.validation.size.SizeBounds;
 import com.lb_calc_web.entity.ALSEntity;
 import com.lb_calc_web.entity.EmployeeEntity;
 import com.lb_calc_web.entity.ProjectALSEntity;
@@ -13,7 +14,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.function.Function;
 
 /**
  * Маппер проекта между доменной и persistence-моделями.
@@ -35,13 +35,12 @@ public final class ProjectEntityMapper {
      */
     public static Project toDomain(
             ProjectEntity entity,
-            Function<ALSEntity, ALS> alsMapper
+            SizeBounds bounds
     ) {
         Objects.requireNonNull(
                 entity,
                 "ProjectEntity не должен быть null"
         );
-        Objects.requireNonNull(alsMapper, "alsMapper не должен быть null");
         Employee createdBy =
                 EmployeeEntityMapper.toDomain(
                         entity.getCreatedBy()
@@ -58,10 +57,7 @@ public final class ProjectEntityMapper {
         for (ProjectALSEntity entry :
                 entity.getAlsEntries()) {
 
-            ALS als = Objects.requireNonNull(
-                    alsMapper.apply(entry.getAls()),
-                    "ALS не должна быть null"
-            );
+            ALS als = ALSEntityMapper.toDomain(entry.getAls(), bounds);
 
             quantityALS.merge(
                     als,

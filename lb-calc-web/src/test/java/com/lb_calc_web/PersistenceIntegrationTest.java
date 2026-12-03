@@ -825,7 +825,7 @@ class PersistenceIntegrationTest {
     }
 
     private Project restoreProjectEntity(ProjectEntity entity) {
-        return ProjectEntityMapper.toDomain(entity, this::restoreAlsEntity);
+        return ProjectEntityMapper.toDomain(entity, TestDataFactory.createSizeBounds());
     }
 
     private ALS restoreAlsDto(ALSDTO dto) {

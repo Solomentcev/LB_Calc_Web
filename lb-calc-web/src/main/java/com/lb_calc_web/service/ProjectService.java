@@ -109,10 +109,7 @@ public class ProjectService {
         );
         Specification<ProjectEntity> specification = CatalogSpecifications.all(specifications);
         return projectRepository.findAll(specification, pageable)
-                .map(entity -> ProjectEntityMapper.toDomain(
-                        entity,
-                        alsEntity -> ALSEntityMapper.toDomain(alsEntity, sizeBounds)
-                ));
+                .map(entity -> ProjectEntityMapper.toDomain(entity, sizeBounds));
     }
 
     /** Возвращает все сохранённые проекты. */
@@ -121,10 +118,7 @@ public class ProjectService {
         logger.debug("Получение списка проектов");
 return projectRepository.findAllWithUsers()
                 .stream()
-                .map(entity -> ProjectEntityMapper.toDomain(
-                        entity,
-                        alsEntity -> ALSEntityMapper.toDomain(alsEntity, sizeBounds)
-                ))
+                .map(entity -> ProjectEntityMapper.toDomain(entity, sizeBounds))
                 .toList();
     }
 
@@ -135,10 +129,7 @@ return projectRepository.findAllWithUsers()
         ProjectEntity entity = projectRepository.findById(id).orElseThrow(() ->
                 new NoSuchElementException("Проект с id " + id + " не найден"));
 
-        return ProjectEntityMapper.toDomain(
-                        entity,
-                        alsEntity -> ALSEntityMapper.toDomain(alsEntity, sizeBounds)
-                );
+        return ProjectEntityMapper.toDomain(entity, sizeBounds);
     }
 
     /**
@@ -227,10 +218,7 @@ return projectRepository.findAllWithUsers()
         if (requestedConfigurations.isEmpty()) {
             requestedConfigurations = existing == null
                     ? Map.of(alsService.createALS(), 1)
-                    : ProjectEntityMapper.toDomain(
-                            existing,
-                            alsEntity -> ALSEntityMapper.toDomain(alsEntity, sizeBounds)
-                    ).getQuantityALS();
+                    : ProjectEntityMapper.toDomain(existing, sizeBounds).getQuantityALS();
         }
 
         Project domain = Project.restore(
@@ -245,10 +233,7 @@ return projectRepository.findAllWithUsers()
         domain.setId(existing == null ? null : existing.getId());
 
         ProjectEntity saved = persistProjectEntity(domain, existing);
-        return ProjectEntityMapper.toDomain(
-                saved,
-                alsEntity -> ALSEntityMapper.toDomain(alsEntity, sizeBounds)
-        );
+        return ProjectEntityMapper.toDomain(saved, sizeBounds);
     }
 
     /**
@@ -619,10 +604,7 @@ return projectRepository.findAllWithUsers()
         if (configurations.isEmpty()) {
             configurations = existing == null
                     ? Map.of(alsService.createALS(), 1)
-                    : ProjectEntityMapper.toDomain(
-                            existing,
-                            alsEntity -> ALSEntityMapper.toDomain(alsEntity, sizeBounds)
-                    ).getQuantityALS();
+                    : ProjectEntityMapper.toDomain(existing, sizeBounds).getQuantityALS();
         }
 
         configurations = resolveProjectConfigurations(configurations);
@@ -717,10 +699,7 @@ return projectRepository.findAllWithUsers()
         domain.setUpdatedBy(currentEmployee);
 
         ProjectEntity saved = persistProjectEntity(domain, existing);
-        return ProjectEntityMapper.toDomain(
-                saved,
-                alsEntity -> ALSEntityMapper.toDomain(alsEntity, sizeBounds)
-        );
+        return ProjectEntityMapper.toDomain(saved, sizeBounds);
     }
 
     /**
