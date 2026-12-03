@@ -281,13 +281,7 @@ public class ProjectController
     @PostMapping("/{projectId}/alss/{alsId}/refresh")
     public String refreshALS(@PathVariable Long projectId, @PathVariable Long alsId,
                              @ModelAttribute("als") ALSDTO als, Model model) {
-        ALS persistedALS = projectService.findALSInProject(projectId, alsId);
         als.setId(alsId);
-        // Состав управляющего модуля редактируется в отдельной форме.
-        // Не восстанавливаем его состояние из скрытых полей страницы ALS.
-        ALSDTO persisted = DtoImageAssembler.toAlsDto(persistedALS, sizeBounds);
-        als.setLC(persisted.getLC());
-        als.setLBC(persisted.getLBC());
         com.lb_calc_web.domain.model.Project preview;
         ALS replacement = null;
         try {
