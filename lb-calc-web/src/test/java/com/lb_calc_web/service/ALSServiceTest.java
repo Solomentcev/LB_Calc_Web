@@ -101,6 +101,34 @@ class ALSServiceTest {
     }
 
     @Test
+    void replaceControlModule_shouldReuseFallbackWhenEquipmentSelectionIsOmitted() {
+        ALS als = TestDataFactory.validALS(19L);
+        LC current = als.getLC();
+        var functional = current.getControlConfiguration().getFunctionalConfiguration();
+        var display = new com.lb_calc_web.domain.equipment.Equipment(
+                981L,
+                com.lb_calc_web.domain.equipment.EquipmentFunctionalType.DISPLAY,
+                com.lb_calc_web.domain.equipment.DisplayPurpose.INCH_10,
+                com.lb_calc_web.domain.equipment.EquipmentCategory.DISPLAY,
+                "Дисплей 10", "", 300, 180, 30);
+        var scanner = new com.lb_calc_web.domain.equipment.Equipment(
+                982L,
+                com.lb_calc_web.domain.equipment.EquipmentFunctionalType.ACCESS,
+                com.lb_calc_web.domain.equipment.AccessPurpose.RFID,
+                com.lb_calc_web.domain.equipment.EquipmentCategory.RFID_READER,
+                "RFID", "", 100, 50, 30);
+        current.setControlConfiguration(new ControlConfiguration(functional, Map.of(display, 1, scanner, 1)));
+
+        LC replacement = current.copy();
+        replacement.setControlConfiguration(new ControlConfiguration(functional, Map.of()));
+
+        ALS result = service.replaceControlModule(als, replacement);
+
+        assertEquals(Map.of(display, 1, scanner, 1), result.getLC().getEquipment());
+        verifyNoInteractions(equipmentService);
+    }
+
+    @Test
     void deleteALS_shouldRejectConfigurationUsedByProject() {
         ALSEntity entity = mock(ALSEntity.class);
         when(alsRepository.findEntityById(15L)).thenReturn(entity);
