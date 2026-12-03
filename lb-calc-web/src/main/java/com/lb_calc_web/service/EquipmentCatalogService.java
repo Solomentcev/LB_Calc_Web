@@ -154,7 +154,7 @@ public class EquipmentCatalogService {
             configuration = new ControlConfiguration(
                     configuration.getFunctionalConfiguration(), fallback.getEquipment());
         }
-        if (!equipmentSelectionProvided || functionalChanged) {
+        if (functionalChanged || (!equipmentSelectionProvided && fallback == null)) {
             configureFunctionalEquipment(configuration);
         }
         return configuration;
