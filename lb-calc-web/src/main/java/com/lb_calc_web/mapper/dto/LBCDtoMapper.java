@@ -5,11 +5,9 @@ import com.lb_calc_web.domain.configuration.SizeBounds;
 import com.lb_calc_web.domain.attributes.DirectionDoorOpening;
 import com.lb_calc_web.domain.attributes.TypeLb;
 import com.lb_calc_web.domain.model.LBC;
-import com.lb_calc_web.domain.equipment.Equipment;
 import com.lb_calc_web.domain.model.ControlConfiguration;
 import com.lb_calc_web.dto.LBCDTO;
 
-import java.util.List;
 /** Преобразует LBC между транспортной и доменной моделями. */
 public final class LBCDtoMapper {
 
@@ -52,23 +50,16 @@ public final class LBCDtoMapper {
         return toDto(domain);
     }
 
-    /** Восстанавливает LBC с заданными ограничениями физической геометрии. */
+    /** Восстанавливает LBC из DTO; разрешение идентификаторов оборудования выполняет сервис. */
     public static LBC toDomain(LBCDTO dto, SizeBounds bounds) {
-        return toDomain(dto, bounds, List.of());
-    }
-
-    /** Восстанавливает LBC, разрешая выбранные модели по каталогу оборудования. */
-    public static LBC toDomain(LBCDTO dto, SizeBounds bounds, List<Equipment> catalog) {
         if (dto == null) {
             return null;
         }
         TypeLb typeLb = TypeLb.valueOf(dto.getType());
-ControlConfiguration configuration = ControlConfigurationDtoMapper.toDomain(
+        ControlConfiguration configuration = ControlConfigurationDtoMapper.toDomain(
                 dto.getFunctionalConfiguration(),
-                dto.getSelectedEquipment(),
-                catalog
+                dto.getSelectedEquipment()
         );
-
         LBC domain = new LBC(
                 dto.getHeight(),
                 dto.getWidth(),
