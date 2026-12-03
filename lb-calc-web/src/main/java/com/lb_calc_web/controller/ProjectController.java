@@ -3,6 +3,7 @@ package com.lb_calc_web.controller;
 import com.lb_calc_web.dto.ALSDTO;
 import com.lb_calc_web.service.EquipmentService;
 import com.lb_calc_web.domain.model.ALS;
+import com.lb_calc_web.domain.model.Project;
 import com.lb_calc_web.domain.model.LB;
 import com.lb_calc_web.domain.model.LC;
 import com.lb_calc_web.domain.model.LBC;
@@ -254,11 +255,10 @@ public class ProjectController
             @PathVariable Long alsId,
             Model model
     ) {
-        ProjectDTO project =
-                ProjectDtoMapper.toDto(projectService.findById(projectId), null);
-
-        ALSDTO als =
-                DtoImageAssembler.toAlsDto(projectService.findALSInProject(projectId, alsId), sizeBounds);
+        Project domain = projectService.findById(projectId);
+        ALS domainALS = findProjectALS(domain, alsId);
+        ProjectDTO project = ProjectDtoMapper.toDto(domain, null);
+        ALSDTO als = DtoImageAssembler.toAlsDto(domainALS, sizeBounds);
 
         model.addAttribute(
                 "project",
@@ -394,13 +394,14 @@ public class ProjectController
             @PathVariable Long lcId,
             Model model
     ) {
-        ProjectDTO project =
-                ProjectDtoMapper.toDto(projectService.findById(projectId), null);
-
-        ALSDTO als =
-                ALSDtoMapper.toDto(projectService.findALSInProject(projectId, alsId), null);
-
-        LC lcDomain = projectService.findLCInProject(projectId, alsId, lcId);
+        Project domain = projectService.findById(projectId);
+        ALS domainALS = findProjectALS(domain, alsId);
+        ProjectDTO project = ProjectDtoMapper.toDto(domain, null);
+        ALSDTO als = ALSDtoMapper.toDto(domainALS, null);
+        LC lcDomain = domainALS.getLC();
+        if (lcDomain == null || !lcId.equals(lcDomain.getId())) {
+            throw new NoSuchElementException("LC с id " + lcId + " не найден в ALS " + alsId);
+        }
 
         model.addAttribute("project", project);
         model.addAttribute("als", als);
@@ -531,13 +532,14 @@ public class ProjectController
             @PathVariable Long lbcId,
             Model model
     ) {
-        ProjectDTO project =
-                ProjectDtoMapper.toDto(projectService.findById(projectId), null);
-
-        ALSDTO als =
-                ALSDtoMapper.toDto(projectService.findALSInProject(projectId, alsId), null);
-
-        LBC lbcDomain = projectService.findLBCInProject(projectId, alsId, lbcId);
+        Project domain = projectService.findById(projectId);
+        ALS domainALS = findProjectALS(domain, alsId);
+        ProjectDTO project = ProjectDtoMapper.toDto(domain, null);
+        ALSDTO als = ALSDtoMapper.toDto(domainALS, null);
+        LBC lbcDomain = domainALS.getLBC();
+        if (lbcDomain == null || !lbcId.equals(lbcDomain.getId())) {
+            throw new NoSuchElementException("LBC с id " + lbcId + " не найден в ALS " + alsId);
+        }
 
         model.addAttribute("project", project);
         model.addAttribute("als", als);
@@ -649,16 +651,18 @@ public class ProjectController
             @PathVariable Long lbId,
             Model model
     ) {
-        ProjectDTO project =
-                ProjectDtoMapper.toDto(projectService.findById(projectId), null);
-
-        ALSDTO als =
-                ALSDtoMapper.toDto(projectService.findALSInProject(projectId, alsId), null);
-
-        LBDTO lb =
-                DtoImageAssembler.toLBDto(
-                        projectService.findLBInProject(projectId, alsId, lbId)
-                );
+        Project domain = projectService.findById(projectId);
+        ALS domainALS = findProjectALS(domain, alsId);
+        ProjectDTO project = ProjectDtoMapper.toDto(domain, null);
+        ALSDTO als = ALSDtoMapper.toDto(domainALS, null);
+        LB lbDomain = domainALS.getModules().stream()
+                .filter(LB.class::isInstance)
+                .map(LB.class::cast)
+                .filter(module -> lbId.equals(module.getId()))
+                .findFirst()
+                .orElseThrow(() -> new NoSuchElementException(
+                        "LB с id " + lbId + " не найден в ALS " + alsId));
+        LBDTO lb = DtoImageAssembler.toLBDto(lbDomain);
 
         model.addAttribute("project", project);
         model.addAttribute("als", als);
@@ -888,4 +892,13 @@ public class ProjectController
 
 
 
+
+    /** Находит копию ALS в уже загруженном проекте. */
+    private ALS findProjectALS(Project project, Long alsId) {
+        return project.getQuantityALS().keySet().stream()
+                .filter(configuration -> alsId.equals(configuration.getId()))
+                .findFirst()
+                .orElseThrow(() -> new NoSuchElementException(
+                        "ALS с id " + alsId + " не найдена в проекте " + project.getId()));
+    }
 }
