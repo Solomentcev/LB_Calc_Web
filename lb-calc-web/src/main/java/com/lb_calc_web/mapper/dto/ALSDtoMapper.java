@@ -14,7 +14,6 @@ import com.lb_calc_web.dto.FunctionalConfigurationDTO;
 import com.lb_calc_web.domain.model.FunctionalConfiguration;
 import com.lb_calc_web.dto.ALSModuleOrderDTO;
 import com.lb_calc_web.dto.LBDTO;
-import com.lb_calc_web.service.image.ALSImageService;
 import com.lb_calc_web.dto.LBCDTO;
 
 import java.util.ArrayList;
@@ -26,13 +25,8 @@ public final class ALSDtoMapper {
     private ALSDtoMapper() {
     }
 
-    /** Преобразует доменную конфигурацию ALS в DTO для представления. */
+    /** Преобразует доменную конфигурацию ALS и вложенные модули в DTO. */
     public static ALSDTO toDto(ALS domain) {
-        return toDto(domain, null);
-    }
-
-    /** Преобразует ALS и вложенные модули в DTO, формируя изображения при наличии настроек геометрии. */
-    public static ALSDTO toDto(ALS domain, SizeBounds bounds) {
         if (domain == null) {
             return null;
         }
@@ -58,26 +52,27 @@ public final class ALSDtoMapper {
 
         for (Module module : domain.getModules()) {
             if (module instanceof LC lc) {
-                dto.setLC(bounds == null ? LCDtoMapper.toDto(lc) : LCDtoMapper.toDto(lc, bounds));
+                dto.setLC(LCDtoMapper.toDto(lc));
                 moduleOrder.add(new ALSModuleOrderDTO("LC", 0));
             } else if (module instanceof LBC lbc) {
-                dto.setLBC(LBCDtoMapper.toDto(lbc, bounds));
+                dto.setLBC(LBCDtoMapper.toDto(lbc));
                 moduleOrder.add(new ALSModuleOrderDTO("LBC", 0));
             } else if (module instanceof LB lb) {
-                LBDTO lbDto = LBDtoMapper.toDto(lb, bounds);
+                LBDTO lbDto = LBDtoMapper.toDto(lb);
                 int index = lbList.size();
                 lbList.add(lbDto);
                 moduleOrder.add(new ALSModuleOrderDTO("LB", index));
             }
         }
 
-        if (bounds != null) {
-            dto.setStringALSImage(ALSImageService.getStringALSImage(domain, bounds));
-        }
-
         dto.setLbList(lbList);
         dto.setModuleOrder(moduleOrder);
         return dto;
+    }
+
+    /** Совместимый вызов преобразования без формирования изображения. */
+    public static ALSDTO toDto(ALS domain, SizeBounds bounds) {
+        return toDto(domain);
     }
 
     /** Восстанавливает ALS с настройками физической геометрии LC и LBC. */

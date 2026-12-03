@@ -6,7 +6,6 @@ import com.lb_calc_web.domain.attributes.TypeLb;
 import com.lb_calc_web.domain.model.LB;
 import com.lb_calc_web.dto.LBDTO;
 import com.lb_calc_web.service.validation.size.SizeBounds;
-import com.lb_calc_web.service.image.LBImageService;
 
 
 /** Преобразует доменную модель LB в DTO и восстанавливает её из DTO. */
@@ -16,7 +15,7 @@ public final class LBDtoMapper {
     }
 
     /** Преобразует доменную модель LB в DTO. */
-    public static LBDTO toDto(LB domain, SizeBounds bounds) {
+    public static LBDTO toDto(LB domain) {
         if (domain == null) {
             return null;
         }
@@ -41,10 +40,12 @@ public final class LBDtoMapper {
         TypeLb typeLb = domain.getTypeLb();
         dto.setType(typeLb.getType());
         dto.setDoorThickness(domain.getDoorThickness());
-        if (bounds != null) {
-            dto.setStringLBImage(LBImageService.getStringLBImage(domain));
-        }
         return dto;
+    }
+
+    /** Совместимый вызов преобразования без формирования изображения. */
+    public static LBDTO toDto(LB domain, SizeBounds bounds) {
+        return toDto(domain);
     }
 
     /**

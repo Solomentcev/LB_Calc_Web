@@ -109,7 +109,7 @@ public final class ProjectDtoMapper {
                     entry.getValue();
 
             ALSDTO quantityDto =
-                    ALSDtoMapper.toDto(als, bounds);
+                    ALSDtoMapper.toDto(als);
 
             quantityALS.put(
                     quantityDto,
@@ -125,7 +125,7 @@ public final class ProjectDtoMapper {
                  i++) {
 
                 alsList.add(
-                        ALSDtoMapper.toDto(als, null)
+                        ALSDtoMapper.toDto(als)
                 );
             }
         }

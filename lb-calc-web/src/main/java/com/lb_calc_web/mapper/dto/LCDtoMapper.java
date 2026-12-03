@@ -6,7 +6,6 @@ import com.lb_calc_web.domain.model.LC;
 import com.lb_calc_web.domain.equipment.Equipment;
 import com.lb_calc_web.domain.model.ControlConfiguration;
 import com.lb_calc_web.dto.LCDTO;
-import com.lb_calc_web.service.image.LCImageService;
 
 import java.util.List;
 /** Преобразует LC между транспортной и доменной моделями. */
@@ -39,13 +38,9 @@ public final class LCDtoMapper {
         return dto;
     }
 
-    /** Преобразует LC в DTO и формирует его изображение с настройками геометрии. */
+    /** Совместимый вызов преобразования без формирования изображения. */
     public static LCDTO toDto(LC domain, SizeBounds bounds) {
-        LCDTO dto = toDto(domain);
-        if (dto != null) {
-            dto.setStringLCImage(LCImageService.getStringLCImage(domain, bounds));
-        }
-        return dto;
+        return toDto(domain);
     }
 
     /** Восстанавливает LC с настройками геометрии приложения. */

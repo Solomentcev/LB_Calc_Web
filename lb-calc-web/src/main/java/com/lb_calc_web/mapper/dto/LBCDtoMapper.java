@@ -8,7 +8,6 @@ import com.lb_calc_web.domain.model.LBC;
 import com.lb_calc_web.domain.equipment.Equipment;
 import com.lb_calc_web.domain.model.ControlConfiguration;
 import com.lb_calc_web.dto.LBCDTO;
-import com.lb_calc_web.service.image.LBCImageService;
 
 import java.util.List;
 /** Преобразует LBC между транспортной и доменной моделями. */
@@ -18,7 +17,7 @@ public final class LBCDtoMapper {
     }
 
     /** Преобразует доменную конфигурацию LBC в DTO. */
-    public static LBCDTO toDto(LBC domain, SizeBounds bounds) {
+    public static LBCDTO toDto(LBC domain) {
         if (domain == null) {
             return null;
         }
@@ -41,14 +40,16 @@ public final class LBCDtoMapper {
         dto.setDirectionDoorOpening(domain.getDirectionDoorOpening().name());
         dto.setColorBody(domain.getColorBody().name());
         dto.setColorDoor(domain.getColorDoor().name());
-        if (bounds != null) {
-            dto.setStringLBCImage(LBCImageService.getStringLBCImage(domain));
-        }
         ControlConfiguration configuration = domain.getControlConfiguration();
         dto.setFunctionalConfiguration(ControlConfigurationDtoMapper.toFunctionalDto(
                 configuration.getFunctionalConfiguration()));
         dto.setSelectedEquipment(ControlConfigurationDtoMapper.toEquipmentDetails(configuration));
         return dto;
+    }
+
+    /** Совместимый вызов преобразования без формирования изображения. */
+    public static LBCDTO toDto(LBC domain, SizeBounds bounds) {
+        return toDto(domain);
     }
 
     /** Восстанавливает LBC с заданными ограничениями физической геометрии. */
