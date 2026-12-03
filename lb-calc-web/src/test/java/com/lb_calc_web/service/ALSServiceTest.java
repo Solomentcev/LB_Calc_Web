@@ -217,6 +217,8 @@ class ALSServiceTest {
         ALS restored = service.prepareConfiguration(existing,
                 restoreAlsDto(dto));
 
+        assertEquals(existing.getControlModule().getControlConfiguration(),
+                restored.getControlModule().getControlConfiguration());
         assertEquals("Сохранённое название АКХ", restored.getName());
         assertEquals("Сохранённое описание АКХ", restored.getDescription());
         assertTrue(restored.getModules().stream().allMatch(module ->
