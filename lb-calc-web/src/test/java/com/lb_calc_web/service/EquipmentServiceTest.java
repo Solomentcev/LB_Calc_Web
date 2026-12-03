@@ -18,6 +18,8 @@ import java.util.Map;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -41,10 +43,10 @@ class EquipmentServiceTest {
         List<Equipment> catalog = service.findAll();
 
         assertEquals(2, catalog.size());
-        assertEquals(true, catalog.stream()
+        assertTrue(catalog.stream()
                 .filter(model -> model.getId().equals(801L))
                 .findFirst().orElseThrow().isDefaultModel());
-        assertEquals(false, catalog.stream()
+        assertFalse(catalog.stream()
                 .filter(model -> model.getId().equals(802L))
                 .findFirst().orElseThrow().isDefaultModel());
         verify(repository).findAll();

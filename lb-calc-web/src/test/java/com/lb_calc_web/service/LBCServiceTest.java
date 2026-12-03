@@ -60,11 +60,11 @@ class LBCServiceTest {
         var display = new com.lb_calc_web.domain.equipment.Equipment(
                 7101L, com.lb_calc_web.domain.equipment.EquipmentFunctionalType.DISPLAY,
                 DisplayPurpose.INCH_10, com.lb_calc_web.domain.equipment.EquipmentCategory.DISPLAY,
-                "Дисплей 10", "", 300, 180, 30);
+                "Дисплей 10", "", 300, 180, 30, true);
         var rfid = new com.lb_calc_web.domain.equipment.Equipment(
                 7102L, com.lb_calc_web.domain.equipment.EquipmentFunctionalType.ACCESS,
                 AccessPurpose.RFID, com.lb_calc_web.domain.equipment.EquipmentCategory.RFID_READER,
-                "RFID", "", 100, 50, 30);
+                "RFID", "", 100, 50, 30, true);
         when(equipmentService.findAll()).thenReturn(List.of(display, rfid));
         when(equipmentService.findDefaultModels()).thenReturn(Set.of(display, rfid));
 

@@ -77,10 +77,10 @@ class LCServiceTest {
     void createLC_shouldBuildFunctionalConfigurationAndSelectDefaultEquipment() {
         Equipment display = new Equipment(
                 701L, EquipmentFunctionalType.DISPLAY, DisplayPurpose.INCH_10,
-                EquipmentCategory.DISPLAY, "Дисплей 10", "", 300, 180, 30);
+                EquipmentCategory.DISPLAY, "Дисплей 10", "", 300, 180, 30, true);
         Equipment rfid = new Equipment(
                 702L, EquipmentFunctionalType.ACCESS, AccessPurpose.RFID,
-                EquipmentCategory.RFID_READER, "RFID", "", 100, 50, 30);
+                EquipmentCategory.RFID_READER, "RFID", "", 100, 50, 30, true);
         when(equipmentService.findAll()).thenReturn(List.of(display, rfid));
         when(equipmentService.findDefaultModels()).thenReturn(Set.of(display, rfid));
 
