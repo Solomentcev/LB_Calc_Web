@@ -255,7 +255,8 @@ DtoImageAssembler.toAlsDto(alsService.createALS(), sizeBounds)
             ALS als = alsService.findById(alsId);
             return ResponseEntity.ok(
                     ApiResponse.success(
-                            DtoImageAssembler.toLBCDto(alsService.findModuleInALS(als, lbcId, com.lb_calc_web.domain.model.LBC.class), null)
+                            com.lb_calc_web.mapper.dto.LBCDtoMapper.toDto(
+                            alsService.findModuleInALS(als, lbcId, com.lb_calc_web.domain.model.LBC.class), null)
                     )
             );
 
@@ -297,7 +298,7 @@ DtoImageAssembler.toAlsDto(alsService.createALS(), sizeBounds)
     ) {
 
             ALS saved = alsService.replaceWithNewLBCandSaveALS(alsId);
-            return ResponseEntity.ok(ApiResponse.success(DtoImageAssembler.toAlsDto(saved)));
+            return ResponseEntity.ok(ApiResponse.success(ALSDtoMapper.toDto(saved)));
 
     }
 

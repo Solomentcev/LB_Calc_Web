@@ -59,7 +59,7 @@ public class LBCController extends BaseCatalogController {
                 "depth", "displayPurpose", "accessSort", "paymentPurpose", "printerPurpose",
                 "colorBody", "colorDoor");
         Pageable pageable = CatalogPageSupport.pageable(page, size, sort, direction, "id", allowedSorts);
-        var result = lbcService.findPage(filter, pageable).map(lbc -> DtoImageAssembler.toLBCDto(lbc, null));
+        var result = lbcService.findPage(filter, pageable).map(lbc -> LBCDtoMapper.toDto(lbc, null));
         model.addAttribute("lbcs", result.getContent());
         model.addAttribute("filters", filter);
         CatalogPageSupport.addModelAttributes(model, result, pageable);

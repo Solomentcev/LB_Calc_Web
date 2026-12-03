@@ -106,7 +106,7 @@ public class ProjectController
                 id, name, company, description,
                 createdByFirstName, createdByLastName, createdAtFrom, createdAtTo,
                 updatedByFirstName, updatedByLastName, updatedAtFrom, updatedAtTo);
-        var result = projectService.findPage(filter, pageable).map(project -> DtoImageAssembler.toProjectDto(project, null));
+        var result = projectService.findPage(filter, pageable).map(project -> ProjectDtoMapper.toDto(project, null));
         model.addAttribute("projects", result.getContent());
         model.addAttribute("filters", filter);
         CatalogPageSupport.addModelAttributes(model, result, pageable);
@@ -120,7 +120,7 @@ public class ProjectController
     public String createProject(
             Model model
     ) {
-        ProjectDTO project = ProjectDtoMapper.toDto(projectService.createProject(), sizeBounds);
+        ProjectDTO project = DtoImageAssembler.toProjectDto(projectService.createProject(), sizeBounds);
         project.setId(0L);
         model.addAttribute("project", project);
 
@@ -255,7 +255,7 @@ public class ProjectController
             Model model
     ) {
         ProjectDTO project =
-                DtoImageAssembler.toProjectDto(projectService.findById(projectId), null);
+                ProjectDtoMapper.toDto(projectService.findById(projectId), null);
 
         ALSDTO als =
                 DtoImageAssembler.toAlsDto(projectService.findALSInProject(projectId, alsId), sizeBounds);
@@ -307,7 +307,7 @@ public class ProjectController
             model.addAttribute("ALSErrors", List.of(exception.getMessage()));
             preview = projectService.findById(projectId);
         }
-        model.addAttribute("project", DtoImageAssembler.toProjectDto(preview, null));
+        model.addAttribute("project", ProjectDtoMapper.toDto(preview, null));
         if (replacement != null) {
             als = DtoImageAssembler.toAlsDto(replacement, sizeBounds);
         }
@@ -398,7 +398,7 @@ public class ProjectController
                 ProjectDtoMapper.toDto(projectService.findById(projectId), null);
 
         ALSDTO als =
-                DtoImageAssembler.toAlsDto(projectService.findALSInProject(projectId, alsId), null);
+                ALSDtoMapper.toDto(projectService.findALSInProject(projectId, alsId), null);
 
         LC lcDomain = projectService.findLCInProject(projectId, alsId, lcId);
 
@@ -437,7 +437,7 @@ public class ProjectController
             preview = projectService.findById(projectId);
         }
         model.addAttribute("project", DtoImageAssembler.toProjectDto(preview, null));
-        model.addAttribute("als", DtoImageAssembler.toAlsDto(updatedALS, null));
+        model.addAttribute("als", ALSDtoMapper.toDto(updatedALS, null));
         model.addAttribute("lc", lcForm);
         addEquipmentList(model, equipmentService);
         model.addAttribute("projectId", projectId);
@@ -647,8 +647,7 @@ public class ProjectController
 
         LBDTO lb =
                 DtoImageAssembler.toLBDto(
-                        projectService.findLBInProject(projectId, alsId, lbId),
-                        sizeBounds
+                        projectService.findLBInProject(projectId, alsId, lbId)
                 );
 
         model.addAttribute("project", project);
