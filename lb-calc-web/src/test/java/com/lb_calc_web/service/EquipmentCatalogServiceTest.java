@@ -59,9 +59,8 @@ class EquipmentCatalogServiceTest {
     }
 
     @Test
-    void prepareFunctionalEquipment_shouldRestoreCompatibleFallbackWhenSelectionWasNotProvided() {
+    void prepareFunctionalEquipment_shouldRestoreCompatibleFallbackWithoutReloadingCatalog() {
         EquipmentRepository repository = mock(EquipmentRepository.class);
-        when(repository.findAll()).thenReturn(List.of());
         EquipmentCatalogService service = new EquipmentCatalogService(repository);
 
         Equipment rfid = new Equipment(
@@ -78,7 +77,7 @@ class EquipmentCatalogServiceTest {
                 service.prepareFunctionalEquipment(submitted, fallback, false);
 
         assertEquals(Map.of(rfid, 2), result.getEquipment());
-        verify(repository).findAll();
+        verifyNoInteractions(repository);
     }
 
     @Test
