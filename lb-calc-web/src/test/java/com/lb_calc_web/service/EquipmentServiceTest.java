@@ -69,7 +69,7 @@ class EquipmentServiceTest {
                         com.lb_calc_web.domain.equipment.PrinterPurpose.ABSENT),
                 Map.of());
 
-        configuration.prepareFunctionalEquipment(null, List.of(display, rfid), Set.of(display, rfid));
+        configuration.prepareFunctionalEquipment(null, List.of(display, rfid));
 
         assertEquals(Map.of(display, 1, rfid, 1), configuration.getEquipment());
     }

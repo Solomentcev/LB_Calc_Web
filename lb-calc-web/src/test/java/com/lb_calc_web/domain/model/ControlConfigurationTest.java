@@ -310,10 +310,10 @@ class ControlConfigurationTest {
                 EquipmentCategory.RFID_READER, "Выбранный RFID", "", 0, 0, 0);
         Equipment defaultDisplay = new Equipment(
                 62L, EquipmentFunctionalType.DISPLAY, DisplayPurpose.INCH_10,
-                EquipmentCategory.DISPLAY, "Дисплей по умолчанию", "", 0, 0, 0);
+                EquipmentCategory.DISPLAY, "Дисплей по умолчанию", "", 0, 0, 0, true);
         Equipment defaultPayment = new Equipment(
                 63L, EquipmentFunctionalType.PAYMENT, PaymentPurpose.CARDS_AND_CASH,
-                EquipmentCategory.PAYMENT_TERMINAL, "Комбинированная оплата", "", 0, 0, 0);
+                EquipmentCategory.PAYMENT_TERMINAL, "Комбинированная оплата", "", 0, 0, 0, true);
 
         FunctionalConfiguration functional = functionalConfiguration(
                 DisplayPurpose.INCH_10, Set.of(AccessPurpose.RFID),
@@ -321,8 +321,7 @@ class ControlConfigurationTest {
         ControlConfiguration configuration = new ControlConfiguration(
                 functional, Map.of(selectedRfid, 3));
 
-        configuration.prepareFunctionalEquipment(null, java.util.List.of(selectedRfid, defaultDisplay, defaultPayment),
-                Set.of(defaultDisplay, defaultPayment));
+        configuration.prepareFunctionalEquipment(null, java.util.List.of(selectedRfid, defaultDisplay, defaultPayment));
 
         assertEquals(Map.of(selectedRfid, 3, defaultDisplay, 1, defaultPayment, 1),
                 configuration.getEquipment());
