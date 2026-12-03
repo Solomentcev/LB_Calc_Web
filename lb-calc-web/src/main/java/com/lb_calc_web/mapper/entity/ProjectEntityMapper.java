@@ -96,6 +96,7 @@ public final class ProjectEntityMapper {
      *
      * @param domain доменный проект
      * @param createdBy сохранённая сущность автора проекта
+     * @param updatedBy сохранённая сущность последнего редактора
      * @param alsEntities заранее разрешённые сущности ALS
      * @return новая persistence-сущность
      */
@@ -131,6 +132,7 @@ public final class ProjectEntityMapper {
      * @param domain доменный проект
      * @param entity существующая persistence-сущность
      * @param createdBy сохранённая сущность автора проекта
+     * @param updatedBy сохранённая сущность последнего редактора
      * @param alsEntities заранее разрешённые сущности ALS
      */
     public static void updateEntity(

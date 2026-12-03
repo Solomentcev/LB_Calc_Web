@@ -778,10 +778,10 @@ return projectRepository.findAllWithUsers()
     }
 
     /**
-     * Создаёт функцию разрешения доменной ALS в сохранённую ALSEntity.
+     * Сопоставляет сохранённые конфигурации ALS с их доменными представлениями.
      *
-     * <p>Каждая уникальная конфигурация уже сохранена через Domain API.
-     * Для связывания с проектом загружаются только сущности по полученным ID.</p>
+     * <p>Каждая уникальная конфигурация уже сохранена через сервис ALS.
+     * Для связывания с проектом сущности загружаются одним запросом по ID.</p>
      */
     private Map<ALS, ALSEntity> resolveALSEntities(
             List<ALS> savedALS
@@ -821,17 +821,11 @@ return projectRepository.findAllWithUsers()
             }
         }
 
-        List<Map.Entry<ALS, ALSEntity>> resolved = new ArrayList<>();
+        Map<ALS, ALSEntity> resolved = new LinkedHashMap<>();
         for (ALS als : savedALS) {
-            ALSEntity entity = entitiesById.get(als.getId());
-            if (resolved.stream().noneMatch(entry -> entry.getKey().equals(als))) {
-                resolved.add(Map.entry(als, entity));
-            }
+            resolved.put(als, entitiesById.get(als.getId()));
         }
-
-        Map<ALS, ALSEntity> result = new LinkedHashMap<>();
-        resolved.forEach(entry -> result.put(entry.getKey(), entry.getValue()));
-        return result;
+        return resolved;
     }
 
     private void validateProject(Project domain) {
