@@ -178,7 +178,11 @@ public class LBCService {
         ControlConfiguration configuration = domain.getControlConfiguration();
         ControlConfiguration fallback = domain.getId() == null
                 ? null : findById(domain.getId()).getControlConfiguration();
-        if (fallback != null && configuration.equals(fallback)) {
+        boolean canReuseFallback = fallback != null
+                && (configuration.equals(fallback)
+                || (configuration.getEquipment().isEmpty()
+                && configuration.getFunctionalConfiguration().equals(fallback.getFunctionalConfiguration())));
+        if (canReuseFallback) {
             domain.setControlConfiguration(fallback.copy());
         } else {
             configuration.prepareFunctionalEquipment(fallback, equipmentService.findAll());
