@@ -104,7 +104,11 @@ class ALSServiceTest {
     void replaceControlModule_shouldReuseFallbackWhenEquipmentSelectionIsOmitted() {
         ALS als = TestDataFactory.validALS(19L);
         LC current = als.getLC();
-        var functional = current.getControlConfiguration().getFunctionalConfiguration();
+        var functional = new com.lb_calc_web.domain.model.FunctionalConfiguration(
+                com.lb_calc_web.domain.equipment.DisplayPurpose.INCH_10,
+                java.util.Set.of(com.lb_calc_web.domain.equipment.AccessPurpose.RFID),
+                com.lb_calc_web.domain.equipment.PaymentPurpose.NONE,
+                com.lb_calc_web.domain.equipment.PrinterPurpose.ABSENT);
         var display = new com.lb_calc_web.domain.equipment.Equipment(
                 981L,
                 com.lb_calc_web.domain.equipment.EquipmentFunctionalType.DISPLAY,
