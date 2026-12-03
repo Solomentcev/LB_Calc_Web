@@ -6,6 +6,7 @@ import com.lb_calc_web.domain.model.LC;
 import com.lb_calc_web.domain.model.ControlConfiguration;
 import com.lb_calc_web.dto.LCDTO;
 
+import java.util.List;
 /** Преобразует LC между транспортной и доменной моделями. */
 public final class LCDtoMapper {
 
