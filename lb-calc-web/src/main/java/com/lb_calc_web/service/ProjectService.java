@@ -189,6 +189,7 @@ return projectRepository.findAllWithUsers()
                 new NoSuchElementException("Проект с id " + requested.getId() + " не найден"));
         Employee currentEmployee = employeeService.getCurrentEmployee();
         assertCanModifyProject(
+                existing != null,
                 existing == null || existing.getCreatedBy() == null
                         ? null
                         : existing.getCreatedBy().getId(),
@@ -285,6 +286,7 @@ return projectRepository.findAllWithUsers()
                 new NoSuchElementException("Проект с id " + id + " не найден"));
 
         assertCanModifyProject(
+                true,
                 entity.getCreatedBy() == null ? null : entity.getCreatedBy().getId(),
                 employeeService.getCurrentEmployee()
         );
@@ -596,6 +598,7 @@ return projectRepository.findAllWithUsers()
                 new NoSuchElementException("Проект с id " + requested.getId() + " не найден"));
         Employee currentEmployee = employeeService.getCurrentEmployee();
         assertCanModifyProject(
+                existing != null,
                 existing == null || existing.getCreatedBy() == null
                         ? null
                         : existing.getCreatedBy().getId(),
@@ -704,6 +707,7 @@ return projectRepository.findAllWithUsers()
                 new NoSuchElementException("Проект с id " + domain.getId() + " не найден"));
         Employee currentEmployee = employeeService.getCurrentEmployee();
         assertCanModifyProject(
+                existing != null,
                 existing == null || existing.getCreatedBy() == null
                         ? null
                         : existing.getCreatedBy().getId(),
@@ -757,18 +761,20 @@ return projectRepository.findAllWithUsers()
      * <p>Администратор может изменять любой проект.
      * Менеджер может изменять только проекты, которые он создал.</p>
      *
-     * @param ownerId идентификатор владельца проекта или {@code null} при создании
+     * @param projectExists {@code true}, если проект уже сохранён
+     * @param ownerId идентификатор владельца проекта
      * @param currentEmployee текущий сотрудник
      * @throws AccessDeniedException если изменение запрещено
      */
     private void assertCanModifyProject(
+            boolean projectExists,
             Long ownerId,
             Employee currentEmployee
     ) {
-        logger.debug("Проверка прав изменения проекта: ownerId={}, currentEmployeeId={}",
-                ownerId, currentEmployee == null ? null : currentEmployee.getId());
+        logger.debug("Проверка прав изменения проекта: projectExists={}, ownerId={}, currentEmployeeId={}",
+                projectExists, ownerId, currentEmployee == null ? null : currentEmployee.getId());
 
-        if (ownerId == null) {
+        if (!projectExists) {
             return;
         }
 
