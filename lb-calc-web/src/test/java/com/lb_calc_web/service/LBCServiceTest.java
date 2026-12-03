@@ -86,9 +86,11 @@ class LBCServiceTest {
                 "RFID", "", 100, 50, 30);
         when(equipmentService.findAll()).thenReturn(List.of(equipment));
         LBCDTO dto = TestDataFactory.validLBCDTO(null);
-        dto.setSelectedEquipment(List.of(TestDataFactory.selectedEquipment(72L, 3)));
-        LBC restored = LBCDtoMapper.toDomain(
-                dto, TestDataFactory.createSizeBounds(), List.of(equipment));
+        com.lb_calc_web.dto.EquipmentDTO selected =
+                com.lb_calc_web.mapper.dto.EquipmentDtoMapper.toDto(equipment);
+        selected.setQuantity(3);
+        dto.setSelectedEquipment(List.of(selected));
+        LBC restored = LBCDtoMapper.toDomain(dto, TestDataFactory.createSizeBounds());
 
         assertEquals(3, restored.getControlConfiguration().getQuantity(equipment));
     }
