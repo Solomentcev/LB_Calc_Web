@@ -39,7 +39,7 @@ public class LBController extends BaseCatalogController {
 
         logger.debug("Открытие страницы создания LB");
 
-        LBDTO lb = LBDtoMapper.toDto(lbService.createLB(), sizeBounds);
+        LBDTO lb = DtoImageAssembler.toLBDto(lbService.createLB());
 
         model.addAttribute("lb", lb);
 
@@ -61,7 +61,7 @@ public class LBController extends BaseCatalogController {
                 id
         );
 
-        LBDTO lb = LBDtoMapper.toDto(lbService.findById(id), sizeBounds);
+        LBDTO lb = DtoImageAssembler.toLBDto(lbService.findById(id));
 
         model.addAttribute("lb", lb);
 
@@ -75,7 +75,7 @@ public class LBController extends BaseCatalogController {
     public String refreshLB(@ModelAttribute("lb") LBDTO lb, Model model) {
         model.addAttribute("pageContext", "CATALOG");
         try {
-            lb = LBDtoMapper.toDto(LBDtoMapper.toDomain(lb, sizeBounds), sizeBounds);
+            lb = DtoImageAssembler.toLBDto(LBDtoMapper.toDomain(lb, sizeBounds));
         } catch (IllegalArgumentException exception) {
             model.addAttribute("errors", List.of("Проверьте введённые параметры модуля."));
         }
