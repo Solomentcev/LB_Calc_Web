@@ -434,30 +434,24 @@ public class ALSService {
      * комплектацию и проверяет требования конкретного типа модуля.
      */
     private void prepareForReplacement(ALS existing, ControlModule domain) {
-        logger.debug("Подготовка замены модуля управления: alsId={}, replacementType={}", existing == null ? null : existing.getId(), domain == null ? null : domain.getClass().getSimpleName());
+        logger.debug("Подготовка замены модуля управления: alsId={}, replacementType={}",
+                existing == null ? null : existing.getId(),
+                domain == null ? null : domain.getClass().getSimpleName());
 
         Objects.requireNonNull(existing, "Исходная ALS не должна быть null");
         Objects.requireNonNull(domain, "Новый модуль управления не должен быть null");
-
-        ControlConfiguration configuration = domain.getControlConfiguration();
-        ControlConfiguration fallback = existing.getControlModule().getControlConfiguration();
-        boolean canReuseFallback = configuration.equals(fallback)
-                || (configuration.getEquipment().isEmpty()
-                && configuration.getFunctionalConfiguration().equals(fallback.getFunctionalConfiguration()));
-        if (canReuseFallback) {
-            configuration = fallback.copy();
-            domain.setControlConfiguration(configuration);
-        } else {
-            configuration.prepareFunctionalEquipment(fallback, equipmentService.findAll());
-            domain.setControlConfiguration(configuration);
-        }
 
         if (!(domain instanceof LC) && !(domain instanceof LBC)) {
             throw new IllegalArgumentException("Неподдерживаемый тип модуля управления");
         }
 
+        ALS candidate = existing.copy();
+        candidate.replaceControlModule(domain);
+        ALS prepared = prepareConfiguration(existing, candidate);
+        domain.setControlConfiguration(prepared.getControlModule().getControlConfiguration());
+
         try {
-            configuration.validateEquipmentRequirements();
+            domain.getControlConfiguration().validateEquipmentRequirements();
         } catch (IllegalStateException exception) {
             ValidationResult result = new ValidationResult(
                     domain instanceof LC ? "LC" : "LBC",
