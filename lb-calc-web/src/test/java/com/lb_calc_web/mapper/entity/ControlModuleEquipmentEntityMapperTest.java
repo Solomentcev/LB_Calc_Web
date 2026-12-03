@@ -68,7 +68,8 @@ class ControlModuleEquipmentEntityMapperTest {
         Map<Long, EquipmentEntity> entities = Map.of(
                 1L, persisted(display), 2L, persisted(rfid), 3L, persisted(barcode));
 
-        LCEntity entity = LCEntityMapper.toEntity(source, item -> entities.get(item.getId()));
+        LCEntity entity = LCEntityMapper.toEntity(source, Map.of(
+                1L, entities.get(1L), 2L, entities.get(2L), 3L, entities.get(3L)));
         LC restored = LCEntityMapper.toDomain(entity, TestDataFactory.createSizeBounds());
 
         assertEquals(source, restored);
@@ -98,7 +99,7 @@ class ControlModuleEquipmentEntityMapperTest {
         );
         EquipmentEntity persisted = persisted(rfid);
 
-        LBCEntity entity = LBCEntityMapper.toEntity(source, item -> persisted);
+        LBCEntity entity = LBCEntityMapper.toEntity(source, Map.of(rfid.getId(), persisted));
         LBC restored = LBCEntityMapper.toDomain(
                 entity,
                 TestDataFactory.createSizeBounds()

@@ -13,12 +13,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class ModuleEntityMapperTest {
 
-    private static EquipmentEntity unresolvedEquipment(Equipment equipment) {
-        throw new AssertionError("В этом тесте не ожидается разрешение оборудования");
-    }
-
     private static ModuleEntity toEntity(com.lb_calc_web.domain.model.Module module) {
-        return ModuleEntityMapper.toEntity(module, ModuleEntityMapperTest::unresolvedEquipment);
+        return ModuleEntityMapper.toEntity(module, java.util.Map.of());
     }
 
     private static com.lb_calc_web.domain.model.Module toDomain(ModuleEntity entity) {
@@ -129,7 +125,7 @@ class ModuleEntityMapperTest {
     @Test
     void toEntity_shouldRejectNullDomain() {
         assertThrows(NullPointerException.class,
-                () -> ModuleEntityMapper.toEntity(null, ModuleEntityMapperTest::unresolvedEquipment));
+                () -> ModuleEntityMapper.toEntity(null, java.util.Map.of()));
     }
 
     @Test

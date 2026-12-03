@@ -19,9 +19,7 @@ class ALSEntityMapperTest {
     private static com.lb_calc_web.entity.ModuleEntity toEntity(
             com.lb_calc_web.domain.model.Module module
     ) {
-        return ModuleEntityMapper.toEntity(module, equipment -> {
-            throw new AssertionError("В этом тесте не ожидается разрешение оборудования");
-        });
+        return ModuleEntityMapper.toEntity(module, java.util.Map.of());
     }
 
     @Test
@@ -173,9 +171,7 @@ class ALSEntityMapperTest {
 
         ALSEntityMapper.toEntity(domain, module -> {
             resolvedModules[0]++;
-            return ModuleEntityMapper.toEntity(module, equipment -> {
-                throw new AssertionError("В этом тесте не ожидается разрешение оборудования");
-            });
+            return ModuleEntityMapper.toEntity(module, java.util.Map.of());
         });
 
         assertEquals(domain.getModules().size(), resolvedModules[0]);
