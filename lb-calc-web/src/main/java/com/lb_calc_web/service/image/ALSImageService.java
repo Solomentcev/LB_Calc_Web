@@ -10,7 +10,7 @@ import com.lb_calc_web.domain.model.LBC;
 import com.lb_calc_web.domain.model.Module;
 import com.lb_calc_web.domain.model.StorageCell;
 import com.lb_calc_web.domain.model.StorageModule;
-import com.lb_calc_web.service.validation.size.SizeBounds;
+import com.lb_calc_web.domain.configuration.SizeBounds;
 
 import javax.imageio.ImageIO;
 import java.awt.*;

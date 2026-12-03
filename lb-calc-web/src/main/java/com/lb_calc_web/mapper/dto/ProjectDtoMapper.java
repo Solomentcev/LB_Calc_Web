@@ -2,7 +2,7 @@ package com.lb_calc_web.mapper.dto;
 
 import com.lb_calc_web.domain.model.ALS;
 import com.lb_calc_web.domain.model.Project;
-import com.lb_calc_web.service.validation.size.SizeBounds;
+import com.lb_calc_web.domain.configuration.SizeBounds;
 import com.lb_calc_web.dto.ALSDTO;
 import com.lb_calc_web.dto.ProjectDTO;
 
