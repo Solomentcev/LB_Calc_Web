@@ -363,7 +363,7 @@ public class ProjectController
 
             model.addAttribute(
                     "project",
-                    DtoImageAssembler.toProjectDto(projectService.findById(projectId), null)
+                    ProjectDtoMapper.toDto(projectService.findById(projectId), null)
             );
             model.addAttribute("projectId", projectId);
             model.addAttribute("alsId", alsId);
@@ -375,7 +375,7 @@ public class ProjectController
                 als = DtoImageAssembler.toAlsDto(replacement, sizeBounds);
             }
             model.addAttribute("als", als);
-            model.addAttribute("project", DtoImageAssembler.toProjectDto(projectService.findById(projectId), null));
+            model.addAttribute("project", ProjectDtoMapper.toDto(projectService.findById(projectId), null));
             model.addAttribute("projectId", projectId);
             model.addAttribute("alsId", alsId);
             return "alss/als";
@@ -436,7 +436,7 @@ public class ProjectController
             model.addAttribute("errors", List.of(exception.getMessage()));
             preview = projectService.findById(projectId);
         }
-        model.addAttribute("project", DtoImageAssembler.toProjectDto(preview, null));
+        model.addAttribute("project", ProjectDtoMapper.toDto(preview, null));
         model.addAttribute("als", ALSDtoMapper.toDto(updatedALS, null));
         model.addAttribute("lc", lcForm);
         addEquipmentList(model, equipmentService);
@@ -527,10 +527,10 @@ public class ProjectController
             Model model
     ) {
         ProjectDTO project =
-                DtoImageAssembler.toProjectDto(projectService.findById(projectId), null);
+                ProjectDtoMapper.toDto(projectService.findById(projectId), null);
 
         ALSDTO als =
-                DtoImageAssembler.toAlsDto(projectService.findALSInProject(projectId, alsId), null);
+                ALSDtoMapper.toDto(projectService.findALSInProject(projectId, alsId), null);
 
         LBC lbcDomain = projectService.findLBCInProject(projectId, alsId, lbcId);
 
@@ -568,8 +568,8 @@ public class ProjectController
             model.addAttribute("errors", List.of(exception.getMessage()));
             preview = projectService.findById(projectId);
         }
-        model.addAttribute("project", DtoImageAssembler.toProjectDto(preview, null));
-        model.addAttribute("als", DtoImageAssembler.toAlsDto(updatedALS, null));
+        model.addAttribute("project", ProjectDtoMapper.toDto(preview, null));
+        model.addAttribute("als", ALSDtoMapper.toDto(updatedALS, null));
         model.addAttribute("lbc", lbcForm);
         addEquipmentList(model, equipmentService);
         model.addAttribute("projectId", projectId);
@@ -640,10 +640,10 @@ public class ProjectController
             Model model
     ) {
         ProjectDTO project =
-                DtoImageAssembler.toProjectDto(projectService.findById(projectId), null);
+                ProjectDtoMapper.toDto(projectService.findById(projectId), null);
 
         ALSDTO als =
-                DtoImageAssembler.toAlsDto(projectService.findALSInProject(projectId, alsId), null);
+                ALSDtoMapper.toDto(projectService.findALSInProject(projectId, alsId), null);
 
         LBDTO lb =
                 DtoImageAssembler.toLBDto(
@@ -687,8 +687,8 @@ public class ProjectController
         if (replacement != null) {
             lb = DtoImageAssembler.toLBDto(replacement);
         }
-        model.addAttribute("project", DtoImageAssembler.toProjectDto(preview, null));
-        model.addAttribute("als", DtoImageAssembler.toAlsDto(updatedALS, null));
+        model.addAttribute("project", ProjectDtoMapper.toDto(preview, null));
+        model.addAttribute("als", ALSDtoMapper.toDto(updatedALS, null));
         model.addAttribute("lb", lb);
         model.addAttribute("projectId", projectId);
         model.addAttribute("alsId", alsId);
