@@ -732,9 +732,9 @@ public class ProjectController
                 lb = DtoImageAssembler.toLBDto(replacement);
             }
 
-            model.addAttribute("project", ProjectDtoMapper.toDto(projectService.findById(projectId), null));
-
-            model.addAttribute("als", ALSDtoMapper.toDto(projectService.findALSInProject(projectId, alsId), null));
+            Project domain = projectService.findById(projectId);
+            model.addAttribute("project", ProjectDtoMapper.toDto(domain, null));
+            model.addAttribute("als", ALSDtoMapper.toDto(findProjectALS(domain, alsId), null));
 
             model.addAttribute(
                     "lb",
