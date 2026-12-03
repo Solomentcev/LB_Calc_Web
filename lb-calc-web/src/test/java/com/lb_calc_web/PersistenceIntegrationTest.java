@@ -701,10 +701,10 @@ class PersistenceIntegrationTest {
                     EquipmentFunctionalType.ACCESS, AccessPurpose.BAR_CODE,
                     EquipmentCategory.BAR_READER, "Сканер штрихкода для LC");
             changedLCDTO.getFunctionalConfiguration().setAccess(Set.of(AccessPurpose.BAR_CODE));
-            com.lb_calc_web.dto.EquipmentDTO selectedBarcodeScanner =
+            com.lb_calc_web.dto.EquipmentDTO selectedBarcodeScannerInput =
                     com.lb_calc_web.mapper.dto.EquipmentDtoMapper.toDto(barcodeScanner);
-            selectedBarcodeScanner.setQuantity(1);
-            changedLCDTO.setSelectedEquipment(List.of(selectedBarcodeScanner));
+            selectedBarcodeScannerInput.setQuantity(1);
+            changedLCDTO.setSelectedEquipment(List.of(selectedBarcodeScannerInput));
             ALS changedWithLC = projectService.saveControlModuleAtProject(
                     projectId,
                     changedALS.getId(),
