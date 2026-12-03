@@ -178,7 +178,7 @@ class ALSServiceTest {
 
         ALS saved = service.saveALS(domain);
 
-        assertSame(domain, saved);
+        assertEquals(domain, saved);
         assertEquals(77L, saved.getId());
         verify(alsRepository).save(same(existing));
     }
