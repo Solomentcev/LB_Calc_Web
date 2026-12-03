@@ -710,7 +710,7 @@ public class ProjectController
         try {
             lb.setId(lbId);
             replacement = LBDtoMapper.toDomain(lb, sizeBounds);
-            projectService.saveLBAtProject(
+            ALS savedALS = projectService.saveLBAtProject(
                     projectId,
                     alsId,
                     lbId,
@@ -720,7 +720,7 @@ public class ProjectController
             return "redirect:/projects/"
                     + projectId
                     + "/alss/"
-                    + alsId;
+                    + savedALS.getId();
 
         } catch (ValidationSizeException e) {
 
