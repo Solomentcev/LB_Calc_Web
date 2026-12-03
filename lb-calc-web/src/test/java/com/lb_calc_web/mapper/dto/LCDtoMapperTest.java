@@ -2,7 +2,6 @@ package com.lb_calc_web.mapper.dto;
 
 import com.lb_calc_web.TestDataFactory;
 import com.lb_calc_web.domain.equipment.AccessPurpose;
-import com.lb_calc_web.domain.equipment.Equipment;
 import com.lb_calc_web.domain.equipment.EquipmentCategory;
 import com.lb_calc_web.domain.equipment.EquipmentFunctionalType;
 import com.lb_calc_web.domain.model.ControlConfiguration;
@@ -66,12 +65,19 @@ class LCDtoMapperTest {
     @Test
     void toDomain_shouldResolveOnlySelectedEquipmentIds() {
 LCDTO dto = TestDataFactory.validLCDTO(10L);
-        dto.setSelectedEquipment(List.of(TestDataFactory.selectedEquipment(502L, 2)));
-        Equipment selected = new Equipment(
-                502L, EquipmentFunctionalType.ACCESS, AccessPurpose.RFID,
-                EquipmentCategory.RFID_READER, "RFID", "", 100, 50, 30);
-        LC restored = LCDtoMapper.toDomain(
-                dto, TestDataFactory.createSizeBounds(), List.of(selected));
+        com.lb_calc_web.dto.EquipmentDTO selected = new com.lb_calc_web.dto.EquipmentDTO();
+        selected.setId(502L);
+        selected.setQuantity(2);
+        selected.setFunctionalType(EquipmentFunctionalType.ACCESS);
+        selected.setPurpose(AccessPurpose.RFID.name());
+        selected.setCategory(EquipmentCategory.RFID_READER);
+        selected.setName("RFID");
+        selected.setDescription("");
+        selected.setWidth(100);
+        selected.setHeight(50);
+        selected.setDepth(30);
+        dto.setSelectedEquipment(List.of(selected));
+        LC restored = LCDtoMapper.toDomain(dto, TestDataFactory.createSizeBounds());
 
         assertEquals(2, restored.getEquipment().values().stream().mapToInt(Integer::intValue).sum());
     }
