@@ -276,7 +276,7 @@ DtoImageAssembler.toAlsDto(alsService.createALS(), sizeBounds)
             ALS als = alsService.findById(alsId);
             lbc.setId(lbcId);
 
-            LBC replacement = LBCDtoMapper.toDomain(lbc, sizeBounds, equipmentService.findAll());
+            LBC replacement = LBCDtoMapper.toDomain(lbc, sizeBounds);
             ALS saved = alsService.replaceControlModuleAndSaveALS(als, replacement);
             com.lb_calc_web.domain.model.LBC savedLBC =
                     (com.lb_calc_web.domain.model.LBC) saved.getControlModule();
