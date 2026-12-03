@@ -279,7 +279,6 @@ public class ControlConfiguration {
                 functionalConfiguration, equipment, updated);
         equipment.clear();
         equipment.putAll(updated);
-        selectedEquipmentIds.clear();
         functionalConfiguration = RESOLVER.normalize(resolved);
     }
 
@@ -287,7 +286,7 @@ public class ControlConfiguration {
     public ControlConfiguration copy() {
         return new ControlConfiguration(
                 functionalConfiguration,
-                equipment,
+                equipment
         );
     }
 
@@ -296,8 +295,7 @@ public class ControlConfiguration {
         if (this == object) return true;
         if (!(object instanceof ControlConfiguration other)) return false;
         return functionalConfiguration.equals(other.functionalConfiguration)
-                && equipment.equals(other.equipment)
-                ;
+                && equipment.equals(other.equipment);
     }
 
     @Override
