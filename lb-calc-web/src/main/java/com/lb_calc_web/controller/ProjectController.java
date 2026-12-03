@@ -425,7 +425,6 @@ public class ProjectController
         LCDTO lcForm = lc;
         try {
             com.lb_calc_web.domain.model.LC replacement = LCDtoMapper.toDomain(lc, sizeBounds);
-            alsService.prepareForReplacement(sourceALS, replacement);
             ALS candidateALS = alsService.replaceControlModule(sourceALS.copy(), replacement);
             preview = projectService.previewALSReplacement(projectId, alsId, candidateALS);
             updatedALS = candidateALS;
@@ -558,7 +557,6 @@ public class ProjectController
         LBCDTO lbcForm = lbc;
         try {
             com.lb_calc_web.domain.model.LBC replacement = LBCDtoMapper.toDomain(lbc, sizeBounds);
-            alsService.prepareForReplacement(sourceALS, replacement);
             ALS candidateALS = alsService.replaceControlModule(sourceALS.copy(), replacement);
             preview = projectService.previewALSReplacement(projectId, alsId, candidateALS);
             updatedALS = candidateALS;

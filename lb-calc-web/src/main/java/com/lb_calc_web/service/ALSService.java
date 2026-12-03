@@ -302,7 +302,6 @@ public class ALSService {
         if (!(replacement instanceof Module replacementModule)) {
             throw new IllegalArgumentException("Управляющий модуль должен быть модулем ALS");
         }
-        prepareForReplacement(als, replacement);
         ControlModule current = als.getControlModule();
         if (!(current instanceof Module currentModule)
                 || current.getClass() != replacement.getClass()
@@ -311,6 +310,7 @@ public class ALSService {
                     "Модуль управления с id " + replacementModule.getId()
                             + " не найден в ALS " + als.getId());
         }
+        prepareForReplacement(als, replacement);
         als.replaceControlModule(replacement);
         return als;
     }
