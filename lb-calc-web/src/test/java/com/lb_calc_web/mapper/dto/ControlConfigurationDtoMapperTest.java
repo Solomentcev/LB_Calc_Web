@@ -95,8 +95,7 @@ class ControlConfigurationDtoMapperTest {
 
         ControlConfiguration result = ControlConfigurationDtoMapper.toDomain(
                 ControlConfigurationDtoMapper.toFunctionalDto(functional),
-                List.of(placeholder),
-                List.of());
+                List.of(placeholder));
 
         assertEquals(functional, result.getFunctionalConfiguration());
         assertTrue(result.getEquipment().isEmpty());
