@@ -1,6 +1,7 @@
 package com.lb_calc_web.service;
 
 import com.lb_calc_web.domain.attributes.Colors;
+import com.lb_calc_web.domain.equipment.Equipment;
 import com.lb_calc_web.domain.attributes.DirectionDoorOpening;
 import com.lb_calc_web.domain.attributes.TypeLb;
 import com.lb_calc_web.domain.model.ControlConfiguration;
@@ -90,7 +91,7 @@ public class LBCService {
         FunctionalConfiguration functional = sizeBounds.getLbcDefaultFunctionalConfiguration();
 
         ControlConfiguration controlConfiguration = new ControlConfiguration(functional, Map.of());
-        equipmentService.prepareFunctionalConfiguration(controlConfiguration, null);
+        controlConfiguration.prepareFunctionalEquipment(null, equipmentService.findAll());
 
         return new LBC(
                 height,
@@ -177,7 +178,7 @@ public class LBCService {
         ControlConfiguration configuration = domain.getControlConfiguration();
         ControlConfiguration fallback = domain.getId() == null
                 ? null : findById(domain.getId()).getControlConfiguration();
-        equipmentService.prepareFunctionalConfiguration(configuration, fallback);
+        configuration.prepareFunctionalEquipment(fallback, equipmentService.findAll());
         domain.setControlConfiguration(configuration);
         try {
             configuration.validateEquipmentRequirements();

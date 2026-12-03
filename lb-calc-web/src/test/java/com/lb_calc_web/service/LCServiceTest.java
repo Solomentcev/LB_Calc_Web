@@ -47,8 +47,6 @@ class LCServiceTest {
         repository = mock(LCRepository.class);
         equipmentRepository = mock(EquipmentRepository.class);
         equipmentService = mock(EquipmentService.class);
-        doCallRealMethod().when(equipmentService).prepareFunctionalConfiguration(
-                any(ControlConfiguration.class), nullable(ControlConfiguration.class));
         when(equipmentService.findAll()).thenReturn(List.of());
         when(equipmentService.findDefaultModels()).thenReturn(Set.of());
         when(equipmentRepository.findEntityById(anyLong())).thenAnswer(invocation -> {
@@ -108,7 +106,7 @@ class LCServiceTest {
         LC restored = LCDtoMapper.toDomain(dto, TestDataFactory.createSizeBounds());
 
         ControlConfiguration configuration = restored.getControlConfiguration();
-        equipmentService.prepareFunctionalConfiguration(configuration, null);
+        configuration.prepareFunctionalEquipment(null, equipmentService.findAll());
         restored.setControlConfiguration(configuration);
 
         assertEquals(2, restored.getControlConfiguration().getQuantity(equipment));

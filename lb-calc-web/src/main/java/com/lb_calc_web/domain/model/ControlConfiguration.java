@@ -108,6 +108,21 @@ public class ControlConfiguration {
 
     /**
      * Согласует функциональные назначения с каталогом и подбирает физические модели.
+     * Модели по умолчанию определяются из того же снимка каталога.
+     */
+    public void prepareFunctionalEquipment(
+            ControlConfiguration fallback,
+            java.util.Collection<Equipment> catalog
+    ) {
+        Objects.requireNonNull(catalog, "Каталог оборудования не должен быть null");
+        java.util.Set<Equipment> defaultModels = catalog.stream()
+                .filter(Equipment::isDefaultModel)
+                .collect(java.util.stream.Collectors.toUnmodifiableSet());
+        prepareFunctionalEquipment(fallback, catalog, defaultModels);
+    }
+
+    /**
+     * Согласует функциональные назначения с каталогом и подбирает физические модели.
      * Уже выбранные совместимые модели и их количества сохраняются; системное оборудование
      * не затрагивается функциональными требованиями.
      */
