@@ -2,7 +2,6 @@ package com.lb_calc_web.mapper.entity;
 
 import com.lb_calc_web.service.validation.size.SizeBounds;
 
-import com.lb_calc_web.domain.equipment.Equipment;
 import com.lb_calc_web.domain.model.LB;
 import com.lb_calc_web.domain.model.LBC;
 import com.lb_calc_web.domain.model.LC;
@@ -14,7 +13,7 @@ import com.lb_calc_web.entity.LCEntity;
 import com.lb_calc_web.entity.ModuleEntity;
 
 import java.util.Objects;
-import java.util.function.Function;
+import java.util.Map;
 
 /** Преобразует конкретные типы модулей между доменной и persistence-моделями. */
 public final class ModuleEntityMapper {
@@ -47,19 +46,19 @@ public final class ModuleEntityMapper {
     /** Создаёт общую JPA-сущность модуля из доменной модели. */
     public static ModuleEntity toEntity(
             Module domain,
-            Function<Equipment, EquipmentEntity> equipmentLookup
+            Map<Long, EquipmentEntity> equipmentEntities
     ) {
         Objects.requireNonNull(domain, "Доменный модуль не должен быть null");
-        Objects.requireNonNull(equipmentLookup, "equipmentLookup не должен быть null");
+        Objects.requireNonNull(equipmentEntities, "Сопоставление оборудования не должно быть null");
 
         if (domain instanceof LBC lbc) {
-            return LBCEntityMapper.toEntity(lbc, equipmentLookup);
+            return LBCEntityMapper.toEntity(lbc, equipmentEntities);
         }
         if (domain instanceof LB lb) {
             return LBEntityMapper.toEntity(lb);
         }
         if (domain instanceof LC lc) {
-            return LCEntityMapper.toEntity(lc, equipmentLookup);
+            return LCEntityMapper.toEntity(lc, equipmentEntities);
         }
 
         throw new IllegalArgumentException(

@@ -15,7 +15,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /** Преобразует LC между доменной и persistence-моделями. */
@@ -69,7 +68,7 @@ public final class LCEntityMapper {
     /** Создаёт JPA-сущность LC из доменной конфигурации. */
     public static LCEntity toEntity(
             LC domain,
-            Function<Equipment, EquipmentEntity> equipmentLookup
+            Map<Long, EquipmentEntity> equipmentEntities
     ) {
         if (domain == null) {
             return null;
@@ -83,12 +82,12 @@ public final class LCEntityMapper {
     public static void updateEntity(
             LC domain,
             LCEntity entity,
-            Function<Equipment, EquipmentEntity> equipmentLookup
+            Map<Long, EquipmentEntity> equipmentEntities
     ) {
         if (domain == null || entity == null) {
             throw new IllegalArgumentException("LC и LCEntity не должны быть null");
         }
-        Objects.requireNonNull(equipmentLookup, "equipmentLookup не должен быть null");
+        Objects.requireNonNull(equipmentEntities, "Сопоставление оборудования не должно быть null");
 
         entity.setName(domain.getName());
         entity.setDescription(domain.getDescription());
@@ -110,8 +109,8 @@ public final class LCEntityMapper {
                 .stream()
                 .map(entry -> new EquipmentQuantityEmbeddable(
                         Objects.requireNonNull(
-                                equipmentLookup.apply(entry.getKey()),
-                                "equipmentLookup вернул null"
+                                equipmentEntities.get(entry.getKey().getId()),
+                                "Для модели оборудования не найдена JPA-сущность"
                         ),
                         entry.getValue()
                 ))

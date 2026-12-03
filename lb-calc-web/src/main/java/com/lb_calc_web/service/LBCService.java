@@ -7,6 +7,7 @@ import com.lb_calc_web.domain.model.ControlConfiguration;
 import com.lb_calc_web.domain.model.FunctionalConfiguration;
 import com.lb_calc_web.domain.model.LBC;
 import com.lb_calc_web.entity.LBCEntity;
+import com.lb_calc_web.entity.EquipmentEntity;
 import com.lb_calc_web.mapper.entity.LBCEntityMapper;
 import com.lb_calc_web.repository.EquipmentRepository;
 import com.lb_calc_web.repository.LBCRepository;
@@ -231,25 +232,38 @@ public class LBCService {
             return LBCEntityMapper.toDomain(duplicate.get(), sizeBounds);
         }
 
+        Map<Long, EquipmentEntity> equipmentEntities = resolveEquipmentEntities(domain);
         LBCEntity entity;
         if (existing.isPresent()) {
             entity = existing.get();
             lbcRepository.flush();
-            LBCEntityMapper.updateEntity(
-                    domain,
-                    entity,
-                    equipment -> equipmentRepository.findEntityById(equipment.getId())
-            );
+            LBCEntityMapper.updateEntity(domain, entity, equipmentEntities);
         } else {
-            entity = LBCEntityMapper.toEntity(
-                    domain,
-                    equipment -> equipmentRepository.findEntityById(equipment.getId())
-            );
+            entity = LBCEntityMapper.toEntity(domain, equipmentEntities);
         }
         LBCEntity saved = lbcRepository.save(entity);
         domain.setId(saved.getId());
         logger.info("LBC сохранён, id={}", saved.getId());
         return domain;
+    }
+
+    /** Разрешает выбранные модели оборудования одним запросом к каталогу. */
+    private Map<Long, EquipmentEntity> resolveEquipmentEntities(LBC domain) {
+        java.util.Set<Long> equipmentIds = domain.getControlConfiguration().getEquipment().keySet().stream()
+                .map(com.lb_calc_web.domain.equipment.Equipment::getId)
+                .collect(java.util.stream.Collectors.toCollection(java.util.LinkedHashSet::new));
+        if (equipmentIds.contains(null)) {
+            throw new IllegalStateException("У выбранной модели оборудования отсутствует идентификатор");
+        }
+
+        Map<Long, EquipmentEntity> resolved = equipmentRepository.findAllById(equipmentIds).stream()
+                .collect(java.util.stream.Collectors.toMap(EquipmentEntity::getId, entity -> entity));
+        if (!resolved.keySet().containsAll(equipmentIds)) {
+            java.util.Set<Long> missing = new java.util.LinkedHashSet<>(equipmentIds);
+            missing.removeAll(resolved.keySet());
+            throw new NoSuchElementException("Модели оборудования не найдены: " + missing);
+        }
+        return resolved;
     }
 
     /** Удаляет LBC, если он не используется ни в одной конфигурации ALS. */

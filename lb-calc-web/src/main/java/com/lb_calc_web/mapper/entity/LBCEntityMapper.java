@@ -16,7 +16,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /** Преобразует LBC между доменной и persistence-моделями. */
@@ -80,7 +79,7 @@ public final class LBCEntityMapper {
     /** Создаёт JPA-сущность LBC из доменной конфигурации. */
     public static LBCEntity toEntity(
             LBC domain,
-            Function<Equipment, EquipmentEntity> equipmentLookup
+            Map<Long, EquipmentEntity> equipmentEntities
     ) {
         if (domain == null) {
             return null;
@@ -94,12 +93,12 @@ public final class LBCEntityMapper {
     public static void updateEntity(
             LBC domain,
             LBCEntity entity,
-            Function<Equipment, EquipmentEntity> equipmentLookup
+            Map<Long, EquipmentEntity> equipmentEntities
     ) {
         if (domain == null || entity == null) {
             throw new IllegalArgumentException("LBC и LBCEntity не должны быть null");
         }
-        Objects.requireNonNull(equipmentLookup, "equipmentLookup не должен быть null");
+        Objects.requireNonNull(equipmentEntities, "Сопоставление оборудования не должно быть null");
 
         entity.setName(domain.getName());
         entity.setDescription(domain.getDescription());
@@ -130,8 +129,8 @@ public final class LBCEntityMapper {
                 .stream()
                 .map(entry -> new EquipmentQuantityEmbeddable(
                         Objects.requireNonNull(
-                                equipmentLookup.apply(entry.getKey()),
-                                "equipmentLookup вернул null"
+                                equipmentEntities.get(entry.getKey().getId()),
+                                "Для модели оборудования не найдена JPA-сущность"
                         ),
                         entry.getValue()
                 ))
