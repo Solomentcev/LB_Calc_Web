@@ -292,8 +292,13 @@ public class ProjectController
         ALS replacement = null;
         try {
             ALS restored = ALSDtoMapper.toDomain(als, sizeBounds);
-            replacement = alsService.prepareConfiguration(persistedALS, restored);
+            replacement = restored;
             preview = projectService.previewALSReplacement(projectId, alsId, replacement);
+            replacement = preview.getQuantityALS().keySet().stream()
+                    .filter(configuration -> alsId.equals(configuration.getId()))
+                    .findFirst()
+                    .orElseThrow(() -> new IllegalStateException(
+                            "Подготовленная ALS отсутствует в предварительном просмотре проекта"));
         } catch (ValidationSizeException exception) {
             model.addAttribute("ALSErrors",
                     ValidationErrorFormatter.format(exception.getValidationResult()));
@@ -332,7 +337,7 @@ public class ProjectController
             als.setLC(persisted.getLC());
             als.setLBC(persisted.getLBC());
             ALS restored = ALSDtoMapper.toDomain(als, sizeBounds);
-            replacement = alsService.prepareConfiguration(persistedALS, restored);
+            replacement = restored;
             ALS savedALS = projectService.replaceALSandSaveProject(
                     projectId,
                     alsId,

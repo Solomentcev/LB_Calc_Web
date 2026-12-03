@@ -383,6 +383,7 @@ return projectRepository.findAllWithUsers()
          * Новая конфигурация получает отдельную идентичность, чтобы не менять
          * ALS, которая может использоваться в других проектах.
          */
+        replacement = alsService.prepareConfiguration(oldConfiguration, replacement);
         replaceProjectConfiguration(domain, oldConfiguration, replacement);
 
         Project savedProject = saveDomainProject(domain);
@@ -641,6 +642,7 @@ return projectRepository.findAllWithUsers()
         Objects.requireNonNull(replacement, "Новая ALS не должна быть null");
         Project project = findById(projectId);
         ALS current = findDomainALS(project, alsId);
+        replacement = alsService.prepareConfiguration(current, replacement);
         replacement.setId(alsId);
         project.replaceALS(current, replacement);
         validateProject(project);
