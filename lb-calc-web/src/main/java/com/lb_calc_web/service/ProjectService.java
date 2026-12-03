@@ -380,6 +380,10 @@ return projectRepository.findAllWithUsers()
          * Новая конфигурация получает отдельную идентичность, чтобы не менять
          * ALS, которая может использоваться в других проектах.
          */
+        // Физическая модель управления берётся из сохранённой ALS, функции — из входной конфигурации.
+        ControlModule controlModule = oldConfiguration.getControlModule();
+        controlModule.setFunctionalConfiguration(replacement.getFunctionalConfiguration());
+        replacement.replaceControlModule(controlModule);
         replacement = alsService.prepareConfiguration(oldConfiguration, replacement);
         replaceProjectConfiguration(domain, oldConfiguration, replacement);
 
