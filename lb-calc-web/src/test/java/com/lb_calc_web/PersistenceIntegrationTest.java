@@ -681,7 +681,12 @@ class PersistenceIntegrationTest {
                     changedLB.getId(),
                     LBDtoMapper.toDomain(changedLBDTO, TestDataFactory.createSizeBounds())
             );
-            changedALS = projectService.findALSInProject(projectId, changedALS.getId());
+            Long savedLBId = changedLB.getId();
+            changedALS = projectService.findById(projectId).getQuantityALS().keySet().stream()
+                    .filter(configuration -> configuration.getStorageModules().stream()
+                            .anyMatch(module -> savedLBId.equals(module.getId())))
+                    .findFirst()
+                    .orElseThrow();
 
             Long removedLBId = changedALS.getStorageModules().stream()
                     .filter(LB.class::isInstance)
