@@ -20,8 +20,6 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
-import java.util.Set;
-import java.util.stream.Collectors;
 
 /** Управляет каталогом физических моделей оборудования. */
 @Service
@@ -77,28 +75,6 @@ public class EquipmentService {
                         .thenComparing(Equipment::getName, String.CASE_INSENSITIVE_ORDER)
                         .thenComparing(Equipment::getId))
                 .toList();
-    }
-
-    /** Возвращает модели оборудования, отмеченные в каталоге как используемые по умолчанию. */
-    @Transactional(readOnly = true)
-    public Set<Equipment> findDefaultModels() {
-        logger.debug("Получение моделей оборудования по умолчанию");
-
-        return equipmentRepository.findAll().stream()
-                .filter(EquipmentEntity::isDefaultModel)
-                .map(EquipmentEntityMapper::toDomain)
-                .collect(Collectors.toUnmodifiableSet());
-    }
-
-    /**
-     * Подготавливает физическое оборудование для функциональной конфигурации,
-     * используя каталог и модели, выбранные по умолчанию.
-     */
-    @Transactional(readOnly = true)
-    public void prepareFunctionalConfiguration(ControlConfiguration configuration, ControlConfiguration fallback) {
-        Objects.requireNonNull(configuration, "Конфигурация управления не должна быть null");
-        logger.debug("Подготовка комплектации: fallbackPresent={}, selectedCount={}", fallback != null, configuration.getEquipment().size());
-        configuration.prepareFunctionalEquipment(fallback, findAll(), findDefaultModels());
     }
 
     /** Находит модель оборудования по идентификатору. */

@@ -18,6 +18,23 @@ public final class Equipment {
     private final int width;
     private final int height;
     private final int depth;
+    private final boolean defaultModel;
+
+    /** Создаёт модель оборудования без признака модели по умолчанию. */
+    public Equipment(
+            Long id,
+            EquipmentFunctionalType functionalType,
+            EquipmentPurpose purpose,
+            EquipmentCategory category,
+            String name,
+            String description,
+            int width,
+            int height,
+            int depth
+    ) {
+        this(id, functionalType, purpose, category, name, description,
+                width, height, depth, false);
+    }
 
     /** Создаёт модель оборудования и проверяет согласованность назначения, категории и габаритов. */
     public Equipment(
@@ -29,7 +46,8 @@ public final class Equipment {
             String description,
             int width,
             int height,
-            int depth
+            int depth,
+            boolean defaultModel
     ) {
         Objects.requireNonNull(functionalType,
                 "Функциональный тип оборудования не должен быть null");
@@ -55,6 +73,7 @@ public final class Equipment {
         this.width = width;
         this.height = height;
         this.depth = depth;
+        this.defaultModel = defaultModel;
     }
 
     public Long getId() { return id; }
@@ -66,6 +85,7 @@ public final class Equipment {
     public int getWidth() { return width; }
     public int getHeight() { return height; }
     public int getDepth() { return depth; }
+    public boolean isDefaultModel() { return defaultModel; }
 
     @Override
     public boolean equals(Object object) {

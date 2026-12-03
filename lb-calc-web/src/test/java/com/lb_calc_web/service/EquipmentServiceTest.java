@@ -26,7 +26,7 @@ import static org.mockito.Mockito.when;
 class EquipmentServiceTest {
 
     @Test
-    void findDefaultModels_shouldReturnOnlyDefaultModels() throws Exception {
+    void findAll_shouldExposeDefaultModelMetadata() throws Exception {
         EquipmentEntity display = equipment(
                 801L, EquipmentFunctionalType.DISPLAY, DisplayPurpose.INCH_10.name(),
                 EquipmentCategory.DISPLAY, "Дисплей 10", true);
@@ -38,8 +38,15 @@ class EquipmentServiceTest {
         when(repository.findAll()).thenReturn(List.of(display, rfid));
         EquipmentService service = new EquipmentService(repository);
 
-        assertEquals(Set.of(EquipmentEntityMapper.toDomain(display)),
-                service.findDefaultModels());
+        List<Equipment> catalog = service.findAll();
+
+        assertEquals(2, catalog.size());
+        assertEquals(true, catalog.stream()
+                .filter(model -> model.getId().equals(801L))
+                .findFirst().orElseThrow().isDefaultModel());
+        assertEquals(false, catalog.stream()
+                .filter(model -> model.getId().equals(802L))
+                .findFirst().orElseThrow().isDefaultModel());
         verify(repository).findAll();
     }
 

@@ -51,7 +51,6 @@ class ALSServiceTest {
         lockService = mock(FindOrCreateLockService.class);
         equipmentService = mock(EquipmentService.class);
         when(equipmentService.findAll()).thenReturn(List.of());
-        when(equipmentService.findDefaultModels()).thenReturn(java.util.Set.of());
 
         service = new ALSService(
                 alsRepository, lbRepository, lcRepository, lbcRepository, projectALSRepository,
@@ -198,10 +197,7 @@ class ALSServiceTest {
 
         assertNotNull(restored);
         assertEquals(17L, restored.getId());
-        verify(equipmentService).prepareFunctionalConfiguration(
-                any(ControlConfiguration.class),
-                any(ControlConfiguration.class)
-        );
+        verify(equipmentService).findAll();
     }
 
     @Test

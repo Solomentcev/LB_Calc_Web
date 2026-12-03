@@ -26,6 +26,7 @@ class EquipmentEntityMapperTest {
         );
 
         EquipmentEntity entity = EquipmentEntityMapper.toEntity(domain);
+        entity.setDefaultModel(true);
         Equipment restored = EquipmentEntityMapper.toDomain(entity);
 
         assertEquals(domain.getName(), restored.getName());
@@ -36,5 +37,6 @@ class EquipmentEntityMapperTest {
         assertEquals(domain.getWidth(), restored.getWidth());
         assertEquals(domain.getHeight(), restored.getHeight());
         assertEquals(domain.getDepth(), restored.getDepth());
+        assertEquals(true, restored.isDefaultModel());
     }
 }

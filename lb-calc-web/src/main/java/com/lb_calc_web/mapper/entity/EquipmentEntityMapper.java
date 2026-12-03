@@ -38,7 +38,8 @@ public final class EquipmentEntityMapper {
                 entity.getDescription(),
                 entity.getWidth(),
                 entity.getHeight(),
-                entity.getDepth()
+                entity.getDepth(),
+                entity.isDefaultModel()
         );
     }
 

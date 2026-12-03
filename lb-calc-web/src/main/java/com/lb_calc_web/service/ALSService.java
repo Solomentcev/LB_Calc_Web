@@ -1,6 +1,7 @@
 package com.lb_calc_web.service;
 
 import com.lb_calc_web.domain.attributes.Colors;
+import com.lb_calc_web.domain.equipment.Equipment;
 import com.lb_calc_web.domain.attributes.PositionControlModule;
 import com.lb_calc_web.domain.model.ALS;
 import com.lb_calc_web.domain.model.ControlConfiguration;
@@ -413,8 +414,11 @@ public class ALSService {
         ControlConfiguration fallback = existing == null ? null
                 : existing.getControlModule().getControlConfiguration();
         ControlConfiguration configuration = restored.getControlModule().getControlConfiguration();
-        equipmentService.prepareFunctionalConfiguration(
-                configuration, fallback);
+        List<Equipment> catalog = equipmentService.findAll();
+        var defaultModels = catalog.stream()
+                .filter(Equipment::isDefaultModel)
+                .collect(java.util.stream.Collectors.toUnmodifiableSet());
+        configuration.prepareFunctionalEquipment(fallback, catalog, defaultModels);
         restored.setControlConfiguration(configuration);
         return preserveExistingModules(existing, restored);
     }
@@ -430,8 +434,12 @@ public class ALSService {
         Objects.requireNonNull(domain, "Новый модуль управления не должен быть null");
 
         ControlConfiguration configuration = domain.getControlConfiguration();
-        equipmentService.prepareFunctionalConfiguration(
-                configuration, existing.getControlModule().getControlConfiguration());
+        List<Equipment> catalog = equipmentService.findAll();
+        var defaultModels = catalog.stream()
+                .filter(Equipment::isDefaultModel)
+                .collect(java.util.stream.Collectors.toUnmodifiableSet());
+        configuration.prepareFunctionalEquipment(
+                existing.getControlModule().getControlConfiguration(), catalog, defaultModels);
         domain.setControlConfiguration(configuration);
 
         if (!(domain instanceof LC) && !(domain instanceof LBC)) {
