@@ -302,6 +302,7 @@ public class ALSService {
         if (!(replacement instanceof Module replacementModule)) {
             throw new IllegalArgumentException("Управляющий модуль должен быть модулем ALS");
         }
+        prepareForReplacement(als, replacement);
         ControlModule current = als.getControlModule();
         if (!(current instanceof Module currentModule)
                 || current.getClass() != replacement.getClass()
@@ -389,7 +390,6 @@ public class ALSService {
     public ALS replaceControlModuleAndSaveALS(ALS als, ControlModule replacement) {
         logger.debug("Замена модуля управления с сохранением АКХ: alsId={}, replacementType={}", als == null ? null : als.getId(), replacement == null ? null : replacement.getClass().getSimpleName());
 
-        prepareForReplacement(als, replacement);
         return saveALS(replaceControlModule(als, replacement));
     }
 
@@ -423,7 +423,7 @@ public class ALSService {
      * Подготавливает модуль управления к замене в ALS: согласует физическую
      * комплектацию и проверяет требования конкретного типа модуля.
      */
-    public void prepareForReplacement(ALS existing, ControlModule domain) {
+    private void prepareForReplacement(ALS existing, ControlModule domain) {
         logger.debug("Подготовка замены модуля управления: alsId={}, replacementType={}", existing == null ? null : existing.getId(), domain == null ? null : domain.getClass().getSimpleName());
 
         Objects.requireNonNull(existing, "Исходная ALS не должна быть null");

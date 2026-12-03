@@ -260,7 +260,6 @@ public class ALSController extends BaseCatalogController {
         lc.setId(lcId);
         try {
             LC replacement = LCDtoMapper.toDomain(lc, sizeBounds);
-            alsService.prepareForReplacement(source, replacement);
             source = alsService.replaceControlModule(source.copy(), replacement);
             lc = LCDtoMapper.toDto(replacement, sizeBounds);
         } catch (ValidationSizeException exception) {
@@ -336,7 +335,6 @@ public class ALSController extends BaseCatalogController {
         lbc.setId(lbcId);
         try {
             LBC replacement = LBCDtoMapper.toDomain(lbc, sizeBounds);
-            alsService.prepareForReplacement(source, replacement);
             source = alsService.replaceControlModule(source.copy(), replacement);
             lbc = LBCDtoMapper.toDto(replacement, sizeBounds);
         } catch (ValidationSizeException exception) {

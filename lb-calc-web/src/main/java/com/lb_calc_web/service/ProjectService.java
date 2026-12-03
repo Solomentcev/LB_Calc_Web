@@ -410,7 +410,6 @@ return projectRepository.findAllWithUsers()
         ALS original = findDomainALS(domain, alsId);
         replacementModule.setId(controlModuleId);
 
-        alsService.prepareForReplacement(original, replacement);
         ALS updated = alsService.replaceControlModule(original.copy(), replacement);
         replaceProjectConfiguration(domain, original, updated);
 

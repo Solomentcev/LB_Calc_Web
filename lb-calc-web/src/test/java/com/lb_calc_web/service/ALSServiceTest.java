@@ -185,6 +185,26 @@ class ALSServiceTest {
     }
 
     @Test
+    void validateForSave_shouldRestoreConfigurationFromPersistedALS() {
+        ALS source = TestDataFactory.validALS(17L);
+        ALSEntity entity = spy(ALSEntityMapper.toEntity(
+                source,
+                module -> ModuleEntityMapper.toEntity(module, equipment -> null)
+        ));
+        doReturn(17L).when(entity).getId();
+        when(alsRepository.findEntityById(17L)).thenReturn(entity);
+
+        ALS restored = service.validateForSave(source.copy());
+
+        assertNotNull(restored);
+        assertEquals(17L, restored.getId());
+        verify(equipmentService).prepareFunctionalConfiguration(
+                any(ControlConfiguration.class),
+                any(ControlConfiguration.class)
+        );
+    }
+
+    @Test
     void restoreDomain_shouldPreserveStoredTextsWhenConfigurationIsUnchanged() {
         ALS source = TestDataFactory.validALS(15L);
         ALSEntity entity = spy(ALSEntityMapper.toEntity(
