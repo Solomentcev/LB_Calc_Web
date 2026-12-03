@@ -228,6 +228,31 @@ class ALSServiceTest {
     }
 
     @Test
+    void prepareConfiguration_shouldReuseFallbackWhenEquipmentSelectionIsOmitted() {
+        ALS existing = TestDataFactory.validALS(18L);
+        var functional = new com.lb_calc_web.domain.model.FunctionalConfiguration(
+                com.lb_calc_web.domain.equipment.DisplayPurpose.NONE,
+                java.util.Set.of(com.lb_calc_web.domain.equipment.AccessPurpose.RFID),
+                com.lb_calc_web.domain.equipment.PaymentPurpose.NONE,
+                com.lb_calc_web.domain.equipment.PrinterPurpose.ABSENT);
+        var scanner = new com.lb_calc_web.domain.equipment.Equipment(
+                980L,
+                com.lb_calc_web.domain.equipment.EquipmentFunctionalType.ACCESS,
+                com.lb_calc_web.domain.equipment.AccessPurpose.RFID,
+                com.lb_calc_web.domain.equipment.EquipmentCategory.RFID_READER,
+                "RFID", "", 100, 50, 30);
+        existing.setControlConfiguration(new ControlConfiguration(functional, Map.of(scanner, 2)));
+
+        ALS restored = existing.copy();
+        restored.setControlConfiguration(new ControlConfiguration(functional, Map.of()));
+
+        ALS prepared = service.prepareConfiguration(existing, restored);
+
+        assertEquals(Map.of(scanner, 2), prepared.getEquipment());
+        verifyNoInteractions(equipmentService);
+    }
+
+    @Test
     void restoreDomain_shouldUpdateOnlyTextsOfChangedModules() {
         ALS source = TestDataFactory.validALS(16L);
         ALSEntity entity = spy(toEntity(source));
