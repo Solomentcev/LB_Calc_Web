@@ -165,8 +165,12 @@ public class LCService {
         ControlConfiguration configuration = domain.getControlConfiguration();
         ControlConfiguration fallback = domain.getId() == null
                 ? null : findById(domain.getId()).getControlConfiguration();
-        configuration.prepareFunctionalEquipment(fallback, equipmentService.findAll());
-        domain.setControlConfiguration(configuration);
+        if (fallback != null && configuration.equals(fallback)) {
+            domain.setControlConfiguration(fallback.copy());
+        } else {
+            configuration.prepareFunctionalEquipment(fallback, equipmentService.findAll());
+            domain.setControlConfiguration(configuration);
+        }
         try {
             configuration.validateEquipmentRequirements();
         } catch (IllegalStateException exception) {
