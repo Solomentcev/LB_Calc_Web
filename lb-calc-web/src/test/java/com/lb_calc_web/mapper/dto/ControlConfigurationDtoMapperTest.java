@@ -57,6 +57,32 @@ class ControlConfigurationDtoMapperTest {
         assertTrue(result.stream().allMatch(item -> item.getName().equals("Модель не выбрана")));
     }
 
+
+    @Test
+    void toEquipmentDetails_shouldNotAddMissingRowsWhenCombinedPaymentModelCoversBothRequirements() {
+        com.lb_calc_web.domain.equipment.Equipment combinedPayment =
+                new com.lb_calc_web.domain.equipment.Equipment(
+                        42L,
+                        EquipmentFunctionalType.PAYMENT,
+                        PaymentPurpose.CARDS_AND_CASH,
+                        com.lb_calc_web.domain.equipment.EquipmentCategory.PAYMENT_TERMINAL,
+                        "Комбинированный терминал",
+                        "",
+                        0,
+                        0,
+                        0
+                );
+        FunctionalConfiguration functional = new FunctionalConfiguration(
+                DisplayPurpose.NONE, Set.of(), PaymentPurpose.CARDS_AND_CASH, PrinterPurpose.ABSENT);
+        ControlConfiguration configuration = new ControlConfiguration(functional, Map.of(combinedPayment, 1));
+
+        List<EquipmentDTO> result = ControlConfigurationDtoMapper.toEquipmentDetails(configuration);
+
+        assertEquals(1, result.size());
+        assertEquals(42L, result.get(0).getId());
+        assertEquals("Комбинированный терминал", result.get(0).getName());
+    }
+
     @Test
     void toDomain_shouldIgnorePlaceholderRowsWithoutSelectedModelId() {
         FunctionalConfiguration functional = new FunctionalConfiguration(

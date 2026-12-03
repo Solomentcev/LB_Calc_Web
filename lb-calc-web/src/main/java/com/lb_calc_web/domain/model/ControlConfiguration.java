@@ -196,18 +196,13 @@ public class ControlConfiguration {
         return RESOLVER.resolveRequiredEquipment(functionalConfiguration);
     }
 
-    /** Возвращает функциональные требования, для которых ещё не выбраны физические модели. */
-    public Map<EquipmentFunctionalType, java.util.Set<EquipmentPurpose>> getMissingEquipmentRequirements() {
-        return RESOLVER.findMissingRequirements(functionalConfiguration, equipment);
-    }
-
     /**
      * Проверяет, что выбранная физическая комплектация покрывает все функциональные требования
      * и не содержит лишнего оборудования.
      */
     public void validateEquipmentRequirements() {
         Map<EquipmentFunctionalType, java.util.Set<EquipmentPurpose>> missing =
-                getMissingEquipmentRequirements();
+                RESOLVER.findMissingRequirements(functionalConfiguration, equipment);
         if (!missing.isEmpty()) {
             throw new IllegalStateException(
                     "Не выбрано физическое оборудование для функциональных назначений: " + missing);
