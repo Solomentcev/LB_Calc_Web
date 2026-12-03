@@ -104,7 +104,9 @@ class LCServiceTest {
         when(equipmentService.findAll()).thenReturn(List.of(equipment));
         LCDTO dto = TestDataFactory.validLCDTO(null);
         dto.setSelectedEquipment(List.of(TestDataFactory.selectedEquipment(71L, 2)));
-        LC restored = LCDtoMapper.toDomain(dto, TestDataFactory.createSizeBounds());
+        LC restored = LCDtoMapper.toDomain(
+                dto, TestDataFactory.createSizeBounds(),
+                List.of(EquipmentEntityMapper.toDomain(entity)));
 
         ControlConfiguration configuration = restored.getControlConfiguration();
         configuration.prepareFunctionalEquipment(null, equipmentService.findAll());

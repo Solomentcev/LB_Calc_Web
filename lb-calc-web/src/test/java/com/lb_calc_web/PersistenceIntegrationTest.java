@@ -706,7 +706,10 @@ class PersistenceIntegrationTest {
                     projectId,
                     changedALS.getId(),
                     changedLCDTO.getId(),
-                    LCDtoMapper.toDomain(changedLCDTO, TestDataFactory.createSizeBounds()));
+                    LCDtoMapper.toDomain(
+                            changedLCDTO,
+                            TestDataFactory.createSizeBounds(),
+                            equipmentService.findAll()));
             var selectedLCEquipment = LCDtoMapper.toDto(changedWithLC.getLC()).getSelectedEquipment();
             assertEquals(2, selectedLCEquipment.size());
             var selectedBarcodeScanner = selectedLCEquipment.stream()

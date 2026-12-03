@@ -89,7 +89,9 @@ class LBCServiceTest {
         when(equipmentService.findAll()).thenReturn(List.of(equipment));
         LBCDTO dto = TestDataFactory.validLBCDTO(null);
         dto.setSelectedEquipment(List.of(TestDataFactory.selectedEquipment(72L, 3)));
-        LBC restored = LBCDtoMapper.toDomain(dto, TestDataFactory.createSizeBounds());
+        LBC restored = LBCDtoMapper.toDomain(
+                dto, TestDataFactory.createSizeBounds(),
+                List.of(EquipmentEntityMapper.toDomain(entity)));
 
         ControlConfiguration configuration = restored.getControlConfiguration();
         configuration.prepareFunctionalEquipment(null, equipmentService.findAll());
