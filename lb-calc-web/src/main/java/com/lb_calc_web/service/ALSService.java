@@ -445,7 +445,8 @@ public class ALSService {
                 || (configuration.getEquipment().isEmpty()
                 && configuration.getFunctionalConfiguration().equals(fallback.getFunctionalConfiguration()));
         if (canReuseFallback) {
-            domain.setControlConfiguration(fallback.copy());
+            configuration = fallback.copy();
+            domain.setControlConfiguration(configuration);
         } else {
             configuration.prepareFunctionalEquipment(fallback, equipmentService.findAll());
             domain.setControlConfiguration(configuration);
