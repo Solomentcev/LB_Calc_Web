@@ -673,7 +673,7 @@ public class ProjectController
         ALS updatedALS = sourceALS;
         LB replacement = null;
         try {
-            replacement = LBDtoMapper.toDomain(lb);
+            replacement = LBDtoMapper.toDomain(lb, sizeBounds);
             ALS candidateALS = alsService.replaceLB(sourceALS.copy(), lbId, replacement);
             preview = projectService.previewALSReplacement(projectId, alsId, candidateALS);
             updatedALS = candidateALS;
