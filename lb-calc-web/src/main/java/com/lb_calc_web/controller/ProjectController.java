@@ -487,15 +487,9 @@ public class ProjectController
                     ValidationErrorFormatter.format(e.getValidationResult())
             );
 
-            model.addAttribute(
-                    "project",
-                    ProjectDtoMapper.toDto(projectService.findById(projectId), null)
-            );
-
-            model.addAttribute(
-                    "als",
-                    ALSDtoMapper.toDto(projectService.findALSInProject(projectId, alsId), null)
-            );
+            Project domain = projectService.findById(projectId);
+            model.addAttribute("project", ProjectDtoMapper.toDto(domain, null));
+            model.addAttribute("als", ALSDtoMapper.toDto(findProjectALS(domain, alsId), null));
 
             LCDTO lcForm = replacement == null ? lc : DtoImageAssembler.toLCDto(replacement, sizeBounds);
             model.addAttribute("lc", lcForm);
@@ -623,9 +617,9 @@ public class ProjectController
                     "errors",
                     ValidationErrorFormatter.format(e.getValidationResult())
             );
-            model.addAttribute("project", ProjectDtoMapper.toDto(projectService.findById(projectId), null));
-
-            model.addAttribute("als", ALSDtoMapper.toDto(projectService.findALSInProject(projectId, alsId), null));
+            Project domain = projectService.findById(projectId);
+            model.addAttribute("project", ProjectDtoMapper.toDto(domain, null));
+            model.addAttribute("als", ALSDtoMapper.toDto(findProjectALS(domain, alsId), null));
 
             LBCDTO lbcForm = replacement == null ? lbc : DtoImageAssembler.toLBCDto(replacement);
             model.addAttribute("lbc", lbcForm);
