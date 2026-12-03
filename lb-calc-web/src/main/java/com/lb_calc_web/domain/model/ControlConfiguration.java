@@ -95,9 +95,6 @@ public class ControlConfiguration {
         java.util.Set<Equipment> defaultModels = catalog.stream()
                 .filter(Equipment::isDefaultModel)
                 .collect(java.util.stream.Collectors.toUnmodifiableSet());
-        if (equipment.isEmpty() && fallback != null) {
-            equipment.putAll(copyEquipment(fallback.equipment));
-        }
         Map<Long, Equipment> catalogById = catalog.stream()
                 .collect(java.util.stream.Collectors.toMap(Equipment::getId, model -> model));
         Map<Equipment, Integer> resolved = new LinkedHashMap<>();
@@ -105,22 +102,51 @@ public class ControlConfiguration {
             Equipment model = catalogById.getOrDefault(selected.getId(), selected);
             resolved.put(model, quantity);
         });
+        Map<Equipment, Integer> previous = new LinkedHashMap<>();
+        if (fallback != null) {
+            fallback.equipment.forEach((selected, quantity) -> {
+                Equipment model = catalogById.getOrDefault(selected.getId(), selected);
+                previous.put(model, quantity);
+            });
+        }
         validateEquipment(resolved);
         equipment.clear();
         equipment.putAll(resolved);
-        prepareEquipment(catalog, defaultModels);
+        prepareEquipment(catalog, defaultModels, previous);
     }
 
     /** Подбирает недостающие физические модели для текущих функциональных назначений. */
     private void prepareEquipment(
             java.util.Collection<Equipment> catalog,
-            java.util.Set<Equipment> defaultModels
+            java.util.Set<Equipment> defaultModels,
+            Map<Equipment, Integer> previous
     ) {
         FunctionalConfiguration normalized = functionalConfiguration;
         Map<Equipment, Integer> selected =
                 new LinkedHashMap<>(RESOLVER.retainRequiredEquipment(normalized, equipment));
         Map<EquipmentFunctionalType, java.util.Set<EquipmentPurpose>> requirements =
                 RESOLVER.resolveRequiredEquipment(normalized);
+
+        previous.forEach((model, quantity) -> {
+            if (selected.containsKey(model)) {
+                return;
+            }
+            java.util.Set<EquipmentPurpose> purposes = requirements.getOrDefault(
+                    model.getFunctionalType(), java.util.Set.of());
+            boolean coversMissingRequirement = purposes.stream().anyMatch(purpose ->
+                    RESOLVER.supportsRequirement(model, purpose)
+                            && selected.keySet().stream().noneMatch(current ->
+                            current.getFunctionalType() == model.getFunctionalType()
+                                    && RESOLVER.supportsRequirement(current, purpose)));
+            boolean conflictsWithSelection = purposes.stream().anyMatch(purpose ->
+                    RESOLVER.supportsRequirement(model, purpose)
+                            && selected.keySet().stream().anyMatch(current ->
+                            current.getFunctionalType() == model.getFunctionalType()
+                                    && RESOLVER.supportsRequirement(current, purpose)));
+            if (coversMissingRequirement && !conflictsWithSelection) {
+                selected.put(model, quantity);
+            }
+        });
 
         boolean hasSeparatePayment = selected.keySet().stream().anyMatch(model ->
                 model.getFunctionalType() == EquipmentFunctionalType.PAYMENT
