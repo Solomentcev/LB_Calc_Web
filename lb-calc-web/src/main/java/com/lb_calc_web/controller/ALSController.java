@@ -174,20 +174,19 @@ public class ALSController extends BaseCatalogController {
             Model model
     ) {
         model.addAttribute("pageContext", "ALS_CATALOG");
-        ALS original = alsService.findById(alsId);
         try {
             lb.setId(lbId);
             LB replacement = LBDtoMapper.toDomain(lb, sizeBounds);
-            ALS saved = alsService.saveALS(alsService.replaceLB(original.copy(), lbId, replacement));
+            ALS saved = alsService.replaceLBandSaveALS(alsId, lbId, replacement);
             return "redirect:/alss/" + saved.getId();
         } catch (ValidationSizeException exception) {
             model.addAttribute("errors", ValidationErrorFormatter.format(exception.getValidationResult()));
-            model.addAttribute("als", DtoImageAssembler.toAlsDto(original, sizeBounds));
+            model.addAttribute("als", DtoImageAssembler.toAlsDto(alsService.findById(alsId), sizeBounds));
             model.addAttribute("lb", lb);
             return "lbs/lb";
         } catch (IllegalArgumentException | NoSuchElementException exception) {
             model.addAttribute("errors", List.of(exception.getMessage()));
-            model.addAttribute("als", DtoImageAssembler.toAlsDto(original, sizeBounds));
+            model.addAttribute("als", DtoImageAssembler.toAlsDto(alsService.findById(alsId), sizeBounds));
             model.addAttribute("lb", lb);
             return "lbs/lb";
         }
