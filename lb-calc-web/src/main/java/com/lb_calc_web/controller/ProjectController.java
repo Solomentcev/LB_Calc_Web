@@ -291,7 +291,7 @@ public class ProjectController
         com.lb_calc_web.domain.model.Project preview;
         ALS replacement = null;
         try {
-            ALS restored = ALSDtoMapper.toDomain(als, sizeBounds, equipmentService.findAll());
+            ALS restored = ALSDtoMapper.toDomain(als, sizeBounds);
             replacement = restored;
             preview = projectService.previewALSReplacement(projectId, alsId, replacement);
             replacement = preview.getQuantityALS().keySet().stream()
@@ -336,7 +336,7 @@ public class ProjectController
             ALSDTO persisted = DtoImageAssembler.toAlsDto(persistedALS, sizeBounds);
             als.setLC(persisted.getLC());
             als.setLBC(persisted.getLBC());
-            ALS restored = ALSDtoMapper.toDomain(als, sizeBounds, equipmentService.findAll());
+            ALS restored = ALSDtoMapper.toDomain(als, sizeBounds);
             replacement = restored;
             ALS savedALS = projectService.replaceALSandSaveProject(
                     projectId,
@@ -424,7 +424,7 @@ public class ProjectController
         ALS updatedALS = sourceALS;
         LCDTO lcForm = lc;
         try {
-            com.lb_calc_web.domain.model.LC replacement = LCDtoMapper.toDomain(lc, sizeBounds, equipmentService.findAll());
+            com.lb_calc_web.domain.model.LC replacement = LCDtoMapper.toDomain(lc, sizeBounds);
             ALS candidateALS = alsService.replaceControlModule(sourceALS.copy(), replacement);
             preview = projectService.previewALSReplacement(projectId, alsId, candidateALS);
             updatedALS = candidateALS;
@@ -462,7 +462,7 @@ public class ProjectController
         LC replacement = null;
         try {
             lc.setId(lcId);
-            replacement = LCDtoMapper.toDomain(lc, sizeBounds, equipmentService.findAll());
+            replacement = LCDtoMapper.toDomain(lc, sizeBounds);
             ALS savedALS = projectService.saveControlModuleAtProject(
                     projectId,
                     alsId,
@@ -556,7 +556,7 @@ public class ProjectController
         ALS updatedALS = sourceALS;
         LBCDTO lbcForm = lbc;
         try {
-            com.lb_calc_web.domain.model.LBC replacement = LBCDtoMapper.toDomain(lbc, sizeBounds, equipmentService.findAll());
+            com.lb_calc_web.domain.model.LBC replacement = LBCDtoMapper.toDomain(lbc, sizeBounds);
             ALS candidateALS = alsService.replaceControlModule(sourceALS.copy(), replacement);
             preview = projectService.previewALSReplacement(projectId, alsId, candidateALS);
             updatedALS = candidateALS;
@@ -594,7 +594,7 @@ public class ProjectController
         LBC replacement = null;
         try {
             lbc.setId(lbcId);
-            replacement = LBCDtoMapper.toDomain(lbc, sizeBounds, equipmentService.findAll());
+            replacement = LBCDtoMapper.toDomain(lbc, sizeBounds);
             ALS savedALS = projectService.saveControlModuleAtProject(
                     projectId,
                     alsId,
