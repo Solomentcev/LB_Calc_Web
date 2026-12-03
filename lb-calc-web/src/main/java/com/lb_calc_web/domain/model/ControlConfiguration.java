@@ -182,7 +182,8 @@ public class ControlConfiguration {
             EquipmentPurpose purpose
     ) {
         java.util.List<Equipment> candidates = catalog.stream()
-                .filter(model -> model.getFunctionalType() == type && model.getPurpose().equals(purpose))
+                .filter(model -> model.getFunctionalType() == type
+                        && RESOLVER.supportsRequirement(model, purpose))
                 .toList();
         Equipment preferred = candidates.stream().filter(defaultModels::contains).findFirst().orElse(null);
         if (preferred != null) {
