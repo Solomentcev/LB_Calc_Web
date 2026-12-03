@@ -8,6 +8,7 @@ import com.lb_calc_web.domain.model.LBC;
 import com.lb_calc_web.domain.model.ControlConfiguration;
 import com.lb_calc_web.dto.LBCDTO;
 
+import java.util.List;
 /** Преобразует LBC между транспортной и доменной моделями. */
 public final class LBCDtoMapper {
 
