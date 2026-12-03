@@ -416,7 +416,11 @@ public class ALSService {
         ControlConfiguration fallback = existing == null ? null
                 : existing.getControlModule().getControlConfiguration();
         ControlConfiguration configuration = restored.getControlModule().getControlConfiguration();
-        if (fallback != null && configuration.equals(fallback)) {
+        boolean canReuseFallback = fallback != null
+                && (configuration.equals(fallback)
+                || (configuration.getEquipment().isEmpty()
+                && configuration.getFunctionalConfiguration().equals(fallback.getFunctionalConfiguration())));
+        if (canReuseFallback) {
             restored.setControlConfiguration(fallback.copy());
         } else {
             configuration.prepareFunctionalEquipment(fallback, equipmentService.findAll());
@@ -437,7 +441,10 @@ public class ALSService {
 
         ControlConfiguration configuration = domain.getControlConfiguration();
         ControlConfiguration fallback = existing.getControlModule().getControlConfiguration();
-        if (configuration.equals(fallback)) {
+        boolean canReuseFallback = configuration.equals(fallback)
+                || (configuration.getEquipment().isEmpty()
+                && configuration.getFunctionalConfiguration().equals(fallback.getFunctionalConfiguration()));
+        if (canReuseFallback) {
             domain.setControlConfiguration(fallback.copy());
         } else {
             configuration.prepareFunctionalEquipment(fallback, equipmentService.findAll());
