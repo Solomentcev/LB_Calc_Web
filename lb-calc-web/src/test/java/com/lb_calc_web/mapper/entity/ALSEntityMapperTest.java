@@ -22,14 +22,18 @@ class ALSEntityMapperTest {
         return ModuleEntityMapper.toEntity(module, java.util.Map.of());
     }
 
+    private static ALSEntity toEntity(ALS domain) {
+        List<ModuleEntity> modules = domain.getModules().stream()
+                .map(ALSEntityMapperTest::toEntity)
+                .toList();
+        return ALSEntityMapper.toEntity(domain, modules);
+    }
+
     @Test
     void roundTrip_shouldPreserveModuleCompositionAndPhysicalOrder() {
         ALS domain = TestDataFactory.validALS(null);
 
-        ALSEntity entity = ALSEntityMapper.toEntity(
-                domain,
-                ALSEntityMapperTest::toEntity
-        );
+        ALSEntity entity = toEntity(domain);
 
         assertEquals(domain.getModules().size(), entity.getModules().size());
 
@@ -57,10 +61,7 @@ class ALSEntityMapperTest {
         );
         domain.setFunctionalConfiguration(expected);
 
-        ALSEntity entity = ALSEntityMapper.toEntity(
-                domain,
-                ALSEntityMapperTest::toEntity
-        );
+        ALSEntity entity = toEntity(domain);
 
         assertEquals(expected.getDisplay(), entity.getDisplayPurpose());
         assertEquals(expected.getAccess(), entity.getAccessPurposes());
@@ -91,22 +92,14 @@ class ALSEntityMapperTest {
     @Test
     void updateEntity_shouldReuseUnchangedModuleAssociations() {
         ALS domain = TestDataFactory.validALS(null);
-        ALSEntity entity = ALSEntityMapper.toEntity(
-                domain,
-                ALSEntityMapperTest::toEntity
-        );
+        ALSEntity entity = toEntity(domain);
 
         var originalAssociations = List.copyOf(entity.getModules());
 
-        ALSEntityMapper.updateEntity(
-                domain,
-                entity,
-                module -> originalAssociations.stream()
-                        .map(com.lb_calc_web.entity.ALSModuleEntity::getModule)
-                        .filter(existing -> ModuleEntityMapper.toDomain(existing, TestDataFactory.createSizeBounds()).equals(module))
-                        .findFirst()
-                        .orElseThrow()
-        );
+        List<ModuleEntity> resolvedModules = originalAssociations.stream()
+                .map(com.lb_calc_web.entity.ALSModuleEntity::getModule)
+                .toList();
+        ALSEntityMapper.updateEntity(domain, entity, resolvedModules);
 
         assertEquals(originalAssociations.size(), entity.getModules().size());
         for (int i = 0; i < originalAssociations.size(); i++) {
@@ -117,10 +110,7 @@ class ALSEntityMapperTest {
     @Test
     void toDomain_shouldPreserveStoredTextAndRecalculateDerivedWidth() {
         ALS expected = TestDataFactory.validALS(null);
-        ALSEntity entity = ALSEntityMapper.toEntity(
-                expected,
-                ALSEntityMapperTest::toEntity
-        );
+        ALSEntity entity = toEntity(expected);
         entity.setName("Устаревшее название");
         entity.setDescription("Устаревшее описание");
         entity.getModules().forEach(module -> {
@@ -142,10 +132,7 @@ class ALSEntityMapperTest {
 
     @Test
     void updateEntity_shouldReplaceAssociationsWhenPhysicalOrderChanges() {
-        ALSEntity entity = ALSEntityMapper.toEntity(
-                TestDataFactory.validALS(null),
-                ALSEntityMapperTest::toEntity
-        );
+        ALSEntity entity = toEntity(TestDataFactory.validALS(null));
         var originalAssociations = List.copyOf(entity.getModules());
         List<com.lb_calc_web.entity.ModuleEntity> reorderedModules = List.of(
                 originalAssociations.get(1).getModule(),
@@ -165,27 +152,18 @@ class ALSEntityMapperTest {
     }
 
     @Test
-    void toEntity_shouldResolveEachModuleExactlyOnce() {
+    void toEntity_shouldRejectResolvedModuleListWithWrongSize() {
         ALS domain = TestDataFactory.validALS(null);
-        int[] resolvedModules = {0};
-
-        ALSEntityMapper.toEntity(domain, module -> {
-            resolvedModules[0]++;
-            return ModuleEntityMapper.toEntity(module, java.util.Map.of());
-        });
-
-        assertEquals(domain.getModules().size(), resolvedModules[0]);
-    }
-
-    @Test
-    void toEntity_shouldRejectNullModuleResolverResult() {
-        ALS domain = TestDataFactory.validALS(null);
+        List<ModuleEntity> modules = domain.getModules().stream()
+                .map(ALSEntityMapperTest::toEntity)
+                .toList();
 
         assertThrows(
-                NullPointerException.class,
-                () -> ALSEntityMapper.toEntity(domain, module -> null)
+                IllegalArgumentException.class,
+                () -> ALSEntityMapper.toEntity(domain, modules.subList(0, modules.size() - 1))
         );
     }
+
     @Test
     void synchronizeModules_shouldReuseAssociationWhenModuleIsProxySubclass() throws Exception {
         ALSEntity entity = new ALSEntity();

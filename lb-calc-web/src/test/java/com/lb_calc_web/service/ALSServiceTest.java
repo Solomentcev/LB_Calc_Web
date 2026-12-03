@@ -20,11 +20,19 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class ALSServiceTest {
+
+    private static ALSEntity toEntity(ALS domain) {
+        List<ModuleEntity> modules = domain.getModules().stream()
+                .map(module -> ModuleEntityMapper.toEntity(module, Map.of()))
+                .toList();
+        return ALSEntityMapper.toEntity(domain, modules);
+    }
 
     private ALSRepository alsRepository;
     private LBRepository lbRepository;
@@ -106,9 +114,7 @@ class ALSServiceTest {
 
     @Test
     void findById_shouldRestoreDomainFromEntity() {
-        ALSEntity entity = spy(ALSEntityMapper.toEntity(
-                TestDataFactory.validALS(15L),
-                module -> ModuleEntityMapper.toEntity(module, equipment -> null)));
+        ALSEntity entity = spy(toEntity(TestDataFactory.validALS(15L)));
         doReturn(15L).when(entity).getId();
         when(alsRepository.findEntityById(15L)).thenReturn(entity);
 
@@ -120,9 +126,7 @@ class ALSServiceTest {
     @Test
     void saveALS_shouldReuseExistingIdenticalConfiguration() {
         ALS domain = TestDataFactory.validALS(null);
-        ALSEntity existing = spy(ALSEntityMapper.toEntity(
-                TestDataFactory.validALS(77L),
-                module -> ModuleEntityMapper.toEntity(module, equipment -> null)));
+        ALSEntity existing = spy(toEntity(TestDataFactory.validALS(77L)));
         doReturn(77L).when(existing).getId();
         when(alsRepository.findCandidates(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(),
                 any(), any(), any(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(),
@@ -139,10 +143,7 @@ class ALSServiceTest {
     @Test
     void saveALS_shouldUpdateExistingEntityInsteadOfCreatingAnotherOne() {
         ALS domain = TestDataFactory.validALS(77L);
-        ALSEntity existing = spy(ALSEntityMapper.toEntity(
-                TestDataFactory.validALS(77L),
-                module -> ModuleEntityMapper.toEntity(module, equipment -> null)
-        ));
+        ALSEntity existing = spy(toEntity(TestDataFactory.validALS(77L)));
         doReturn(77L).when(existing).getId();
         List<com.lb_calc_web.entity.ModuleEntity> modules = existing.getModules().stream()
                 .map(com.lb_calc_web.entity.ALSModuleEntity::getModule)
@@ -186,10 +187,7 @@ class ALSServiceTest {
     @Test
     void validateForSave_shouldRestoreConfigurationFromPersistedALS() {
         ALS source = TestDataFactory.validALS(17L);
-        ALSEntity entity = spy(ALSEntityMapper.toEntity(
-                source,
-                module -> ModuleEntityMapper.toEntity(module, equipment -> null)
-        ));
+        ALSEntity entity = spy(toEntity(source));
         doReturn(17L).when(entity).getId();
         when(alsRepository.findEntityById(17L)).thenReturn(entity);
 
@@ -203,10 +201,7 @@ class ALSServiceTest {
     @Test
     void restoreDomain_shouldPreserveStoredTextsWhenConfigurationIsUnchanged() {
         ALS source = TestDataFactory.validALS(15L);
-        ALSEntity entity = spy(ALSEntityMapper.toEntity(
-                source,
-                module -> ModuleEntityMapper.toEntity(module, equipment -> null)
-        ));
+        ALSEntity entity = spy(toEntity(source));
         doReturn(15L).when(entity).getId();
         entity.setName("Сохранённое название АКХ");
         entity.setDescription("Сохранённое описание АКХ");
@@ -231,10 +226,7 @@ class ALSServiceTest {
     @Test
     void restoreDomain_shouldUpdateOnlyTextsOfChangedModules() {
         ALS source = TestDataFactory.validALS(16L);
-        ALSEntity entity = spy(ALSEntityMapper.toEntity(
-                source,
-                module -> ModuleEntityMapper.toEntity(module, equipment -> null)
-        ));
+        ALSEntity entity = spy(toEntity(source));
         doReturn(16L).when(entity).getId();
         entity.setName("Сохранённое название АКХ");
         entity.setDescription("Сохранённое описание АКХ");

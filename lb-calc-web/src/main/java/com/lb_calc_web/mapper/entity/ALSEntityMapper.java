@@ -12,7 +12,6 @@ import com.lb_calc_web.entity.ModuleEntity;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
-import java.util.function.Function;
 
 /** Преобразует агрегат ALS между доменной и persistence-моделями. */
 public final class ALSEntityMapper {
@@ -61,10 +60,10 @@ public final class ALSEntityMapper {
     /** Создаёт JPA-сущность ALS из доменной конфигурации. */
     public static ALSEntity toEntity(
             ALS domain,
-            Function<Module, ModuleEntity> moduleResolver
+            List<ModuleEntity> moduleEntities
     ) {
         Objects.requireNonNull(domain, "ALS не должен быть null");
-        Objects.requireNonNull(moduleResolver, "moduleResolver не должен быть null");
+        Objects.requireNonNull(moduleEntities, "Список модулей не должен быть null");
 
         ALSEntity entity = new ALSEntity();
         updateEntity(domain, entity, moduleResolver);
@@ -75,11 +74,11 @@ public final class ALSEntityMapper {
     public static void updateEntity(
             ALS domain,
             ALSEntity entity,
-            Function<Module, ModuleEntity> moduleResolver
+            List<ModuleEntity> moduleEntities
     ) {
         Objects.requireNonNull(domain, "ALS не должен быть null");
         Objects.requireNonNull(entity, "ALSEntity не должен быть null");
-        Objects.requireNonNull(moduleResolver, "moduleResolver не должен быть null");
+        Objects.requireNonNull(moduleEntities, "Список модулей не должен быть null");
 
         entity.setName(domain.getName());
         entity.setDescription(domain.getDescription());
@@ -96,13 +95,11 @@ public final class ALSEntityMapper {
         entity.setPaymentPurpose(configuration.getPayment());
         entity.setPrinterPurpose(configuration.getPrinter());
 
-        List<ModuleEntity> moduleEntities = domain.getModules().stream()
-                .map(module -> Objects.requireNonNull(
-                        moduleResolver.apply(module),
-                        "moduleResolver вернул null"
-                ))
-                .toList();
-
+        if (moduleEntities.size() != domain.getModules().size()
+                || moduleEntities.stream().anyMatch(Objects::isNull)) {
+            throw new IllegalArgumentException(
+                    "Список JPA-модулей должен соответствовать физическому составу ALS");
+        }
         entity.synchronizeModules(moduleEntities);
     }
 }

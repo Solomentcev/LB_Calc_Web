@@ -42,7 +42,6 @@ import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.function.Function;
 
 /** Сервис координации доменных операций с конфигурациями ALS и вложенными модулями. */
 @Service
@@ -198,16 +197,17 @@ public class ALSService {
         }
 
         List<ModuleEntity> cache = new ArrayList<>();
-        Function<Module, ModuleEntity> moduleResolver =
-                module -> resolveModule(module, cache);
+        List<ModuleEntity> moduleEntities = domain.getModules().stream()
+                .map(module -> resolveModule(module, cache))
+                .toList();
         ALSEntity entity;
         if (existing.isPresent()) {
             entity = existing.get();
             entity.moveModuleOrdersToTemporary();
             alsRepository.flush();
-            ALSEntityMapper.updateEntity(domain, entity, moduleResolver);
+            ALSEntityMapper.updateEntity(domain, entity, moduleEntities);
         } else {
-            entity = ALSEntityMapper.toEntity(domain, moduleResolver);
+            entity = ALSEntityMapper.toEntity(domain, moduleEntities);
         }
         ALSEntity saved = alsRepository.save(entity);
         domain.setId(saved.getId());
