@@ -4,6 +4,7 @@ import com.lb_calc_web.service.validation.size.SizeBounds;
 
 import com.lb_calc_web.domain.attributes.PositionControlModule;
 import com.lb_calc_web.domain.model.ALS;
+import com.lb_calc_web.domain.equipment.Equipment;
 import com.lb_calc_web.domain.model.LB;
 import com.lb_calc_web.domain.model.LBC;
 import com.lb_calc_web.domain.model.LC;
@@ -81,12 +82,17 @@ public final class ALSDtoMapper {
 
     /** Восстанавливает ALS с настройками физической геометрии LC и LBC. */
     public static ALS toDomain(ALSDTO dto, SizeBounds bounds) {
+        return toDomain(dto, bounds, List.of());
+    }
+
+    /** Восстанавливает ALS, разрешая выбранное оборудование по каталогу. */
+    public static ALS toDomain(ALSDTO dto, SizeBounds bounds, List<Equipment> catalog) {
         if (dto == null) {
             return null;
         }
         List<Module> modules = dto.getModuleOrder() == null
-                ? restoreLegacyOrder(dto, bounds)
-                : restoreExplicitOrder(dto, bounds);
+                ? restoreLegacyOrder(dto, bounds, catalog)
+                : restoreExplicitOrder(dto, bounds, catalog);
 
         ALS domain = new ALS(
                 dto.getHeight(),
@@ -120,7 +126,7 @@ public final class ALSDtoMapper {
         return domain;
     }
 
-    private static List<Module> restoreLegacyOrder(ALSDTO dto, SizeBounds bounds) {
+    private static List<Module> restoreLegacyOrder(ALSDTO dto, SizeBounds bounds, List<Equipment> catalog) {
         List<LBDTO> lbDtos = dto.getLbList() == null ? List.of() : dto.getLbList();
         List<Module> modules = new ArrayList<>();
         for (LBDTO lbDto : lbDtos) {
@@ -131,12 +137,12 @@ public final class ALSDtoMapper {
         }
 
         Module control = dto.getLBC() != null
-                ? LBCDtoMapper.toDomain(dto.getLBC(), bounds)
-                : LCDtoMapper.toDomain(dto.getLC(), bounds);
+                ? LBCDtoMapper.toDomain(dto.getLBC(), bounds, catalog)
+                : LCDtoMapper.toDomain(dto.getLC(), bounds, catalog);
         return insertControlModule(modules, control, dto.getPositionControlModule());
     }
 
-    private static List<Module> restoreExplicitOrder(ALSDTO dto, SizeBounds bounds) {
+    private static List<Module> restoreExplicitOrder(ALSDTO dto, SizeBounds bounds, List<Equipment> catalog) {
         List<LBDTO> lbDtos = dto.getLbList() == null ? List.of() : dto.getLbList();
         boolean[] usedLbIndexes = new boolean[lbDtos.size()];
         boolean controlModuleUsed = false;
@@ -165,14 +171,14 @@ public final class ALSDtoMapper {
                         throw new IllegalStateException("moduleOrder содержит недопустимую ссылку на LC");
                     }
                     controlModuleUsed = true;
-                    modules.add(LCDtoMapper.toDomain(dto.getLC(), bounds));
+                    modules.add(LCDtoMapper.toDomain(dto.getLC(), bounds, catalog));
                 }
                 case "LBC" -> {
                     if (item.getIndex() != 0 || dto.getLBC() == null || controlModuleUsed) {
                         throw new IllegalStateException("moduleOrder содержит недопустимую ссылку на LBC");
                     }
                     controlModuleUsed = true;
-                    modules.add(LBCDtoMapper.toDomain(dto.getLBC(), bounds));
+                    modules.add(LBCDtoMapper.toDomain(dto.getLBC(), bounds, catalog));
                 }
                 default -> throw new IllegalStateException(
                         "Неизвестный тип модуля в moduleOrder: " + item.getType());

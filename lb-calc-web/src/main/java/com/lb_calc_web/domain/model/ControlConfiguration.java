@@ -17,23 +17,10 @@ public class ControlConfiguration {
 
     private FunctionalConfiguration functionalConfiguration;
     private final Map<Equipment, Integer> equipment;
-    private final Map<Long, Integer> selectedEquipmentIds;
 
     public ControlConfiguration(
             FunctionalConfiguration functionalConfiguration,
             Map<Equipment, Integer> equipment
-    ) {
-        this(functionalConfiguration, equipment, Map.of());
-    }
-
-    /**
-     * Создаёт конфигурацию с уже восстановленными моделями и выбранными идентификаторами
-     * оборудования, которые будут разрешены сервисом по каталогу.
-     */
-    public ControlConfiguration(
-            FunctionalConfiguration functionalConfiguration,
-            Map<Equipment, Integer> equipment,
-            Map<Long, Integer> selectedEquipmentIds
     ) {
         this.functionalConfiguration = RESOLVER.normalize(Objects.requireNonNull(
                 functionalConfiguration, "Функциональная конфигурация не должна быть null"));
@@ -41,17 +28,6 @@ public class ControlConfiguration {
         validateEquipment(selected);
         this.equipment = new LinkedHashMap<>(RESOLVER.retainRequiredEquipment(
                 this.functionalConfiguration, selected));
-        this.selectedEquipmentIds = new LinkedHashMap<>();
-        Objects.requireNonNull(selectedEquipmentIds, "Идентификаторы оборудования не должны быть null");
-        selectedEquipmentIds.forEach((id, quantity) -> {
-            if (id == null || id <= 0) {
-                throw new IllegalArgumentException("Идентификатор модели оборудования должен быть положительным");
-            }
-            if (quantity == null || quantity < 1) {
-                throw new IllegalArgumentException("Количество оборудования должно быть не меньше 1");
-            }
-            this.selectedEquipmentIds.merge(id, quantity, Math::addExact);
-        });
     }
 
     /** Создаёт независимую карту оборудования и проверяет количества моделей. */
@@ -133,7 +109,7 @@ public class ControlConfiguration {
     ) {
         Objects.requireNonNull(catalog, "Каталог оборудования не должен быть null");
         Objects.requireNonNull(defaultModels, "Модели по умолчанию не должны быть null");
-        if (equipment.isEmpty() && selectedEquipmentIds.isEmpty() && fallback != null) {
+        if (equipment.isEmpty() && fallback != null) {
             equipment.putAll(copyEquipment(fallback.equipment));
         }
         Map<Long, Equipment> catalogById = catalog.stream()
@@ -143,16 +119,9 @@ public class ControlConfiguration {
             Equipment model = catalogById.getOrDefault(selected.getId(), selected);
             resolved.put(model, quantity);
         });
-        selectedEquipmentIds.forEach((id, quantity) -> {
-            Equipment model = catalogById.get(id);
-            if (model == null) throw new IllegalArgumentException(
-                    "Модель оборудования не найдена в каталоге: " + id);
-            resolved.merge(model, quantity, Math::addExact);
-        });
         validateEquipment(resolved);
         equipment.clear();
         equipment.putAll(resolved);
-        selectedEquipmentIds.clear();
         prepareEquipment(catalog, defaultModels);
     }
 
@@ -319,7 +288,6 @@ public class ControlConfiguration {
         return new ControlConfiguration(
                 functionalConfiguration,
                 equipment,
-                selectedEquipmentIds
         );
     }
 
@@ -329,12 +297,12 @@ public class ControlConfiguration {
         if (!(object instanceof ControlConfiguration other)) return false;
         return functionalConfiguration.equals(other.functionalConfiguration)
                 && equipment.equals(other.equipment)
-                && selectedEquipmentIds.equals(other.selectedEquipmentIds);
+                ;
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(functionalConfiguration, equipment, selectedEquipmentIds);
+        return Objects.hash(functionalConfiguration, equipment);
     }
 
     @Override
@@ -342,7 +310,6 @@ public class ControlConfiguration {
         return "ControlConfiguration{" +
                 "functionalConfiguration=" + functionalConfiguration +
                 ", equipment=" + equipment +
-                ", selectedEquipmentIds=" + selectedEquipmentIds +
                 '}';
     }
 }

@@ -5,6 +5,7 @@ import com.lb_calc_web.service.validation.size.SizeBounds;
 import com.lb_calc_web.domain.attributes.DirectionDoorOpening;
 import com.lb_calc_web.domain.attributes.TypeLb;
 import com.lb_calc_web.domain.model.LBC;
+import com.lb_calc_web.domain.equipment.Equipment;
 import com.lb_calc_web.domain.model.ControlConfiguration;
 import com.lb_calc_web.dto.LBCDTO;
 import com.lb_calc_web.service.image.LBCImageService;
@@ -52,13 +53,19 @@ public final class LBCDtoMapper {
 
     /** Восстанавливает LBC с заданными ограничениями физической геометрии. */
     public static LBC toDomain(LBCDTO dto, SizeBounds bounds) {
+        return toDomain(dto, bounds, List.of());
+    }
+
+    /** Восстанавливает LBC, разрешая выбранные модели по каталогу оборудования. */
+    public static LBC toDomain(LBCDTO dto, SizeBounds bounds, List<Equipment> catalog) {
         if (dto == null) {
             return null;
         }
         TypeLb typeLb = TypeLb.valueOf(dto.getType());
 ControlConfiguration configuration = ControlConfigurationDtoMapper.toDomain(
                 dto.getFunctionalConfiguration(),
-                dto.getSelectedEquipment()
+                dto.getSelectedEquipment(),
+                catalog
         );
 
         LBC domain = new LBC(

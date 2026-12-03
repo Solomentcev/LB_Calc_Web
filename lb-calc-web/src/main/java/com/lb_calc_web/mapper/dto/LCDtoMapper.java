@@ -3,6 +3,7 @@ package com.lb_calc_web.mapper.dto;
 import com.lb_calc_web.domain.attributes.Colors;
 import com.lb_calc_web.service.validation.size.SizeBounds;
 import com.lb_calc_web.domain.model.LC;
+import com.lb_calc_web.domain.equipment.Equipment;
 import com.lb_calc_web.domain.model.ControlConfiguration;
 import com.lb_calc_web.dto.LCDTO;
 import com.lb_calc_web.service.image.LCImageService;
@@ -49,12 +50,18 @@ public final class LCDtoMapper {
 
     /** Восстанавливает LC с настройками геометрии приложения. */
     public static LC toDomain(LCDTO dto, SizeBounds bounds) {
+        return toDomain(dto, bounds, List.of());
+    }
+
+    /** Восстанавливает LC, разрешая выбранные модели по каталогу оборудования. */
+    public static LC toDomain(LCDTO dto, SizeBounds bounds, List<Equipment> catalog) {
         if (dto == null) {
             return null;
         }
 ControlConfiguration configuration = ControlConfigurationDtoMapper.toDomain(
                 dto.getFunctionalConfiguration(),
-                dto.getSelectedEquipment()
+                dto.getSelectedEquipment(),
+                catalog
         );
 
         LC domain = new LC(
