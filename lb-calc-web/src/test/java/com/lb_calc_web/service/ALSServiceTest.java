@@ -248,7 +248,7 @@ class ALSServiceTest {
 
         ALS prepared = service.prepareConfiguration(existing, restored);
 
-        assertEquals(Map.of(scanner, 2), prepared.getEquipment());
+        assertEquals(Map.of(scanner, 2), prepared.getControlModule().getControlConfiguration().getEquipment());
         verifyNoInteractions(equipmentService);
     }
 
