@@ -86,7 +86,7 @@ public class LCController extends BaseCatalogController {
     public String refreshLC(@ModelAttribute("lc") LCDTO lc, Model model) {
         model.addAttribute("pageContext", "CATALOG");
         try {
-            LC domain = LCDtoMapper.toDomain(lc, sizeBounds);
+            LC domain = LCDtoMapper.toDomain(lc, sizeBounds, equipmentService.findAll());
 lcService.validateForSave(domain);
             lc = LCDtoMapper.toDto(domain, sizeBounds);
         } catch (ValidationSizeException exception) {
@@ -116,7 +116,7 @@ lcService.validateForSave(domain);
         );
 
         try {
-            LC domain = LCDtoMapper.toDomain(lc, sizeBounds);
+            LC domain = LCDtoMapper.toDomain(lc, sizeBounds, equipmentService.findAll());
 LC savedLC = lcService.saveLC(domain);
 
             return "redirect:/lcs/" + savedLC.getId();

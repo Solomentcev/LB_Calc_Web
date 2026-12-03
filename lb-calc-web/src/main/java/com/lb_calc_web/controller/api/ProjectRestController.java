@@ -22,6 +22,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
 import com.lb_calc_web.service.export.ProjectExcelExportService;
 import com.lb_calc_web.service.ProjectService;
+import com.lb_calc_web.service.EquipmentService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -130,16 +131,19 @@ import java.util.Objects;
 public class ProjectRestController {
 
     private final ProjectService projectService;
+    private final EquipmentService equipmentService;
     private final ProjectExcelExportService projectExcelExportService;
     private final SizeBounds sizeBounds;
 
     public ProjectRestController(
             ProjectService projectService,
             ProjectExcelExportService projectExcelExportService,
+            EquipmentService equipmentService,
             SizeBounds sizeBounds
     ) {
         this.projectService = projectService;
         this.projectExcelExportService = projectExcelExportService;
+        this.equipmentService = equipmentService;
         this.sizeBounds = sizeBounds;
     }
 
@@ -328,7 +332,7 @@ public class ProjectRestController {
     ) {
 
             als.setId(alsId);
-            ALS restored = ALSDtoMapper.toDomain(als, sizeBounds);
+            ALS restored = ALSDtoMapper.toDomain(als, sizeBounds, equipmentService.findAll());
             ALS saved = projectService.replaceALSandSaveProject(
                     projectId,
                     alsId,
@@ -499,7 +503,7 @@ public class ProjectRestController {
     ) {
 
             lbc.setId(lbcId);
-            LBC replacement = LBCDtoMapper.toDomain(lbc, sizeBounds);
+            LBC replacement = LBCDtoMapper.toDomain(lbc, sizeBounds, equipmentService.findAll());
             ALS savedALS = projectService.saveControlModuleAtProject(
                     projectId,
                     alsId,

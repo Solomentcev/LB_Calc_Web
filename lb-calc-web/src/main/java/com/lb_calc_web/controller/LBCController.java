@@ -108,7 +108,7 @@ public class LBCController extends BaseCatalogController {
     public String refreshLBC(@ModelAttribute("lbc") LBCDTO lbc, Model model) {
         model.addAttribute("pageContext", "CATALOG");
         try {
-            LBC domain = LBCDtoMapper.toDomain(lbc, sizeBounds);
+            LBC domain = LBCDtoMapper.toDomain(lbc, sizeBounds, equipmentService.findAll());
 lbcService.validateForSave(domain);
             lbc = LBCDtoMapper.toDto(domain, sizeBounds);
         } catch (ValidationSizeException exception) {
@@ -131,7 +131,7 @@ lbcService.validateForSave(domain);
     ) {
         model.addAttribute("pageContext", "CATALOG");
         try {
-            LBC domain = LBCDtoMapper.toDomain(lbc, sizeBounds);
+            LBC domain = LBCDtoMapper.toDomain(lbc, sizeBounds, equipmentService.findAll());
 LBC saved = lbcService.saveLBC(domain);
 
             return "redirect:/lbcs/" + saved.getId();
