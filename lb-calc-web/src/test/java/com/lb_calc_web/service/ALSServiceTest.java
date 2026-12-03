@@ -103,7 +103,6 @@ class ALSServiceTest {
     @Test
     void replaceControlModule_shouldReuseFallbackWhenEquipmentSelectionIsOmitted() {
         ALS als = TestDataFactory.validALS(19L);
-        LC current = als.getLC();
         var functional = new com.lb_calc_web.domain.model.FunctionalConfiguration(
                 com.lb_calc_web.domain.equipment.DisplayPurpose.INCH_10,
                 java.util.Set.of(com.lb_calc_web.domain.equipment.AccessPurpose.RFID),
@@ -121,9 +120,9 @@ class ALSServiceTest {
                 com.lb_calc_web.domain.equipment.AccessPurpose.RFID,
                 com.lb_calc_web.domain.equipment.EquipmentCategory.RFID_READER,
                 "RFID", "", 100, 50, 30);
-        current.setControlConfiguration(new ControlConfiguration(functional, Map.of(display, 1, scanner, 1)));
+        als.setControlConfiguration(new ControlConfiguration(functional, Map.of(display, 1, scanner, 1)));
 
-        LC replacement = current.copy();
+        LC replacement = als.getLC().copy();
         replacement.setControlConfiguration(new ControlConfiguration(functional, Map.of()));
 
         ALS result = service.replaceControlModule(als, replacement);
