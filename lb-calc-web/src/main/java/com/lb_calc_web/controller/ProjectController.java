@@ -687,7 +687,7 @@ public class ProjectController
         try {
             replacement = LBDtoMapper.toDomain(lb, sizeBounds);
             preview = projectService.previewModuleReplacement(projectId, alsId, lbId, replacement);
-        } catch (IllegalArgumentException exception) {
+        } catch (IllegalArgumentException | NoSuchElementException exception) {
             model.addAttribute("errors", List.of("Проверьте введённые параметры модуля."));
             preview = projectService.findById(projectId);
         } catch (ValidationSizeException exception) {
