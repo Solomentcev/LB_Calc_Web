@@ -5,7 +5,6 @@ import com.lb_calc_web.domain.model.LBC;
 import com.lb_calc_web.dto.LBCDTO;
 import com.lb_calc_web.mapper.dto.LBCDtoMapper;
 import com.lb_calc_web.service.LBCService;
-import com.lb_calc_web.service.EquipmentService;
 import com.lb_calc_web.domain.configuration.SizeBounds;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
@@ -106,16 +105,13 @@ import java.util.List;
 public class LBCRestController {
 
     private final LBCService lbcService;
-    private final EquipmentService equipmentService;
     private final SizeBounds sizeBounds;
 
     public LBCRestController(
             LBCService lbcService,
-            EquipmentService equipmentService,
             SizeBounds sizeBounds
     ) {
         this.lbcService = lbcService;
-        this.equipmentService = equipmentService;
         this.sizeBounds = sizeBounds;
     }
 
@@ -149,7 +145,7 @@ public class LBCRestController {
     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "Модуль LBC создан")
     @Operation(summary = "Сохранить LBC")
     public ResponseEntity<ApiResponse<LBCDTO>> saveLBC(@RequestBody @Valid LBCDTO dto) {
-        LBC domain = LBCDtoMapper.toDomain(dto, sizeBounds, equipmentService.findAll());
+        LBC domain = LBCDtoMapper.toDomain(dto, sizeBounds);
         LBCDTO saved = LBCDtoMapper.toDto(lbcService.saveLBC(domain), null);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.success("LBC успешно сохранён", saved));
