@@ -953,17 +953,13 @@ public class ProjectController
     public ResponseEntity<Resource> saveProjectToExcel(
             @PathVariable Long id
     ) {
-        ProjectDTO project =
-                ProjectDtoMapper.toDto(projectService.findById(id));
+        com.lb_calc_web.domain.model.Project domain = projectService.findById(id);
+        ProjectDTO project = ProjectDtoMapper.toDto(domain);
 
-        String filename =
-                project.getName()
-                        + ".xlsx";
-
-        InputStreamResource file =
-                new InputStreamResource(
-                        projectExcelExportService.exportToExcel(projectService.findById(id))
-                );
+        String filename = project.getName() + ".xlsx";
+        InputStreamResource file = new InputStreamResource(
+                projectExcelExportService.exportToExcel(domain)
+        );
 
         return ResponseEntity.ok()
                 .header(
