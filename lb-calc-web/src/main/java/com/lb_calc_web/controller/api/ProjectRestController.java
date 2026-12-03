@@ -42,8 +42,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
-import java.util.NoSuchElementException;
-import java.util.Objects;
 
 /** REST-контроллер управления проектами и их конфигурациями ALS. */
 @RestController
@@ -557,36 +555,13 @@ public class ProjectRestController {
 
             lb.setId(lbId);
 
-            ALS currentALS = projectService.findALSInProject(projectId, alsId);
-            List<LB> lbModules = currentALS.getModules().stream()
-                    .filter(LB.class::isInstance)
-                    .map(LB.class::cast)
-                    .toList();
-            int lbIndex = -1;
-            for (int index = 0; index < lbModules.size(); index++) {
-                if (Objects.equals(lbModules.get(index).getId(), lbId)) {
-                    lbIndex = index;
-                    break;
-                }
-            }
-            if (lbIndex < 0) {
-                throw new NoSuchElementException(
-                        "LB с id " + lbId + " не найден в ALS " + alsId
-                );
-            }
-
             LB replacement = LBDtoMapper.toDomain(lb, sizeBounds);
-            ALS savedALS = projectService.saveLBAtProject(
+            LB savedLB = projectService.saveLBAtProject(
                     projectId,
                     alsId,
                     lbId,
                     replacement
             );
-            LB savedLB = savedALS.getModules().stream()
-                    .filter(LB.class::isInstance)
-                    .map(LB.class::cast)
-                    .toList()
-                    .get(lbIndex);
             LBDTO saved = LBDtoMapper.toDto(savedLB, null);
 
             return ResponseEntity.ok(
