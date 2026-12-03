@@ -74,7 +74,7 @@ public class ALSController extends BaseCatalogController {
                 als.setLC(persisted.getLC());
                 als.setLBC(persisted.getLBC());
             }
-            ALS restored = ALSDtoMapper.toDomain(als, sizeBounds, equipmentService.findAll());
+            ALS restored = ALSDtoMapper.toDomain(als, sizeBounds);
             restored = alsService.validateForSave(restored);
             als = DtoImageAssembler.toAlsDto(restored, sizeBounds);
         } catch (ValidationSizeException exception) {
@@ -103,7 +103,7 @@ public class ALSController extends BaseCatalogController {
                 als.setLBC(persisted.getLBC());
             }
 
-            ALS restored = ALSDtoMapper.toDomain(als, sizeBounds, equipmentService.findAll());
+            ALS restored = ALSDtoMapper.toDomain(als, sizeBounds);
             ALS saved = alsService.saveALS(restored);
             return "redirect:/alss/" + saved.getId();
         } catch (ValidationSizeException e) {
@@ -230,7 +230,7 @@ public class ALSController extends BaseCatalogController {
             com.lb_calc_web.domain.model.ALS als = alsService.findById(alsId);
             lc.setId(lcId);
 
-            LC replacement = LCDtoMapper.toDomain(lc, sizeBounds, equipmentService.findAll());
+            LC replacement = LCDtoMapper.toDomain(lc, sizeBounds);
             com.lb_calc_web.domain.model.ALS saved =
                     alsService.replaceControlModuleAndSaveALS(als, replacement);
             return "redirect:/alss/" + saved.getId();
@@ -259,7 +259,7 @@ public class ALSController extends BaseCatalogController {
         com.lb_calc_web.domain.model.ALS source = alsService.findById(alsId);
         lc.setId(lcId);
         try {
-            LC replacement = LCDtoMapper.toDomain(lc, sizeBounds, equipmentService.findAll());
+            LC replacement = LCDtoMapper.toDomain(lc, sizeBounds);
             source = alsService.replaceControlModule(source.copy(), replacement);
             lc = DtoImageAssembler.toLCDto(replacement, sizeBounds);
         } catch (ValidationSizeException exception) {
@@ -307,7 +307,7 @@ public class ALSController extends BaseCatalogController {
             com.lb_calc_web.domain.model.ALS als = alsService.findById(alsId);
             lbc.setId(lbcId);
 
-            LBC replacement = LBCDtoMapper.toDomain(lbc, sizeBounds, equipmentService.findAll());
+            LBC replacement = LBCDtoMapper.toDomain(lbc, sizeBounds);
             com.lb_calc_web.domain.model.ALS saved =
                     alsService.replaceControlModuleAndSaveALS(als, replacement);
             return "redirect:/alss/" + saved.getId();
@@ -334,7 +334,7 @@ public class ALSController extends BaseCatalogController {
         com.lb_calc_web.domain.model.ALS source = alsService.findById(alsId);
         lbc.setId(lbcId);
         try {
-            LBC replacement = LBCDtoMapper.toDomain(lbc, sizeBounds, equipmentService.findAll());
+            LBC replacement = LBCDtoMapper.toDomain(lbc, sizeBounds);
             source = alsService.replaceControlModule(source.copy(), replacement);
             lbc = DtoImageAssembler.toLBCDto(replacement);
         } catch (ValidationSizeException exception) {
