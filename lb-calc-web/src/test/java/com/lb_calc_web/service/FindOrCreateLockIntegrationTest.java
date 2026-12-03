@@ -225,7 +225,7 @@ class FindOrCreateLockIntegrationTest {
     /** Подбирает физические модели каталога для функциональных требований модуля. */
     private void configureEquipment(com.lb_calc_web.domain.model.ControlModule module) {
         var configuration = module.getControlConfiguration();
-        configuration.prepareFunctionalEquipment(null, equipmentService.findAll(), equipmentService.findDefaultModels());
+        configuration.prepareFunctionalEquipment(null, equipmentService.findAll());
         module.setControlConfiguration(configuration);
     }
 

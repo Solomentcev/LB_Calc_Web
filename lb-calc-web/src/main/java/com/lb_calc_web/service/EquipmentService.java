@@ -79,16 +79,6 @@ public class EquipmentService {
                 .toList();
     }
 
-    /** Возвращает модели оборудования, отмеченные в каталоге как используемые по умолчанию. */
-    @Transactional(readOnly = true)
-    public Set<Equipment> findDefaultModels() {
-        logger.debug("Получение моделей оборудования по умолчанию");
-
-        return findAll().stream()
-                .filter(Equipment::isDefaultModel)
-                .collect(Collectors.toUnmodifiableSet());
-    }
-
     /** Находит модель оборудования по идентификатору. */
     @Transactional(readOnly = true)
     public Equipment findById(Long id) {

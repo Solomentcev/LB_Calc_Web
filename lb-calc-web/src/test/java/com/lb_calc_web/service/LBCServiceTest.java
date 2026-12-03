@@ -104,10 +104,9 @@ class LBCServiceTest {
                 functional.getDisplay(), com.lb_calc_web.domain.equipment.EquipmentCategory.DISPLAY,
                 "Дисплей", "", 300, 180, 30);
         when(equipmentService.findAll()).thenReturn(List.of(display));
-        when(equipmentService.findDefaultModels()).thenReturn(Set.of(display));
 
         var preparedConfiguration = domain.getControlConfiguration();
-        preparedConfiguration.prepareFunctionalEquipment(null, equipmentService.findAll(), equipmentService.findDefaultModels());
+        preparedConfiguration.prepareFunctionalEquipment(null, equipmentService.findAll());
         domain.setControlConfiguration(preparedConfiguration);
 
         assertEquals(Map.of(display, 1), domain.getEquipment());
@@ -125,7 +124,7 @@ class LBCServiceTest {
                 Map.of(scanner, 2));
 
         var preparedConfiguration = domain.getControlConfiguration();
-        preparedConfiguration.prepareFunctionalEquipment(fallback, equipmentService.findAll(), equipmentService.findDefaultModels());
+        preparedConfiguration.prepareFunctionalEquipment(fallback, equipmentService.findAll());
         domain.setControlConfiguration(preparedConfiguration);
 
         assertEquals(Map.of(scanner, 2), domain.getEquipment());
@@ -139,7 +138,7 @@ class LBCServiceTest {
         var fallback = domain.getControlConfiguration();
 
         var preparedConfiguration = domain.getControlConfiguration();
-        preparedConfiguration.prepareFunctionalEquipment(fallback, equipmentService.findAll(), equipmentService.findDefaultModels());
+        preparedConfiguration.prepareFunctionalEquipment(fallback, equipmentService.findAll());
         domain.setControlConfiguration(preparedConfiguration);
 
         
@@ -156,7 +155,7 @@ class LBCServiceTest {
         domain.setControlConfiguration(updated);
 
         var preparedConfiguration = domain.getControlConfiguration();
-        preparedConfiguration.prepareFunctionalEquipment(fallback, equipmentService.findAll(), equipmentService.findDefaultModels());
+        preparedConfiguration.prepareFunctionalEquipment(fallback, equipmentService.findAll());
         domain.setControlConfiguration(preparedConfiguration);
 
         
