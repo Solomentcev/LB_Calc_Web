@@ -675,16 +675,15 @@ class PersistenceIntegrationTest {
                     .orElseThrow();
             LBDTO changedLBDTO = LBDtoMapper.toDto(changedLB, null);
             changedLBDTO.setCountCells(4);
-            changedLB = projectService.saveLBAtProject(
+            changedALS = projectService.saveLBAtProject(
                     projectId,
                     changedALS.getId(),
                     changedLB.getId(),
                     LBDtoMapper.toDomain(changedLBDTO, TestDataFactory.createSizeBounds())
             );
-            Long savedLBId = changedLB.getId();
-            changedALS = projectService.findById(projectId).getQuantityALS().keySet().stream()
-                    .filter(configuration -> configuration.getStorageModules().stream()
-                            .anyMatch(module -> savedLBId.equals(module.getId())))
+            changedLB = changedALS.getStorageModules().stream()
+                    .filter(LB.class::isInstance)
+                    .map(LB.class::cast)
                     .findFirst()
                     .orElseThrow();
 
