@@ -1,7 +1,6 @@
 package com.lb_calc_web.mapper.dto;
 
 import com.lb_calc_web.domain.model.ControlConfiguration;
-import com.lb_calc_web.domain.equipment.Equipment;
 import com.lb_calc_web.domain.equipment.EquipmentFunctionalType;
 import com.lb_calc_web.domain.equipment.EquipmentCategory;
 import com.lb_calc_web.domain.equipment.EquipmentPurpose;
@@ -12,8 +11,6 @@ import com.lb_calc_web.dto.EquipmentDTO;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.LinkedHashMap;
 import java.util.Objects;
 import java.util.Set;
 
@@ -59,17 +56,14 @@ public final class ControlConfigurationDtoMapper {
         return List.copyOf(result);
     }
 
-    /** Преобразует выбранные модели оборудования в доменную конфигурацию по переданному каталогу. */
+    /** Преобразует выбранные модели из DTO в доменную конфигурацию без обращения к каталогу. */
     public static ControlConfiguration toDomain(
             FunctionalConfigurationDTO functionalDto,
-            List<EquipmentDTO> selectedEquipment,
-            List<Equipment> catalog
+            List<EquipmentDTO> selectedEquipment
     ) {
         FunctionalConfiguration functional = toFunctionalDomain(functionalDto);
-        Objects.requireNonNull(catalog, "Каталог оборудования не должен быть null");
-        Map<Long, Equipment> catalogById = catalog.stream()
-                .collect(java.util.stream.Collectors.toMap(Equipment::getId, model -> model));
-        Map<Equipment, Integer> selectedModels = new LinkedHashMap<>();
+        java.util.Map<com.lb_calc_web.domain.equipment.Equipment, Integer> selectedModels =
+                new java.util.LinkedHashMap<>();
         if (selectedEquipment != null) {
             for (EquipmentDTO selection : selectedEquipment) {
                 if (selection == null) {
@@ -86,10 +80,8 @@ public final class ControlConfigurationDtoMapper {
                 if (quantity == null || quantity < 1) {
                     throw new IllegalArgumentException("Количество оборудования должно быть не меньше 1");
                 }
-                Equipment model = catalogById.get(equipmentId);
-                if (model == null) {
-                    throw new IllegalArgumentException("Модель оборудования не найдена в каталоге: " + equipmentId);
-                }
+                com.lb_calc_web.domain.equipment.Equipment model =
+                        EquipmentDtoMapper.toDomain(selection, equipmentId);
                 if (selectedModels.putIfAbsent(model, quantity) != null) {
                     throw new IllegalArgumentException("Одна модель оборудования не может быть указана несколько раз");
                 }
