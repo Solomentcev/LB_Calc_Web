@@ -222,6 +222,7 @@ class ALSServiceTest {
         assertTrue(restored.getModules().stream().allMatch(module ->
                 "Сохранённое название модуля".equals(module.getName())
                         && "Сохранённое описание модуля".equals(module.getDescription())));
+        verifyNoInteractions(equipmentService);
     }
 
     @Test
