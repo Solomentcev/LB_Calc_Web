@@ -155,7 +155,7 @@ public class ALSController extends BaseCatalogController {
             LB replacement = LBDtoMapper.toDomain(lb, sizeBounds);
             als = alsService.replaceLB(als.copy(), lbId, replacement);
             lb = DtoImageAssembler.toLBDto(replacement);
-        } catch (IllegalArgumentException exception) {
+        } catch (IllegalArgumentException | NoSuchElementException exception) {
             model.addAttribute("errors", List.of("Проверьте введённые параметры модуля."));
         }
         model.addAttribute("als", DtoImageAssembler.toAlsDto(als, sizeBounds));
