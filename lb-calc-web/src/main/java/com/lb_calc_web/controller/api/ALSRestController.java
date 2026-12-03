@@ -1,5 +1,6 @@
 package com.lb_calc_web.controller.api;
 
+import com.lb_calc_web.controller.DtoImageAssembler;
 import com.lb_calc_web.controller.api.response.ApiResponse;
 import com.lb_calc_web.dto.ALSDTO;
 import com.lb_calc_web.mapper.dto.ALSDtoMapper;
@@ -131,7 +132,7 @@ public class ALSRestController {
 
         List<ALSDTO> alsList =
                 alsService.findAll().stream()
-                .map(domain -> ALSDtoMapper.toDto(domain, sizeBounds))
+                .map(domain -> DtoImageAssembler.toAlsDto(domain, sizeBounds))
                 .toList();
 
         return ResponseEntity.ok(
@@ -151,7 +152,7 @@ public class ALSRestController {
             @PathVariable @Positive Long id
     ) {
 
-            ALSDTO als = ALSDtoMapper.toDto(alsService.findById(id), sizeBounds);
+            ALSDTO als = DtoImageAssembler.toAlsDto(alsService.findById(id), sizeBounds);
 
             return ResponseEntity.ok(
                     ApiResponse.success(als)
@@ -168,7 +169,7 @@ public class ALSRestController {
 
         return ResponseEntity.ok(
                 ApiResponse.success(
-ALSDtoMapper.toDto(alsService.createALS(), sizeBounds)
+DtoImageAssembler.toAlsDto(alsService.createALS(), sizeBounds)
                 )
         );
     }
@@ -187,7 +188,7 @@ ALSDtoMapper.toDto(alsService.createALS(), sizeBounds)
 
             ALS restored = ALSDtoMapper.toDomain(dto, sizeBounds, equipmentService.findAll());
             ALS savedDomain = alsService.saveALS(restored);
-            ALSDTO saved = ALSDtoMapper.toDto(savedDomain, sizeBounds);
+            ALSDTO saved = DtoImageAssembler.toAlsDto(savedDomain, sizeBounds);
 
             return ResponseEntity.status(
                             HttpStatus.CREATED
@@ -214,7 +215,7 @@ ALSDtoMapper.toDto(alsService.createALS(), sizeBounds)
 
             ALS restored = ALSDtoMapper.toDomain(dto, sizeBounds, equipmentService.findAll());
             ALS savedDomain = alsService.saveALS(restored);
-            ALSDTO saved = ALSDtoMapper.toDto(savedDomain, sizeBounds);
+            ALSDTO saved = DtoImageAssembler.toAlsDto(savedDomain, sizeBounds);
 
             return ResponseEntity.ok(
                     ApiResponse.success(saved)
@@ -254,7 +255,7 @@ ALSDtoMapper.toDto(alsService.createALS(), sizeBounds)
             ALS als = alsService.findById(alsId);
             return ResponseEntity.ok(
                     ApiResponse.success(
-                            LBCDtoMapper.toDto(alsService.findModuleInALS(als, lbcId, com.lb_calc_web.domain.model.LBC.class), null)
+                            DtoImageAssembler.toLBCDto(alsService.findModuleInALS(als, lbcId, com.lb_calc_web.domain.model.LBC.class), null)
                     )
             );
 
@@ -296,7 +297,7 @@ ALSDtoMapper.toDto(alsService.createALS(), sizeBounds)
     ) {
 
             ALS saved = alsService.replaceWithNewLBCandSaveALS(alsId);
-            return ResponseEntity.ok(ApiResponse.success(ALSDtoMapper.toDto(saved, sizeBounds)));
+            return ResponseEntity.ok(ApiResponse.success(DtoImageAssembler.toAlsDto(saved)));
 
     }
 
@@ -310,7 +311,7 @@ ALSDtoMapper.toDto(alsService.createALS(), sizeBounds)
             @PathVariable @Positive Long alsId
     ) {
 
-            ALSDTO saved = ALSDtoMapper.toDto(alsService.addNewLBandSaveALS(alsId), sizeBounds);
+            ALSDTO saved = DtoImageAssembler.toAlsDto(alsService.addNewLBandSaveALS(alsId), sizeBounds);
             return ResponseEntity.status(HttpStatus.CREATED)
                     .body(ApiResponse.success(saved));
 
@@ -327,7 +328,7 @@ ALSDtoMapper.toDto(alsService.createALS(), sizeBounds)
     ) {
 
             ALS saved = alsService.deleteLBandSaveALS(alsId, lbId);
-            return ResponseEntity.ok(ApiResponse.success(ALSDtoMapper.toDto(saved, sizeBounds)));
+            return ResponseEntity.ok(ApiResponse.success(DtoImageAssembler.toAlsDto(saved, sizeBounds)));
 
     }
 

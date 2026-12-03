@@ -49,7 +49,7 @@ public class LCController extends BaseCatalogController {
         logger.debug("Открытие страницы создания LC");
 
         LC domain = lcService.createLC();
-        LCDTO lc = LCDtoMapper.toDto(domain, sizeBounds);
+        LCDTO lc = DtoImageAssembler.toLCDto(domain, sizeBounds);
         lc.setId(0L);
 
         model.addAttribute("lc", lc);
@@ -73,7 +73,7 @@ public class LCController extends BaseCatalogController {
                 id
         );
 
-        LCDTO lc = LCDtoMapper.toDto(lcService.findById(id), sizeBounds);
+        LCDTO lc = DtoImageAssembler.toLCDto(lcService.findById(id), sizeBounds);
 
         model.addAttribute("lc", lc);
         addEquipmentList(model, equipmentService);
@@ -88,7 +88,7 @@ public class LCController extends BaseCatalogController {
         try {
             LC domain = LCDtoMapper.toDomain(lc, sizeBounds, equipmentService.findAll());
 lcService.validateForSave(domain);
-            lc = LCDtoMapper.toDto(domain, sizeBounds);
+            lc = DtoImageAssembler.toLCDto(domain, sizeBounds);
         } catch (ValidationSizeException exception) {
             model.addAttribute("errors", ValidationErrorFormatter.format(exception.getValidationResult()));
         } catch (IllegalArgumentException | NoSuchElementException exception) {

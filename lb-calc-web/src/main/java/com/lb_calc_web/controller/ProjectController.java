@@ -106,7 +106,7 @@ public class ProjectController
                 id, name, company, description,
                 createdByFirstName, createdByLastName, createdAtFrom, createdAtTo,
                 updatedByFirstName, updatedByLastName, updatedAtFrom, updatedAtTo);
-        var result = projectService.findPage(filter, pageable).map(project -> ProjectDtoMapper.toDto(project, null));
+        var result = projectService.findPage(filter, pageable).map(project -> DtoImageAssembler.toProjectDto(project, null));
         model.addAttribute("projects", result.getContent());
         model.addAttribute("filters", filter);
         CatalogPageSupport.addModelAttributes(model, result, pageable);
@@ -137,7 +137,7 @@ public class ProjectController
     ) {
         model.addAttribute(
                 "project",
-                ProjectDtoMapper.toDto(projectService.findById(id), sizeBounds)
+                DtoImageAssembler.toProjectDto(projectService.findById(id), sizeBounds)
         );
 
         return "projects/project";
@@ -154,7 +154,7 @@ public class ProjectController
         try {
             com.lb_calc_web.domain.model.Project domain =
                     ProjectDtoMapper.toDomain(project, sizeBounds);
-            project = ProjectDtoMapper.toDto(projectService.previewProject(domain), sizeBounds);
+            project = DtoImageAssembler.toProjectDto(projectService.previewProject(domain), sizeBounds);
         } catch (ValidationSizeException exception) {
             model.addAttribute("projectErrors",
                     ValidationErrorFormatter.format(exception.getValidationResult()));
@@ -214,7 +214,7 @@ public class ProjectController
          * ALS в текущую форму и не пытаемся загружать проект из БД.
          */
         if (id == null || id <= 0) {
-            draft.getAlsList().add(ALSDtoMapper.toDto(alsService.createALS(), sizeBounds));
+            draft.getAlsList().add(DtoImageAssembler.toAlsDto(alsService.createALS(), sizeBounds));
             ProjectDtoMapper.recalculateQuantityALS(draft);
             model.addAttribute("project", draft);
             return "projects/project";
@@ -255,10 +255,10 @@ public class ProjectController
             Model model
     ) {
         ProjectDTO project =
-                ProjectDtoMapper.toDto(projectService.findById(projectId), null);
+                DtoImageAssembler.toProjectDto(projectService.findById(projectId), null);
 
         ALSDTO als =
-                ALSDtoMapper.toDto(projectService.findALSInProject(projectId, alsId), sizeBounds);
+                DtoImageAssembler.toAlsDto(projectService.findALSInProject(projectId, alsId), sizeBounds);
 
         model.addAttribute(
                 "project",
@@ -285,7 +285,7 @@ public class ProjectController
         als.setId(alsId);
         // Состав управляющего модуля редактируется в отдельной форме.
         // Не восстанавливаем его состояние из скрытых полей страницы ALS.
-        ALSDTO persisted = ALSDtoMapper.toDto(persistedALS, sizeBounds);
+        ALSDTO persisted = DtoImageAssembler.toAlsDto(persistedALS, sizeBounds);
         als.setLC(persisted.getLC());
         als.setLBC(persisted.getLBC());
         com.lb_calc_web.domain.model.Project preview;
@@ -307,9 +307,9 @@ public class ProjectController
             model.addAttribute("ALSErrors", List.of(exception.getMessage()));
             preview = projectService.findById(projectId);
         }
-        model.addAttribute("project", ProjectDtoMapper.toDto(preview, null));
+        model.addAttribute("project", DtoImageAssembler.toProjectDto(preview, null));
         if (replacement != null) {
-            als = ALSDtoMapper.toDto(replacement, sizeBounds);
+            als = DtoImageAssembler.toAlsDto(replacement, sizeBounds);
         }
         model.addAttribute("als", als);
         model.addAttribute("projectId", projectId);
@@ -333,7 +333,7 @@ public class ProjectController
             als.setId(alsId);
             // Состав управляющего модуля редактируется в отдельной форме.
             // Сохраняем актуальную серверную конфигурацию, а не скрытые поля формы ALS.
-            ALSDTO persisted = ALSDtoMapper.toDto(persistedALS, sizeBounds);
+            ALSDTO persisted = DtoImageAssembler.toAlsDto(persistedALS, sizeBounds);
             als.setLC(persisted.getLC());
             als.setLBC(persisted.getLBC());
             ALS restored = ALSDtoMapper.toDomain(als, sizeBounds, equipmentService.findAll());
@@ -357,13 +357,13 @@ public class ProjectController
             );
 
             if (replacement != null) {
-                als = ALSDtoMapper.toDto(replacement, sizeBounds);
+                als = DtoImageAssembler.toAlsDto(replacement, sizeBounds);
             }
             model.addAttribute("als", als);
 
             model.addAttribute(
                     "project",
-                    ProjectDtoMapper.toDto(projectService.findById(projectId), null)
+                    DtoImageAssembler.toProjectDto(projectService.findById(projectId), null)
             );
             model.addAttribute("projectId", projectId);
             model.addAttribute("alsId", alsId);
@@ -372,10 +372,10 @@ public class ProjectController
         } catch (IllegalArgumentException e) {
             model.addAttribute("ALSErrors", List.of(e.getMessage()));
             if (replacement != null) {
-                als = ALSDtoMapper.toDto(replacement, sizeBounds);
+                als = DtoImageAssembler.toAlsDto(replacement, sizeBounds);
             }
             model.addAttribute("als", als);
-            model.addAttribute("project", ProjectDtoMapper.toDto(projectService.findById(projectId), null));
+            model.addAttribute("project", DtoImageAssembler.toProjectDto(projectService.findById(projectId), null));
             model.addAttribute("projectId", projectId);
             model.addAttribute("alsId", alsId);
             return "alss/als";
@@ -398,13 +398,13 @@ public class ProjectController
                 ProjectDtoMapper.toDto(projectService.findById(projectId), null);
 
         ALSDTO als =
-                ALSDtoMapper.toDto(projectService.findALSInProject(projectId, alsId), null);
+                DtoImageAssembler.toAlsDto(projectService.findALSInProject(projectId, alsId), null);
 
         LC lcDomain = projectService.findLCInProject(projectId, alsId, lcId);
 
         model.addAttribute("project", project);
         model.addAttribute("als", als);
-        LCDTO lcForm = LCDtoMapper.toDto(lcDomain, sizeBounds);
+        LCDTO lcForm = DtoImageAssembler.toLCDto(lcDomain, sizeBounds);
         model.addAttribute("lc", lcForm);
         addEquipmentList(model, equipmentService);
         model.addAttribute("projectId", projectId);
@@ -428,7 +428,7 @@ public class ProjectController
             ALS candidateALS = alsService.replaceControlModule(sourceALS.copy(), replacement);
             preview = projectService.previewALSReplacement(projectId, alsId, candidateALS);
             updatedALS = candidateALS;
-            lcForm = LCDtoMapper.toDto(replacement, sizeBounds);
+            lcForm = DtoImageAssembler.toLCDto(replacement, sizeBounds);
         } catch (ValidationSizeException exception) {
             model.addAttribute("errors", ValidationErrorFormatter.format(exception.getValidationResult()));
             preview = projectService.findById(projectId);
@@ -436,8 +436,8 @@ public class ProjectController
             model.addAttribute("errors", List.of(exception.getMessage()));
             preview = projectService.findById(projectId);
         }
-        model.addAttribute("project", ProjectDtoMapper.toDto(preview, null));
-        model.addAttribute("als", ALSDtoMapper.toDto(updatedALS, null));
+        model.addAttribute("project", DtoImageAssembler.toProjectDto(preview, null));
+        model.addAttribute("als", DtoImageAssembler.toAlsDto(updatedALS, null));
         model.addAttribute("lc", lcForm);
         addEquipmentList(model, equipmentService);
         model.addAttribute("projectId", projectId);
@@ -491,7 +491,7 @@ public class ProjectController
                     ALSDtoMapper.toDto(projectService.findALSInProject(projectId, alsId), null)
             );
 
-            LCDTO lcForm = replacement == null ? lc : LCDtoMapper.toDto(replacement, sizeBounds);
+            LCDTO lcForm = replacement == null ? lc : DtoImageAssembler.toLCDto(replacement, sizeBounds);
             model.addAttribute("lc", lcForm);
         addEquipmentList(model, equipmentService);
 
@@ -527,16 +527,16 @@ public class ProjectController
             Model model
     ) {
         ProjectDTO project =
-                ProjectDtoMapper.toDto(projectService.findById(projectId), null);
+                DtoImageAssembler.toProjectDto(projectService.findById(projectId), null);
 
         ALSDTO als =
-                ALSDtoMapper.toDto(projectService.findALSInProject(projectId, alsId), null);
+                DtoImageAssembler.toAlsDto(projectService.findALSInProject(projectId, alsId), null);
 
         LBC lbcDomain = projectService.findLBCInProject(projectId, alsId, lbcId);
 
         model.addAttribute("project", project);
         model.addAttribute("als", als);
-        LBCDTO lbcForm = LBCDtoMapper.toDto(lbcDomain, sizeBounds);
+        LBCDTO lbcForm = DtoImageAssembler.toLBCDto(lbcDomain);
         model.addAttribute("lbc", lbcForm);
         addEquipmentList(model, equipmentService);
         model.addAttribute("projectId", projectId);
@@ -560,7 +560,7 @@ public class ProjectController
             ALS candidateALS = alsService.replaceControlModule(sourceALS.copy(), replacement);
             preview = projectService.previewALSReplacement(projectId, alsId, candidateALS);
             updatedALS = candidateALS;
-            lbcForm = LBCDtoMapper.toDto(replacement, sizeBounds);
+            lbcForm = DtoImageAssembler.toLBCDto(replacement);
         } catch (ValidationSizeException exception) {
             model.addAttribute("errors", ValidationErrorFormatter.format(exception.getValidationResult()));
             preview = projectService.findById(projectId);
@@ -568,8 +568,8 @@ public class ProjectController
             model.addAttribute("errors", List.of(exception.getMessage()));
             preview = projectService.findById(projectId);
         }
-        model.addAttribute("project", ProjectDtoMapper.toDto(preview, null));
-        model.addAttribute("als", ALSDtoMapper.toDto(updatedALS, null));
+        model.addAttribute("project", DtoImageAssembler.toProjectDto(preview, null));
+        model.addAttribute("als", DtoImageAssembler.toAlsDto(updatedALS, null));
         model.addAttribute("lbc", lbcForm);
         addEquipmentList(model, equipmentService);
         model.addAttribute("projectId", projectId);
@@ -615,7 +615,7 @@ public class ProjectController
 
             model.addAttribute("als", ALSDtoMapper.toDto(projectService.findALSInProject(projectId, alsId), null));
 
-            LBCDTO lbcForm = replacement == null ? lbc : LBCDtoMapper.toDto(replacement, sizeBounds);
+            LBCDTO lbcForm = replacement == null ? lbc : DtoImageAssembler.toLBCDto(replacement);
             model.addAttribute("lbc", lbcForm);
         addEquipmentList(model, equipmentService);
 
@@ -640,13 +640,13 @@ public class ProjectController
             Model model
     ) {
         ProjectDTO project =
-                ProjectDtoMapper.toDto(projectService.findById(projectId), null);
+                DtoImageAssembler.toProjectDto(projectService.findById(projectId), null);
 
         ALSDTO als =
-                ALSDtoMapper.toDto(projectService.findALSInProject(projectId, alsId), null);
+                DtoImageAssembler.toAlsDto(projectService.findALSInProject(projectId, alsId), null);
 
         LBDTO lb =
-                LBDtoMapper.toDto(
+                DtoImageAssembler.toLBDto(
                         projectService.findLBInProject(projectId, alsId, lbId),
                         sizeBounds
                 );
@@ -674,7 +674,7 @@ public class ProjectController
         ALS updatedALS = sourceALS;
         LB replacement = null;
         try {
-            replacement = LBDtoMapper.toDomain(lb, sizeBounds);
+            replacement = LBDtoMapper.toDomain(lb);
             ALS candidateALS = alsService.replaceLB(sourceALS.copy(), lbId, replacement);
             preview = projectService.previewALSReplacement(projectId, alsId, candidateALS);
             updatedALS = candidateALS;
@@ -686,10 +686,10 @@ public class ProjectController
             preview = projectService.findById(projectId);
         }
         if (replacement != null) {
-            lb = LBDtoMapper.toDto(replacement, sizeBounds);
+            lb = DtoImageAssembler.toLBDto(replacement);
         }
-        model.addAttribute("project", ProjectDtoMapper.toDto(preview, null));
-        model.addAttribute("als", ALSDtoMapper.toDto(updatedALS, null));
+        model.addAttribute("project", DtoImageAssembler.toProjectDto(preview, null));
+        model.addAttribute("als", DtoImageAssembler.toAlsDto(updatedALS, null));
         model.addAttribute("lb", lb);
         model.addAttribute("projectId", projectId);
         model.addAttribute("alsId", alsId);
@@ -733,7 +733,7 @@ public class ProjectController
                     ValidationErrorFormatter.format(e.getValidationResult())
             );
             if (replacement != null) {
-                lb = LBDtoMapper.toDto(replacement, sizeBounds);
+                lb = DtoImageAssembler.toLBDto(replacement);
             }
 
             model.addAttribute("project", ProjectDtoMapper.toDto(projectService.findById(projectId), null));

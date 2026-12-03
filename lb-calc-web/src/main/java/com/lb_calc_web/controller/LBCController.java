@@ -59,7 +59,7 @@ public class LBCController extends BaseCatalogController {
                 "depth", "displayPurpose", "accessSort", "paymentPurpose", "printerPurpose",
                 "colorBody", "colorDoor");
         Pageable pageable = CatalogPageSupport.pageable(page, size, sort, direction, "id", allowedSorts);
-        var result = lbcService.findPage(filter, pageable).map(lbc -> LBCDtoMapper.toDto(lbc, null));
+        var result = lbcService.findPage(filter, pageable).map(lbc -> DtoImageAssembler.toLBCDto(lbc, null));
         model.addAttribute("lbcs", result.getContent());
         model.addAttribute("filters", filter);
         CatalogPageSupport.addModelAttributes(model, result, pageable);
@@ -75,7 +75,7 @@ public class LBCController extends BaseCatalogController {
         logger.debug("Открытие страницы создания LBC");
 
         LBC domain = lbcService.createLBC();
-        LBCDTO lbc = LBCDtoMapper.toDto(domain, sizeBounds);
+        LBCDTO lbc = LBCDtoMapper.toDto(domain);
         model.addAttribute("lbc", lbc);
         addEquipmentList(model, equipmentService);
 
@@ -96,7 +96,7 @@ public class LBCController extends BaseCatalogController {
                 id
         );
 
-        LBCDTO lbc = LBCDtoMapper.toDto(lbcService.findById(id), sizeBounds);
+        LBCDTO lbc = DtoImageAssembler.toLBCDto(lbcService.findById(id));
         model.addAttribute("lbc", lbc);
         addEquipmentList(model, equipmentService);
 
@@ -110,7 +110,7 @@ public class LBCController extends BaseCatalogController {
         try {
             LBC domain = LBCDtoMapper.toDomain(lbc, sizeBounds, equipmentService.findAll());
 lbcService.validateForSave(domain);
-            lbc = LBCDtoMapper.toDto(domain, sizeBounds);
+            lbc = DtoImageAssembler.toLBCDto(domain);
         } catch (ValidationSizeException exception) {
             model.addAttribute("errors", ValidationErrorFormatter.format(exception.getValidationResult()));
         } catch (IllegalArgumentException | NoSuchElementException exception) {
