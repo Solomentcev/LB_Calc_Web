@@ -85,7 +85,7 @@ public final class LBCEntityMapper {
             return null;
         }
         LBCEntity entity = LBCEntity.create();
-        updateEntity(domain, entity, equipmentLookup);
+        updateEntity(domain, entity, equipmentEntities);
         return entity;
     }
 

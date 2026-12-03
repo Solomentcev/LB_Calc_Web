@@ -66,7 +66,7 @@ public final class ALSEntityMapper {
         Objects.requireNonNull(moduleEntities, "Список модулей не должен быть null");
 
         ALSEntity entity = new ALSEntity();
-        updateEntity(domain, entity, moduleResolver);
+        updateEntity(domain, entity, moduleEntities);
         return entity;
     }
 

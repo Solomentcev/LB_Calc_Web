@@ -74,7 +74,7 @@ public final class LCEntityMapper {
             return null;
         }
         LCEntity entity = LCEntity.create();
-        updateEntity(domain, entity, equipmentLookup);
+        updateEntity(domain, entity, equipmentEntities);
         return entity;
     }
 

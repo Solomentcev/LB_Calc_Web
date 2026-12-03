@@ -1,6 +1,7 @@
 package com.lb_calc_web.mapper.entity;
 
 import com.lb_calc_web.domain.model.ALS;
+import com.lb_calc_web.domain.model.Employee;
 import com.lb_calc_web.domain.model.Project;
 import com.lb_calc_web.entity.ALSEntity;
 import com.lb_calc_web.entity.EmployeeEntity;
@@ -94,8 +95,8 @@ public final class ProjectEntityMapper {
      * Создаёт новую ProjectEntity из доменного проекта.
      *
      * @param domain доменный проект
-     * @param employeeResolver преобразователь Employee → EmployeeEntity
-     * @param alsResolver функция разрешения ALS в ALSEntity
+     * @param createdBy сохранённая сущность автора проекта
+     * @param alsEntities заранее разрешённые сущности ALS
      * @return новая persistence-сущность
      */
     public static ProjectEntity toEntity(
@@ -115,8 +116,9 @@ public final class ProjectEntityMapper {
         updateEntity(
                 domain,
                 entity,
-                employeeResolver,
-                alsResolver
+                createdBy,
+                updatedBy,
+                alsEntities
         );
 
         return entity;
@@ -128,8 +130,8 @@ public final class ProjectEntityMapper {
      *
      * @param domain доменный проект
      * @param entity существующая persistence-сущность
-     * @param employeeResolver преобразователь Employee → EmployeeEntity
-     * @param alsResolver функция разрешения ALS в ALSEntity
+     * @param createdBy сохранённая сущность автора проекта
+     * @param alsEntities заранее разрешённые сущности ALS
      */
     public static void updateEntity(
             Project domain,
