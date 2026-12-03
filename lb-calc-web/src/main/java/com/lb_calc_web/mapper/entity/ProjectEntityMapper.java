@@ -30,7 +30,7 @@ public final class ProjectEntityMapper {
      * Преобразует ProjectEntity в доменный Project.
      *
      * @param entity persistence-модель проекта
-     * @param alsMapper восстановление доменной ALS из JPA-сущности
+     * @param bounds настройки геометрии для восстановления вложенных модулей
      * @return доменный проект
      */
     public static Project toDomain(

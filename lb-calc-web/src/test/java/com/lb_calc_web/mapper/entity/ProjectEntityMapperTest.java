@@ -95,10 +95,7 @@ class ProjectEntityMapperTest {
         ProjectEntity entity = ProjectEntityMapper.toEntity(domain, employeeEntity, employeeEntity, Map.of());
         entity.setDescription("Устаревшее описание");
 
-        Project restored = ProjectEntityMapper.toDomain(
-                entity,
-                alsEntity -> ALSEntityMapper.toDomain(alsEntity, TestDataFactory.createSizeBounds())
-        );
+        Project restored = ProjectEntityMapper.toDomain(entity, TestDataFactory.createSizeBounds());
 
         assertEquals(domain.getDescription(), restored.getDescription());
     }
