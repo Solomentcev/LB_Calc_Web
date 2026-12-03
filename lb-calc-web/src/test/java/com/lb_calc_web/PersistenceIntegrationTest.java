@@ -267,7 +267,7 @@ class PersistenceIntegrationTest {
         lbcFunctional.setAccess(Set.of(AccessPurpose.BAR_CODE));
         lbcFunctional.setPayment(PaymentPurpose.NONE);
         lbcFunctional.setPrinter(PrinterPurpose.ABSENT);
-        dto.getLBC().setSelectedEquipment(List.of(TestDataFactory.selectedEquipment(saved.getId(), 1)));
+        dto.getLBC().setSelectedEquipment(List.of(selectedEquipment(saved, 1)));
 
         ALS domainALS = restoreAlsDto(dto);
         Map<Module, ModuleEntity> resolvedModules = new HashMap<>();
@@ -409,9 +409,9 @@ class PersistenceIntegrationTest {
         lbcFunctional.setPayment(PaymentPurpose.NONE);
         lbcFunctional.setPrinter(PrinterPurpose.ABSENT);
         lbcALS.getLBC().setSelectedEquipment(List.of(
-                TestDataFactory.selectedEquipment(display.getId(), 1),
-                TestDataFactory.selectedEquipment(barcode.getId(), 2),
-                TestDataFactory.selectedEquipment(rfid.getId(), 1)));
+                selectedEquipment(display, 1),
+                selectedEquipment(barcode, 2),
+                selectedEquipment(rfid, 1)));
 
         ALS domainALS = restoreAlsDto(lbcALS);
         Map<Module, ModuleEntity> resolvedModules = new HashMap<>();
@@ -802,6 +802,13 @@ class PersistenceIntegrationTest {
             SecurityContextHolder.clearContext();
         }
     }
+    private com.lb_calc_web.dto.EquipmentDTO selectedEquipment(Equipment equipment, int quantity) {
+        com.lb_calc_web.dto.EquipmentDTO dto =
+                com.lb_calc_web.mapper.dto.EquipmentDtoMapper.toDto(equipment);
+        dto.setQuantity(quantity);
+        return dto;
+    }
+
     private Equipment persistEquipment(
             EquipmentFunctionalType functionalType,
             com.lb_calc_web.domain.equipment.EquipmentPurpose purpose,
