@@ -64,7 +64,7 @@ class LCDtoMapperTest {
     }
 
     @Test
-    void toDomain_shouldResolveOnlySelectedEquipmentIds() {
+    void toDomain_shouldRestoreSelectedEquipmentFromFormFields() {
 LCDTO dto = TestDataFactory.validLCDTO(10L);
         com.lb_calc_web.dto.EquipmentDTO selected = new com.lb_calc_web.dto.EquipmentDTO();
         selected.setId(502L);
