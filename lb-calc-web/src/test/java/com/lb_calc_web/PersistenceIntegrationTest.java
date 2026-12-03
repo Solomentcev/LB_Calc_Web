@@ -137,6 +137,15 @@ class PersistenceIntegrationTest {
                 .collect(java.util.stream.Collectors.toMap(EquipmentEntity::getId, entity -> entity));
     }
 
+    private List<ModuleEntity> resolveModules(
+            ALS als,
+            Map<Module, ModuleEntity> cache
+    ) {
+        return als.getModules().stream()
+                .map(module -> cache.computeIfAbsent(module, this::saveModule))
+                .toList();
+    }
+
     private ModuleEntity saveModule(Module module) {
         if (module instanceof LB lb) {
             return lbRepository.saveAndFlush(LBEntityMapper.toEntity(lb));
@@ -262,13 +271,7 @@ class PersistenceIntegrationTest {
 
         ALS domainALS = restoreAlsDto(dto);
         Map<Module, ModuleEntity> resolvedModules = new HashMap<>();
-        ALSEntity alsEntity = ALSEntityMapper.toEntity(
-                domainALS,
-                module -> resolvedModules.computeIfAbsent(
-                        module,
-                        candidate -> saveModule(candidate)
-                )
-        );
+        ALSEntity alsEntity = ALSEntityMapper.toEntity(domainALS, resolveModules(domainALS, resolvedModules));
         alsRepository.saveAndFlush(alsEntity);
         entityManager.clear();
 
@@ -316,13 +319,7 @@ class PersistenceIntegrationTest {
         domainALS.addStorageModule(TestDataFactory.validLB(303L));
         Map<Module, ModuleEntity> resolvedModules = new HashMap<>();
 
-        ALSEntity alsEntity = ALSEntityMapper.toEntity(
-                domainALS,
-                module -> resolvedModules.computeIfAbsent(
-                        module,
-                        candidate -> saveModule(candidate)
-                )
-        );
+        ALSEntity alsEntity = ALSEntityMapper.toEntity(domainALS, resolveModules(domainALS, resolvedModules));
         alsEntity = alsRepository.saveAndFlush(alsEntity);
 
         Employee createdBy = EmployeeEntityMapper.toDomain(employeeEntity);
@@ -419,13 +416,7 @@ class PersistenceIntegrationTest {
         ALS domainALS = restoreAlsDto(lbcALS);
         Map<Module, ModuleEntity> resolvedModules = new HashMap<>();
 
-        ALSEntity alsEntity = ALSEntityMapper.toEntity(
-                domainALS,
-                module -> resolvedModules.computeIfAbsent(
-                        module,
-                        candidate -> saveModule(candidate)
-                )
-        );
+        ALSEntity alsEntity = ALSEntityMapper.toEntity(domainALS, resolveModules(domainALS, resolvedModules));
         Long alsId = alsRepository.saveAndFlush(alsEntity).getId();
 
         entityManager.clear();
@@ -469,17 +460,11 @@ class PersistenceIntegrationTest {
         ALS changedALS = TestDataFactory.restoreALS(changedDTO);
 
         Map<Module, ModuleEntity> resolvedModules = new HashMap<>();
-        java.util.function.Function<Module, ModuleEntity> moduleResolver =
-                module -> resolvedModules.computeIfAbsent(
-                        module,
-                        candidate -> saveModule(candidate)
-                );
-
         ALSEntity originalEntity = alsRepository.saveAndFlush(
-                ALSEntityMapper.toEntity(originalALS, moduleResolver)
+                ALSEntityMapper.toEntity(originalALS, resolveModules(originalALS, resolvedModules))
         );
         ALSEntity otherEntity = alsRepository.saveAndFlush(
-                ALSEntityMapper.toEntity(otherALS, moduleResolver)
+                ALSEntityMapper.toEntity(otherALS, resolveModules(otherALS, resolvedModules))
         );
 
         Project domainProject = new Project(
@@ -503,7 +488,7 @@ class PersistenceIntegrationTest {
         Long otherAlsId = otherEntity.getId();
 
         ALSEntity changedEntity = alsRepository.saveAndFlush(
-                ALSEntityMapper.toEntity(changedALS, moduleResolver)
+                ALSEntityMapper.toEntity(changedALS, resolveModules(changedALS, resolvedModules))
         );
         Long changedAlsId = changedEntity.getId();
 
