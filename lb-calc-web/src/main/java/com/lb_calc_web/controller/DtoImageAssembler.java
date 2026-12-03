@@ -22,8 +22,6 @@ import com.lb_calc_web.service.image.LBCImageService;
 import com.lb_calc_web.service.image.LCImageService;
 import com.lb_calc_web.domain.configuration.SizeBounds;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
 
 /**
  * Формирует графические поля DTO на границе представления.
@@ -49,15 +47,15 @@ public final class DtoImageAssembler {
             return dto;
         }
 
-        Map<ALSDTO, Integer> quantityALS = new LinkedHashMap<>();
-        for (Map.Entry<ALS, Integer> entry : domain.getQuantityALS().entrySet()) {
-            ALS als = entry.getKey();
-            quantityALS.put(
-                    addAlsImages(als, ALSDtoMapper.toDto(als), bounds),
-                    entry.getValue()
-            );
+        /*
+         * DTO-маппер уже сформировал карту в том же порядке, что и доменный проект.
+         * Поля изображений не участвуют в equals/hashCode DTO, поэтому ключи можно
+         * дополнить изображениями без пересоздания DTO и повторного обхода модулей.
+         */
+        var alsDtos = dto.getQuantityALS().keySet().iterator();
+        for (ALS als : domain.getQuantityALS().keySet()) {
+            addAlsImages(als, alsDtos.next(), bounds);
         }
-        dto.setQuantityALS(quantityALS);
         return dto;
     }
 
