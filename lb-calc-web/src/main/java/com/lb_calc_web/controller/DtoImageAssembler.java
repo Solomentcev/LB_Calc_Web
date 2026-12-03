@@ -44,29 +44,18 @@ public final class DtoImageAssembler {
 
     /** Преобразует проект в DTO и добавляет изображения всех конфигураций ALS. */
     public static ProjectDTO toProjectDto(Project domain, SizeBounds bounds) {
-        ProjectDTO dto = ProjectDtoMapper.toDto(domain, null);
+        ProjectDTO dto = ProjectDtoMapper.toDto(domain);
         if (domain == null || dto == null) {
             return dto;
         }
 
         Map<ALSDTO, Integer> quantityALS = new LinkedHashMap<>();
-        int physicalIndex = 0;
         for (Map.Entry<ALS, Integer> entry : domain.getQuantityALS().entrySet()) {
             ALS als = entry.getKey();
-            int quantity = entry.getValue();
-
             quantityALS.put(
                     addAlsImages(als, ALSDtoMapper.toDto(als), bounds),
-                    quantity
+                    entry.getValue()
             );
-
-            for (int index = 0; index < quantity; index++) {
-                if (physicalIndex < dto.getAlsList().size()) {
-                    ALSDTO physicalALS = dto.getAlsList().get(physicalIndex);
-                    addAlsImages(als, physicalALS, bounds);
-                }
-                physicalIndex++;
-            }
         }
         dto.setQuantityALS(quantityALS);
         return dto;

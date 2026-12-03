@@ -48,7 +48,7 @@ public final class ProjectDtoMapper {
     }
 
     /** Преобразует доменный проект в DTO, включая состав и количество ALS. */
-    public static ProjectDTO toDto(Project domain, SizeBounds bounds) {
+    public static ProjectDTO toDto(Project domain) {
         if (domain == null) {
             return null;
         }
@@ -139,6 +139,11 @@ public final class ProjectDtoMapper {
         );
 
         return dto;
+    }
+
+    /** Совместимый вызов преобразования без генерации изображений. */
+    public static ProjectDTO toDto(Project domain, SizeBounds bounds) {
+        return toDto(domain);
     }
 
     /**
