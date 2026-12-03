@@ -196,7 +196,7 @@ class ALSServiceTest {
 
         assertNotNull(restored);
         assertEquals(17L, restored.getId());
-        verify(equipmentService).findAll();
+        verifyNoInteractions(equipmentService);
     }
 
     @Test
