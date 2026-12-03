@@ -10,7 +10,7 @@ import com.lb_calc_web.service.LBCService;
 import com.lb_calc_web.service.LCService;
 import com.lb_calc_web.service.ProjectService;
 import com.lb_calc_web.service.export.ProjectExcelExportService;
-import com.lb_calc_web.service.validation.size.SizeBounds;
+import com.lb_calc_web.domain.configuration.SizeBounds;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
