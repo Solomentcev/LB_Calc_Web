@@ -75,7 +75,7 @@ public class LBCController extends BaseCatalogController {
         logger.debug("Открытие страницы создания LBC");
 
         LBC domain = lbcService.createLBC();
-        LBCDTO lbc = LBCDtoMapper.toDto(domain);
+        LBCDTO lbc = DtoImageAssembler.toLBCDto(domain);
         model.addAttribute("lbc", lbc);
         addEquipmentList(model, equipmentService);
 

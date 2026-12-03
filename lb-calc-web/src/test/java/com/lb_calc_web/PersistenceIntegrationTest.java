@@ -727,7 +727,10 @@ class PersistenceIntegrationTest {
                     projectId,
                     independentAlsId,
                     changedLBCDTO.getId(),
-                    LBCDtoMapper.toDomain(changedLBCDTO, TestDataFactory.createSizeBounds()));
+                    LBCDtoMapper.toDomain(
+                            changedLBCDTO,
+                            TestDataFactory.createSizeBounds(),
+                            equipmentService.findAll()));
             assertEquals(
                     Set.of(AccessPurpose.BAR_CODE),
                     LBCDtoMapper.toDto(changedWithLBC.getLBC(), null)
