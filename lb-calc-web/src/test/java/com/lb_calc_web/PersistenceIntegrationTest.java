@@ -701,15 +701,15 @@ class PersistenceIntegrationTest {
                     EquipmentFunctionalType.ACCESS, AccessPurpose.BAR_CODE,
                     EquipmentCategory.BAR_READER, "Сканер штрихкода для LC");
             changedLCDTO.getFunctionalConfiguration().setAccess(Set.of(AccessPurpose.BAR_CODE));
-            changedLCDTO.setSelectedEquipment(List.of(TestDataFactory.selectedEquipment(barcodeScanner.getId(), 1)));
+            com.lb_calc_web.dto.EquipmentDTO selectedBarcodeScanner =
+                    com.lb_calc_web.mapper.dto.EquipmentDtoMapper.toDto(barcodeScanner);
+            selectedBarcodeScanner.setQuantity(1);
+            changedLCDTO.setSelectedEquipment(List.of(selectedBarcodeScanner));
             ALS changedWithLC = projectService.saveControlModuleAtProject(
                     projectId,
                     changedALS.getId(),
                     changedLCDTO.getId(),
-                    LCDtoMapper.toDomain(
-                            changedLCDTO,
-                            TestDataFactory.createSizeBounds(),
-                            equipmentService.findAll()));
+                    LCDtoMapper.toDomain(changedLCDTO, TestDataFactory.createSizeBounds()));
             var selectedLCEquipment = LCDtoMapper.toDto(changedWithLC.getLC()).getSelectedEquipment();
             assertEquals(2, selectedLCEquipment.size());
             var selectedBarcodeScanner = selectedLCEquipment.stream()
@@ -722,15 +722,12 @@ class PersistenceIntegrationTest {
 
             LBCDTO changedLBCDTO = LBCDtoMapper.toDto(independentConfiguration.getLBC(), null);
             changedLBCDTO.getFunctionalConfiguration().setAccess(Set.of(AccessPurpose.BAR_CODE));
-            changedLBCDTO.setSelectedEquipment(List.of(TestDataFactory.selectedEquipment(barcodeScanner.getId(), 1)));
+            changedLBCDTO.setSelectedEquipment(List.of(selectedBarcodeScanner));
             ALS changedWithLBC = projectService.saveControlModuleAtProject(
                     projectId,
                     independentAlsId,
                     changedLBCDTO.getId(),
-                    LBCDtoMapper.toDomain(
-                            changedLBCDTO,
-                            TestDataFactory.createSizeBounds(),
-                            equipmentService.findAll()));
+                    LBCDtoMapper.toDomain(changedLBCDTO, TestDataFactory.createSizeBounds()));
             assertEquals(
                     Set.of(AccessPurpose.BAR_CODE),
                     LBCDtoMapper.toDto(changedWithLBC.getLBC(), null)
@@ -829,11 +826,7 @@ class PersistenceIntegrationTest {
     }
 
     private ALS restoreAlsDto(ALSDTO dto) {
-        ALS restored = ALSDtoMapper.toDomain(
-                dto,
-                TestDataFactory.createSizeBounds(),
-                equipmentService.findAll()
-        );
+        ALS restored = ALSDtoMapper.toDomain(dto, TestDataFactory.createSizeBounds());
         return alsService.prepareConfiguration(null, restored);
     }
 
