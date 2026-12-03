@@ -194,7 +194,7 @@ class ALSServiceTest {
         doReturn(17L).when(entity).getId();
         when(alsRepository.findEntityById(17L)).thenReturn(entity);
 
-        ALS restored = service.validateForSave(source.copy());
+        ALS restored = service.validateForSave(source);
 
         assertNotNull(restored);
         assertEquals(17L, restored.getId());
