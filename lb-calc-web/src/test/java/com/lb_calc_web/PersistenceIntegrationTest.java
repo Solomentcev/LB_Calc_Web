@@ -337,9 +337,9 @@ class PersistenceIntegrationTest {
 
         ProjectEntity projectEntity = ProjectEntityMapper.toEntity(
                 domainProject,
-                employee -> employeeRepository.findById(employee.getId())
-                        .orElseThrow(),
-                ignored -> alsRepository.findById(alsId).orElseThrow()
+                employeeEntity,
+                employeeEntity,
+                Map.of(domainALS, alsRepository.findById(alsId).orElseThrow())
         );
         ProjectEntity savedProject =
                 projectRepository.saveAndFlush(projectEntity);
@@ -479,9 +479,9 @@ class PersistenceIntegrationTest {
 
         ProjectEntity projectEntity = ProjectEntityMapper.toEntity(
                 domainProject,
-                employee -> employeeRepository.findById(employee.getId())
-                        .orElseThrow(),
-                als -> als.equals(originalALS) ? originalEntity : otherEntity
+                employeeEntity,
+                employeeEntity,
+                Map.of(originalALS, originalEntity, otherALS, otherEntity)
         );
         Long projectId = projectRepository.saveAndFlush(projectEntity).getId();
         Long originalAlsId = originalEntity.getId();
@@ -508,20 +508,13 @@ class PersistenceIntegrationTest {
         ProjectEntityMapper.updateEntity(
                 restoredProject,
                 managedProjectEntity,
-                employee -> employeeRepository.findById(employee.getId())
-                        .orElseThrow(),
-                als -> {
-                    if (als.equals(originalALS)) {
-                        return persistedConfigurations.get(originalAlsId);
-                    }
-                    if (als.equals(otherALS)) {
-                        return persistedConfigurations.get(otherAlsId);
-                    }
-                    if (als.equals(changedALS)) {
-                        return persistedConfigurations.get(changedAlsId);
-                    }
-                    throw new IllegalStateException("Неизвестная конфигурация ALS");
-                }
+                employeeEntity,
+                employeeEntity,
+                Map.of(
+                        originalALS, persistedConfigurations.get(originalAlsId),
+                        otherALS, persistedConfigurations.get(otherAlsId),
+                        changedALS, persistedConfigurations.get(changedAlsId)
+                )
         );
         projectRepository.saveAndFlush(managedProjectEntity);
         entityManager.clear();

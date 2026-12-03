@@ -24,6 +24,13 @@ class ProjectEntityMapperTest {
         return ModuleEntityMapper.toEntity(module, java.util.Map.of());
     }
 
+    private static ALSEntity toEntity(ALS als) {
+        return ALSEntityMapper.toEntity(
+                als,
+                als.getModules().stream().map(ProjectEntityMapperTest::toEntity).toList()
+        );
+    }
+
     @Test
     void roundTrip_shouldPreserveProjectFieldsAndAggregatedAlsQuantity() {
         LocalDate createdAt = LocalDate.of(2026, 10, 1);
@@ -47,15 +54,13 @@ class ProjectEntityMapperTest {
 
         EmployeeEntity employeeEntity = EmployeeEntityMapper.toEntity(employee);
         employeeEntity.setEncryptedPassword("HASH");
-        ALSEntity alsEntity = ALSEntityMapper.toEntity(
-                als,
-                ProjectEntityMapperTest::toEntity
-        );
+        ALSEntity alsEntity = toEntity(als);
 
         ProjectEntity entity = ProjectEntityMapper.toEntity(
                 domain,
-                ignored -> employeeEntity,
-                ignored -> alsEntity
+                employeeEntity,
+                employeeEntity,
+                Map.of(als, alsEntity)
         );
 
         assertEquals(1, entity.getAlsEntries().size());
@@ -90,13 +95,7 @@ class ProjectEntityMapperTest {
         Project domain = new Project("Проект", "Компания", createdAt, employee);
         EmployeeEntity employeeEntity = EmployeeEntityMapper.toEntity(employee);
         employeeEntity.setEncryptedPassword("HASH");
-        ProjectEntity entity = ProjectEntityMapper.toEntity(
-                domain,
-                ignored -> employeeEntity,
-                ignored -> {
-                    throw new AssertionError("ALS не ожидается");
-                }
-        );
+        ProjectEntity entity = ProjectEntityMapper.toEntity(domain, employeeEntity, employeeEntity, Map.of());
         entity.setDescription("Устаревшее описание");
 
         Project restored = ProjectEntityMapper.toDomain(
@@ -121,18 +120,16 @@ class ProjectEntityMapperTest {
         employeeEntity.setEncryptedPassword("HASH");
 
         ALS als = TestDataFactory.validALS(null);
-        ALSEntity alsEntity = ALSEntityMapper.toEntity(
-                als,
-                ProjectEntityMapperTest::toEntity
-        );
+        ALSEntity alsEntity = toEntity(als);
 
         Project initial = new Project("Проект", "Компания", createdAt, employee);
         initial.addALS(als);
 
         ProjectEntity entity = ProjectEntityMapper.toEntity(
                 initial,
-                ignored -> employeeEntity,
-                ignored -> alsEntity
+                employeeEntity,
+                employeeEntity,
+                Map.of(als, alsEntity)
         );
 
         var association = entity.getAlsEntries().get(0);
@@ -150,8 +147,9 @@ class ProjectEntityMapperTest {
         ProjectEntityMapper.updateEntity(
                 changed,
                 entity,
-                ignored -> employeeEntity,
-                ignored -> alsEntity
+                employeeEntity,
+                employeeEntity,
+                Map.of(als, alsEntity)
         );
 
         assertEquals(1, entity.getAlsEntries().size());
