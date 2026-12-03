@@ -427,7 +427,11 @@ public class ProjectController
             com.lb_calc_web.domain.model.LC replacement = LCDtoMapper.toDomain(lc, sizeBounds);
             ALS candidateALS = alsService.replaceControlModule(sourceALS.copy(), replacement);
             preview = projectService.previewALSReplacement(projectId, alsId, candidateALS);
-            updatedALS = candidateALS;
+            updatedALS = preview.getQuantityALS().keySet().stream()
+                    .filter(configuration -> alsId.equals(configuration.getId()))
+                    .findFirst()
+                    .orElseThrow(() -> new IllegalStateException(
+                            "Подготовленная ALS отсутствует в предварительном просмотре проекта"));
             lcForm = DtoImageAssembler.toLCDto(replacement, sizeBounds);
         } catch (ValidationSizeException exception) {
             model.addAttribute("errors", ValidationErrorFormatter.format(exception.getValidationResult()));
@@ -559,7 +563,11 @@ public class ProjectController
             com.lb_calc_web.domain.model.LBC replacement = LBCDtoMapper.toDomain(lbc, sizeBounds);
             ALS candidateALS = alsService.replaceControlModule(sourceALS.copy(), replacement);
             preview = projectService.previewALSReplacement(projectId, alsId, candidateALS);
-            updatedALS = candidateALS;
+            updatedALS = preview.getQuantityALS().keySet().stream()
+                    .filter(configuration -> alsId.equals(configuration.getId()))
+                    .findFirst()
+                    .orElseThrow(() -> new IllegalStateException(
+                            "Подготовленная ALS отсутствует в предварительном просмотре проекта"));
             lbcForm = DtoImageAssembler.toLBCDto(replacement);
         } catch (ValidationSizeException exception) {
             model.addAttribute("errors", ValidationErrorFormatter.format(exception.getValidationResult()));
