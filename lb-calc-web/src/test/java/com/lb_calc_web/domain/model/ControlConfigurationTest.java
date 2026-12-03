@@ -330,6 +330,33 @@ class ControlConfigurationTest {
 
 
     @Test
+    void prepareFunctionalEquipment_shouldPreservePreviousAlternativeForMissingRequirement() {
+        FunctionalConfiguration functional = functionalConfiguration(
+                DisplayPurpose.INCH_10, Set.of(AccessPurpose.RFID),
+                PaymentPurpose.NONE, PrinterPurpose.ABSENT);
+        Equipment selectedRfid = new Equipment(
+                81L, EquipmentFunctionalType.ACCESS, AccessPurpose.RFID,
+                EquipmentCategory.RFID_READER, "Выбранный RFID", "", 0, 0, 0);
+        Equipment alternativeDisplay = new Equipment(
+                82L, EquipmentFunctionalType.DISPLAY, DisplayPurpose.INCH_10,
+                EquipmentCategory.DISPLAY, "Прежний альтернативный дисплей", "", 0, 0, 0);
+        Equipment defaultDisplay = new Equipment(
+                83L, EquipmentFunctionalType.DISPLAY, DisplayPurpose.INCH_10,
+                EquipmentCategory.DISPLAY, "Дисплей по умолчанию", "", 0, 0, 0, true);
+
+        ControlConfiguration fallback = new ControlConfiguration(
+                functional, Map.of(alternativeDisplay, 1, selectedRfid, 1));
+        ControlConfiguration updated = new ControlConfiguration(
+                functional, Map.of(selectedRfid, 1));
+
+        updated.prepareFunctionalEquipment(
+                fallback, java.util.List.of(selectedRfid, alternativeDisplay, defaultDisplay));
+
+        assertEquals(Map.of(selectedRfid, 1, alternativeDisplay, 1), updated.getEquipment());
+    }
+
+
+    @Test
     void prepareFunctionalEquipment_shouldUseCombinedPaymentModelForSinglePaymentRequirement() {
         Equipment combinedPayment = new Equipment(
                 71L, EquipmentFunctionalType.PAYMENT, PaymentPurpose.CARDS_AND_CASH,
