@@ -351,6 +351,25 @@ class ControlConfigurationTest {
 
 
     @Test
+    void prepareFunctionalEquipment_shouldPreferExactDefaultModelOverCombinedDefaultModel() {
+        Equipment combinedPayment = new Equipment(
+                72L, EquipmentFunctionalType.PAYMENT, PaymentPurpose.CARDS_AND_CASH,
+                EquipmentCategory.PAYMENT_TERMINAL, "Комбинированный терминал", "", 0, 0, 0, true);
+        Equipment cardsPayment = new Equipment(
+                73L, EquipmentFunctionalType.PAYMENT, PaymentPurpose.CARDS,
+                EquipmentCategory.PAYMENT_TERMINAL, "Терминал для карт", "", 0, 0, 0, true);
+        ControlConfiguration configuration = new ControlConfiguration(
+                functionalConfiguration(
+                        DisplayPurpose.NONE, Set.of(), PaymentPurpose.CARDS, PrinterPurpose.ABSENT),
+                Map.of());
+
+        configuration.prepareFunctionalEquipment(null, java.util.List.of(combinedPayment, cardsPayment));
+
+        assertEquals(Map.of(cardsPayment, 1), configuration.getEquipment());
+    }
+
+
+    @Test
     void equalsAndHashCode_shouldCompareEquipmentAndQuantitiesWithoutMapOrder() {
         Equipment rfid = new Equipment(
                 901L, EquipmentFunctionalType.ACCESS, AccessPurpose.RFID,
