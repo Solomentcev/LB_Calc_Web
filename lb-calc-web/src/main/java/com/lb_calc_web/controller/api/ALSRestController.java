@@ -186,7 +186,7 @@ DtoImageAssembler.toAlsDto(alsService.createALS(), sizeBounds)
 
             dto.setId(0L);
 
-            ALS restored = ALSDtoMapper.toDomain(dto, sizeBounds, equipmentService.findAll());
+            ALS restored = ALSDtoMapper.toDomain(dto, sizeBounds);
             ALS savedDomain = alsService.saveALS(restored);
             ALSDTO saved = DtoImageAssembler.toAlsDto(savedDomain, sizeBounds);
 
@@ -213,7 +213,7 @@ DtoImageAssembler.toAlsDto(alsService.createALS(), sizeBounds)
 
             dto.setId(id);
 
-            ALS restored = ALSDtoMapper.toDomain(dto, sizeBounds, equipmentService.findAll());
+            ALS restored = ALSDtoMapper.toDomain(dto, sizeBounds);
             ALS savedDomain = alsService.saveALS(restored);
             ALSDTO saved = DtoImageAssembler.toAlsDto(savedDomain, sizeBounds);
 
