@@ -25,6 +25,7 @@ import com.lb_calc_web.service.validation.size.SizeValidator;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -58,6 +59,7 @@ public class ProjectService {
     private final EmployeeService employeeService;
     private final SizeValidator sizeValidator;
     private final SizeBounds sizeBounds;
+    private final String projectDefaultCompany;
 
     public ProjectService(
             ProjectRepository projectRepository,
@@ -66,7 +68,8 @@ public class ProjectService {
             ALSService alsService,
             EmployeeService employeeService,
             SizeValidator sizeValidator,
-            SizeBounds sizeBounds
+            SizeBounds sizeBounds,
+            @Value("${project.company.default:Заказчик}") String projectDefaultCompany
     ) {
         this.projectRepository = projectRepository;
         this.alsRepository = alsRepository;
@@ -75,6 +78,7 @@ public class ProjectService {
         this.employeeService = employeeService;
         this.sizeValidator = sizeValidator;
         this.sizeBounds = sizeBounds;
+        this.projectDefaultCompany = projectDefaultCompany;
     }
 
     /**
@@ -184,7 +188,12 @@ return projectRepository.findAllWithUsers()
                 : projectRepository.findById(requested.getId()).orElseThrow(() ->
                 new NoSuchElementException("Проект с id " + requested.getId() + " не найден"));
         Employee currentEmployee = employeeService.getCurrentEmployee();
-        assertCanModifyProject(existing, currentEmployee);
+        assertCanModifyProject(
+                existing == null || existing.getCreatedBy() == null
+                        ? null
+                        : existing.getCreatedBy().getId(),
+                currentEmployee
+        );
         LocalDate today = LocalDate.now();
 
         String company = requested.getCompany();
@@ -276,7 +285,7 @@ return projectRepository.findAllWithUsers()
                 new NoSuchElementException("Проект с id " + id + " не найден"));
 
         assertCanModifyProject(
-                entity,
+                entity.getCreatedBy() == null ? null : entity.getCreatedBy().getId(),
                 employeeService.getCurrentEmployee()
         );
 
@@ -586,7 +595,12 @@ return projectRepository.findAllWithUsers()
                 : projectRepository.findById(requested.getId()).orElseThrow(() ->
                 new NoSuchElementException("Проект с id " + requested.getId() + " не найден"));
         Employee currentEmployee = employeeService.getCurrentEmployee();
-        assertCanModifyProject(existing, currentEmployee);
+        assertCanModifyProject(
+                existing == null || existing.getCreatedBy() == null
+                        ? null
+                        : existing.getCreatedBy().getId(),
+                currentEmployee
+        );
         LocalDate today = LocalDate.now();
 
         String company = requested.getCompany();
@@ -689,7 +703,12 @@ return projectRepository.findAllWithUsers()
         ProjectEntity existing = projectRepository.findById(domain.getId()).orElseThrow(() ->
                 new NoSuchElementException("Проект с id " + domain.getId() + " не найден"));
         Employee currentEmployee = employeeService.getCurrentEmployee();
-        assertCanModifyProject(existing, currentEmployee);
+        assertCanModifyProject(
+                existing == null || existing.getCreatedBy() == null
+                        ? null
+                        : existing.getCreatedBy().getId(),
+                currentEmployee
+        );
 
         domain.setUpdatedBy(currentEmployee);
 
@@ -738,17 +757,18 @@ return projectRepository.findAllWithUsers()
      * <p>Администратор может изменять любой проект.
      * Менеджер может изменять только проекты, которые он создал.</p>
      *
-     * @param project существующий проект или {@code null} при создании
+     * @param ownerId идентификатор владельца проекта или {@code null} при создании
      * @param currentEmployee текущий сотрудник
      * @throws AccessDeniedException если изменение запрещено
      */
     private void assertCanModifyProject(
-            ProjectEntity project,
+            Long ownerId,
             Employee currentEmployee
     ) {
-        logger.debug("Выполнение assertCanModifyProject: projectId={}, currentEmployeeId={}", project == null ? null : project.getId(), currentEmployee == null ? null : currentEmployee.getId());
+        logger.debug("Проверка прав изменения проекта: ownerId={}, currentEmployeeId={}",
+                ownerId, currentEmployee == null ? null : currentEmployee.getId());
 
-        if (project == null) {
+        if (ownerId == null) {
             return;
         }
 
@@ -763,12 +783,8 @@ return projectRepository.findAllWithUsers()
             return;
         }
 
-        boolean isOwner =
-                currentEmployee.getRole() == Role.ROLE_MANAGER
-                        && Objects.equals(
-                                currentEmployee.getId(),
-                                project.getCreatedBy().getId()
-                        );
+        boolean isOwner = currentEmployee.getRole() == Role.ROLE_MANAGER
+                && Objects.equals(currentEmployee.getId(), ownerId);
 
         if (!isOwner) {
             throw new AccessDeniedException(
@@ -876,7 +892,7 @@ return projectRepository.findAllWithUsers()
      * @return название компании по умолчанию
      */
     private String getDefaultCompany() {
-        String configured = sizeBounds.getProjectDefaultCompany();
+        String configured = projectDefaultCompany;
 
         if (configured.contains("Ð")
                 || configured.contains("Ñ")

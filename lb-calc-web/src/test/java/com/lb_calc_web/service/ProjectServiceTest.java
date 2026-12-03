@@ -54,7 +54,8 @@ class ProjectServiceTest {
                         alsService,
                         employeeService,
                         TestDataFactory.createSizeValidator(),
-                        TestDataFactory.createSizeBounds(java.util.Map.of("project.company.default", "TEST_COMPANY"))
+                        TestDataFactory.createSizeBounds(),
+                        "TEST_COMPANY"
                 );
     }
 

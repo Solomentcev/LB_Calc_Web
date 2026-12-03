@@ -88,7 +88,6 @@ public class SizeBounds {
     @Value("${als.color.body.default}") private String alsDefaultBodyColor;
     @Value("${als.color.door.default}") private String alsDefaultDoorColor;
     @Value("${als.position.control-module.default}") private String alsDefaultControlPosition;
-    @Value("${project.company.default:Заказчик}") private String projectDefaultCompany;
 
     public SizeBounds(
             @Value("${size.frame.upper.min}") int upperFrameMin,
@@ -443,7 +442,6 @@ public class SizeBounds {
     public PositionControlModule getAlsDefaultControlPosition() {
         return enumValue(alsDefaultControlPosition, PositionControlModule.class);
     }
-    public String getProjectDefaultCompany() { return projectDefaultCompany; }
 
     private static FunctionalConfiguration defaultFunctionalConfiguration(
             String display, String access, String payment, String printer) {
