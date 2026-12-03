@@ -323,13 +323,7 @@ public class ProjectController
     ) {
         ALS replacement = null;
         try {
-            ALS persistedALS = projectService.findALSInProject(projectId, alsId);
             als.setId(alsId);
-            // Состав управляющего модуля редактируется в отдельной форме.
-            // Сохраняем актуальную серверную конфигурацию, а не скрытые поля формы ALS.
-            ALSDTO persisted = DtoImageAssembler.toAlsDto(persistedALS, sizeBounds);
-            als.setLC(persisted.getLC());
-            als.setLBC(persisted.getLBC());
             ALS restored = ALSDtoMapper.toDomain(als, sizeBounds);
             replacement = restored;
             ALS savedALS = projectService.replaceALSandSaveProject(
