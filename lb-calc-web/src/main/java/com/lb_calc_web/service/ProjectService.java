@@ -473,10 +473,10 @@ return projectRepository.findAllWithUsers()
     }
 
     /**
-     * Сохраняет LB конкретного ALS конкретного проекта.
+     * Сохраняет выбранный LB конкретного ALS проекта и возвращает его сохранённую модель.
      */
     @Transactional
-    public ALS saveLBAtProject(
+    public LB saveLBAtProject(
             Long projectId,
             Long alsId,
             Long lbId,
@@ -484,16 +484,26 @@ return projectRepository.findAllWithUsers()
     ) {
         logger.debug("Сохранение LB в проекте: projectId={}, alsId={}, lbId={}", projectId, alsId, lbId);
 
-        Objects.requireNonNull(
-                replacement,
-                "LB не должен быть null"
-        );
+        Objects.requireNonNull(replacement, "LB не должен быть null");
 
         Project domain = findById(projectId);
         ALS original = findDomainALS(domain, alsId);
-        int originalLbCount = (int) original.getStorageModules().stream()
+        List<LB> originalLBs = original.getStorageModules().stream()
                 .filter(LB.class::isInstance)
-                .count();
+                .map(LB.class::cast)
+                .toList();
+        int lbIndex = -1;
+        for (int index = 0; index < originalLBs.size(); index++) {
+            if (Objects.equals(originalLBs.get(index).getId(), lbId)) {
+                lbIndex = index;
+                break;
+            }
+        }
+        if (lbIndex < 0) {
+            throw new NoSuchElementException(
+                    "LB с id " + lbId + " не найден в ALS " + alsId
+            );
+        }
 
         replacement.setId(lbId);
         ALS updated = alsService.replaceLB(original.copy(), lbId, replacement);
@@ -501,22 +511,18 @@ return projectRepository.findAllWithUsers()
 
         Project savedProject = saveDomainProject(domain);
         ALS savedALS = findDomainALS(savedProject, updated);
-
-        /*
-         * После изменения конфигурации LB получает новый persistence ID.
-         * Проверять прежний ID нельзя: он идентифицировал исходную запись,
-         * а не новую конфигурацию.
-         */
-        long savedLbCount = savedALS.getStorageModules().stream()
+        List<LB> savedLBs = savedALS.getStorageModules().stream()
                 .filter(LB.class::isInstance)
-                .count();
-        if (savedLbCount != originalLbCount) {
+                .map(LB.class::cast)
+                .toList();
+
+        if (savedLBs.size() != originalLBs.size()) {
             throw new IllegalStateException(
                     "После сохранения изменился состав LB в ALS"
             );
         }
 
-        return savedALS;
+        return savedLBs.get(lbIndex);
     }
 
     /**
