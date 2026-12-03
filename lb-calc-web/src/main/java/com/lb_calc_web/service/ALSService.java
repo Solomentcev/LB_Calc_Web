@@ -183,7 +183,7 @@ public class ALSService {
     @Transactional
     public ALS saveALS(ALS domain) {
         Objects.requireNonNull(domain, "ALS не должен быть null");
-        validateForSave(domain);
+        domain = validateForSave(domain);
         findOrCreateLockService.acquire();
 
         Optional<ALSEntity> existing = domain.getId() == null
@@ -571,11 +571,15 @@ public class ALSService {
                 || (domain instanceof LC && entity instanceof LCEntity);
     }
 
-    /** Проверяет геометрию ALS и всех вложенных модулей перед сохранением или предварительным просмотром. */
-    public void validateForSave(ALS domain) {
-        logger.debug("Проверка конфигурации АКХ перед сохранением: alsId={}", domain == null ? null : domain.getId());
+    /** Восстанавливает комплектацию ALS и проверяет геометрию агрегата и вложенных модулей. */
+    public ALS validateForSave(ALS domain) {
+        Objects.requireNonNull(domain, "ALS не должен быть null");
+        logger.debug("Подготовка и проверка конфигурации АКХ перед сохранением: alsId={}", domain.getId());
 
-        var errors = sizeValidator.deepValidateALS(domain).stream()
+        ALS existing = domain.getId() == null ? null : findById(domain.getId());
+        ALS prepared = prepareConfiguration(existing, domain);
+
+        var errors = sizeValidator.deepValidateALS(prepared).stream()
                 .filter(result -> !result.isValid())
                 .flatMap(result -> result.getErrors().stream())
                 .toList();
@@ -584,6 +588,7 @@ public class ALSService {
             errors.forEach(result::addError);
             throw new ValidationSizeException(result);
         }
+        return prepared;
     }
 
 

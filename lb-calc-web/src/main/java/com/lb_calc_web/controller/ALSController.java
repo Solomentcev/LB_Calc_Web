@@ -75,8 +75,7 @@ public class ALSController extends BaseCatalogController {
                 als.setLBC(persisted.getLBC());
             }
             ALS restored = ALSDtoMapper.toDomain(als, sizeBounds);
-            restored = alsService.prepareConfiguration(existing, restored);
-            alsService.validateForSave(restored);
+            restored = alsService.validateForSave(restored);
             als = ALSDtoMapper.toDto(restored, sizeBounds);
         } catch (ValidationSizeException exception) {
             model.addAttribute("ALSErrors",
@@ -105,8 +104,7 @@ public class ALSController extends BaseCatalogController {
             }
 
             ALS restored = ALSDtoMapper.toDomain(als, sizeBounds);
-            ALS domain = alsService.prepareConfiguration(existing, restored);
-            ALS saved = alsService.saveALS(domain);
+            ALS saved = alsService.saveALS(restored);
             return "redirect:/alss/" + saved.getId();
         } catch (ValidationSizeException e) {
             model.addAttribute("ALSErrors", ValidationErrorFormatter.format(e.getValidationResult()));

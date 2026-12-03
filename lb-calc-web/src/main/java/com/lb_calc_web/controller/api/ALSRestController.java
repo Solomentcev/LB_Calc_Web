@@ -182,7 +182,6 @@ ALSDtoMapper.toDto(alsService.createALS(), sizeBounds)
             dto.setId(0L);
 
             ALS restored = ALSDtoMapper.toDomain(dto, sizeBounds);
-            restored = alsService.prepareConfiguration(null, restored);
             ALS savedDomain = alsService.saveALS(restored);
             ALSDTO saved = ALSDtoMapper.toDto(savedDomain, sizeBounds);
 
@@ -209,9 +208,7 @@ ALSDtoMapper.toDto(alsService.createALS(), sizeBounds)
 
             dto.setId(id);
 
-            ALS existing = alsService.findById(id);
             ALS restored = ALSDtoMapper.toDomain(dto, sizeBounds);
-            restored = alsService.prepareConfiguration(existing, restored);
             ALS savedDomain = alsService.saveALS(restored);
             ALSDTO saved = ALSDtoMapper.toDto(savedDomain, sizeBounds);
 

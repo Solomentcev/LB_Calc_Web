@@ -332,13 +332,11 @@ public class ProjectRestController {
     ) {
 
             als.setId(alsId);
-            ALS existing = projectService.findALSInProject(projectId, alsId);
             ALS restored = ALSDtoMapper.toDomain(als, sizeBounds);
-            ALS replacement = alsService.prepareConfiguration(existing, restored);
             ALS saved = projectService.replaceALSandSaveProject(
                     projectId,
                     alsId,
-                    replacement
+                    restored
             );
 
             return ResponseEntity.ok(
