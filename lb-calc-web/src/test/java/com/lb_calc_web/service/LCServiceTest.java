@@ -162,8 +162,7 @@ LC restored = LCDtoMapper.toDomain(dto, TestDataFactory.createSizeBounds());
 
     @Test
     void findById_shouldReturnMappedDomain() {
-        LCEntity entity = spy(LCEntityMapper.toEntity(
-                TestDataFactory.validLC(null), equipment -> null));
+        LCEntity entity = spy(LCEntityMapper.toEntity(TestDataFactory.validLC(null), Map.of()));
         doReturn(25L).when(entity).getId();
         when(repository.findEntityById(25L)).thenReturn(entity);
 
@@ -284,6 +283,13 @@ LC restored = LCDtoMapper.toDomain(dto, TestDataFactory.createSizeBounds());
         return List.of(display, rfid);
     }
 
+    private Map<Long, EquipmentEntity> equipmentEntities(List<Equipment> models) {
+        return models.stream().collect(java.util.stream.Collectors.toMap(
+                Equipment::getId,
+                model -> equipmentRepository.findById(model.getId()).orElseThrow()
+        ));
+    }
+
     private void stubEquipment(List<Equipment> models) throws Exception {
         Field idField = EquipmentEntity.class.getDeclaredField("id");
         idField.setAccessible(true);
@@ -301,7 +307,7 @@ LC restored = LCDtoMapper.toDomain(dto, TestDataFactory.createSizeBounds());
         LC domain = TestDataFactory.validLC(null);
         List<Equipment> equipment = configureValidEquipment(domain);
         stubEquipment(equipment);
-        LCEntity saved = spy(LCEntityMapper.toEntity(domain, equipmentModel -> equipmentRepository.findById(equipmentModel.getId()).orElseThrow()));
+        LCEntity saved = spy(LCEntityMapper.toEntity(domain, equipmentEntities(equipment)));
         doReturn(99L).when(saved).getId();
         when(repository.findCandidates(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(),
                 any(), any(), any(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(),

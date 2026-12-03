@@ -168,8 +168,7 @@ class LBCServiceTest {
 
     @Test
     void findById_shouldReturnMappedDomain() {
-        LBCEntity entity = spy(LBCEntityMapper.toEntity(
-                TestDataFactory.validLBC(null), equipment -> null));
+        LBCEntity entity = spy(LBCEntityMapper.toEntity(TestDataFactory.validLBC(null), Map.of()));
         doReturn(26L).when(entity).getId();
         when(repository.findEntityById(26L)).thenReturn(entity);
 
@@ -195,6 +194,13 @@ class LBCServiceTest {
         return List.of(display, rfid);
     }
 
+    private Map<Long, EquipmentEntity> equipmentEntities(List<com.lb_calc_web.domain.equipment.Equipment> models) {
+        return models.stream().collect(java.util.stream.Collectors.toMap(
+                com.lb_calc_web.domain.equipment.Equipment::getId,
+                model -> equipmentRepository.findById(model.getId()).orElseThrow()
+        ));
+    }
+
     private void stubEquipment(List<com.lb_calc_web.domain.equipment.Equipment> models) throws Exception {
         Field idField = EquipmentEntity.class.getDeclaredField("id");
         idField.setAccessible(true);
@@ -212,7 +218,7 @@ class LBCServiceTest {
         LBC domain = TestDataFactory.validLBC(null);
         List<com.lb_calc_web.domain.equipment.Equipment> equipment = configureValidEquipment(domain);
         stubEquipment(equipment);
-        LBCEntity saved = spy(LBCEntityMapper.toEntity(domain, equipmentModel -> equipmentRepository.findById(equipmentModel.getId()).orElseThrow()));
+        LBCEntity saved = spy(LBCEntityMapper.toEntity(domain, equipmentEntities(equipment)));
         doReturn(100L).when(saved).getId();
         when(repository.findCandidates(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(),
                 any(), any(), any(TypeLb.class), anyInt(), any(), anyInt(), any(),
