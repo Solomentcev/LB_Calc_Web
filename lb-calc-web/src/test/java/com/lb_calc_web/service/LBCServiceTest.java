@@ -131,34 +131,57 @@ class LBCServiceTest {
 
 
     @Test
-    void prepareFunctionalEquipment_shouldPreserveExplicitEmptySelectionWhenFunctionsAreUnchanged() {
+    void prepareFunctionalEquipment_shouldSelectDefaultModelsWhenNoEquipmentIsSelected() {
         LBC domain = TestDataFactory.validLBC(null);
-        var fallback = domain.getControlConfiguration();
+        var functional = domain.getControlConfiguration().getFunctionalConfiguration();
+        Equipment display = new Equipment(
+                7301L, EquipmentFunctionalType.DISPLAY, functional.getDisplay(),
+                com.lb_calc_web.domain.equipment.EquipmentCategory.DISPLAY,
+                "Дисплей по умолчанию", "", 300, 180, 30, true);
+        Equipment rfid = new Equipment(
+                7302L, EquipmentFunctionalType.ACCESS, AccessPurpose.RFID,
+                com.lb_calc_web.domain.equipment.EquipmentCategory.RFID_READER,
+                "RFID по умолчанию", "", 100, 50, 30, true);
+        when(equipmentService.findAll()).thenReturn(List.of(display, rfid));
 
         var preparedConfiguration = domain.getControlConfiguration();
-        preparedConfiguration.prepareFunctionalEquipment(fallback, equipmentService.findAll());
+        preparedConfiguration.prepareFunctionalEquipment(null, equipmentService.findAll());
         domain.setControlConfiguration(preparedConfiguration);
 
-        
+        assertEquals(Map.of(display, 1, rfid, 1), domain.getEquipment());
     }
 
     @Test
-    void prepareFunctionalEquipment_shouldResolveEquipmentWhenFunctionsChange() {
+    void prepareFunctionalEquipment_shouldSelectNewDefaultWhenFunctionalPurposeChanges() {
         LBC domain = TestDataFactory.validLBC(null);
         var fallback = domain.getControlConfiguration();
-        var updated = domain.getControlConfiguration();
-        var current = updated.getFunctionalConfiguration();
+        var current = fallback.getFunctionalConfiguration();
+        Equipment oldDisplay = new Equipment(
+                7311L, EquipmentFunctionalType.DISPLAY, current.getDisplay(),
+                com.lb_calc_web.domain.equipment.EquipmentCategory.DISPLAY,
+                "Старый дисплей", "", 300, 180, 30, true);
+        Equipment rfid = new Equipment(
+                7312L, EquipmentFunctionalType.ACCESS, AccessPurpose.RFID,
+                com.lb_calc_web.domain.equipment.EquipmentCategory.RFID_READER,
+                "RFID", "", 100, 50, 30, true);
+        fallback.setEquipment(Map.of(oldDisplay, 1, rfid, 1));
+
+        var updated = fallback.copy();
         updated.setFunctionalConfiguration(new com.lb_calc_web.domain.model.FunctionalConfiguration(
                 DisplayPurpose.INCH_17, current.getAccess(), current.getPayment(), current.getPrinter()));
-        domain.setControlConfiguration(updated);
+        Equipment newDisplay = new Equipment(
+                7313L, EquipmentFunctionalType.DISPLAY, DisplayPurpose.INCH_17,
+                com.lb_calc_web.domain.equipment.EquipmentCategory.DISPLAY,
+                "Новый дисплей", "", 400, 250, 30, true);
+        when(equipmentService.findAll()).thenReturn(List.of(newDisplay, rfid));
 
+        domain.setControlConfiguration(updated);
         var preparedConfiguration = domain.getControlConfiguration();
         preparedConfiguration.prepareFunctionalEquipment(fallback, equipmentService.findAll());
         domain.setControlConfiguration(preparedConfiguration);
 
-        
+        assertEquals(Map.of(newDisplay, 1, rfid, 1), domain.getEquipment());
     }
-
 
     @Test
     void findById_shouldReturnMappedDomain() {
