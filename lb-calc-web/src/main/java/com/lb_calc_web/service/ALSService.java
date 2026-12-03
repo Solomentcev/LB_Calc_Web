@@ -182,6 +182,7 @@ public class ALSService {
     @Transactional
     public ALS saveALS(ALS domain) {
         Objects.requireNonNull(domain, "ALS не должен быть null");
+        ALS requested = domain;
         domain = validateForSave(domain);
         findOrCreateLockService.acquire();
 
@@ -192,6 +193,7 @@ public class ALSService {
         Optional<ALSEntity> duplicate = findDuplicate(domain);
         if (duplicate.isPresent()) {
             domain.setId(duplicate.get().getId());
+            requested.setId(domain.getId());
             logger.info("Такая ALS уже существует: id={}", domain.getId());
             return domain;
         }
@@ -211,6 +213,7 @@ public class ALSService {
         }
         ALSEntity saved = alsRepository.save(entity);
         domain.setId(saved.getId());
+        requested.setId(saved.getId());
         logger.info("АКХ сохранена: id={}", saved.getId());
         return domain;
     }
