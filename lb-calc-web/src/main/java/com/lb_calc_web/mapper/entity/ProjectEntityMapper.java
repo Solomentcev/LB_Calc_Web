@@ -1,7 +1,6 @@
 package com.lb_calc_web.mapper.entity;
 
 import com.lb_calc_web.domain.model.ALS;
-import com.lb_calc_web.domain.model.Employee;
 import com.lb_calc_web.domain.model.Project;
 import com.lb_calc_web.entity.ALSEntity;
 import com.lb_calc_web.entity.EmployeeEntity;
@@ -101,11 +100,9 @@ public final class ProjectEntityMapper {
      */
     public static ProjectEntity toEntity(
             Project domain,
-            java.util.function.Function<
-                    Employee,
-                    EmployeeEntity
-                    > employeeResolver,
-            Function<ALS, ALSEntity> alsResolver
+            EmployeeEntity createdBy,
+            EmployeeEntity updatedBy,
+            Map<ALS, ALSEntity> alsEntities
     ) {
         Objects.requireNonNull(
                 domain,
@@ -137,11 +134,9 @@ public final class ProjectEntityMapper {
     public static void updateEntity(
             Project domain,
             ProjectEntity entity,
-            java.util.function.Function<
-                    Employee,
-                    EmployeeEntity
-                    > employeeResolver,
-            Function<ALS, ALSEntity> alsResolver
+            EmployeeEntity createdBy,
+            EmployeeEntity updatedBy,
+            Map<ALS, ALSEntity> alsEntities
     ) {
         Objects.requireNonNull(
                 domain,
@@ -153,15 +148,10 @@ public final class ProjectEntityMapper {
                 "ProjectEntity не должен быть null"
         );
 
-        Objects.requireNonNull(
-                employeeResolver,
-                "employeeResolver не должен быть null"
-        );
+        Objects.requireNonNull(createdBy, "createdBy не должен быть null");
+        Objects.requireNonNull(updatedBy, "updatedBy не должен быть null");
 
-        Objects.requireNonNull(
-                alsResolver,
-                "alsResolver не должен быть null"
-        );
+        Objects.requireNonNull(alsEntities, "Сопоставление ALS не должно быть null");
 
         entity.setName(
                 domain.getName()
@@ -181,23 +171,8 @@ public final class ProjectEntityMapper {
                 domain.getUpdatedAt()
         );
 
-        entity.setCreatedBy(
-                Objects.requireNonNull(
-                        employeeResolver.apply(
-                                domain.getCreatedBy()
-                        ),
-                        "createdBy не найден"
-                )
-        );
-
-        entity.setUpdatedBy(
-                Objects.requireNonNull(
-                        employeeResolver.apply(
-                                domain.getUpdatedBy()
-                        ),
-                        "updatedBy не найден"
-                )
-        );
+        entity.setCreatedBy(createdBy);
+        entity.setUpdatedBy(updatedBy);
 
         /*
          * Сохраняем существующие строки связи, если ALS остаётся
@@ -219,7 +194,7 @@ public final class ProjectEntityMapper {
             );
 
             ALSEntity alsEntity = Objects.requireNonNull(
-                    alsResolver.apply(als),
+                    alsEntities.get(als),
                     "Для ALS не найдена ALSEntity"
             );
 

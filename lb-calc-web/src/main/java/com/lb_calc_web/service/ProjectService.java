@@ -10,6 +10,7 @@ import com.lb_calc_web.domain.model.LC;
 import com.lb_calc_web.domain.model.Project;
 import com.lb_calc_web.entity.ALSEntity;
 import com.lb_calc_web.entity.ProjectEntity;
+import com.lb_calc_web.entity.EmployeeEntity;
 import com.lb_calc_web.mapper.entity.ALSEntityMapper;
 import com.lb_calc_web.mapper.entity.ProjectEntityMapper;
 import com.lb_calc_web.repository.ALSRepository;
@@ -40,7 +41,6 @@ import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Set;
-import java.util.function.Function;
 
 /** Сервис координации жизненного цикла проектов и изменения их конфигураций ALS. */
 @Service
@@ -710,23 +710,18 @@ return projectRepository.findAllWithUsers()
         List<ALS> savedALS = new ArrayList<>(domain.getQuantityALS().keySet());
         savedALS.forEach(alsService::saveALS);
 
-        Function<ALS, ALSEntity> alsResolver = resolveALSEntities(savedALS);
+        Map<ALS, ALSEntity> alsEntities = resolveALSEntities(savedALS);
+        EmployeeEntity createdBy = employeeRepository.findEntityById(domain.getCreatedBy().getId());
+        EmployeeEntity updatedBy = Objects.equals(domain.getCreatedBy().getId(), domain.getUpdatedBy().getId())
+                ? createdBy
+                : employeeRepository.findEntityById(domain.getUpdatedBy().getId());
         ProjectEntity entity;
 
         if (existing == null) {
-            entity = ProjectEntityMapper.toEntity(
-                    domain,
-                    employee -> employeeRepository.findEntityById(employee.getId()),
-                    alsResolver
-            );
+            entity = ProjectEntityMapper.toEntity(domain, createdBy, updatedBy, alsEntities);
         } else {
             entity = existing;
-            ProjectEntityMapper.updateEntity(
-                    domain,
-                    entity,
-                    employee -> employeeRepository.findEntityById(employee.getId()),
-                    alsResolver
-            );
+            ProjectEntityMapper.updateEntity(domain, entity, createdBy, updatedBy, alsEntities);
         }
 
         ProjectEntity saved = projectRepository.save(entity);
@@ -787,17 +782,13 @@ return projectRepository.findAllWithUsers()
      * <p>Каждая уникальная конфигурация уже сохранена через Domain API.
      * Для связывания с проектом загружаются только сущности по полученным ID.</p>
      */
-    private Function<ALS, ALSEntity> resolveALSEntities(
+    private Map<ALS, ALSEntity> resolveALSEntities(
             List<ALS> savedALS
     ) {
         logger.debug("Выполнение метода resolveALSEntities");
 
         if (savedALS == null || savedALS.isEmpty()) {
-            return als -> {
-                throw new NoSuchElementException(
-                        "В проекте отсутствует сохранённая конфигурация ALS"
-                );
-            };
+            return Map.of();
         }
 
         Set<Long> ids = new LinkedHashSet<>();
@@ -837,12 +828,9 @@ return projectRepository.findAllWithUsers()
             }
         }
 
-        return requested -> resolved.stream()
-                .filter(entry -> entry.getKey().equals(requested))
-                .map(Map.Entry::getValue)
-                .findFirst()
-                .orElseThrow(() -> new NoSuchElementException(
-                        "Для конфигурации ALS не найдена сохранённая сущность"));
+        Map<ALS, ALSEntity> result = new LinkedHashMap<>();
+        resolved.forEach(entry -> result.put(entry.getKey(), entry.getValue()));
+        return result;
     }
 
     private void validateProject(Project domain) {
