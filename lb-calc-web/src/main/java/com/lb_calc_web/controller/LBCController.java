@@ -9,7 +9,7 @@ import com.lb_calc_web.service.LBCService;
 import com.lb_calc_web.service.ModuleCatalogFilter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import com.lb_calc_web.service.validation.size.SizeBounds;
+import com.lb_calc_web.domain.configuration.SizeBounds;
 import org.springframework.stereotype.Controller;
 import org.springframework.data.domain.Pageable;
 

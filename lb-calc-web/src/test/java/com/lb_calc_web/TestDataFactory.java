@@ -23,7 +23,8 @@ import com.lb_calc_web.mapper.dto.LBCDtoMapper;
 import com.lb_calc_web.service.validation.size.ALSSizeValidator;
 import com.lb_calc_web.service.validation.size.ModuleSizeValidator;
 import com.lb_calc_web.service.validation.size.ProjectSizeValidator;
-import com.lb_calc_web.service.validation.size.SizeBounds;
+import com.lb_calc_web.domain.configuration.SizeBounds;
+import com.lb_calc_web.service.configuration.SizeBoundsConfiguration;
 import com.lb_calc_web.service.validation.size.SizeValidator;
 
 import java.util.ArrayList;
@@ -54,7 +55,7 @@ public final class TestDataFactory {
         AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext();
         context.getEnvironment().getPropertySources()
                 .addFirst(new PropertiesPropertySource("testSizeBounds", properties));
-        context.registerBean(SizeBounds.class);
+        context.register(SizeBoundsConfiguration.class);
         context.refresh();
         SizeBounds sizeBounds = context.getBean(SizeBounds.class);
         context.close();

@@ -11,7 +11,7 @@ import com.lb_calc_web.mapper.dto.LCDtoMapper;
 import com.lb_calc_web.dto.LBCDTO;
 import com.lb_calc_web.service.ALSService;
 import com.lb_calc_web.service.EquipmentService;
-import com.lb_calc_web.service.validation.size.SizeBounds;
+import com.lb_calc_web.domain.configuration.SizeBounds;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
 import io.swagger.v3.oas.annotations.Operation;

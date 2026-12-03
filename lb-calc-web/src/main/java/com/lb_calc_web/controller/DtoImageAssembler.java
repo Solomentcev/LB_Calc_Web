@@ -20,7 +20,7 @@ import com.lb_calc_web.service.image.ALSImageService;
 import com.lb_calc_web.service.image.LBImageService;
 import com.lb_calc_web.service.image.LBCImageService;
 import com.lb_calc_web.service.image.LCImageService;
-import com.lb_calc_web.service.validation.size.SizeBounds;
+import com.lb_calc_web.domain.configuration.SizeBounds;
 
 import java.util.LinkedHashMap;
 import java.util.Map;

@@ -10,7 +10,7 @@ import com.lb_calc_web.repository.LBRepository;
 import com.lb_calc_web.repository.specification.CatalogSpecifications;
 import com.lb_calc_web.service.validation.ValidationResult;
 import com.lb_calc_web.service.validation.ValidationSizeException;
-import com.lb_calc_web.service.validation.size.SizeBounds;
+import com.lb_calc_web.domain.configuration.SizeBounds;
 import com.lb_calc_web.service.validation.size.SizeValidator;
 
 import org.slf4j.Logger;

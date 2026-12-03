@@ -8,7 +8,7 @@ import com.lb_calc_web.service.validation.ValidationSizeException;
 import com.lb_calc_web.service.LCService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import com.lb_calc_web.service.validation.size.SizeBounds;
+import com.lb_calc_web.domain.configuration.SizeBounds;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;

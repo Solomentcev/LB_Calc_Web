@@ -14,7 +14,7 @@ import com.lb_calc_web.mapper.dto.LBCDtoMapper;
 import com.lb_calc_web.mapper.dto.LCDtoMapper;
 import com.lb_calc_web.mapper.dto.LBDtoMapper;
 import com.lb_calc_web.service.validation.ValidationSizeException;
-import com.lb_calc_web.service.validation.size.SizeBounds;
+import com.lb_calc_web.domain.configuration.SizeBounds;
 import com.lb_calc_web.service.ALSService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;

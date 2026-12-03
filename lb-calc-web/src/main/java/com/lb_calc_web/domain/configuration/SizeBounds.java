@@ -1,22 +1,15 @@
-package com.lb_calc_web.service.validation.size;
+package com.lb_calc_web.domain.configuration;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
 import com.lb_calc_web.domain.attributes.Colors;
 import com.lb_calc_web.domain.attributes.TypeLb;
 import com.lb_calc_web.domain.attributes.DirectionDoorOpening;
 import com.lb_calc_web.domain.attributes.PositionControlModule;
-import com.lb_calc_web.domain.equipment.AccessPurpose;
-import com.lb_calc_web.domain.equipment.DisplayPurpose;
-import com.lb_calc_web.domain.equipment.PaymentPurpose;
-import com.lb_calc_web.domain.equipment.PrinterPurpose;
 import com.lb_calc_web.domain.model.FunctionalConfiguration;
-import java.util.Arrays;
-import java.util.EnumSet;
-import java.util.Set;
+
+import java.util.Objects;
+import java.util.Map;
 
 /** Конфигурация размерных ограничений и значений по умолчанию модулей. */
-@Component
 public class SizeBounds {
 
     private final int upperFrameMin;
@@ -68,128 +61,136 @@ public class SizeBounds {
     private final int type4DeltaWidth;
     private final int type4ShelfThickness;
     private final int type4ServiceZoneWidth;
+    private final Defaults defaults;
 
-    @Value("${lb.color.body.default}") private String lbDefaultBodyColor;
-    @Value("${lb.color.door.default}") private String lbDefaultDoorColor;
-    @Value("${lb.direction.default:LEFT}") private String lbDefaultDoorDirection;
-    @Value("${lc.color.body.default}") private String lcDefaultBodyColor;
-    @Value("${lc.color.door.default}") private String lcDefaultDoorColor;
-    @Value("${lc.display-purpose.default:INCH_10}") private String lcDefaultDisplay;
-    @Value("${lc.access-purposes.default:}") private String lcDefaultAccess;
-    @Value("${lc.payment-purpose.default:NONE}") private String lcDefaultPayment;
-    @Value("${lc.printer-purpose.default:ABSENT}") private String lcDefaultPrinter;
-    @Value("${lbc.color.body.default}") private String lbcDefaultBodyColor;
-    @Value("${lbc.color.door.default}") private String lbcDefaultDoorColor;
-    @Value("${lbc.direction.default:LEFT}") private String lbcDefaultDoorDirection;
-    @Value("${lbc.display-purpose.default:INCH_10}") private String lbcDefaultDisplay;
-    @Value("${lbc.access-purposes.default:}") private String lbcDefaultAccess;
-    @Value("${lbc.payment-purpose.default:NONE}") private String lbcDefaultPayment;
-    @Value("${lbc.printer-purpose.default:ABSENT}") private String lbcDefaultPrinter;
-    @Value("${als.color.body.default}") private String alsDefaultBodyColor;
-    @Value("${als.color.door.default}") private String alsDefaultDoorColor;
-    @Value("${als.position.control-module.default}") private String alsDefaultControlPosition;
+
+    /** Типизированные значения конфигурации модулей по умолчанию. */
+    public record Defaults(
+            Colors lbDefaultBodyColor,
+            Colors lbDefaultDoorColor,
+            DirectionDoorOpening lbDefaultDoorDirection,
+            Colors lcDefaultBodyColor,
+            Colors lcDefaultDoorColor,
+            FunctionalConfiguration lcDefaultFunctionalConfiguration,
+            Colors lbcDefaultBodyColor,
+            Colors lbcDefaultDoorColor,
+            DirectionDoorOpening lbcDefaultDoorDirection,
+            FunctionalConfiguration lbcDefaultFunctionalConfiguration,
+            Colors alsDefaultBodyColor,
+            Colors alsDefaultDoorColor,
+            PositionControlModule alsDefaultControlPosition
+    ) {
+    }
+
+    public record Range(int min, int max) { }
+    public record FrameBounds(Range upper, Range bottom, int upperDefault, int bottomDefault) { }
+    public record HeightBounds(
+            int cellMin, int min, int max, int lcMin, int lcPanelMin, int defaultValue
+    ) { }
+    public record CountBounds(int min, int max, int defaultValue) { }
+    public record WidthBounds(int cellMin, int min, int max, int defaultValue) { }
+    public record DepthBounds(int cellMin, int cellMax, int min, int max, int defaultValue) { }
+    public record DoorBounds(int min, int max, int defaultValue) { }
+    public record GeneralBounds(
+            FrameBounds frame, HeightBounds height, CountBounds count,
+            WidthBounds width, DepthBounds depth, DoorBounds door
+    ) { }
+    public record LcGeometry(
+            int minimumWidth, int displaySideClearance, int widthRoundingStep,
+            int displayCenterHeight, int displayTopClearance
+    ) { }
+    public record LbcGeometry(
+            int storageCellMinWidth, int technicalCellMinWidth, int technicalCellMinHeight,
+            int equipmentClearance, int displayCenterHeight
+    ) { }
+    public record TypeGeometry(int deltaWidth, int shelfThickness, int serviceZoneWidth) { }
 
     public SizeBounds(
-            @Value("${size.frame.upper.min}") int upperFrameMin,
-            @Value("${size.frame.upper.max}") int upperFrameMax,
-            @Value("${size.frame.bottom.min}") int bottomFrameMin,
-            @Value("${size.frame.bottom.max}") int bottomFrameMax,
-            @Value("${size.height.cell.min}") int heightCellMin,
-            @Value("${size.height.max}") int heightMax,
-            @Value("${size.height.min}") int heightMin,
-            @Value("${size.height.lc.min}") int heightLcMin,
-            @Value("${size.height.lc.panel.min}") int heightLcPanelMin,
-            @Value("${size.count.cells.min}") int countCellsMin,
-            @Value("${size.count.cells.max}") int countCellsMax,
-            @Value("${size.width.cell.min}") int widthCellMin,
-            @Value("${size.width.min}") int widthMin,
-            @Value("${size.width.max}") int widthMax,
-            @Value("${size.depth.cell.min}") int depthCellMin,
-            @Value("${size.depth.cell.max}") int depthCellMax,
-            @Value("${size.depth.min}") int depthMin,
-            @Value("${size.depth.max}") int depthMax,
-            @Value("${size.door.thickness.min}") int doorThicknessMin,
-            @Value("${size.door.thickness.max}") int doorThicknessMax,
-            @Value("${size.height.default}") int heightDefault,
-            @Value("${size.width.default}") int widthDefault,
-            @Value("${size.depth.default}") int depthDefault,
-            @Value("${size.frame.upper.default}") int upperFrameDefault,
-            @Value("${size.frame.bottom.default}") int bottomFrameDefault,
-            @Value("${size.count.cells.default}") int countCellsDefault,
-            @Value("${size.door.thickness.default}") int doorThicknessDefault,
-            @Value("${lc.geometry.width.min}") int lcMinimumWidth,
-            @Value("${lc.geometry.display.side-clearance}") int lcDisplaySideClearance,
-            @Value("${lc.geometry.width.rounding-step}") int lcWidthRoundingStep,
-            @Value("${lc.geometry.display.center-height}") int lcDisplayCenterHeight,
-            @Value("${lc.geometry.display.top-clearance}") int lcDisplayTopClearance,
-            @Value("${lbc.geometry.storage-cell.width.min}") int lbcStorageCellMinWidth,
-            @Value("${lbc.geometry.technical-cell.width.min}") int lbcTechnicalCellMinWidth,
-            @Value("${lbc.geometry.technical-cell.height.min}") int lbcTechnicalCellMinHeight,
-            @Value("${lbc.geometry.equipment.clearance}") int lbcEquipmentClearance,
-            @Value("${lbc.geometry.display.center-height}") int lbcDisplayCenterHeight,
-            @Value("${lb.type.TYPE1.delta-width}") int type1DeltaWidth,
-            @Value("${lb.type.TYPE1.shelf-thickness}") int type1ShelfThickness,
-            @Value("${lb.type.TYPE1.service-zone-width}") int type1ServiceZoneWidth,
-            @Value("${lb.type.TYPE2.delta-width}") int type2DeltaWidth,
-            @Value("${lb.type.TYPE2.shelf-thickness}") int type2ShelfThickness,
-            @Value("${lb.type.TYPE2.service-zone-width}") int type2ServiceZoneWidth,
-            @Value("${lb.type.TYPE3.delta-width}") int type3DeltaWidth,
-            @Value("${lb.type.TYPE3.shelf-thickness}") int type3ShelfThickness,
-            @Value("${lb.type.TYPE3.service-zone-width}") int type3ServiceZoneWidth,
-            @Value("${lb.type.TYPE4.delta-width}") int type4DeltaWidth,
-            @Value("${lb.type.TYPE4.shelf-thickness}") int type4ShelfThickness,
-            @Value("${lb.type.TYPE4.service-zone-width}") int type4ServiceZoneWidth
+            GeneralBounds general,
+            LcGeometry lcGeometry,
+            LbcGeometry lbcGeometry,
+            Map<TypeLb, TypeGeometry> typeGeometry,
+            Defaults defaults
     ) {
-        this.upperFrameMin = upperFrameMin;
-        this.upperFrameMax = upperFrameMax;
-        this.bottomFrameMin = bottomFrameMin;
-        this.bottomFrameMax = bottomFrameMax;
-        this.heightCellMin = heightCellMin;
-        this.heightMax = heightMax;
-        this.heightMin = heightMin;
-        this.heightLcMin = heightLcMin;
-        this.heightLcPanelMin = heightLcPanelMin;
-        this.countCellsMin = countCellsMin;
-        this.countCellsMax = countCellsMax;
-        this.widthCellMin = widthCellMin;
-        this.widthMin = widthMin;
-        this.widthMax = widthMax;
-        this.depthCellMin = depthCellMin;
-        this.depthCellMax = depthCellMax;
-        this.depthMin = depthMin;
-        this.depthMax = depthMax;
-        this.doorThicknessMin = doorThicknessMin;
-        this.doorThicknessMax = doorThicknessMax;
-        this.heightDefault = heightDefault;
-        this.widthDefault = widthDefault;
-        this.depthDefault = depthDefault;
-        this.upperFrameDefault = upperFrameDefault;
-        this.bottomFrameDefault = bottomFrameDefault;
-        this.countCellsDefault = countCellsDefault;
-        this.doorThicknessDefault = doorThicknessDefault;
-        this.lcMinimumWidth = lcMinimumWidth;
-        this.lcDisplaySideClearance = lcDisplaySideClearance;
-        this.lcWidthRoundingStep = lcWidthRoundingStep;
-        this.lcDisplayCenterHeight = lcDisplayCenterHeight;
-        this.lcDisplayTopClearance = lcDisplayTopClearance;
-        this.lbcStorageCellMinWidth = lbcStorageCellMinWidth;
-        this.lbcTechnicalCellMinWidth = lbcTechnicalCellMinWidth;
-        this.lbcTechnicalCellMinHeight = lbcTechnicalCellMinHeight;
-        this.lbcEquipmentClearance = lbcEquipmentClearance;
-        this.lbcDisplayCenterHeight = lbcDisplayCenterHeight;
-        this.type1DeltaWidth = type1DeltaWidth;
-        this.type1ShelfThickness = type1ShelfThickness;
-        this.type1ServiceZoneWidth = type1ServiceZoneWidth;
-        this.type2DeltaWidth = type2DeltaWidth;
-        this.type2ShelfThickness = type2ShelfThickness;
-        this.type2ServiceZoneWidth = type2ServiceZoneWidth;
-        this.type3DeltaWidth = type3DeltaWidth;
-        this.type3ShelfThickness = type3ShelfThickness;
-        this.type3ServiceZoneWidth = type3ServiceZoneWidth;
-        this.type4DeltaWidth = type4DeltaWidth;
-        this.type4ShelfThickness = type4ShelfThickness;
-        this.type4ServiceZoneWidth = type4ServiceZoneWidth;
+        Objects.requireNonNull(general, "Общие размерные ограничения не должны быть null");
+        Objects.requireNonNull(lcGeometry, "Геометрия LC не должна быть null");
+        Objects.requireNonNull(lbcGeometry, "Геометрия LBC не должна быть null");
+        Objects.requireNonNull(typeGeometry, "Геометрия конструктивных типов не должна быть null");
+        this.defaults = Objects.requireNonNull(defaults, "Значения по умолчанию не должны быть null");
+
+        FrameBounds frame = general.frame();
+        this.upperFrameMin = frame.upper().min();
+        this.upperFrameMax = frame.upper().max();
+        this.bottomFrameMin = frame.bottom().min();
+        this.bottomFrameMax = frame.bottom().max();
+        this.upperFrameDefault = frame.upperDefault();
+        this.bottomFrameDefault = frame.bottomDefault();
+
+        HeightBounds height = general.height();
+        this.heightCellMin = height.cellMin();
+        this.heightMin = height.min();
+        this.heightMax = height.max();
+        this.heightLcMin = height.lcMin();
+        this.heightLcPanelMin = height.lcPanelMin();
+        this.heightDefault = height.defaultValue();
+
+        CountBounds count = general.count();
+        this.countCellsMin = count.min();
+        this.countCellsMax = count.max();
+        this.countCellsDefault = count.defaultValue();
+
+        WidthBounds width = general.width();
+        this.widthCellMin = width.cellMin();
+        this.widthMin = width.min();
+        this.widthMax = width.max();
+        this.widthDefault = width.defaultValue();
+
+        DepthBounds depth = general.depth();
+        this.depthCellMin = depth.cellMin();
+        this.depthCellMax = depth.cellMax();
+        this.depthMin = depth.min();
+        this.depthMax = depth.max();
+        this.depthDefault = depth.defaultValue();
+
+        DoorBounds door = general.door();
+        this.doorThicknessMin = door.min();
+        this.doorThicknessMax = door.max();
+        this.doorThicknessDefault = door.defaultValue();
+
+        this.lcMinimumWidth = lcGeometry.minimumWidth();
+        this.lcDisplaySideClearance = lcGeometry.displaySideClearance();
+        this.lcWidthRoundingStep = lcGeometry.widthRoundingStep();
+        this.lcDisplayCenterHeight = lcGeometry.displayCenterHeight();
+        this.lcDisplayTopClearance = lcGeometry.displayTopClearance();
+
+        this.lbcStorageCellMinWidth = lbcGeometry.storageCellMinWidth();
+        this.lbcTechnicalCellMinWidth = lbcGeometry.technicalCellMinWidth();
+        this.lbcTechnicalCellMinHeight = lbcGeometry.technicalCellMinHeight();
+        this.lbcEquipmentClearance = lbcGeometry.equipmentClearance();
+        this.lbcDisplayCenterHeight = lbcGeometry.displayCenterHeight();
+
+        TypeGeometry type1 = requiredType(typeGeometry, TypeLb.TYPE1);
+        this.type1DeltaWidth = type1.deltaWidth();
+        this.type1ShelfThickness = type1.shelfThickness();
+        this.type1ServiceZoneWidth = type1.serviceZoneWidth();
+        TypeGeometry type2 = requiredType(typeGeometry, TypeLb.TYPE2);
+        this.type2DeltaWidth = type2.deltaWidth();
+        this.type2ShelfThickness = type2.shelfThickness();
+        this.type2ServiceZoneWidth = type2.serviceZoneWidth();
+        TypeGeometry type3 = requiredType(typeGeometry, TypeLb.TYPE3);
+        this.type3DeltaWidth = type3.deltaWidth();
+        this.type3ShelfThickness = type3.shelfThickness();
+        this.type3ServiceZoneWidth = type3.serviceZoneWidth();
+        TypeGeometry type4 = requiredType(typeGeometry, TypeLb.TYPE4);
+        this.type4DeltaWidth = type4.deltaWidth();
+        this.type4ShelfThickness = type4.shelfThickness();
+        this.type4ServiceZoneWidth = type4.serviceZoneWidth();
+
         validateBounds();
+    }
+
+    private static TypeGeometry requiredType(Map<TypeLb, TypeGeometry> values, TypeLb type) {
+        return Objects.requireNonNull(values.get(type), "Не заданы параметры геометрии для " + type);
     }
 
     /** Проверяет согласованность всех централизованных размерных ограничений. */
@@ -419,51 +420,22 @@ public class SizeBounds {
 
 
 
-    public Colors getLbDefaultBodyColor() { return enumValue(lbDefaultBodyColor, Colors.class); }
-    public Colors getLbDefaultDoorColor() { return enumValue(lbDefaultDoorColor, Colors.class); }
-    public DirectionDoorOpening getLbDefaultDoorDirection() {
-        return enumValue(lbDefaultDoorDirection, DirectionDoorOpening.class);
-    }
-    public Colors getLcDefaultBodyColor() { return enumValue(lcDefaultBodyColor, Colors.class); }
-    public Colors getLcDefaultDoorColor() { return enumValue(lcDefaultDoorColor, Colors.class); }
+    public Colors getLbDefaultBodyColor() { return defaults.lbDefaultBodyColor(); }
+    public Colors getLbDefaultDoorColor() { return defaults.lbDefaultDoorColor(); }
+    public DirectionDoorOpening getLbDefaultDoorDirection() { return defaults.lbDefaultDoorDirection(); }
+    public Colors getLcDefaultBodyColor() { return defaults.lcDefaultBodyColor(); }
+    public Colors getLcDefaultDoorColor() { return defaults.lcDefaultDoorColor(); }
     public FunctionalConfiguration getLcDefaultFunctionalConfiguration() {
-        return defaultFunctionalConfiguration(lcDefaultDisplay, lcDefaultAccess, lcDefaultPayment, lcDefaultPrinter);
+        return defaults.lcDefaultFunctionalConfiguration();
     }
-    public Colors getLbcDefaultBodyColor() { return enumValue(lbcDefaultBodyColor, Colors.class); }
-    public Colors getLbcDefaultDoorColor() { return enumValue(lbcDefaultDoorColor, Colors.class); }
-    public DirectionDoorOpening getLbcDefaultDoorDirection() {
-        return enumValue(lbcDefaultDoorDirection, DirectionDoorOpening.class);
-    }
+    public Colors getLbcDefaultBodyColor() { return defaults.lbcDefaultBodyColor(); }
+    public Colors getLbcDefaultDoorColor() { return defaults.lbcDefaultDoorColor(); }
+    public DirectionDoorOpening getLbcDefaultDoorDirection() { return defaults.lbcDefaultDoorDirection(); }
     public FunctionalConfiguration getLbcDefaultFunctionalConfiguration() {
-        return defaultFunctionalConfiguration(lbcDefaultDisplay, lbcDefaultAccess, lbcDefaultPayment, lbcDefaultPrinter);
+        return defaults.lbcDefaultFunctionalConfiguration();
     }
-    public Colors getAlsDefaultBodyColor() { return enumValue(alsDefaultBodyColor, Colors.class); }
-    public Colors getAlsDefaultDoorColor() { return enumValue(alsDefaultDoorColor, Colors.class); }
-    public PositionControlModule getAlsDefaultControlPosition() {
-        return enumValue(alsDefaultControlPosition, PositionControlModule.class);
-    }
-
-    private static FunctionalConfiguration defaultFunctionalConfiguration(
-            String display, String access, String payment, String printer) {
-        return new FunctionalConfiguration(
-                enumValue(display, DisplayPurpose.class),
-                enumSet(access, AccessPurpose.class),
-                enumValue(payment, PaymentPurpose.class),
-                enumValue(printer, PrinterPurpose.class));
-    }
-
-    private static <E extends Enum<E>> E enumValue(String value, Class<E> type) {
-        return Enum.valueOf(type, value.trim());
-    }
-
-    private static <E extends Enum<E>> Set<E> enumSet(String values, Class<E> type) {
-        EnumSet<E> result = EnumSet.noneOf(type);
-        Arrays.stream(values.split(","))
-                .map(String::trim)
-                .filter(value -> !value.isBlank())
-                .map(value -> enumValue(value, type))
-                .forEach(result::add);
-        return result;
-    }
+    public Colors getAlsDefaultBodyColor() { return defaults.alsDefaultBodyColor(); }
+    public Colors getAlsDefaultDoorColor() { return defaults.alsDefaultDoorColor(); }
+    public PositionControlModule getAlsDefaultControlPosition() { return defaults.alsDefaultControlPosition(); }
 
 }

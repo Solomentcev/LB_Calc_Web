@@ -2,7 +2,7 @@ package com.lb_calc_web.domain.model;
 
 import com.lb_calc_web.domain.attributes.DirectionDoorOpening;
 import com.lb_calc_web.domain.attributes.TypeLb;
-import com.lb_calc_web.service.validation.size.SizeBounds;
+import com.lb_calc_web.domain.configuration.SizeBounds;
 
 import java.util.ArrayList;
 import java.util.Collections;
