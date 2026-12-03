@@ -626,6 +626,35 @@ return projectRepository.findAllWithUsers()
     }
 
     /**
+     * Заменяет модуль выбранной ALS и проверяет проект без сохранения.
+     * Подготовка комплектации выполняется один раз внутри сценария проекта.
+     */
+    @Transactional(readOnly = true)
+    public Project previewModuleReplacement(Long projectId, Long alsId, Long moduleId,
+                                            com.lb_calc_web.domain.model.Module replacement) {
+        logger.debug("Проверка замены модуля без сохранения: projectId={}, alsId={}, moduleId={}",
+                projectId, alsId, moduleId);
+
+        Objects.requireNonNull(replacement, "Новый модуль не должен быть null");
+        Project project = findById(projectId);
+        ALS current = findDomainALS(project, alsId);
+        ALS updated;
+        if (replacement instanceof ControlModule controlModule) {
+            updated = alsService.replaceControlModule(current.copy(), controlModule);
+        } else if (replacement instanceof LB lb) {
+            Objects.requireNonNull(moduleId, "Идентификатор LB не должен быть null");
+            updated = alsService.replaceLB(current.copy(), moduleId, lb);
+        } else {
+            throw new IllegalArgumentException("Неподдерживаемый тип заменяемого модуля");
+        }
+
+        updated.setId(alsId);
+        project.replaceALS(current, updated);
+        validateProject(project);
+        return project;
+    }
+
+    /**
      * Заменяет одну выбранную конфигурацию ALS в копии состава проекта
      * и проверяет результат без сохранения в базе данных.
      *
