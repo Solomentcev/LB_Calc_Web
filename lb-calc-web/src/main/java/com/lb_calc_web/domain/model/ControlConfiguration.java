@@ -181,15 +181,34 @@ public class ControlConfiguration {
             EquipmentFunctionalType type,
             EquipmentPurpose purpose
     ) {
-        java.util.List<Equipment> candidates = catalog.stream()
+        java.util.List<Equipment> exactCandidates = catalog.stream()
+                .filter(model -> model.getFunctionalType() == type
+                        && model.getPurpose().equals(purpose))
+                .toList();
+        java.util.List<Equipment> compatibleCandidates = catalog.stream()
                 .filter(model -> model.getFunctionalType() == type
                         && RESOLVER.supportsRequirement(model, purpose))
                 .toList();
-        Equipment preferred = candidates.stream().filter(defaultModels::contains).findFirst().orElse(null);
-        if (preferred != null) {
-            return preferred;
+
+        Equipment preferredExact = exactCandidates.stream()
+                .filter(defaultModels::contains)
+                .findFirst()
+                .orElse(null);
+        if (preferredExact != null) {
+            return preferredExact;
         }
-        return candidates.size() == 1 ? candidates.get(0) : null;
+
+        Equipment preferredCompatible = compatibleCandidates.stream()
+                .filter(defaultModels::contains)
+                .findFirst()
+                .orElse(null);
+        if (preferredCompatible != null) {
+            return preferredCompatible;
+        }
+        if (exactCandidates.size() == 1) {
+            return exactCandidates.get(0);
+        }
+        return compatibleCandidates.size() == 1 ? compatibleCandidates.get(0) : null;
     }
 
     /** Возвращает требования к физической комплектации для текущих функциональных назначений. */
