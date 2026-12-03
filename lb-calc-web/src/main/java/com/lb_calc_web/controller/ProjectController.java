@@ -432,7 +432,7 @@ public class ProjectController
                     .findFirst()
                     .orElseThrow(() -> new IllegalStateException(
                             "Подготовленная ALS отсутствует в предварительном просмотре проекта"));
-            lcForm = DtoImageAssembler.toLCDto(replacement, sizeBounds);
+            lcForm = DtoImageAssembler.toLCDto(updatedALS.getLC(), sizeBounds);
         } catch (ValidationSizeException exception) {
             model.addAttribute("errors", ValidationErrorFormatter.format(exception.getValidationResult()));
             preview = projectService.findById(projectId);
@@ -568,7 +568,7 @@ public class ProjectController
                     .findFirst()
                     .orElseThrow(() -> new IllegalStateException(
                             "Подготовленная ALS отсутствует в предварительном просмотре проекта"));
-            lbcForm = DtoImageAssembler.toLBCDto(replacement);
+            lbcForm = DtoImageAssembler.toLBCDto(updatedALS.getLBC());
         } catch (ValidationSizeException exception) {
             model.addAttribute("errors", ValidationErrorFormatter.format(exception.getValidationResult()));
             preview = projectService.findById(projectId);
