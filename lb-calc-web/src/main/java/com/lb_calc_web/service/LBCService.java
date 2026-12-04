@@ -177,12 +177,6 @@ public class LBCService {
         logger.debug("Проверка LBC перед сохранением: id={}", domain == null ? null : domain.getId());
 
         Objects.requireNonNull(domain, "LBC не должен быть null");
-        ValidationResult validationResult = sizeValidator.validateLBC(domain);
-        validationResult.setObjectId(domain.getId());
-        if (!validationResult.isValid()) {
-            throw new ValidationSizeException(validationResult);
-        }
-
         ControlConfiguration configuration = domain.getControlConfiguration();
         ControlConfiguration fallback = existing == null
                 ? null : existing.getControlConfiguration();
@@ -205,7 +199,22 @@ public class LBCService {
             throw new ValidationSizeException(result);
         }
 
-        validationResult = sizeValidator.validateLBC(domain);
+        validatePreparedForSave(domain);
+    }
+
+
+    /** Проверяет геометрию и уже подготовленную комплектацию без повторной загрузки каталога. */
+    private void validatePreparedForSave(LBC domain) {
+        logger.debug("Проверка подготовленного LBC: id={}", domain == null ? null : domain.getId());
+        try {
+            domain.getControlConfiguration().validateEquipmentRequirements();
+        } catch (IllegalStateException exception) {
+            ValidationResult result = new ValidationResult("LBC", domain.getId());
+            result.addError("domainModel", exception.getMessage(), null, null, null);
+            throw new ValidationSizeException(result);
+        }
+
+        ValidationResult validationResult = sizeValidator.validateLBC(domain);
         validationResult.setObjectId(domain.getId());
         if (!validationResult.isValid()) {
             throw new ValidationSizeException(validationResult);
@@ -218,6 +227,7 @@ public class LBCService {
         logger.debug("Сохранение LBC с блокировкой: id={}", domain == null ? null : domain.getId());
         Objects.requireNonNull(domain, "LBC не должен быть null");
         findOrCreateLockService.acquire();
+        validateForSave(domain);
         return saveLBCWithinLockedTransaction(domain);
     }
 
@@ -233,10 +243,7 @@ public class LBCService {
         if (domain.getId() != null && existing.isEmpty()) {
             throw new NoSuchElementException("LBC с id=" + domain.getId() + " не найден");
         }
-        LBC fallback = existing
-                .map(entity -> LBCEntityMapper.toDomain(entity, sizeBounds))
-                .orElse(null);
-        validateForSave(domain, fallback);
+        validatePreparedForSave(domain);
         logger.info("Сохранение LBC: id={}, type={}", domain.getId(), domain.getTypeLb().getType());
 
         TypeLb typeLb = domain.getTypeLb();
@@ -288,13 +295,8 @@ public class LBCService {
             throw new IllegalStateException("У выбранной модели оборудования отсутствует идентификатор");
         }
 
-        Map<Long, EquipmentEntity> resolved = equipmentRepository.findAllById(equipmentIds).stream()
-                .collect(java.util.stream.Collectors.toMap(EquipmentEntity::getId, entity -> entity));
-        if (!resolved.keySet().containsAll(equipmentIds)) {
-            java.util.Set<Long> missing = new java.util.LinkedHashSet<>(equipmentIds);
-            missing.removeAll(resolved.keySet());
-            throw new NoSuchElementException("Модели оборудования не найдены: " + missing);
-        }
+        Map<Long, EquipmentEntity> resolved = new java.util.LinkedHashMap<>();
+        equipmentIds.forEach(id -> resolved.put(id, equipmentRepository.getReferenceById(id)));
         return resolved;
     }
 
