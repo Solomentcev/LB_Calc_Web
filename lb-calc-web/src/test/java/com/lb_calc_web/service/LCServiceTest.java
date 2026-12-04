@@ -319,19 +319,21 @@ LC restored = LCDtoMapper.toDomain(dto, TestDataFactory.createSizeBounds());
     }
     @Test
     void saveLC_shouldPersistUsingExistingEquipmentReferences() throws Exception {
-        LC domain = TestDataFactory.validLC(null);
+        LC domain = TestDataFactory.validLC(55L);
         List<Equipment> equipment = configureValidEquipment(domain);
         stubEquipment(equipment);
-        LCEntity saved = spy(LCEntityMapper.toEntity(domain, equipmentEntities(equipment)));
-        doReturn(99L).when(saved).getId();
+        LCEntity existing = spy(LCEntityMapper.toEntity(domain, equipmentEntities(equipment)));
+        doReturn(55L).when(existing).getId();
+        when(repository.findById(55L)).thenReturn(Optional.of(existing));
         when(repository.findCandidates(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(),
                 any(), any(), any(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(),
                 any(), any())).thenReturn(List.of());
-        when(repository.save(any(LCEntity.class))).thenReturn(saved);
+        when(repository.save(any(LCEntity.class))).thenReturn(existing);
 
         LC result = service.saveLC(domain);
 
-        assertEquals(99L, result.getId());
+        assertEquals(55L, result.getId());
+        verify(repository).findById(55L);
         verify(lockService).acquire();
         verify(repository).save(any(LCEntity.class));
     }
