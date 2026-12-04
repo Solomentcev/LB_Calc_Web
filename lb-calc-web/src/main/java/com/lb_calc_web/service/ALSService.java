@@ -662,6 +662,7 @@ public class ALSService {
         if (domain instanceof LB lb) {
             LB candidate = lb.copy();
             candidate.setId(null);
+            lbService.validateForSave(candidate);
             LB saved = lbService.saveLBWithinLockedTransaction(candidate);
             resolved = lbRepository.findEntityById(saved.getId());
         } else if (domain instanceof LC lc) {
