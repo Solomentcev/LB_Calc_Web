@@ -209,13 +209,13 @@ class ALSServiceTest {
                 .filter(com.lb_calc_web.entity.LCEntity.class::isInstance)
                 .map(com.lb_calc_web.entity.LCEntity.class::cast)
                 .findFirst().orElseThrow();
-        when(lbService.saveLB(any())).thenAnswer(invocation -> {
+        when(lbService.saveLBWithinLockedTransaction(any())).thenAnswer(invocation -> {
             LB saved = invocation.getArgument(0);
             saved.setId(901L);
             return saved;
         });
         when(lbRepository.findEntityById(anyLong())).thenReturn(lbEntity);
-        when(lcService.saveLC(any())).thenAnswer(invocation -> {
+        when(lcService.saveLCWithinLockedTransaction(any())).thenAnswer(invocation -> {
             LC saved = invocation.getArgument(0);
             saved.setId(902L);
             return saved;
