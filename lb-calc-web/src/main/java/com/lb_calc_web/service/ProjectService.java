@@ -439,7 +439,7 @@ return projectRepository.findAllWithUsers()
         replacement = replaceProjectConfiguration(domain, oldConfiguration, replacement);
 
         Project savedProject = saveDomainProject(domain);
-        return findDomainALS(savedProject, replacement);
+        return findALSByConfiguration(savedProject, replacement);
     }
 
     /**
@@ -466,7 +466,7 @@ return projectRepository.findAllWithUsers()
         updated = replaceProjectConfiguration(domain, original, updated);
 
         Project savedProject = saveDomainProject(domain);
-        return findDomainALS(savedProject, updated);
+        return findALSByConfiguration(savedProject, updated);
     }
 
     /**
@@ -485,7 +485,7 @@ return projectRepository.findAllWithUsers()
         updated = replaceProjectConfiguration(domain, original, updated);
 
         Project savedProject = saveDomainProject(domain);
-        return findDomainALS(savedProject, updated);
+        return findALSByConfiguration(savedProject, updated);
     }
 
     /**
@@ -501,7 +501,7 @@ return projectRepository.findAllWithUsers()
         updated = replaceProjectConfiguration(domain, original, updated);
 
         Project savedProject = saveDomainProject(domain);
-        return findDomainALS(savedProject, updated);
+        return findALSByConfiguration(savedProject, updated);
     }
 
     /**
@@ -520,7 +520,7 @@ return projectRepository.findAllWithUsers()
         updated = replaceProjectConfiguration(domain, original, updated);
 
         Project savedProject = saveDomainProject(domain);
-        return findDomainALS(savedProject, updated);
+        return findALSByConfiguration(savedProject, updated);
     }
 
     /**
@@ -551,7 +551,7 @@ return projectRepository.findAllWithUsers()
         updated = replaceProjectConfiguration(domain, original, updated);
 
         Project savedProject = saveDomainProject(domain);
-        ALS savedALS = findDomainALS(savedProject, updated);
+        ALS savedALS = findALSByConfiguration(savedProject, updated);
         long savedLBCount = savedALS.getStorageModules().stream()
                 .filter(LB.class::isInstance)
                 .count();
@@ -591,7 +591,7 @@ return projectRepository.findAllWithUsers()
         updated = replaceProjectConfiguration(domain, original, updated);
 
         Project savedProject = saveDomainProject(domain);
-        return findDomainALS(savedProject, updated);
+        return findALSByConfiguration(savedProject, updated);
     }
 
 
@@ -749,8 +749,8 @@ return projectRepository.findAllWithUsers()
      * <p>Project возвращает независимые копии ключей Map, поэтому ID,
      * назначенный при сохранении копии, нельзя читать из исходного объекта.</p>
      */
-    private ALS findDomainALS(Project project, ALS configuration) {
-        logger.debug("Выполнение findDomainALS: projectId={}, configurationId={}", project == null ? null : project.getId(), configuration == null ? null : configuration.getId());
+    private ALS findALSByConfiguration(Project project, ALS configuration) {
+        logger.debug("Поиск ALS по конфигурации: projectId={}, configurationId={}", project == null ? null : project.getId(), configuration == null ? null : configuration.getId());
 
         return project.getQuantityALS().keySet().stream()
                 .filter(als -> als.equals(configuration))
