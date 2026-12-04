@@ -59,6 +59,10 @@ import com.lb_calc_web.repository.LBCRepository;
 import com.lb_calc_web.repository.ProjectRepository;
 import com.lb_calc_web.domain.attributes.Role;
 import jakarta.persistence.EntityManager;
+import org.springframework.test.context.TestPropertySource;
+import org.hibernate.stat.Statistics;
+import org.hibernate.SessionFactory;
+import jakarta.persistence.EntityManagerFactory;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -81,11 +85,15 @@ import static org.junit.jupiter.api.Assertions.*;
  * Проверяет сквозное сохранение и восстановление Project → ALS → Module.
  */
 @SpringBootTest
+@TestPropertySource(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
 @Transactional
 class PersistenceIntegrationTest {
 
     @Autowired
     private EntityManager entityManager;
+
+    @Autowired
+    private EntityManagerFactory entityManagerFactory;
 
     @Autowired
     private EmployeeRepository employeeRepository;
@@ -162,6 +170,35 @@ class PersistenceIntegrationTest {
                     LBCEntityMapper.toEntity(lbc, resolveEquipmentEntities(lbc)));
         }
         throw new IllegalArgumentException("Неподдерживаемый тип модуля: " + module.getClass().getName());
+    }
+
+    @Test
+    void findByIds_shouldLoadModulesAndEquipmentInBatches() {
+        List<Long> ids = new ArrayList<>();
+
+        for (int index = 0; index < 5; index++) {
+            ALS source = TestDataFactory.validALS(null);
+            for (int moduleIndex = 0; moduleIndex < index + 1; moduleIndex++) {
+                source.addStorageModule(TestDataFactory.validLB(null));
+            }
+            ids.add(alsService.saveALS(source).getId());
+        }
+
+        entityManager.flush();
+        entityManager.clear();
+
+        Statistics statistics = entityManagerFactory
+                .unwrap(SessionFactory.class)
+                .getStatistics();
+        statistics.clear();
+
+        List<ALS> restored = alsService.findByIds(ids);
+
+        long statementCount = statistics.getPrepareStatementCount();
+        assertEquals(ids.size(), restored.size());
+        assertTrue(statementCount <= 8,
+                "Пакетное восстановление пяти ALS должно выполнять ограниченное число SQL-запросов; фактически: "
+                        + statementCount);
     }
 
     @Test
