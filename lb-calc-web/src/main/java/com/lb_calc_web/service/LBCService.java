@@ -293,6 +293,9 @@ public class LBCService {
     /** Удаляет LBC, если он не используется ни в одной конфигурации ALS. */
     @Transactional
     public void deleteLBC(Long id) {
+        if (id == null || id <= 0) {
+            throw new NoSuchElementException("LBC с id=" + id + " не найден");
+        }
         if (lbcRepository.existsInALS(id)) {
             throw new IllegalStateException(
                     "Нельзя удалить LBC с id=" + id + ": модуль используется в конфигурациях ALS");
