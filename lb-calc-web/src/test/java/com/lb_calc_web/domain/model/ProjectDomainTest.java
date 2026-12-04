@@ -62,7 +62,11 @@ class ProjectDomainTest {
         );
         project.addALS(expected);
 
-        assertEquals(expected.getId(), project.findALSById(expected.getId()).getId());
+        ALS firstResult = project.findALSById(expected.getId());
+        ALS secondResult = project.findALSById(expected.getId());
+
+        assertEquals(expected.getId(), firstResult.getId());
+        org.junit.jupiter.api.Assertions.assertNotSame(firstResult, secondResult);
     }
 
     @Test
