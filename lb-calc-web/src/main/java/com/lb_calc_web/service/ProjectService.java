@@ -538,6 +538,7 @@ return projectRepository.findAllWithUsers()
 
         Project domain = findById(projectId);
         ALS original = domain.findALSById(alsId);
+        int lbIndex = original.findLBIndexByInstanceId(lbInstanceId);
         long originalLBCount = original.getStorageModules().stream()
                 .filter(LB.class::isInstance)
                 .count();
@@ -556,6 +557,14 @@ return projectRepository.findAllWithUsers()
                     "После сохранения изменился состав LB в ALS"
             );
         }
+
+        LB savedLB = savedALS.getStorageModules().stream()
+                .filter(LB.class::isInstance)
+                .map(LB.class::cast)
+                .toList()
+                .get(lbIndex);
+        replacement.setId(savedLB.getId());
+        replacement.setInstanceId(savedLB.getInstanceId());
 
         return savedALS;
     }
