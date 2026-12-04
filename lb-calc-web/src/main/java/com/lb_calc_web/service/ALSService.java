@@ -43,6 +43,7 @@ import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.UnaryOperator;
 
 /** Сервис координации доменных операций с конфигурациями ALS и вложенными модулями. */
 @Service
@@ -213,8 +214,8 @@ public class ALSService {
      */
     ALS savePreparedALS(ALS domain) {
         Objects.requireNonNull(domain, "ALS не должен быть null");
-        validatePreparedForSave(domain);
         findOrCreateLockService.acquire();
+        validatePreparedForSave(domain);
         Optional<ALSEntity> existing = domain.getId() == null
                 ? Optional.empty()
                 : Optional.of(alsRepository.findEntityById(domain.getId()));
@@ -436,7 +437,7 @@ public class ALSService {
     public ALS addNewLBandSaveALS(Long alsId) {
         logger.debug("Добавление LB с сохранением АКХ: alsId={}", alsId);
 
-        return savePreparedALS(addNewLB(findById(alsId)));
+        return updateExistingALS(alsId, this::addNewLB);
     }
 
     /** Удаляет выбранный LB из сохранённой ALS и сохраняет результат. */
@@ -444,7 +445,7 @@ public class ALSService {
     public ALS deleteLBandSaveALS(Long alsId, Long lbId) {
         logger.debug("Удаление LB с сохранением АКХ: alsId={}, lbId={}", alsId, lbId);
 
-        return savePreparedALS(deleteLB(findById(alsId), lbId));
+        return updateExistingALS(alsId, als -> deleteLB(als, lbId));
     }
 
     /** Заменяет выбранный LB в сохранённой ALS и сохраняет результат. */
@@ -452,7 +453,27 @@ public class ALSService {
     public ALS replaceLBandSaveALS(Long alsId, Long lbId, LB replacement) {
         logger.debug("Замена LB с сохранением АКХ: alsId={}, lbId={}", alsId, lbId);
 
-        return savePreparedALS(replaceLB(findById(alsId), lbId, replacement));
+        Objects.requireNonNull(replacement, "Новый LB не должен быть null");
+        return updateExistingALS(alsId, als -> replaceLB(als, lbId, replacement));
+    }
+
+    /**
+     * Загружает существующую ALS один раз, изменяет агрегат и сохраняет его.
+     * Блокировка берётся до чтения, чтобы сценарий целиком выполнялся
+     * относительно актуального состояния конфигурации.
+     */
+    private ALS updateExistingALS(Long alsId, UnaryOperator<ALS> operation) {
+        Objects.requireNonNull(alsId, "Идентификатор ALS не должен быть null");
+        Objects.requireNonNull(operation, "Операция изменения ALS не должна быть null");
+
+        findOrCreateLockService.acquire();
+        ALSEntity existingEntity = alsRepository.findEntityById(alsId);
+        ALS original = ALSEntityMapper.toDomain(existingEntity, sizeBounds);
+        ALS updated = Objects.requireNonNull(
+                operation.apply(original),
+                "Операция изменения ALS не должна возвращать null");
+        validatePreparedForSave(updated);
+        return persistALS(updated, updated, Optional.of(existingEntity));
     }
 
     /** Заменяет модуль управления в ALS и сохраняет обновлённую конфигурацию. */
@@ -476,7 +497,7 @@ public class ALSService {
     public ALS replaceWithNewLBCandSaveALS(Long alsId) {
         logger.debug("Замена модуля управления на LBC с сохранением АКХ: alsId={}", alsId);
 
-        return savePreparedALS(replaceWithNewLBC(findById(alsId)));
+        return updateExistingALS(alsId, this::replaceWithNewLBC);
     }
 
     /**
