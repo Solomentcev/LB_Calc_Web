@@ -3,6 +3,9 @@ package com.lb_calc_web;
 import com.lb_calc_web.TestDataFactory;
 import com.lb_calc_web.domain.model.ALS;
 import com.lb_calc_web.domain.model.ControlConfiguration;
+import com.lb_calc_web.domain.model.FunctionalConfiguration;
+import com.lb_calc_web.domain.model.LC;
+import com.lb_calc_web.domain.model.LBC;
 import com.lb_calc_web.domain.attributes.TypeLb;
 import com.lb_calc_web.domain.equipment.AccessPurpose;
 import com.lb_calc_web.domain.equipment.DisplayPurpose;
@@ -921,6 +924,56 @@ class PersistenceIntegrationTest {
                 .map(Module::getInstanceId).toList(), "Удаление должно сохранить порядок оставшихся модулей");
         assertTrue(afterDeletion.stream().anyMatch(lb -> firstInstanceId.equals(lb.getInstanceId())));
         assertFalse(afterDeletion.stream().anyMatch(lb -> secondInstanceId.equals(lb.getInstanceId())));
+    }
+
+
+    @Test
+    void saveLC_shouldUpdateEquipmentConfigurationWithoutPreliminaryFlush() {
+        LC initial = alsService.prepareConfiguration(
+                null, TestDataFactory.validALS(null)).getLC();
+        LC saved = lcService.saveLC(initial);
+
+        LC changed = saved.copy();
+        FunctionalConfiguration current = changed.getControlConfiguration().getFunctionalConfiguration();
+        Set<AccessPurpose> updatedAccess = new java.util.HashSet<>(current.getAccess());
+        if (!updatedAccess.add(AccessPurpose.PIN)) {
+            updatedAccess.remove(AccessPurpose.PIN);
+        }
+        changed.setFunctionalConfiguration(new FunctionalConfiguration(
+                current.getDisplay(), updatedAccess, current.getPayment(), current.getPrinter()));
+
+        LC updated = lcService.saveLC(changed);
+        assertEquals(saved.getId(), updated.getId());
+
+        entityManager.flush();
+        entityManager.clear();
+        LC restored = lcService.findById(saved.getId());
+        assertEquals(updatedAccess, restored.getControlConfiguration()
+                .getFunctionalConfiguration().getAccess());
+    }
+
+    @Test
+    void saveLBC_shouldUpdateEquipmentConfigurationWithoutPreliminaryFlush() {
+        ALS initial = restoreAlsDto(TestDataFactory.validLBCALSDTO(null));
+        LBC saved = lbcService.saveLBC(initial.getLBC());
+
+        LBC changed = saved.copy();
+        FunctionalConfiguration current = changed.getControlConfiguration().getFunctionalConfiguration();
+        Set<AccessPurpose> updatedAccess = new java.util.HashSet<>(current.getAccess());
+        if (!updatedAccess.add(AccessPurpose.PIN)) {
+            updatedAccess.remove(AccessPurpose.PIN);
+        }
+        changed.setFunctionalConfiguration(new FunctionalConfiguration(
+                current.getDisplay(), updatedAccess, current.getPayment(), current.getPrinter()));
+
+        LBC updated = lbcService.saveLBC(changed);
+        assertEquals(saved.getId(), updated.getId());
+
+        entityManager.flush();
+        entityManager.clear();
+        LBC restored = lbcService.findById(saved.getId());
+        assertEquals(updatedAccess, restored.getControlConfiguration()
+                .getFunctionalConfiguration().getAccess());
     }
 
 
