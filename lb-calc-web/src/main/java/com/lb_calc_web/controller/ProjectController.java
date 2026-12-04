@@ -256,7 +256,7 @@ public class ProjectController
             Model model
     ) {
         Project domain = projectService.findById(projectId);
-        ALS domainALS = findProjectALS(domain, alsId);
+        ALS domainALS = domain.findALSById(alsId);
         ProjectDTO project = ProjectDtoMapper.toDto(domain, null);
         ALSDTO als = DtoImageAssembler.toAlsDto(domainALS, sizeBounds);
 
@@ -383,7 +383,7 @@ public class ProjectController
             Model model
     ) {
         Project domain = projectService.findById(projectId);
-        ALS domainALS = findProjectALS(domain, alsId);
+        ALS domainALS = domain.findALSById(alsId);
         ProjectDTO project = ProjectDtoMapper.toDto(domain, null);
         ALSDTO als = ALSDtoMapper.toDto(domainALS, null);
         LC lcDomain = domainALS.getLC();
@@ -477,7 +477,7 @@ public class ProjectController
 
             Project domain = projectService.findById(projectId);
             model.addAttribute("project", ProjectDtoMapper.toDto(domain, null));
-            model.addAttribute("als", ALSDtoMapper.toDto(findProjectALS(domain, alsId), null));
+            model.addAttribute("als", ALSDtoMapper.toDto(domain.findALSById(alsId), null));
 
             LCDTO lcForm = replacement == null ? lc : DtoImageAssembler.toLCDto(replacement, sizeBounds);
             model.addAttribute("lc", lcForm);
@@ -515,7 +515,7 @@ public class ProjectController
             Model model
     ) {
         Project domain = projectService.findById(projectId);
-        ALS domainALS = findProjectALS(domain, alsId);
+        ALS domainALS = domain.findALSById(alsId);
         ProjectDTO project = ProjectDtoMapper.toDto(domain, null);
         ALSDTO als = ALSDtoMapper.toDto(domainALS, null);
         LBC lbcDomain = domainALS.getLBC();
@@ -607,7 +607,7 @@ public class ProjectController
             );
             Project domain = projectService.findById(projectId);
             model.addAttribute("project", ProjectDtoMapper.toDto(domain, null));
-            model.addAttribute("als", ALSDtoMapper.toDto(findProjectALS(domain, alsId), null));
+            model.addAttribute("als", ALSDtoMapper.toDto(domain.findALSById(alsId), null));
 
             LBCDTO lbcForm = replacement == null ? lbc : DtoImageAssembler.toLBCDto(replacement);
             model.addAttribute("lbc", lbcForm);
@@ -634,7 +634,7 @@ public class ProjectController
             Model model
     ) {
         Project domain = projectService.findById(projectId);
-        ALS domainALS = findProjectALS(domain, alsId);
+        ALS domainALS = domain.findALSById(alsId);
         ProjectDTO project = ProjectDtoMapper.toDto(domain, null);
         ALSDTO als = ALSDtoMapper.toDto(domainALS, null);
         LB lbDomain = domainALS.getModules().stream()
@@ -734,7 +734,7 @@ public class ProjectController
 
             Project domain = projectService.findById(projectId);
             model.addAttribute("project", ProjectDtoMapper.toDto(domain, null));
-            model.addAttribute("als", ALSDtoMapper.toDto(findProjectALS(domain, alsId), null));
+            model.addAttribute("als", ALSDtoMapper.toDto(domain.findALSById(alsId), null));
 
             model.addAttribute(
                     "lb",
