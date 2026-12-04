@@ -281,6 +281,7 @@ return projectRepository.findAllWithUsers()
 
     /** Сохраняет только новые или изменённые, уже подготовленные конфигурации проекта. */
     private Map<ALS, Integer> persistProjectConfigurations(Map<ALS, Integer> configurations) {
+        logger.debug("Сохранение конфигураций ALS проекта: count={}", configurations == null ? null : configurations.size());
         Map<ALS, Integer> savedConfigurations = new java.util.LinkedHashMap<>();
         configurations.forEach((configuration, quantity) -> {
             ALS saved = configuration.getId() == null
