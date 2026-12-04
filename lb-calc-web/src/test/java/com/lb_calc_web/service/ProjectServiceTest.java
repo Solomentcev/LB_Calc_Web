@@ -157,8 +157,9 @@ class ProjectServiceTest {
                         1L,
                         10L,
                         100L,
-                        TestDataFactory.validLB(100L)
-                , 1L)
+                        TestDataFactory.validLB(100L),
+                        1L
+                )
         );
 
         verify(projectRepository, never()).save(any(ProjectEntity.class));
@@ -198,6 +199,7 @@ class ProjectServiceTest {
                         employee
                 );
         requested.addALS(TestDataFactory.validALS(10L));
+        when(employeeService.findById(1L)).thenReturn(employee);
 
         com.lb_calc_web.domain.model.Project result =
                 projectService.previewProject(requested, 1L);
