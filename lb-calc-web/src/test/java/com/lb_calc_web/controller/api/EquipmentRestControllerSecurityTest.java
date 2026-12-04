@@ -3,6 +3,7 @@ package com.lb_calc_web.controller.api;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.lb_calc_web.controller.api.response.ApiResponse;
 import com.lb_calc_web.handler.RestExceptionHandler;
+import com.lb_calc_web.security.EmployeeUserDetailsService;
 import com.lb_calc_web.security.jwt.JwtService;
 import com.lb_calc_web.service.EquipmentService;
 import com.lb_calc_web.service.EmployeeService;
@@ -57,6 +58,9 @@ class EquipmentRestControllerSecurityTest {
 
     @MockitoBean
     private AuthService authService;
+
+    @MockitoBean
+    private EmployeeUserDetailsService employeeUserDetailsService;
 
     @Test
     void catalog_shouldRequireAuthentication() throws Exception {

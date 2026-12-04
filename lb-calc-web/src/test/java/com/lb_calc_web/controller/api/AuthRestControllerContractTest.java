@@ -1,6 +1,7 @@
 package com.lb_calc_web.controller.api;
 
 import com.lb_calc_web.handler.RestExceptionHandler;
+import com.lb_calc_web.security.EmployeeUserDetailsService;
 import com.lb_calc_web.service.AuthService;
 import com.lb_calc_web.service.EmployeeService;
 import com.lb_calc_web.security.jwt.JwtService;
@@ -38,6 +39,9 @@ class AuthRestControllerContractTest {
 
     @MockitoBean
     private EmployeeService employeeService;
+
+    @MockitoBean
+    private EmployeeUserDetailsService employeeUserDetailsService;
 
     @Test
     void login_shouldRejectInvalidRequestBody() throws Exception {

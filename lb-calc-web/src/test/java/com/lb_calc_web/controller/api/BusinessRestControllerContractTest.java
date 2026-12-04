@@ -1,6 +1,7 @@
 package com.lb_calc_web.controller.api;
 
 import com.lb_calc_web.handler.RestExceptionHandler;
+import com.lb_calc_web.security.EmployeeUserDetailsService;
 import com.lb_calc_web.security.jwt.JwtService;
 import com.lb_calc_web.service.ALSService;
 import com.lb_calc_web.service.EquipmentService;
@@ -59,6 +60,8 @@ class BusinessRestControllerContractTest {
     private SizeBounds sizeBounds;
     @MockitoBean
     private JwtService jwtService;
+    @MockitoBean
+    private EmployeeUserDetailsService employeeUserDetailsService;
 
     @Test
     void als_shouldReturn400ForInvalidGeometry() throws Exception {
