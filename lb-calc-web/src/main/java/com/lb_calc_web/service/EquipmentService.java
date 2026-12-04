@@ -2,7 +2,6 @@ package com.lb_calc_web.service;
 
 import com.lb_calc_web.domain.equipment.Equipment;
 import com.lb_calc_web.domain.equipment.EquipmentFunctionalType;
-import com.lb_calc_web.domain.model.ControlConfiguration;
 import com.lb_calc_web.entity.EquipmentEntity;
 import com.lb_calc_web.mapper.entity.EquipmentEntityMapper;
 import com.lb_calc_web.repository.EquipmentRepository;
@@ -88,6 +87,7 @@ public class EquipmentService {
     /** Сохраняет модель оборудования после проверки её параметров. */
     @Transactional
     public Equipment save(Equipment equipment) {
+        logger.debug("Сохранение модели оборудования: id={}", equipment == null ? null : equipment.getId());
         Objects.requireNonNull(equipment, "Модель оборудования не должна быть null");
 
         EquipmentEntity entity;
@@ -140,6 +140,7 @@ public class EquipmentService {
     /** Удаляет модель оборудования по идентификатору. */
     @Transactional
     public void delete(Long id) {
+        logger.debug("Удаление модели оборудования: id={}", id);
         EquipmentEntity entity = equipmentRepository.findEntityById(id);
         if (equipmentRepository.countModuleReferencesByEquipmentId(id) > 0) {
             throw new IllegalStateException(
