@@ -270,6 +270,14 @@ public class ALSService {
             Module module = modules.get(index);
             if (module instanceof LB lb && Objects.equals(lb.getInstanceId(), lbInstanceId)) return index;
         }
+        boolean hasPersistedOccurrences = modules.stream()
+                .filter(LB.class::isInstance)
+                .map(LB.class::cast)
+                .anyMatch(lb -> lb.getInstanceId() != null);
+        if (hasPersistedOccurrences) {
+            throw new NoSuchElementException(
+                    "Вхождение LB с id " + lbInstanceId + " не найдено в ALS " + als.getId());
+        }
         List<Integer> matches = new ArrayList<>();
         for (int index = 0; index < modules.size(); index++) {
             Module module = modules.get(index);
@@ -289,13 +297,14 @@ public class ALSService {
         Objects.requireNonNull(moduleId, "Идентификатор модуля не должен быть null");
         Objects.requireNonNull(moduleType, "Тип модуля не должен быть null");
 
+        if (moduleType == LB.class) {
+            return moduleType.cast(als.getModules().get(findLBIndex(als, moduleId)));
+        }
+
         return als.getModules().stream()
                 .filter(moduleType::isInstance)
                 .map(moduleType::cast)
-                .filter(module -> module instanceof LB
-                        ? Objects.equals(module.getInstanceId(), moduleId)
-                                || module.getInstanceId() == null && Objects.equals(module.getId(), moduleId)
-                        : Objects.equals(module.getId(), moduleId))
+                .filter(module -> Objects.equals(module.getId(), moduleId))
                 .findFirst()
                 .orElseThrow(() -> new NoSuchElementException(
                         moduleType.getSimpleName() + " с id " + moduleId
