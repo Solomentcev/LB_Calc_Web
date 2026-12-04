@@ -191,6 +191,24 @@ class ALSServiceTest {
     }
 
     @Test
+    void deleteALS_shouldRejectInvalidIdBeforeRepositoryAccess() {
+        assertThrows(NoSuchElementException.class, () -> service.deleteALS(null));
+        assertThrows(NoSuchElementException.class, () -> service.deleteALS(0L));
+        assertThrows(NoSuchElementException.class, () -> service.deleteALS(-1L));
+
+        verifyNoInteractions(alsRepository, projectALSRepository);
+    }
+
+    @Test
+    void updateExistingALS_shouldRejectInvalidIdBeforeLockOrRepositoryAccess() {
+        assertThrows(NoSuchElementException.class, () -> service.replaceWithNewLCAndSaveALS(null));
+        assertThrows(NoSuchElementException.class, () -> service.replaceWithNewLCAndSaveALS(0L));
+        assertThrows(NoSuchElementException.class, () -> service.replaceWithNewLCAndSaveALS(-1L));
+
+        verifyNoInteractions(lockService, alsRepository);
+    }
+
+    @Test
     void deleteALS_shouldRejectConfigurationUsedByProject() {
         ALSEntity entity = mock(ALSEntity.class);
         when(alsRepository.findEntityById(15L)).thenReturn(entity);
