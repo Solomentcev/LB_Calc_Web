@@ -43,6 +43,28 @@ class ALSDtoMapperTest {
         );
     }
 
+
+    @Test
+    void toDtoAndBack_shouldPreserveLbOccurrenceIdsSeparatelyFromCatalogIds() {
+        ALSDTO source = TestDataFactory.validALSDTO(91L);
+        source.getLbList().get(0).setInstanceId(801L);
+        source.getLbList().get(1).setInstanceId(802L);
+
+        ALS restored = TestDataFactory.restoreALS(source);
+        List<LB> modules = restored.getStorageModules().stream()
+                .filter(LB.class::isInstance).map(LB.class::cast).toList();
+
+        assertEquals(List.of(801L, 802L),
+                modules.stream().map(LB::getInstanceId).toList());
+
+        ALSDTO mapped = ALSDtoMapper.toDto(restored);
+        assertEquals(List.of(801L, 802L),
+                mapped.getLbList().stream().map(com.lb_calc_web.dto.LBDTO::getInstanceId).toList());
+        assertEquals(source.getLbList().get(0).getId(), mapped.getLbList().get(0).getId());
+        assertEquals(source.getLbList().get(1).getId(), mapped.getLbList().get(1).getId());
+    }
+
+
     @Test
     void toDtoAndBack_shouldPreservePhysicalOrderForMoreThanThreeModules() {
         ALS source = TestDataFactory.validALS(1L);
