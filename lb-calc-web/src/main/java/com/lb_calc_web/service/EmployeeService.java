@@ -262,6 +262,18 @@ public class EmployeeService {
     @Transactional(readOnly = true)
     public java.util.Map<Long, Boolean> getActiveStatuses(Iterable<Long> ids) {
         logger.debug("Получение статусов активности сотрудников");
+        Objects.requireNonNull(ids, "Список идентификаторов сотрудников не должен быть null");
+        boolean hasIds = false;
+        for (Long id : ids) {
+            if (id == null || id <= 0) {
+                throw new IllegalArgumentException(
+                        "Список должен содержать только положительные идентификаторы сотрудников");
+            }
+            hasIds = true;
+        }
+        if (!hasIds) {
+            return java.util.Map.of();
+        }
 
         return employeeRepository.findAllById(ids).stream()
                 .collect(java.util.stream.Collectors.toMap(
