@@ -147,7 +147,9 @@ public class LCService {
     @Transactional(readOnly = true)
     public LC findById(Long id) {
         logger.debug("Поиск LC: id={}", id);
-
+        if (id == null || id <= 0) {
+            throw new NoSuchElementException("LC с id=" + id + " не найден");
+        }
         return LCEntityMapper.toDomain(lcRepository.findEntityById(id), sizeBounds);
     }
 
