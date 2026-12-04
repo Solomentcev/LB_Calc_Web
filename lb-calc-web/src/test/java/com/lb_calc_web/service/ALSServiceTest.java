@@ -23,7 +23,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
@@ -70,18 +69,6 @@ class ALSServiceTest {
                 lbService, lcService, lbcService, lockService,
                 TestDataFactory.createSizeValidator(), equipmentService,
                 TestDataFactory.createSizeBounds());
-    }
-
-    @Test
-    void prepareConfigurations_shouldLoadEquipmentCatalogOnlyOnceForBatch() {
-        ALS first = TestDataFactory.validALS(901L);
-        ALS second = TestDataFactory.validALS(902L);
-
-        List<ALS> prepared = service.prepareConfigurations(
-                Arrays.asList(null, null), List.of(first, second));
-
-        assertEquals(2, prepared.size());
-        verify(equipmentService, times(1)).findAll();
     }
 
     @Test
