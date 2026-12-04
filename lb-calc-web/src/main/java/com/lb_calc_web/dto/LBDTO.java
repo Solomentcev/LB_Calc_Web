@@ -10,7 +10,9 @@ import java.util.Objects;
 @Schema(description = "Конфигурация модуля хранения LB, включая габариты, ячейки, конструктивные параметры и цвета.")
 public class LBDTO {
 
+    @Schema(description = "Идентификатор каталожной конфигурации LB.")
     private Long id;
+    @Schema(description = "Идентификатор физического вхождения LB в состав ALS.")
     private Long instanceId;
     private String name;
     private String description;
