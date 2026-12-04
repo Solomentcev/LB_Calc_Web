@@ -868,12 +868,4 @@ public class ProjectController
                 .body(file);
     }
 
-    /** Находит копию ALS в уже загруженном проекте. */
-    private ALS findProjectALS(Project project, Long alsId) {
-        return project.getQuantityALS().keySet().stream()
-                .filter(configuration -> alsId.equals(configuration.getId()))
-                .findFirst()
-                .orElseThrow(() -> new NoSuchElementException(
-                        "ALS с id " + alsId + " не найдена в проекте " + project.getId()));
-    }
 }
