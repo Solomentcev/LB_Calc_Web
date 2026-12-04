@@ -178,6 +178,16 @@ class PersistenceIntegrationTest {
 
         for (int index = 0; index < 5; index++) {
             ALS source = TestDataFactory.validALS(null);
+            Equipment equipment = persistEquipment(
+                    EquipmentFunctionalType.ACCESS,
+                    AccessPurpose.RFID,
+                    EquipmentCategory.RFID_READER,
+                    "QUERY_TEST_RFID_" + index
+            );
+            source.setControlConfiguration(new ControlConfiguration(
+                    source.getFunctionalConfiguration(),
+                    Map.of(equipment, index + 1)
+            ));
             for (int moduleIndex = 0; moduleIndex < index + 1; moduleIndex++) {
                 source.addStorageModule(TestDataFactory.validLB(null));
             }
