@@ -1077,6 +1077,13 @@ class PersistenceIntegrationTest {
         LC restored = lcService.findById(saved.getId());
         assertEquals(updatedAccess, restored.getControlConfiguration()
                 .getFunctionalConfiguration().getAccess());
+
+        Statistics statistics = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
+        statistics.clear();
+        lcService.saveLC(restored);
+        entityManager.flush();
+        assertEquals(0, statistics.getCollectionRemoveCount());
+        assertEquals(0, statistics.getCollectionRecreateCount());
     }
 
     @Test
@@ -1101,6 +1108,13 @@ class PersistenceIntegrationTest {
         LBC restored = lbcService.findById(saved.getId());
         assertEquals(updatedAccess, restored.getControlConfiguration()
                 .getFunctionalConfiguration().getAccess());
+
+        Statistics statistics = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
+        statistics.clear();
+        lbcService.saveLBC(restored);
+        entityManager.flush();
+        assertEquals(0, statistics.getCollectionRemoveCount());
+        assertEquals(0, statistics.getCollectionRecreateCount());
     }
 
 
