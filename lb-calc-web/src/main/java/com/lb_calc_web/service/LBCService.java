@@ -264,7 +264,6 @@ public class LBCService {
         LBCEntity entity;
         if (existing.isPresent()) {
             entity = existing.get();
-            lbcRepository.flush();
             LBCEntityMapper.updateEntity(domain, entity, equipmentEntities);
         } else {
             entity = LBCEntityMapper.toEntity(domain, equipmentEntities);
