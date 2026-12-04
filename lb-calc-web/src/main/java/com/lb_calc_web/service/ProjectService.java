@@ -294,7 +294,8 @@ return projectRepository.findAllWithUsers()
         logger.debug("Добавление АКХ в проект: projectId={}", projectId);
 
         Project domain = findById(projectId);
-        domain.addALS(alsService.createALS());
+        ALS initialALS = alsService.prepareConfiguration(null, alsService.createALS());
+        domain.addALS(alsService.savePreparedALS(initialALS));
         return saveDomainProject(domain);
     }
 
@@ -393,6 +394,7 @@ return projectRepository.findAllWithUsers()
         replacement.replaceControlModule(controlModule);
         replacement = alsService.prepareConfiguration(oldConfiguration, replacement);
         replaceProjectConfiguration(domain, oldConfiguration, replacement);
+        replacement = alsService.savePreparedALS(replacement);
 
         Project savedProject = saveDomainProject(domain);
         return findDomainALS(savedProject, replacement);
@@ -420,6 +422,7 @@ return projectRepository.findAllWithUsers()
 
         ALS updated = alsService.replaceControlModule(original.copy(), replacement);
         replaceProjectConfiguration(domain, original, updated);
+        updated = alsService.savePreparedALS(updated);
 
         Project savedProject = saveDomainProject(domain);
         return findDomainALS(savedProject, updated);
@@ -439,6 +442,7 @@ return projectRepository.findAllWithUsers()
         ALS original = findDomainALS(domain, alsId);
         ALS updated = alsService.replaceWithNewLBC(original.copy());
         replaceProjectConfiguration(domain, original, updated);
+        updated = alsService.savePreparedALS(updated);
 
         Project savedProject = saveDomainProject(domain);
         return findDomainALS(savedProject, updated);
@@ -455,6 +459,7 @@ return projectRepository.findAllWithUsers()
         ALS original = findDomainALS(domain, alsId);
         ALS updated = alsService.replaceWithNewLC(original.copy());
         replaceProjectConfiguration(domain, original, updated);
+        updated = alsService.savePreparedALS(updated);
 
         Project savedProject = saveDomainProject(domain);
         return findDomainALS(savedProject, updated);
@@ -474,6 +479,7 @@ return projectRepository.findAllWithUsers()
         ALS original = findDomainALS(domain, alsId);
         ALS updated = alsService.addNewLB(original.copy());
         replaceProjectConfiguration(domain, original, updated);
+        updated = alsService.savePreparedALS(updated);
 
         Project savedProject = saveDomainProject(domain);
         return findDomainALS(savedProject, updated);
@@ -501,6 +507,7 @@ return projectRepository.findAllWithUsers()
 
         ALS updated = alsService.replaceLB(original.copy(), lbInstanceId, replacement);
         replaceProjectConfiguration(domain, original, updated);
+        updated = alsService.savePreparedALS(updated);
 
         Project savedProject = saveDomainProject(domain);
         ALS savedALS = findDomainALS(savedProject, updated);
@@ -533,6 +540,7 @@ return projectRepository.findAllWithUsers()
         ALS original = findDomainALS(domain, alsId);
         ALS updated = alsService.deleteLB(original.copy(), lbInstanceId);
         replaceProjectConfiguration(domain, original, updated);
+        updated = alsService.savePreparedALS(updated);
 
         Project savedProject = saveDomainProject(domain);
         return findDomainALS(savedProject, updated);
@@ -748,9 +756,10 @@ return projectRepository.findAllWithUsers()
          * конфигурация сохраняется ровно один раз независимо от количества.
          */
         List<ALS> savedALS = new ArrayList<>(domain.getQuantityALS().keySet());
-        savedALS.stream()
-                .filter(als -> als.getId() == null)
-                .forEach(alsService::saveALS);
+        if (savedALS.stream().anyMatch(als -> als.getId() == null)) {
+            throw new IllegalStateException(
+                    "Перед сохранением проекта все конфигурации ALS должны быть сохранены");
+        }
         Map<ALS, ALSEntity> alsEntities = resolveALSEntities(savedALS);
         EmployeeEntity createdBy = employeeRepository.findEntityById(domain.getCreatedBy().getId());
         EmployeeEntity updatedBy = Objects.equals(domain.getCreatedBy().getId(), domain.getUpdatedBy().getId())
