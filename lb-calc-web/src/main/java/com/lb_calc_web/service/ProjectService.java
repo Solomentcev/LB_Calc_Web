@@ -526,7 +526,7 @@ return projectRepository.findAllWithUsers()
      * Сохраняет выбранный LB конкретного ALS проекта и возвращает его сохранённую модель.
      */
     @Transactional
-    public LB saveLBAtProject(
+    public ALS saveLBAtProject(
             Long projectId,
             Long alsId,
             Long lbInstanceId,
@@ -571,7 +571,7 @@ return projectRepository.findAllWithUsers()
             );
         }
 
-        return savedLBs.get(lbIndex);
+        return savedALS;
     }
 
     /**
