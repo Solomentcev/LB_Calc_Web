@@ -228,9 +228,9 @@ class LBCServiceTest {
             EquipmentEntity entity = EquipmentEntityMapper.toEntity(model);
             idField.set(entity, model.getId());
             when(equipmentRepository.findById(model.getId())).thenReturn(Optional.of(entity));
-            entities.add(entity);
+            when(equipmentRepository.getReferenceById(model.getId())).thenReturn(entity);
         }
-        when(equipmentRepository.findAllById(anyIterable())).thenReturn(entities);
+        when(equipmentService.findAll()).thenReturn(models);
     }
     @Test
     void saveLBC_shouldPersistNewConfiguration() throws Exception {
@@ -240,6 +240,7 @@ class LBCServiceTest {
         LBCEntity existing = spy(LBCEntityMapper.toEntity(domain, equipmentEntities(equipment)));
         doReturn(56L).when(existing).getId();
         when(repository.findById(56L)).thenReturn(Optional.of(existing));
+        when(repository.findEntityById(56L)).thenReturn(existing);
         when(repository.findCandidates(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(),
                 any(), any(), any(TypeLb.class), anyInt(), any(), anyInt(), any(),
                 anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(), any(), any())).thenReturn(List.of());
@@ -262,7 +263,8 @@ class LBCServiceTest {
                 source.getTypeLb(), source.getCountCells(), source.getDirectionDoorOpening(),
                 source.getDoorThickness(), source.getControlConfiguration(),
                 TestDataFactory.createSizeBounds());
-        configureValidEquipment(domain);
+        List<com.lb_calc_web.domain.equipment.Equipment> equipment = configureValidEquipment(domain);
+        when(equipmentService.findAll()).thenReturn(equipment);
 
         assertThrows(ValidationSizeException.class, () -> service.saveLBC(domain));
         verify(repository, never()).save(any());
