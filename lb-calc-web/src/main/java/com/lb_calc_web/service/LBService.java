@@ -153,6 +153,15 @@ public class LBService {
      */
     @Transactional
     public LB saveLB(LB domain) {
+        findOrCreateLockService.acquire();
+        return saveLBWithinLockedTransaction(domain);
+    }
+
+    /**
+     * Сохраняет модуль в транзакции, в которой уже получена общая блокировка Find-or-Create.
+     */
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
+    LB saveLBWithinLockedTransaction(LB domain) {
         Objects.requireNonNull(domain, "LB не должен быть null");
         logger.info("Сохранение LB: id={}, type={}",
                 domain.getId(), domain.getTypeLb().getType());
@@ -164,7 +173,6 @@ public class LBService {
             throw new ValidationSizeException(validationResult);
         }
 
-        findOrCreateLockService.acquire();
         Optional<LBEntity> existing = domain.getId() == null
                 ? Optional.empty()
                 : lbRepository.findById(domain.getId());
@@ -201,6 +209,7 @@ public class LBService {
         domain.setId(saved.getId());
         logger.info("LB сохранён, id={}", saved.getId());
         return LBEntityMapper.toDomain(saved, sizeBounds);
+    
     }
 
 
