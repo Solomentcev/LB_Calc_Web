@@ -202,6 +202,7 @@ public class LCService {
     @Transactional
     public LC saveLC(LC domain) {
         Objects.requireNonNull(domain, "LC не должен быть null");
+        findOrCreateLockService.acquire();
         Optional<LCEntity> existing = domain.getId() == null
                 ? Optional.empty()
                 : lcRepository.findById(domain.getId());
@@ -214,7 +215,6 @@ public class LCService {
         validateForSave(domain, fallback);
         logger.info("Сохранение LC: id={}, name={}", domain.getId(), domain.getName());
 
-        findOrCreateLockService.acquire();
         Optional<LCEntity> duplicate = lcRepository.findCandidates(
                         domain.getHeight(), domain.getWidth(), domain.getDepth(),
                         domain.getUpperFrame(), domain.getBottomFrame(),
