@@ -206,8 +206,7 @@ public class ProjectRestController {
             summary = "Создать проект"
     )
     public ResponseEntity<ApiResponse<ProjectDTO>> createProject(
-            @RequestBody @Valid ProjectDTO project
-    ,
+            @RequestBody @Valid ProjectDTO project,
             @AuthenticationPrincipal EmployeePrincipal principal) {
 
             /*
@@ -234,8 +233,7 @@ public class ProjectRestController {
     )
     public ResponseEntity<ApiResponse<ProjectDTO>> updateProject(
             @PathVariable @Positive Long id,
-            @RequestBody @Valid ProjectDTO project
-    ,
+            @RequestBody @Valid ProjectDTO project,
             @AuthenticationPrincipal EmployeePrincipal principal) {
 
             /*
@@ -261,8 +259,7 @@ public class ProjectRestController {
             summary = "Удалить проект"
     )
     public ResponseEntity<ApiResponse<Void>> deleteProject(
-            @PathVariable @Positive Long id
-    ,
+            @PathVariable @Positive Long id,
             @AuthenticationPrincipal EmployeePrincipal principal) {
 
             projectService.deleteById(id,
@@ -305,8 +302,7 @@ public class ProjectRestController {
             summary = "Добавить ALS в проект"
     )
     public ResponseEntity<ApiResponse<ProjectDTO>> addALS(
-            @PathVariable @Positive Long projectId
-    ,
+            @PathVariable @Positive Long projectId,
             @AuthenticationPrincipal EmployeePrincipal principal) {
 
             Project project = projectService.addNewALSAndSaveProject(projectId,
@@ -333,8 +329,7 @@ public class ProjectRestController {
     public ResponseEntity<ApiResponse<ALSDTO>> updateALS(
             @PathVariable @Positive Long projectId,
             @PathVariable @Positive Long alsId,
-            @RequestBody @Valid ALSDTO als
-    ,
+            @RequestBody @Valid ALSDTO als,
             @AuthenticationPrincipal EmployeePrincipal principal) {
 
             als.setId(alsId);
@@ -342,8 +337,7 @@ public class ProjectRestController {
             ALS saved = projectService.replaceALSAndSaveProject(
                     projectId,
                     alsId,
-                    restored
-            ,
+                    restored,
                     principal.getId());
 
             return ResponseEntity.ok(
@@ -364,14 +358,12 @@ public class ProjectRestController {
     )
     public ResponseEntity<ApiResponse<ProjectDTO>> deleteALS(
             @PathVariable @Positive Long projectId,
-            @PathVariable @Positive Long alsId
-    ,
+            @PathVariable @Positive Long alsId,
             @AuthenticationPrincipal EmployeePrincipal principal) {
 
             Project project = projectService.deleteALSAndSaveProject(
                     projectId,
-                    alsId
-            ,
+                    alsId,
                     principal.getId());
 
             return ResponseEntity.ok(
@@ -420,8 +412,7 @@ public class ProjectRestController {
             @PathVariable @Positive Long projectId,
             @PathVariable @Positive Long alsId,
             @PathVariable @Positive Long lcId,
-            @RequestBody @Valid LCDTO lc
-    ,
+            @RequestBody @Valid LCDTO lc,
             @AuthenticationPrincipal EmployeePrincipal principal) {
 
             lc.setId(lcId);
@@ -454,15 +445,13 @@ public class ProjectRestController {
     )
     public ResponseEntity<ApiResponse<ALSDTO>> replaceLBC(
             @PathVariable @Positive Long projectId,
-            @PathVariable @Positive Long alsId
-    ,
+            @PathVariable @Positive Long alsId,
             @AuthenticationPrincipal EmployeePrincipal principal) {
 
             ALS saved =
                     projectService.replaceWithNewLBCAtProject(
                             projectId,
-                            alsId
-                    ,
+                            alsId,
                     principal.getId());
 
             return ResponseEntity.ok(
@@ -511,8 +500,7 @@ public class ProjectRestController {
             @PathVariable @Positive Long projectId,
             @PathVariable @Positive Long alsId,
             @PathVariable @Positive Long lbcId,
-            @RequestBody @Valid LBCDTO lbc
-    ,
+            @RequestBody @Valid LBCDTO lbc,
             @AuthenticationPrincipal EmployeePrincipal principal) {
 
             lbc.setId(lbcId);
@@ -571,8 +559,7 @@ public class ProjectRestController {
             @PathVariable @Positive Long projectId,
             @PathVariable @Positive Long alsId,
             @PathVariable @Positive Long lbId,
-            @RequestBody @Valid LBDTO lb
-    ,
+            @RequestBody @Valid LBDTO lb,
             @AuthenticationPrincipal EmployeePrincipal principal) {
 
             lb.setInstanceId(lbId);
@@ -582,8 +569,7 @@ public class ProjectRestController {
                     projectId,
                     alsId,
                     lbId,
-                    replacement
-            ,
+                    replacement,
                     principal.getId());
             LB savedLB = savedALS.getStorageModules().stream()
                     .filter(LB.class::isInstance)
@@ -621,15 +607,13 @@ public class ProjectRestController {
     )
     public ResponseEntity<ApiResponse<ALSDTO>> addLB(
             @PathVariable @Positive Long projectId,
-            @PathVariable @Positive Long alsId
-    ,
+            @PathVariable @Positive Long alsId,
             @AuthenticationPrincipal EmployeePrincipal principal) {
 
             ALS als =
                     projectService.addLBAtProject(
                             projectId,
-                            alsId
-                    ,
+                            alsId,
                     principal.getId());
 
             return ResponseEntity
@@ -655,16 +639,14 @@ public class ProjectRestController {
     public ResponseEntity<ApiResponse<ALSDTO>> deleteLB(
             @PathVariable @Positive Long projectId,
             @PathVariable @Positive Long alsId,
-            @PathVariable @Positive Long lbId
-    ,
+            @PathVariable @Positive Long lbId,
             @AuthenticationPrincipal EmployeePrincipal principal) {
 
             ALS als =
                     projectService.deleteLBAtProject(
                             projectId,
                             alsId,
-                            lbId
-                    ,
+                            lbId,
                     principal.getId());
 
             return ResponseEntity.ok(
