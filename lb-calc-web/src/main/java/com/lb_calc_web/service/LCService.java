@@ -153,6 +153,12 @@ public class LCService {
 
     /** Проверяет комплектацию и геометрию LC перед сохранением в каталоге или составе ALS. */
     public void validateForSave(LC domain) {
+        LC existing = domain.getId() == null ? null : findById(domain.getId());
+        validateForSave(domain, existing);
+    }
+
+    /** Проверяет конфигурацию, используя уже загруженную исходную модель. */
+    private void validateForSave(LC domain, LC existing) {
         logger.debug("Проверка LC перед сохранением: id={}", domain == null ? null : domain.getId());
 
         Objects.requireNonNull(domain, "LC не должен быть null");
@@ -163,8 +169,8 @@ public class LCService {
         }
 
         ControlConfiguration configuration = domain.getControlConfiguration();
-        ControlConfiguration fallback = domain.getId() == null
-                ? null : findById(domain.getId()).getControlConfiguration();
+        ControlConfiguration fallback = existing == null
+                ? null : existing.getControlConfiguration();
         boolean canReuseFallback = fallback != null
                 && (configuration.equals(fallback)
                 || (configuration.getEquipment().isEmpty()
@@ -194,17 +200,17 @@ public class LCService {
     /** Проверяет и сохраняет доменную конфигурацию LC. */
     @Transactional
     public LC saveLC(LC domain) {
-        validateForSave(domain);
+        Objects.requireNonNull(domain, "LC не должен быть null");
+        Optional<LCEntity> existing = domain.getId() == null
+                ? Optional.empty()
+                : Optional.of(lcRepository.findEntityById(domain.getId()));
+        LC fallback = existing
+                .map(entity -> LCEntityMapper.toDomain(entity, sizeBounds))
+                .orElse(null);
+        validateForSave(domain, fallback);
         logger.info("Сохранение LC: id={}, name={}", domain.getId(), domain.getName());
 
         findOrCreateLockService.acquire();
-        Optional<LCEntity> existing = domain.getId() == null
-                ? Optional.empty()
-                : lcRepository.findById(domain.getId());
-        if (domain.getId() != null && existing.isEmpty()) {
-            throw new NoSuchElementException("LC с id=" + domain.getId() + " не найден");
-        }
-
         Optional<LCEntity> duplicate = lcRepository.findCandidates(
                         domain.getHeight(), domain.getWidth(), domain.getDepth(),
                         domain.getUpperFrame(), domain.getBottomFrame(),
