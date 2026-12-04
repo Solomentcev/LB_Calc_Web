@@ -556,42 +556,19 @@ public class ProjectRestController {
             lb.setInstanceId(lbId);
 
             LB replacement = LBDtoMapper.toDomain(lb, sizeBounds);
-            ALS originalALS = projectService.findALSInProject(projectId, alsId);
-            List<LB> originalLBs = originalALS.getStorageModules().stream()
-                    .filter(LB.class::isInstance)
-                    .map(LB.class::cast)
-                    .toList();
-            int lbIndex = -1;
-            for (int index = 0; index < originalLBs.size(); index++) {
-                if (lbId.equals(originalLBs.get(index).getInstanceId())) {
-                    lbIndex = index;
-                    break;
-                }
-            }
-            if (lbIndex < 0) {
-                throw new java.util.NoSuchElementException(
-                        "LB с id " + lbId + " не найден в ALS " + alsId
-                );
-            }
-
-            ALS savedALS = projectService.saveLBAtProject(
+            LB savedLB = projectService.saveLBAtProject(
                     projectId,
                     alsId,
                     lbId,
                     replacement
             );
-            LB savedLB = savedALS.getStorageModules().stream()
-                    .filter(LB.class::isInstance)
-                    .map(LB.class::cast)
-                    .toList()
-                    .get(lbIndex);
             LBDTO saved = LBDtoMapper.toDto(savedLB, null);
 
             return ResponseEntity.ok()
                     .header(
                             HttpHeaders.LOCATION,
                             "/api/v1/projects/" + projectId
-                                    + "/als/" + savedALS.getId()
+                                    + "/als/" + alsId
                                     + "/lb/" + savedLB.getInstanceId()
                     )
                     .body(ApiResponse.success(
