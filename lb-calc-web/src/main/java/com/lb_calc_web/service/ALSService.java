@@ -319,6 +319,9 @@ public class ALSService {
     @Transactional
     public void deleteALS(Long id) {
         logger.debug("Удаление АКХ: id={}", id);
+        if (id == null || id <= 0) {
+            throw new NoSuchElementException("ALS с id=" + id + " не найден");
+        }
 
         if (projectALSRepository.existsByAls_Id(id)) {
             throw new IllegalStateException(
@@ -488,7 +491,9 @@ public class ALSService {
      */
     private ALS updateExistingALS(Long alsId, UnaryOperator<ALS> operation) {
         logger.debug("Обновление существующей ALS: id={}", alsId);
-        Objects.requireNonNull(alsId, "Идентификатор ALS не должен быть null");
+        if (alsId == null || alsId <= 0) {
+            throw new NoSuchElementException("ALS с id=" + alsId + " не найден");
+        }
         Objects.requireNonNull(operation, "Операция изменения ALS не должна быть null");
 
         findOrCreateLockService.acquire();
