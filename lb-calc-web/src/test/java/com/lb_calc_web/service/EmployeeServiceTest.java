@@ -38,6 +38,15 @@ class EmployeeServiceTest {
 
 
     @Test
+    void findById_shouldRejectInvalidIdBeforeRepositoryAccess() {
+        assertThrows(java.util.NoSuchElementException.class, () -> employeeService.findById(null));
+        assertThrows(java.util.NoSuchElementException.class, () -> employeeService.findById(0L));
+        assertThrows(java.util.NoSuchElementException.class, () -> employeeService.findById(-1L));
+
+        verifyNoInteractions(employeeRepository);
+    }
+
+    @Test
     void create_shouldPersistDomainEmployeeAndEncodedPassword() {
         Employee domain = new Employee(
                 "Иван", "Иванов", "ivan@example.com",
