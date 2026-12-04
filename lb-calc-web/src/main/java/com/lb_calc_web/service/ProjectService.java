@@ -234,8 +234,8 @@ return projectRepository.findAllWithUsers()
         );
         domain.setId(existing == null ? null : existing.getId());
 
-        ProjectEntity saved = persistProjectEntity(domain, existing);
-        return ProjectEntityMapper.toDomain(saved, sizeBounds);
+        persistProjectEntity(domain, existing);
+        return domain;
     }
 
     /**
@@ -780,8 +780,8 @@ return projectRepository.findAllWithUsers()
 
         domain.setUpdatedBy(currentEmployee);
 
-        ProjectEntity saved = persistProjectEntity(domain, existing);
-        return ProjectEntityMapper.toDomain(saved, sizeBounds);
+        persistProjectEntity(domain, existing);
+        return domain;
     }
 
     /**
@@ -812,6 +812,7 @@ return projectRepository.findAllWithUsers()
         }
 
         ProjectEntity saved = projectRepository.save(entity);
+        domain.setId(saved.getId());
         logger.info("Проект сохранён: id={}", saved.getId());
         return saved;
     }
