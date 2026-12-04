@@ -201,6 +201,7 @@ public class LCService {
     /** Проверяет и сохраняет доменную конфигурацию LC. */
     @Transactional
     public LC saveLC(LC domain) {
+        Objects.requireNonNull(domain, "LC не должен быть null");
         findOrCreateLockService.acquire();
         return saveLCWithinLockedTransaction(domain);
     }
