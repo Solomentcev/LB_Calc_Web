@@ -125,7 +125,7 @@ class ProjectServiceTest {
                 () -> projectService.saveProject(domain)
         );
 
-        verify(alsService).savePreparedALS(any(com.lb_calc_web.domain.model.ALS.class));
+        verify(alsService).savePreparedALSBatch(anyList());
         verify(alsService).findByIds(List.of(10L));
         verify(projectRepository, never()).save(any(ProjectEntity.class));
     }
@@ -205,7 +205,7 @@ class ProjectServiceTest {
 
         assertSame(requested, result);
         verify(projectRepository, never()).save(any(ProjectEntity.class));
-        verify(alsService, never()).savePreparedALS(any(com.lb_calc_web.domain.model.ALS.class));
+        verify(alsService, never()).savePreparedALSBatch(anyList());
     }
 
     @Test
@@ -254,7 +254,7 @@ class ProjectServiceTest {
                 () -> projectService.saveProject(project)
         );
 
-        verify(alsService, never()).savePreparedALS(any(com.lb_calc_web.domain.model.ALS.class));
+        verify(alsService, never()).savePreparedALSBatch(anyList());
         verify(projectRepository, never()).save(any(ProjectEntity.class));
     }
 
