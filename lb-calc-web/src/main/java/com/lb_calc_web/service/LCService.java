@@ -153,6 +153,7 @@ public class LCService {
 
     /** Проверяет комплектацию и геометрию LC перед сохранением в каталоге или составе ALS. */
     public void validateForSave(LC domain) {
+        logger.debug("Проверка LC перед сохранением: id={}", domain == null ? null : domain.getId());
         Objects.requireNonNull(domain, "LC не должен быть null");
         LC existing = domain.getId() == null ? null : findById(domain.getId());
         validateForSave(domain, existing);
@@ -201,6 +202,7 @@ public class LCService {
     /** Проверяет и сохраняет доменную конфигурацию LC. */
     @Transactional
     public LC saveLC(LC domain) {
+        logger.debug("Сохранение LC с блокировкой: id={}", domain == null ? null : domain.getId());
         Objects.requireNonNull(domain, "LC не должен быть null");
         findOrCreateLockService.acquire();
         return saveLCWithinLockedTransaction(domain);
@@ -262,6 +264,7 @@ public class LCService {
 
     /** Разрешает выбранные модели оборудования одним запросом к каталогу. */
     private Map<Long, EquipmentEntity> resolveEquipmentEntities(LC domain) {
+        logger.debug("Разрешение моделей оборудования LC: id={}", domain == null ? null : domain.getId());
         java.util.Set<Long> equipmentIds = domain.getControlConfiguration().getEquipment().keySet().stream()
                 .map(com.lb_calc_web.domain.equipment.Equipment::getId)
                 .collect(java.util.stream.Collectors.toCollection(java.util.LinkedHashSet::new));
