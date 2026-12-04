@@ -253,8 +253,10 @@ return projectRepository.findAllWithUsers()
                 .distinct()
                 .toList();
         Map<Long, ALS> persistedById = new LinkedHashMap<>();
-        alsService.findByIds(persistedIds)
-                .forEach(als -> persistedById.put(als.getId(), als));
+        if (!persistedIds.isEmpty()) {
+            alsService.findByIds(persistedIds)
+                    .forEach(als -> persistedById.put(als.getId(), als));
+        }
 
         requested.forEach((configuration, quantity) -> {
             ALS candidate = configuration.copy();
