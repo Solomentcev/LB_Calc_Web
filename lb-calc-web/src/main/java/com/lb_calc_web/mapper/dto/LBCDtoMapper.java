@@ -2,6 +2,7 @@ package com.lb_calc_web.mapper.dto;
 
 import com.lb_calc_web.domain.attributes.Colors;
 import com.lb_calc_web.domain.configuration.SizeBounds;
+import com.lb_calc_web.service.image.LBCImageService;
 import com.lb_calc_web.domain.attributes.DirectionDoorOpening;
 import com.lb_calc_web.domain.attributes.TypeLb;
 import com.lb_calc_web.domain.model.LBC;
@@ -46,9 +47,13 @@ public final class LBCDtoMapper {
         return dto;
     }
 
-    /** Совместимый вызов преобразования без формирования изображения. */
+    /** Преобразует LBC в DTO и при наличии геометрических настроек добавляет изображение. */
     public static LBCDTO toDto(LBC domain, SizeBounds bounds) {
-        return toDto(domain);
+        LBCDTO dto = toDto(domain);
+        if (dto != null && bounds != null) {
+            dto.setStringLBCImage(LBCImageService.getStringLBCImage(domain));
+        }
+        return dto;
     }
 
     /** Восстанавливает LBC из DTO; разрешение идентификаторов оборудования выполняет сервис. */
