@@ -300,7 +300,7 @@ public class ProjectRestController {
             @PathVariable @Positive Long projectId
     ) {
 
-            Project project = projectService.addNewALSandSaveProject(projectId);
+            Project project = projectService.addNewALSAndSaveProject(projectId);
 
             return ResponseEntity
                     .status(HttpStatus.CREATED)
@@ -328,7 +328,7 @@ public class ProjectRestController {
 
             als.setId(alsId);
             ALS restored = ALSDtoMapper.toDomain(als, sizeBounds);
-            ALS saved = projectService.replaceALSandSaveProject(
+            ALS saved = projectService.replaceALSAndSaveProject(
                     projectId,
                     alsId,
                     restored
@@ -355,7 +355,7 @@ public class ProjectRestController {
             @PathVariable @Positive Long alsId
     ) {
 
-            Project project = projectService.deleteALSandSaveProject(
+            Project project = projectService.deleteALSAndSaveProject(
                     projectId,
                     alsId
             );
