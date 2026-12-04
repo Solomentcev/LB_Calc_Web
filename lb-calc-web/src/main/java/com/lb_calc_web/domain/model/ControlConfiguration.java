@@ -99,7 +99,16 @@ public class ControlConfiguration {
                 .collect(java.util.stream.Collectors.toMap(Equipment::getId, model -> model));
         Map<Equipment, Integer> resolved = new LinkedHashMap<>();
         equipment.forEach((selected, quantity) -> {
-            Equipment model = catalogById.getOrDefault(selected.getId(), selected);
+            Long selectedId = selected.getId();
+            if (selectedId == null) {
+                throw new IllegalArgumentException(
+                        "У выбранной модели оборудования отсутствует идентификатор");
+            }
+            Equipment model = catalogById.get(selectedId);
+            if (model == null) {
+                throw new IllegalArgumentException(
+                        "Выбранная модель оборудования не найдена в каталоге: " + selectedId);
+            }
             resolved.put(model, quantity);
         });
         Map<Equipment, Integer> previous = new LinkedHashMap<>();
