@@ -787,6 +787,8 @@ return projectRepository.findAllWithUsers()
      * Сохраняет доменный проект и все уникальные конфигурации ALS.
      */
     private ProjectEntity persistProjectEntity(Project domain, ProjectEntity existing) {
+        logger.debug("Сохранение проекта в хранилище: projectId={}, existing={}",
+                domain == null ? null : domain.getId(), existing != null);
         /*
          * Project агрегирует одинаковые ALS, поэтому каждая уникальная
          * конфигурация сохраняется ровно один раз независимо от количества.
