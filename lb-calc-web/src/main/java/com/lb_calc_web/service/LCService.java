@@ -248,7 +248,6 @@ public class LCService {
         LCEntity entity;
         if (existing.isPresent()) {
             entity = existing.get();
-            lcRepository.flush();
             LCEntityMapper.updateEntity(domain, entity, equipmentEntities);
         } else {
             entity = LCEntityMapper.toEntity(domain, equipmentEntities);
