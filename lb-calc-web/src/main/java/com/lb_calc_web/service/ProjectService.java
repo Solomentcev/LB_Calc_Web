@@ -247,10 +247,23 @@ return projectRepository.findAllWithUsers()
         logger.debug("Выполнение resolveProjectConfigurations: requested={}", requested);
 
         Map<ALS, Integer> configurations = new java.util.LinkedHashMap<>();
+        List<Long> persistedIds = requested.keySet().stream()
+                .map(ALS::getId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        Map<Long, ALS> persistedById = new LinkedHashMap<>();
+        alsService.findByIds(persistedIds)
+                .forEach(als -> persistedById.put(als.getId(), als));
+
         requested.forEach((configuration, quantity) -> {
             ALS candidate = configuration.copy();
             ALS persisted = candidate.getId() == null
-                    ? null : alsService.findById(candidate.getId());
+                    ? null : persistedById.get(candidate.getId());
+            if (candidate.getId() != null && persisted == null) {
+                throw new java.util.NoSuchElementException(
+                        "ALS с id=" + candidate.getId() + " не найдена");
+            }
             if (persisted == null) {
                 candidate.clearModuleInstanceIds();
             }
