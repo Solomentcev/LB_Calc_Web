@@ -240,9 +240,10 @@ public class ALSService {
             return domain;
         }
 
-        List<ModuleEntity> cache = new ArrayList<>();
+        List<Module> resolvedDomains = new ArrayList<>();
+        List<ModuleEntity> resolvedEntities = new ArrayList<>();
         List<ModuleEntity> moduleEntities = domain.getModules().stream()
-                .map(module -> resolveModule(module, cache))
+                .map(module -> resolveModule(module, resolvedDomains, resolvedEntities))
                 .toList();
         ALSEntity entity;
         if (existing.isPresent()) {
@@ -645,51 +646,57 @@ public class ALSService {
                 .findFirst();
     }
 
-    private ModuleEntity resolveModule(Module domain, List<ModuleEntity> cache) {
+    /**
+     * Разрешает каталожные конфигурации модулей и переиспользует уже разрешённые
+     * доменные модели, не загружая повторно JPA-сущности для сравнения.
+     */
+    private ModuleEntity resolveModule(
+            Module domain,
+            List<Module> resolvedDomains,
+            List<ModuleEntity> resolvedEntities
+    ) {
         logger.debug("Выполнение resolveModule: domainId={}", domain == null ? null : domain.getId());
 
         Objects.requireNonNull(domain, "Доменный модуль не должен быть null");
-        Objects.requireNonNull(cache, "Кэш модулей не должен быть null");
+        Objects.requireNonNull(resolvedDomains, "Кэш доменных модулей не должен быть null");
+        Objects.requireNonNull(resolvedEntities, "Кэш JPA-модулей не должен быть null");
+        if (resolvedDomains.size() != resolvedEntities.size()) {
+            throw new IllegalArgumentException("Кэши доменных и JPA-модулей должны иметь одинаковый размер");
+        }
 
-        for (ModuleEntity entity : cache) {
-            if (isSameModuleType(domain, entity)
-                    && domain.equals(ModuleEntityMapper.toDomain(entity, sizeBounds))) {
-                return entity;
+        for (int index = 0; index < resolvedDomains.size(); index++) {
+            Module resolvedDomain = resolvedDomains.get(index);
+            if (domain.getClass() == resolvedDomain.getClass() && domain.equals(resolvedDomain)) {
+                return resolvedEntities.get(index);
             }
         }
 
+        Module savedDomain;
         ModuleEntity resolved;
         if (domain instanceof LB lb) {
             LB candidate = lb.copy();
             candidate.setId(null);
             lbService.validateForSave(candidate);
-            LB saved = lbService.saveLBWithinLockedTransaction(candidate);
-            resolved = lbRepository.findEntityById(saved.getId());
+            savedDomain = lbService.saveLBWithinLockedTransaction(candidate);
+            resolved = lbRepository.getReferenceById(savedDomain.getId());
         } else if (domain instanceof LC lc) {
             LC candidate = lc.copy();
             candidate.setId(null);
-            LC saved = lcService.saveLCWithinLockedTransaction(candidate);
-            resolved = lcRepository.findEntityById(saved.getId());
+            savedDomain = lcService.saveLCWithinLockedTransaction(candidate);
+            resolved = lcRepository.getReferenceById(savedDomain.getId());
         } else if (domain instanceof LBC lbc) {
             LBC candidate = lbc.copy();
             candidate.setId(null);
-            LBC saved = lbcService.saveLBCWithinLockedTransaction(candidate);
-            resolved = lbcRepository.findEntityById(saved.getId());
+            savedDomain = lbcService.saveLBCWithinLockedTransaction(candidate);
+            resolved = lbcRepository.getReferenceById(savedDomain.getId());
         } else {
             throw new IllegalArgumentException(
                     "Неподдерживаемый тип доменного модуля: " + domain.getClass().getName());
         }
 
-        cache.add(resolved);
+        resolvedDomains.add(savedDomain);
+        resolvedEntities.add(resolved);
         return resolved;
-    }
-
-    private boolean isSameModuleType(Module domain, ModuleEntity entity) {
-        logger.debug("Выполнение isSameModuleType: domainId={}, entityId={}", domain == null ? null : domain.getId(), entity == null ? null : entity.getId());
-
-        return (domain instanceof LBC && entity instanceof LBCEntity)
-                || (domain instanceof LB && entity instanceof LBEntity)
-                || (domain instanceof LC && entity instanceof LCEntity);
     }
 
     /** Восстанавливает комплектацию ALS и проверяет геометрию агрегата и вложенных модулей. */
