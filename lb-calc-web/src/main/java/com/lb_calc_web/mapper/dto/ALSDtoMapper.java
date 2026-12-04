@@ -21,7 +21,6 @@ import com.lb_calc_web.dto.LBCDTO;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 /** Преобразует транспортную модель ALS в доменную конфигурацию и обратно. */
 public final class ALSDtoMapper {
 
