@@ -667,6 +667,8 @@ public class ALSService {
         Objects.requireNonNull(domain, "Доменный модуль не должен быть null");
         Objects.requireNonNull(resolvedDomains, "Кэш доменных модулей не должен быть null");
         Objects.requireNonNull(resolvedEntities, "Кэш JPA-модулей не должен быть null");
+        logger.debug("Поиск модуля в кэше: type={}, id={}, cacheSize={}",
+                domain.getClass().getSimpleName(), domain.getId(), resolvedDomains.size());
         if (resolvedDomains.size() != resolvedEntities.size()) {
             throw new IllegalArgumentException("Кэши доменных и JPA-модулей должны иметь одинаковый размер");
         }
@@ -674,6 +676,8 @@ public class ALSService {
         for (int index = 0; index < resolvedDomains.size(); index++) {
             Module resolvedDomain = resolvedDomains.get(index);
             if (domain.getClass() == resolvedDomain.getClass() && domain.equals(resolvedDomain)) {
+                logger.debug("Повторное использование модуля из кэша: type={}, cachedId={}",
+                        domain.getClass().getSimpleName(), resolvedDomain.getId());
                 return resolvedEntities.get(index);
             }
         }
