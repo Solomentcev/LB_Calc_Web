@@ -828,7 +828,7 @@ public class ProjectController
             @PathVariable Long lbId
     ) {
         ALS als =
-                projectService.deleteLBatProject(
+                projectService.deleteLBAtProject(
                         projectId,
                         alsId,
                         lbId
