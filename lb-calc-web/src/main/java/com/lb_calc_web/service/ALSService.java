@@ -15,7 +15,6 @@ import com.lb_calc_web.entity.LBEntity;
 import com.lb_calc_web.entity.LCEntity;
 import com.lb_calc_web.entity.ModuleEntity;
 import com.lb_calc_web.mapper.entity.ALSEntityMapper;
-import com.lb_calc_web.mapper.entity.ModuleEntityMapper;
 import com.lb_calc_web.repository.ALSRepository;
 import com.lb_calc_web.repository.LBCRepository;
 import com.lb_calc_web.repository.LBRepository;
