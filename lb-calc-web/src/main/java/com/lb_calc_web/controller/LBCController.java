@@ -75,7 +75,7 @@ public class LBCController extends BaseCatalogController {
         logger.debug("Открытие страницы создания LBC");
 
         LBC domain = lbcService.createLBC();
-        LBCDTO lbc = DtoImageAssembler.toLBCDto(domain);
+        LBCDTO lbc = LBCDtoMapper.toDto(domain, sizeBounds);
         model.addAttribute("lbc", lbc);
         addEquipmentList(model, equipmentService);
 
@@ -96,7 +96,7 @@ public class LBCController extends BaseCatalogController {
                 id
         );
 
-        LBCDTO lbc = DtoImageAssembler.toLBCDto(lbcService.findById(id));
+        LBCDTO lbc = LBCDtoMapper.toDto(lbcService.findById(id));
         model.addAttribute("lbc", lbc);
         addEquipmentList(model, equipmentService);
 
@@ -110,7 +110,7 @@ public class LBCController extends BaseCatalogController {
         try {
             LBC domain = LBCDtoMapper.toDomain(lbc, sizeBounds);
 lbcService.validateForSave(domain);
-            lbc = DtoImageAssembler.toLBCDto(domain);
+            lbc = LBCDtoMapper.toDto(domain, sizeBounds);
         } catch (ValidationSizeException exception) {
             model.addAttribute("errors", ValidationErrorFormatter.format(exception.getValidationResult()));
         } catch (IllegalArgumentException | NoSuchElementException exception) {
