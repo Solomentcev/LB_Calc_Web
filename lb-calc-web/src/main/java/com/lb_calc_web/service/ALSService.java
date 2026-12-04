@@ -178,12 +178,26 @@ public class ALSService {
         return als;
     }
 
-    /** Сохраняет доменную конфигурацию ALS, переиспользуя идентичные модули и агрегаты. */
+    /** Сохраняет доменную конфигурацию ALS, подготавливая её перед записью. */
     @Transactional
     public ALS saveALS(ALS domain) {
         Objects.requireNonNull(domain, "ALS не должен быть null");
-        ALS requested = domain;
-        domain = validateForSave(domain);
+        return persistALS(domain, validateForSave(domain));
+    }
+
+    /**
+     * Сохраняет уже подготовленную конфигурацию без повторного разрешения оборудования.
+     * Используется только внутри application-сценариев, которые выполнили prepareConfiguration.
+     */
+    @Transactional
+    ALS savePreparedALS(ALS domain) {
+        Objects.requireNonNull(domain, "ALS не должен быть null");
+        validatePreparedForSave(domain);
+        return persistALS(domain, domain);
+    }
+
+    /** Выполняет persistence-сценарий для уже проверенной доменной конфигурации. */
+    private ALS persistALS(ALS requested, ALS domain) {
         findOrCreateLockService.acquire();
 
         Optional<ALSEntity> existing = domain.getId() == null
@@ -374,7 +388,7 @@ public class ALSService {
     public ALS replaceWithNewLCandSaveALS(Long alsId) {
         logger.debug("Преобразование LBC в LC с сохранением АКХ: alsId={}", alsId);
 
-        return saveALS(replaceWithNewLC(findById(alsId)));
+        return savePreparedALS(replaceWithNewLC(findById(alsId)));
     }
 
     /** Заменяет управляющий модуль ALS новым модулем LBC. */
@@ -399,7 +413,7 @@ public class ALSService {
     public ALS addNewLBandSaveALS(Long alsId) {
         logger.debug("Добавление LB с сохранением АКХ: alsId={}", alsId);
 
-        return saveALS(addNewLB(findById(alsId)));
+        return savePreparedALS(addNewLB(findById(alsId)));
     }
 
     /** Удаляет выбранный LB из сохранённой ALS и сохраняет результат. */
@@ -407,7 +421,7 @@ public class ALSService {
     public ALS deleteLBandSaveALS(Long alsId, Long lbId) {
         logger.debug("Удаление LB с сохранением АКХ: alsId={}, lbId={}", alsId, lbId);
 
-        return saveALS(deleteLB(findById(alsId), lbId));
+        return savePreparedALS(deleteLB(findById(alsId), lbId));
     }
 
     /** Заменяет выбранный LB в сохранённой ALS и сохраняет результат. */
@@ -415,7 +429,7 @@ public class ALSService {
     public ALS replaceLBandSaveALS(Long alsId, Long lbId, LB replacement) {
         logger.debug("Замена LB с сохранением АКХ: alsId={}, lbId={}", alsId, lbId);
 
-        return saveALS(replaceLB(findById(alsId), lbId, replacement));
+        return savePreparedALS(replaceLB(findById(alsId), lbId, replacement));
     }
 
     /** Заменяет модуль управления в ALS и сохраняет обновлённую конфигурацию. */
@@ -423,7 +437,7 @@ public class ALSService {
     public ALS replaceControlModuleAndSaveALS(ALS als, ControlModule replacement) {
         logger.debug("Замена модуля управления с сохранением АКХ: alsId={}, replacementType={}", als == null ? null : als.getId(), replacement == null ? null : replacement.getClass().getSimpleName());
 
-        return saveALS(replaceControlModule(als, replacement));
+        return savePreparedALS(replaceControlModule(als, replacement));
     }
 
     /** Заменяет управляющий модуль на новый LBC и сохраняет ALS. */
@@ -431,7 +445,7 @@ public class ALSService {
     public ALS replaceWithNewLBCandSaveALS(Long alsId) {
         logger.debug("Замена модуля управления на LBC с сохранением АКХ: alsId={}", alsId);
 
-        return saveALS(replaceWithNewLBC(findById(alsId)));
+        return savePreparedALS(replaceWithNewLBC(findById(alsId)));
     }
 
     /**
@@ -633,6 +647,12 @@ public class ALSService {
         ALS existing = domain.getId() == null ? null : findById(domain.getId());
         ALS prepared = prepareConfiguration(existing, domain);
 
+        validatePreparedForSave(prepared);
+        return prepared;
+    }
+
+    /** Проверяет геометрию уже подготовленной конфигурации без повторного разрешения оборудования. */
+    private void validatePreparedForSave(ALS prepared) {
         var errors = sizeValidator.deepValidateALS(prepared).stream()
                 .filter(result -> !result.isValid())
                 .flatMap(result -> result.getErrors().stream())
@@ -642,7 +662,6 @@ public class ALSService {
             errors.forEach(result::addError);
             throw new ValidationSizeException(result);
         }
-        return prepared;
     }
 
 
