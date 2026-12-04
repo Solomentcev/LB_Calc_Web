@@ -107,11 +107,15 @@ public final class ALSEntityMapper {
                 domainModules.stream().map(Module::getInstanceId).toList());
     }
 
-    /** Переносит ID сохранённых связей в доменные модули. */
-    public static void restoreModuleInstanceIds(ALS domain, ALSEntity entity) {
-        List<Long> ids = entity.getModules().stream()
+    /** Переносит каталожные ID и ID сохранённых связей в доменные модули. */
+    public static void restoreModuleIdentities(ALS domain, ALSEntity entity) {
+        List<ALSModuleEntity> associations = entity.getModules().stream()
                 .sorted(Comparator.comparingInt(ALSModuleEntity::getModuleOrder))
+                .toList();
+        List<Long> moduleIds = associations.stream()
+                .map(association -> association.getModule().getId()).toList();
+        List<Long> instanceIds = associations.stream()
                 .map(ALSModuleEntity::getId).toList();
-        domain.restoreModuleInstanceIds(ids);
+        domain.restoreModuleIdentities(moduleIds, instanceIds);
     }
 }
