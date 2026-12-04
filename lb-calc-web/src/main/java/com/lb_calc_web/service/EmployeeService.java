@@ -1,6 +1,8 @@
 package com.lb_calc_web.service;
 
 import com.lb_calc_web.domain.model.Employee;
+import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.dao.DataIntegrityViolationException;
 import com.lb_calc_web.entity.EmployeeEntity;
 import com.lb_calc_web.mapper.entity.EmployeeEntityMapper;
 import com.lb_calc_web.repository.EmployeeRepository;
@@ -69,6 +71,70 @@ public class EmployeeService implements UserDetailsService {
                 entity.getRole(),
                 entity.isActive()
         );
+    }
+
+    /**
+     * Создаёт учётную запись из доменной модели и заранее хэшированного пароля.
+     */
+    @Transactional
+    public Employee create(Employee employee, String encryptedPassword) {
+        logger.info("Создание учётной записи сотрудника: email={}",
+                employee == null ? null : employee.getEmail());
+
+        if (employee == null) {
+            throw new IllegalArgumentException("Сотрудник не должен быть null");
+        }
+        if (encryptedPassword == null || encryptedPassword.isBlank()) {
+            throw new IllegalArgumentException("Хэш пароля не должен быть пустым");
+        }
+        if (employee.getId() != null) {
+            throw new IllegalArgumentException("Нельзя создать уже сохранённого сотрудника");
+        }
+        if (employeeRepository.existsByEmail(employee.getEmail())) {
+            throw new IllegalStateException("Пользователь с таким email уже существует");
+        }
+
+        EmployeeEntity entity = EmployeeEntityMapper.toEntity(employee);
+        entity.setEncryptedPassword(encryptedPassword);
+
+        try {
+            return EmployeeEntityMapper.toDomain(employeeRepository.save(entity));
+        } catch (DataIntegrityViolationException exception) {
+            throw toEmailConflict(exception);
+        }
+    }
+
+    /**
+     * Изменяет хэш пароля и возвращает обновлённый профиль сотрудника.
+     */
+    @Transactional
+    public Employee changePassword(Long employeeId, String encryptedPassword) {
+        logger.info("Изменение пароля сотрудника: id={}", employeeId);
+
+        if (employeeId == null || employeeId <= 0) {
+            throw new IllegalArgumentException("Некорректный идентификатор сотрудника");
+        }
+        if (encryptedPassword == null || encryptedPassword.isBlank()) {
+            throw new IllegalArgumentException("Хэш пароля не должен быть пустым");
+        }
+
+        EmployeeEntity entity = employeeRepository.findEntityById(employeeId);
+        entity.setEncryptedPassword(encryptedPassword);
+        return EmployeeEntityMapper.toDomain(employeeRepository.save(entity));
+    }
+
+    private IllegalStateException toEmailConflict(DataIntegrityViolationException exception) {
+        logger.debug("Проверка причины нарушения ограничения при сохранении сотрудника");
+
+        Throwable cause = exception;
+        while (cause != null) {
+            if (cause instanceof ConstraintViolationException violation
+                    && "uk_employee_email".equalsIgnoreCase(violation.getConstraintName())) {
+                return new IllegalStateException("Email уже используется", exception);
+            }
+            cause = cause.getCause();
+        }
+        throw exception;
     }
 
     /**

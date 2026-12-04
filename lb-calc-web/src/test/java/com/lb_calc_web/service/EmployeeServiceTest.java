@@ -1,5 +1,6 @@
 package com.lb_calc_web.service;
 
+import com.lb_calc_web.domain.model.Employee;
 import com.lb_calc_web.entity.EmployeeEntity;
 import com.lb_calc_web.repository.EmployeeRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -36,6 +37,47 @@ class EmployeeServiceTest {
     void setUp() {
         employee = new EmployeeEntity();
         employee.setActive(true);
+    }
+
+    @Test
+    void create_shouldPersistDomainEmployeeAndEncodedPassword() {
+        Employee domain = new Employee(
+                "Иван", "Иванов", "ivan@example.com",
+                java.time.LocalDate.of(2026, 1, 1), com.lb_calc_web.domain.attributes.Role.ROLE_MANAGER);
+        EmployeeEntity saved = new EmployeeEntity();
+        saved.setFirstName("Иван");
+        saved.setLastName("Иванов");
+        saved.setEmail("ivan@example.com");
+        saved.setRole(com.lb_calc_web.domain.attributes.Role.ROLE_MANAGER);
+        saved.setRegistrationDate(java.time.LocalDate.of(2026, 1, 1));
+
+        when(employeeRepository.existsByEmail("ivan@example.com")).thenReturn(false);
+        when(employeeRepository.save(any(EmployeeEntity.class))).thenAnswer(invocation -> {
+            EmployeeEntity entity = invocation.getArgument(0);
+            assertEquals("encoded-password", entity.getEncryptedPassword());
+            return entity;
+        });
+
+        Employee result = employeeService.create(domain, "encoded-password");
+
+        assertEquals("ivan@example.com", result.getEmail());
+    }
+
+    @Test
+    void changePassword_shouldUpdateOnlyPasswordAndReturnDomainEmployee() {
+        employee.setFirstName("Иван");
+        employee.setLastName("Иванов");
+        employee.setEmail("ivan@example.com");
+        employee.setRole(com.lb_calc_web.domain.attributes.Role.ROLE_MANAGER);
+        employee.setRegistrationDate(java.time.LocalDate.of(2026, 1, 1));
+        when(employeeRepository.findEntityById(15L)).thenReturn(employee);
+        when(employeeRepository.save(employee)).thenReturn(employee);
+
+        Employee result = employeeService.changePassword(15L, "new-encoded-password");
+
+        assertEquals("new-encoded-password", employee.getEncryptedPassword());
+        assertEquals("ivan@example.com", result.getEmail());
+        verify(employeeRepository).save(employee);
     }
 
     @Test

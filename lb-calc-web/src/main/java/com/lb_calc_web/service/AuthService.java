@@ -2,11 +2,8 @@ package com.lb_calc_web.service;
 
 import com.lb_calc_web.domain.attributes.Role;
 import com.lb_calc_web.domain.model.Employee;
-import com.lb_calc_web.entity.EmployeeEntity;
 import com.lb_calc_web.event.UserEvent;
 import com.lb_calc_web.event.UserEventType;
-import com.lb_calc_web.mapper.entity.EmployeeEntityMapper;
-import com.lb_calc_web.repository.EmployeeRepository;
 import com.lb_calc_web.security.EmployeePrincipal;
 import com.lb_calc_web.security.jwt.JwtService;
 import com.lb_calc_web.security.jwt.AuthTokens;
@@ -17,8 +14,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.core.KafkaTemplate;
-import org.hibernate.exception.ConstraintViolationException;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.kafka.support.SendResult;
 import org.springframework.lang.NonNull;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -32,7 +27,6 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.LocalDate;
-import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 
@@ -44,7 +38,6 @@ public class AuthService {
             LoggerFactory.getLogger(AuthService.class);
 
     private final EmployeeService employeeService;
-    private final EmployeeRepository employeeRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final KafkaTemplate<String, UserEvent> kafkaTemplate;
@@ -52,7 +45,6 @@ public class AuthService {
 
     public AuthService(
             EmployeeService employeeService,
-            EmployeeRepository employeeRepository,
             PasswordEncoder passwordEncoder,
             JwtService jwtService,
             KafkaTemplate<String, UserEvent> kafkaTemplate,
@@ -60,7 +52,6 @@ public class AuthService {
             String userEventsTopic
     ) {
         this.employeeService = employeeService;
-        this.employeeRepository = employeeRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.kafkaTemplate = kafkaTemplate;
@@ -227,21 +218,10 @@ public class AuthService {
             throw new IllegalArgumentException("Новый пароль не должен быть пустым");
         }
 
-        EmployeeEntity employee =
-                employeeRepository.findById(employeeId)
-                        .orElseThrow(() ->
-                                new NoSuchElementException(
-                                        "Сотрудник с id=" +
-                                                employeeId +
-                                                " не найден"
-                                )
-                        );
-
-        employee.setEncryptedPassword(
+        Employee employee = employeeService.changePassword(
+                employeeId,
                 passwordEncoder.encode(newPassword)
         );
-
-        employeeRepository.save(employee);
 
         publishEvent(
                 UserEventType.PASSWORD_CHANGED,
@@ -254,37 +234,12 @@ public class AuthService {
     private Employee persistEmployee(Employee domain, String password, UserEventType eventType) {
         logger.debug("Выполнение persistEmployee: domainId={}, eventType={}", domain == null ? null : domain.getId(), eventType);
 
-        if (employeeRepository.existsByEmail(domain.getEmail())) {
-            throw new IllegalStateException("Пользователь с таким email уже существует");
-        }
-
-        EmployeeEntity entity = EmployeeEntityMapper.toEntity(domain);
-        entity.setEncryptedPassword(passwordEncoder.encode(password));
-
-        EmployeeEntity saved;
-        try {
-            saved = employeeRepository.save(entity);
-        } catch (DataIntegrityViolationException exception) {
-            throw toEmailConflict(exception);
-        }
-
-        Employee result = EmployeeEntityMapper.toDomain(saved);
-        publishEvent(eventType, saved.getId(), saved.getEmail());
+        Employee result = employeeService.create(
+                domain,
+                passwordEncoder.encode(password)
+        );
+        publishEvent(eventType, result.getId(), result.getEmail());
         return result;
-    }
-
-    private IllegalStateException toEmailConflict(DataIntegrityViolationException exception) {
-        logger.debug("Выполнение метода toEmailConflict");
-
-        Throwable cause = exception;
-        while (cause != null) {
-            if (cause instanceof ConstraintViolationException violation
-                    && "uk_employee_email".equalsIgnoreCase(violation.getConstraintName())) {
-                return new IllegalStateException("Email уже используется", exception);
-            }
-            cause = cause.getCause();
-        }
-        throw exception;
     }
 
     private void validatePasswords(

@@ -3,14 +3,10 @@ package com.lb_calc_web.service;
 import com.lb_calc_web.security.jwt.JwtService;
 import com.lb_calc_web.domain.attributes.Role;
 import com.lb_calc_web.domain.model.Employee;
-import com.lb_calc_web.entity.EmployeeEntity;
-import org.hibernate.exception.ConstraintViolationException;
-import org.springframework.dao.DataIntegrityViolationException;
 import static org.mockito.ArgumentMatchers.eq;
 import java.util.concurrent.CompletableFuture;
 import org.springframework.transaction.support.TransactionSynchronizationUtils;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
-import com.lb_calc_web.repository.EmployeeRepository;
 import com.lb_calc_web.event.UserEventType;
 import com.lb_calc_web.event.UserEvent;
 import io.jsonwebtoken.Claims;
@@ -18,6 +14,7 @@ import io.jsonwebtoken.JwtException;
 import org.junit.jupiter.api.Test;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.dao.DataIntegrityViolationException;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.*;
@@ -32,7 +29,6 @@ class AuthServiceTest {
 
         AuthService authService = new AuthService(
                 employeeService,
-                mock(com.lb_calc_web.repository.EmployeeRepository.class),
                 mock(PasswordEncoder.class),
                 jwtService,
                 mock(KafkaTemplate.class),
@@ -60,7 +56,6 @@ class AuthServiceTest {
 
         AuthService authService = new AuthService(
                 mock(EmployeeService.class),
-                mock(EmployeeRepository.class),
                 mock(PasswordEncoder.class),
                 mock(JwtService.class),
                 kafkaTemplate,
@@ -89,7 +84,6 @@ class AuthServiceTest {
         KafkaTemplate<String, UserEvent> kafkaTemplate = mock(KafkaTemplate.class);
         AuthService authService = new AuthService(
                 mock(EmployeeService.class),
-                mock(EmployeeRepository.class),
                 mock(PasswordEncoder.class),
                 mock(JwtService.class),
                 kafkaTemplate,
@@ -114,11 +108,10 @@ class AuthServiceTest {
 
     @Test
     void registration_shouldRejectMissingPasswordBeforeDatabaseAccess() {
-        EmployeeRepository employeeRepository = mock(EmployeeRepository.class);
+        EmployeeService employeeService = mock(EmployeeService.class);
 
         AuthService authService = new AuthService(
-                mock(EmployeeService.class),
-                employeeRepository,
+                employeeService,
                 mock(PasswordEncoder.class),
                 mock(JwtService.class),
                 mock(KafkaTemplate.class),
@@ -130,15 +123,14 @@ class AuthServiceTest {
                 () -> authService.registration("Иван", "Иванов", "user@example.com", null, null)
         );
 
-        verifyNoInteractions(employeeRepository);
+        verifyNoInteractions(employeeService);
     }
 
     @Test
     void changePassword_shouldRejectBlankPasswordBeforeDatabaseAccess() {
-        EmployeeRepository employeeRepository = mock(EmployeeRepository.class);
+        EmployeeService employeeService = mock(EmployeeService.class);
         AuthService authService = new AuthService(
-                mock(EmployeeService.class),
-                employeeRepository,
+                employeeService,
                 mock(PasswordEncoder.class),
                 mock(JwtService.class),
                 mock(KafkaTemplate.class),
@@ -150,28 +142,22 @@ class AuthServiceTest {
                 () -> authService.changePassword(1L, " ")
         );
 
-        verifyNoInteractions(employeeRepository);
+        verifyNoInteractions(employeeService);
     }
 
 
     @Test
     void registration_shouldTranslateUniqueEmailConstraintViolation() {
         EmployeeService employeeService = mock(EmployeeService.class);
-        EmployeeRepository employeeRepository = mock(EmployeeRepository.class);
         PasswordEncoder passwordEncoder = mock(PasswordEncoder.class);
         KafkaTemplate<String, UserEvent> kafkaTemplate = mock(KafkaTemplate.class);
 
-        when(employeeService.existsByEmail("user@example.com")).thenReturn(false);
         when(passwordEncoder.encode("secret")).thenReturn("encoded");
-
-        ConstraintViolationException violation = new ConstraintViolationException(
-                "duplicate email", new java.sql.SQLException("duplicate"), "uk_employee_email");
-        when(employeeRepository.save(any(EmployeeEntity.class)))
-                .thenThrow(new DataIntegrityViolationException("duplicate email", violation));
+        doThrow(new IllegalStateException("Email уже используется"))
+                .when(employeeService).create(any(Employee.class), eq("encoded"));
 
         AuthService authService = new AuthService(
                 employeeService,
-                employeeRepository,
                 passwordEncoder,
                 mock(JwtService.class),
                 kafkaTemplate,
@@ -197,7 +183,6 @@ class AuthServiceTest {
 
         AuthService authService = new AuthService(
                 mock(EmployeeService.class),
-                mock(EmployeeRepository.class),
                 mock(PasswordEncoder.class),
                 mock(JwtService.class),
                 kafkaTemplate,
@@ -215,25 +200,15 @@ class AuthServiceTest {
     @Test
     void createEmployee_shouldPropagateNonEmailConstraintViolation() {
         EmployeeService employeeService = mock(EmployeeService.class);
-        EmployeeRepository employeeRepository = mock(EmployeeRepository.class);
         PasswordEncoder passwordEncoder = mock(PasswordEncoder.class);
 
-        when(employeeService.existsByEmail("user@example.com")).thenReturn(false);
         when(passwordEncoder.encode("secret")).thenReturn("encoded");
-
-        DataIntegrityViolationException violation = new DataIntegrityViolationException(
-                "foreign key violation",
-                new ConstraintViolationException(
-                        "foreign key violation",
-                        new java.sql.SQLException("foreign key violation"),
-                        "fk_employee_role"
-                )
-        );
-        when(employeeRepository.save(any(EmployeeEntity.class))).thenThrow(violation);
+        DataIntegrityViolationException violation =
+                new DataIntegrityViolationException("foreign key violation");
+        doThrow(violation).when(employeeService).create(any(Employee.class), eq("encoded"));
 
         AuthService authService = new AuthService(
                 employeeService,
-                employeeRepository,
                 passwordEncoder,
                 mock(JwtService.class),
                 mock(KafkaTemplate.class),
