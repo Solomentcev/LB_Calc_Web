@@ -132,6 +132,21 @@ class ALSServiceTest {
     }
 
     @Test
+    void deleteLBandSaveALS_shouldLoadAggregateOnlyOnce() {
+        ALSEntity entity = spy(toEntity(TestDataFactory.validALS(15L)));
+        doReturn(15L).when(entity).getId();
+        when(alsRepository.findEntityById(15L)).thenReturn(entity);
+
+        assertThrows(
+                java.util.NoSuchElementException.class,
+                () -> service.deleteLBandSaveALS(15L, Long.MAX_VALUE));
+
+        verify(lockService, times(1)).acquire();
+        verify(alsRepository, times(1)).findEntityById(15L);
+        verify(alsRepository, never()).save(any(ALSEntity.class));
+    }
+
+    @Test
     void deleteALS_shouldRejectConfigurationUsedByProject() {
         ALSEntity entity = mock(ALSEntity.class);
         when(alsRepository.findEntityById(15L)).thenReturn(entity);
