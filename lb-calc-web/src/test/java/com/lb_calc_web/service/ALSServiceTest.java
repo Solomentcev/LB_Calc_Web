@@ -270,14 +270,17 @@ class ALSServiceTest {
         ALS first = TestDataFactory.validALS(null);
         first.removeModule(first.getStorageModules().get(1));
         ALS second = first.copy();
-        second.getLC().setFunctionalConfiguration(new com.lb_calc_web.domain.model.FunctionalConfiguration(
+        LC changedControlModule = second.getLC();
+        changedControlModule.setFunctionalConfiguration(new com.lb_calc_web.domain.model.FunctionalConfiguration(
                 com.lb_calc_web.domain.equipment.DisplayPurpose.INCH_10,
                 java.util.Set.of(com.lb_calc_web.domain.equipment.AccessPurpose.BAR_CODE),
                 com.lb_calc_web.domain.equipment.PaymentPurpose.NONE,
                 com.lb_calc_web.domain.equipment.PrinterPurpose.ABSENT));
+        second.replaceControlModule(changedControlModule);
 
         assertEquals(1, first.getStorageModules().size());
         assertEquals(first.getStorageModules().get(0), second.getStorageModules().get(0));
+        assertNotEquals(first.getLC(), second.getLC());
 
         when(alsRepository.findCandidates(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(),
                 any(), any(), any(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(),
