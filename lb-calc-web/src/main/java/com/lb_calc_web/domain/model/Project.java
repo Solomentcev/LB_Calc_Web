@@ -287,6 +287,7 @@ public class Project {
         return quantityALS.keySet().stream()
                 .filter(als -> Objects.equals(als.getId(), alsId))
                 .findFirst()
+                .map(ALS::copy)
                 .orElseThrow(() -> new java.util.NoSuchElementException(
                         "ALS с id " + alsId + " не найден в проекте " + id
                 ));
