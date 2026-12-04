@@ -193,7 +193,10 @@ public class ALSService {
         Optional<ALSEntity> duplicate = findDuplicate(domain);
         if (duplicate.isPresent()) {
             domain.setId(duplicate.get().getId());
-            ALSEntityMapper.restoreModuleInstanceIds(domain, duplicate.get());
+            ALSEntityMapper.restoreModuleIdentities(domain, duplicate.get());
+            if (requested != domain) {
+                ALSEntityMapper.restoreModuleIdentities(requested, duplicate.get());
+            }
             requested.setId(domain.getId());
             logger.info("Такая ALS уже существует: id={}", domain.getId());
             return domain;
@@ -214,7 +217,10 @@ public class ALSService {
         }
         ALSEntity saved = alsRepository.save(entity);
         domain.setId(saved.getId());
-        ALSEntityMapper.restoreModuleInstanceIds(domain, saved);
+        ALSEntityMapper.restoreModuleIdentities(domain, saved);
+        if (requested != domain) {
+            ALSEntityMapper.restoreModuleIdentities(requested, saved);
+        }
         requested.setId(saved.getId());
         logger.info("АКХ сохранена: id={}", saved.getId());
         return domain;
