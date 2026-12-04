@@ -214,13 +214,13 @@ class ALSServiceTest {
             saved.setId(901L);
             return saved;
         });
-        when(lbRepository.findEntityById(anyLong())).thenReturn(lbEntity);
+        when(lbRepository.getReferenceById(901L)).thenReturn(lbEntity);
         when(lcService.saveLCWithinLockedTransaction(any())).thenAnswer(invocation -> {
             LC saved = invocation.getArgument(0);
             saved.setId(902L);
             return saved;
         });
-        when(lcRepository.findEntityById(anyLong())).thenReturn(lcEntity);
+        when(lcRepository.getReferenceById(902L)).thenReturn(lcEntity);
         when(alsRepository.save(any(ALSEntity.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -230,6 +230,8 @@ class ALSServiceTest {
         assertEquals(77L, saved.getId());
         verify(alsRepository).save(same(existing));
         verify(alsRepository).findEntityById(77L);
+        verify(lbRepository, never()).findEntityById(anyLong());
+        verify(lcRepository, never()).findEntityById(anyLong());
         verify(lockService, times(1)).acquire();
     }
 
