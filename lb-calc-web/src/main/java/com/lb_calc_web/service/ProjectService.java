@@ -252,6 +252,7 @@ return projectRepository.findAllWithUsers()
             candidate = alsService.prepareConfiguration(persisted, candidate);
             if (persisted != null && !persisted.equals(candidate)) {
                 candidate.setId(null);
+                candidate.clearModuleInstanceIds();
             }
             configurations.put(candidate, quantity);
         });
