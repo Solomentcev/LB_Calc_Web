@@ -335,6 +335,7 @@
                         <div th:each="lb, lbStat : ${als.lbList}"
                              class="module-storage-card">
                             <input type="hidden" th:field="*{lbList[__${lbStat.index}__].id}">
+                            <input type="hidden" th:field="*{lbList[__${lbStat.index}__].instanceId}">
                             <input type="hidden" th:field="*{lbList[__${lbStat.index}__].name}">
                             <input type="hidden" th:field="*{lbList[__${lbStat.index}__].description}">
                             <input type="hidden" th:field="*{lbList[__${lbStat.index}__].type}">
@@ -369,16 +370,16 @@
                                         <div class="col-sm-3"><span class="text-muted small">Конструктивный тип</span><strong th:text="${lb.type}"></strong></div>
                                     </div>
                                     <div class="module-card-layout__actions">
-                                        <a th:if="${(pageContext == 'PROJECT' ? alsId != null : als.id != null) and lb.id != null}"
+                                        <a th:if="${(pageContext == 'PROJECT' ? alsId != null : als.id != null) and lb.instanceId != null}"
                                            th:href="@{${pageContext == 'PROJECT'
-                                                     ? '/projects/' + projectId + '/alss/' + alsId + '/lbs/' + lb.id
-                                                     : '/alss/' + als.id + '/lbs/' + lb.id}}"
+                                                     ? '/projects/' + projectId + '/alss/' + alsId + '/lbs/' + lb.instanceId
+                                                     : '/alss/' + als.id + '/lbs/' + lb.instanceId}}"
                                            class="btn btn-outline-primary btn-sm">Редактировать LB</a>
-                                        <button th:if="${(pageContext == 'PROJECT' ? alsId != null : als.id != null) and lb.id != null}"
+                                        <button th:if="${(pageContext == 'PROJECT' ? alsId != null : als.id != null) and lb.instanceId != null}"
                                                 type="submit" class="btn btn-outline-danger btn-sm ml-2"
                                                 th:formaction="@{${pageContext == 'PROJECT'
-                                                                ? '/projects/' + projectId + '/alss/' + alsId + '/lbs/' + lb.id + '/delete'
-                                                                : '/alss/' + als.id + '/lbs/' + lb.id + '/delete'}}">
+                                                                ? '/projects/' + projectId + '/alss/' + alsId + '/lbs/' + lb.instanceId + '/delete'
+                                                                : '/alss/' + als.id + '/lbs/' + lb.instanceId + '/delete'}}">
                                             Удалить LB
                                         </button>
                                     </div>
