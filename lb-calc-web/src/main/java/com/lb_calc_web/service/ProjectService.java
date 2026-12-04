@@ -578,7 +578,7 @@ return projectRepository.findAllWithUsers()
      * Удаляет LB из конкретного ALS конкретного проекта.
      */
     @Transactional
-    public ALS deleteLBatProject(
+    public ALS deleteLBAtProject(
             Long projectId,
             Long alsId,
             Long lbInstanceId
