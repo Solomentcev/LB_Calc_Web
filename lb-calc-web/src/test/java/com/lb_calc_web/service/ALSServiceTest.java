@@ -214,6 +214,15 @@ class ALSServiceTest {
     }
 
     @Test
+    void findById_shouldRejectInvalidIdBeforeRepositoryAccess() {
+        assertThrows(NoSuchElementException.class, () -> service.findById(null));
+        assertThrows(NoSuchElementException.class, () -> service.findById(0L));
+        assertThrows(NoSuchElementException.class, () -> service.findById(-1L));
+
+        verifyNoInteractions(alsRepository);
+    }
+
+    @Test
     void saveALS_shouldReuseExistingIdenticalConfiguration() {
         ALS domain = TestDataFactory.validALS(null);
         ALSEntity existing = spy(toEntity(TestDataFactory.validALS(77L)));
