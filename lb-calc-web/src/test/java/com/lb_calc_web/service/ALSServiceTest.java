@@ -147,6 +147,37 @@ class ALSServiceTest {
     }
 
     @Test
+    void replaceWithNewLCandSaveALS_shouldLoadAggregateOnlyOnce() {
+        ALS original = TestDataFactory.validALS(15L);
+        var lbc = TestDataFactory.validLBC(42L);
+        lbc.setControlConfiguration(new ControlConfiguration(
+                lbc.getControlConfiguration().getFunctionalConfiguration(), Map.of()));
+        original.replaceControlModule(lbc);
+
+        ALSEntity existing = spy(toEntity(original));
+        doReturn(15L).when(existing).getId();
+        when(alsRepository.findEntityById(15L)).thenReturn(existing);
+
+        LC replacement = TestDataFactory.validLC(null);
+        when(lcService.createLC(anyInt(), anyInt(), anyInt(), anyInt(), any(), any()))
+                .thenReturn(replacement);
+        ALS expected = service.replaceWithNewLC(original.copy());
+        ALSEntity duplicate = spy(toEntity(expected));
+        doReturn(77L).when(duplicate).getId();
+        when(alsRepository.findCandidates(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(),
+                any(), any(), any(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(),
+                any(), any()))
+                .thenReturn(List.of(duplicate));
+
+        ALS result = service.replaceWithNewLCandSaveALS(15L);
+
+        assertEquals(77L, result.getId());
+        verify(lockService, times(1)).acquire();
+        verify(alsRepository, times(1)).findEntityById(15L);
+        verify(alsRepository, never()).save(any(ALSEntity.class));
+    }
+
+    @Test
     void deleteALS_shouldRejectConfigurationUsedByProject() {
         ALSEntity entity = mock(ALSEntity.class);
         when(alsRepository.findEntityById(15L)).thenReturn(entity);
