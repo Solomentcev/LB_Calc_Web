@@ -275,6 +275,7 @@ class ALSServiceTest {
         verify(alsRepository).findEntityById(77L);
         verify(lbRepository, never()).findEntityById(anyLong());
         verify(lcRepository, never()).findEntityById(anyLong());
+        verify(alsRepository, never()).flush();
         verify(lockService, times(1)).acquire();
     }
 
