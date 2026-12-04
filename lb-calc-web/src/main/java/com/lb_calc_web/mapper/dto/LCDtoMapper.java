@@ -2,6 +2,7 @@ package com.lb_calc_web.mapper.dto;
 
 import com.lb_calc_web.domain.attributes.Colors;
 import com.lb_calc_web.domain.configuration.SizeBounds;
+import com.lb_calc_web.service.image.LCImageService;
 import com.lb_calc_web.domain.model.LC;
 import com.lb_calc_web.domain.model.ControlConfiguration;
 import com.lb_calc_web.dto.LCDTO;
@@ -37,9 +38,13 @@ public final class LCDtoMapper {
         return dto;
     }
 
-    /** Совместимый вызов преобразования без формирования изображения. */
+    /** Преобразует LC в DTO и при наличии геометрических настроек добавляет изображение. */
     public static LCDTO toDto(LC domain, SizeBounds bounds) {
-        return toDto(domain);
+        LCDTO dto = toDto(domain);
+        if (dto != null && bounds != null) {
+            dto.setStringLCImage(LCImageService.getStringLCImage(domain, bounds));
+        }
+        return dto;
     }
 
     /** Восстанавливает LC из DTO; разрешение идентификаторов оборудования выполняет сервис. */
