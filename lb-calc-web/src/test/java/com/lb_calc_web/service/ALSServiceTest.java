@@ -268,8 +268,10 @@ class ALSServiceTest {
     @Test
     void savePreparedALSBatch_shouldReuseSharedStorageModuleAcrossConfigurations() {
         ALS first = TestDataFactory.validALS(null);
+        first.removeModule(first.getStorageModules().get(1));
         ALS second = first.copy();
 
+        assertEquals(1, first.getStorageModules().size());
         assertEquals(first.getLB(), second.getLB());
 
         when(alsRepository.findCandidates(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(),
