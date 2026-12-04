@@ -121,7 +121,7 @@ public class ProjectController
     public String createProject(
             Model model
     ) {
-        ProjectDTO project = DtoImageAssembler.toProjectDto(projectService.createProject(), sizeBounds);
+        ProjectDTO project = ProjectDtoMapper.toDto(projectService.createProject(), sizeBounds);
         project.setId(0L);
         model.addAttribute("project", project);
 
@@ -138,7 +138,7 @@ public class ProjectController
     ) {
         model.addAttribute(
                 "project",
-                DtoImageAssembler.toProjectDto(projectService.findById(id), sizeBounds)
+                ProjectDtoMapper.toDto(projectService.findById(id), sizeBounds)
         );
 
         return "projects/project";
@@ -155,7 +155,7 @@ public class ProjectController
         try {
             com.lb_calc_web.domain.model.Project domain =
                     ProjectDtoMapper.toDomain(project, sizeBounds);
-            project = DtoImageAssembler.toProjectDto(projectService.previewProject(domain), sizeBounds);
+            project = ProjectDtoMapper.toDto(projectService.previewProject(domain), sizeBounds);
         } catch (ValidationSizeException exception) {
             model.addAttribute("projectErrors",
                     ValidationErrorFormatter.format(exception.getValidationResult()));
@@ -215,7 +215,7 @@ public class ProjectController
          * ALS в текущую форму и не пытаемся загружать проект из БД.
          */
         if (id == null || id <= 0) {
-            draft.getAlsList().add(DtoImageAssembler.toAlsDto(alsService.createALS(), sizeBounds));
+            draft.getAlsList().add(ALSDtoMapper.toDto(alsService.createALS(), sizeBounds));
             ProjectDtoMapper.recalculateQuantityALS(draft);
             model.addAttribute("project", draft);
             return "projects/project";
@@ -258,7 +258,7 @@ public class ProjectController
         Project domain = projectService.findById(projectId);
         ALS domainALS = domain.findALSById(alsId);
         ProjectDTO project = ProjectDtoMapper.toDto(domain, null);
-        ALSDTO als = DtoImageAssembler.toAlsDto(domainALS, sizeBounds);
+        ALSDTO als = ALSDtoMapper.toDto(domainALS, sizeBounds);
 
         model.addAttribute(
                 "project",
@@ -303,7 +303,7 @@ public class ProjectController
         }
         model.addAttribute("project", ProjectDtoMapper.toDto(preview, null));
         if (replacement != null) {
-            als = DtoImageAssembler.toAlsDto(replacement, sizeBounds);
+            als = ALSDtoMapper.toDto(replacement, sizeBounds);
         }
         model.addAttribute("als", als);
         model.addAttribute("projectId", projectId);
@@ -345,7 +345,7 @@ public class ProjectController
             );
 
             if (replacement != null) {
-                als = DtoImageAssembler.toAlsDto(replacement, sizeBounds);
+                als = ALSDtoMapper.toDto(replacement, sizeBounds);
             }
             model.addAttribute("als", als);
 
@@ -360,7 +360,7 @@ public class ProjectController
         } catch (IllegalArgumentException e) {
             model.addAttribute("ALSErrors", List.of(e.getMessage()));
             if (replacement != null) {
-                als = DtoImageAssembler.toAlsDto(replacement, sizeBounds);
+                als = ALSDtoMapper.toDto(replacement, sizeBounds);
             }
             model.addAttribute("als", als);
             model.addAttribute("project", ProjectDtoMapper.toDto(projectService.findById(projectId), null));
@@ -393,7 +393,7 @@ public class ProjectController
 
         model.addAttribute("project", project);
         model.addAttribute("als", als);
-        LCDTO lcForm = DtoImageAssembler.toLCDto(lcDomain, sizeBounds);
+        LCDTO lcForm = LCDtoMapper.toDto(lcDomain, sizeBounds);
         model.addAttribute("lc", lcForm);
         addEquipmentList(model, equipmentService);
         model.addAttribute("projectId", projectId);
@@ -428,7 +428,7 @@ public class ProjectController
                 .orElseThrow(() -> new IllegalStateException(
                         "ALS отсутствует в предварительном просмотре проекта"));
         if (replacementPreviewed && updatedALS.getLC() != null) {
-            lcForm = DtoImageAssembler.toLCDto(updatedALS.getLC(), sizeBounds);
+            lcForm = LCDtoMapper.toDto(updatedALS.getLC(), sizeBounds);
         }
         model.addAttribute("project", ProjectDtoMapper.toDto(preview, null));
         model.addAttribute("als", ALSDtoMapper.toDto(updatedALS, null));
@@ -479,7 +479,7 @@ public class ProjectController
             model.addAttribute("project", ProjectDtoMapper.toDto(domain, null));
             model.addAttribute("als", ALSDtoMapper.toDto(domain.findALSById(alsId), null));
 
-            LCDTO lcForm = replacement == null ? lc : DtoImageAssembler.toLCDto(replacement, sizeBounds);
+            LCDTO lcForm = replacement == null ? lc : LCDtoMapper.toDto(replacement, sizeBounds);
             model.addAttribute("lc", lcForm);
         addEquipmentList(model, equipmentService);
 
@@ -525,7 +525,7 @@ public class ProjectController
 
         model.addAttribute("project", project);
         model.addAttribute("als", als);
-        LBCDTO lbcForm = DtoImageAssembler.toLBCDto(lbcDomain);
+        LBCDTO lbcForm = LBCDtoMapper.toDto(lbcDomain, sizeBounds);
         model.addAttribute("lbc", lbcForm);
         addEquipmentList(model, equipmentService);
         model.addAttribute("projectId", projectId);
@@ -560,7 +560,7 @@ public class ProjectController
                 .orElseThrow(() -> new IllegalStateException(
                         "ALS отсутствует в предварительном просмотре проекта"));
         if (replacementPreviewed && updatedALS.getLBC() != null) {
-            lbcForm = DtoImageAssembler.toLBCDto(updatedALS.getLBC());
+            lbcForm = LBCDtoMapper.toDto(updatedALS.getLBC(), sizeBounds);
         }
         model.addAttribute("project", ProjectDtoMapper.toDto(preview, null));
         model.addAttribute("als", ALSDtoMapper.toDto(updatedALS, null));
@@ -609,7 +609,7 @@ public class ProjectController
             model.addAttribute("project", ProjectDtoMapper.toDto(domain, null));
             model.addAttribute("als", ALSDtoMapper.toDto(domain.findALSById(alsId), null));
 
-            LBCDTO lbcForm = replacement == null ? lbc : DtoImageAssembler.toLBCDto(replacement);
+            LBCDTO lbcForm = replacement == null ? lbc : LBCDtoMapper.toDto(replacement, sizeBounds);
             model.addAttribute("lbc", lbcForm);
         addEquipmentList(model, equipmentService);
 
@@ -644,7 +644,7 @@ public class ProjectController
                 .findFirst()
                 .orElseThrow(() -> new NoSuchElementException(
                         "LB с id " + lbId + " не найден в ALS " + alsId));
-        LBDTO lb = DtoImageAssembler.toLBDto(lbDomain);
+        LBDTO lb = LBDtoMapper.toDto(lbDomain);
 
         model.addAttribute("project", project);
         model.addAttribute("als", als);
@@ -682,7 +682,7 @@ public class ProjectController
                 .orElseThrow(() -> new IllegalStateException(
                         "ALS отсутствует в предварительном просмотре проекта"));
         if (replacement != null) {
-            lb = DtoImageAssembler.toLBDto(replacement);
+            lb = LBDtoMapper.toDto(replacement);
         }
         model.addAttribute("project", ProjectDtoMapper.toDto(preview, null));
         model.addAttribute("als", ALSDtoMapper.toDto(updatedALS, null));
@@ -729,7 +729,7 @@ public class ProjectController
                     ValidationErrorFormatter.format(e.getValidationResult())
             );
             if (replacement != null) {
-                lb = DtoImageAssembler.toLBDto(replacement);
+                lb = LBDtoMapper.toDto(replacement);
             }
 
             Project domain = projectService.findById(projectId);
