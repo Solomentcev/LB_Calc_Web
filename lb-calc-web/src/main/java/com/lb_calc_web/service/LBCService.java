@@ -216,7 +216,10 @@ public class LBCService {
         Objects.requireNonNull(domain, "LBC не должен быть null");
         Optional<LBCEntity> existing = domain.getId() == null
                 ? Optional.empty()
-                : Optional.of(lbcRepository.findEntityById(domain.getId()));
+                : lbcRepository.findById(domain.getId());
+        if (domain.getId() != null && existing.isEmpty()) {
+            throw new NoSuchElementException("LBC с id=" + domain.getId() + " не найден");
+        }
         LBC fallback = existing
                 .map(entity -> LBCEntityMapper.toDomain(entity, sizeBounds))
                 .orElse(null);
