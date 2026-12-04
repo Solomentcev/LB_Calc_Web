@@ -495,9 +495,8 @@ public class ALSService {
         ALS updated = Objects.requireNonNull(
                 operation.apply(original),
                 "Операция изменения ALS не должна возвращать null");
-        ALS prepared = prepareConfiguration(original, updated);
-        validatePreparedForSave(prepared);
-        return persistALS(prepared, prepared, Optional.of(existingEntity), new ArrayList<>(), new ArrayList<>());
+        validatePreparedForSave(updated);
+        return persistALS(updated, updated, Optional.of(existingEntity), new ArrayList<>(), new ArrayList<>());
     }
 
     /** Заменяет модуль управления в ALS и сохраняет обновлённую конфигурацию. */
