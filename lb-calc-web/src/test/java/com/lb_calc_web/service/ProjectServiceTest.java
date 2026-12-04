@@ -163,7 +163,7 @@ class ProjectServiceTest {
     }
 
     @Test
-    void replaceALSandSaveProject_missingProject_shouldRejectBeforeRestoringALS() {
+    void replaceALSAndSaveProject_missingProject_shouldRejectBeforeRestoringALS() {
         when(projectRepository.findById(1L)).thenReturn(Optional.empty());
 
         ALSDTO replacementDto = TestDataFactory.validALSDTO(10L);
@@ -171,7 +171,7 @@ class ProjectServiceTest {
 
         assertThrows(
                 NoSuchElementException.class,
-                () -> projectService.replaceALSandSaveProject(1L, 10L, replacement)
+                () -> projectService.replaceALSAndSaveProject(1L, 10L, replacement)
         );
 
         verify(projectRepository, never()).save(any(ProjectEntity.class));
