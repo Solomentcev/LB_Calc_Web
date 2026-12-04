@@ -269,11 +269,10 @@ DtoImageAssembler.toAlsDto(alsService.createALS(), sizeBounds)
             @RequestBody @Valid LBCDTO lbc
     ) {
 
-            ALS als = alsService.findById(alsId);
             lbc.setId(lbcId);
 
             LBC replacement = LBCDtoMapper.toDomain(lbc, sizeBounds);
-            ALS saved = alsService.replaceControlModuleAndSaveALS(als, replacement);
+            ALS saved = alsService.replaceControlModuleAndSaveALS(alsId, replacement);
             com.lb_calc_web.domain.model.LBC savedLBC =
                     (com.lb_calc_web.domain.model.LBC) saved.getControlModule();
             return ResponseEntity.ok(
