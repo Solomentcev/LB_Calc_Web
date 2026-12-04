@@ -120,7 +120,7 @@ public class ALSController extends BaseCatalogController {
     /** Добавляет новый модуль хранения LB в редактируемую ALS. */
     @PostMapping("/{alsId}/addLB")
     public String addLB(@PathVariable Long alsId) {
-        ALS als = alsService.addNewLBandSaveALS(alsId);
+        ALS als = alsService.addNewLBAndSaveALS(alsId);
         return "redirect:/alss/" + als.getId();
     }
 
@@ -177,7 +177,7 @@ public class ALSController extends BaseCatalogController {
         try {
             lb.setInstanceId(lbId);
             LB replacement = LBDtoMapper.toDomain(lb, sizeBounds);
-            ALS saved = alsService.replaceLBandSaveALS(alsId, lbId, replacement);
+            ALS saved = alsService.replaceLBAndSaveALS(alsId, lbId, replacement);
             return "redirect:/alss/" + saved.getId();
         } catch (ValidationSizeException exception) {
             model.addAttribute("errors", ValidationErrorFormatter.format(exception.getValidationResult()));
@@ -348,13 +348,13 @@ public class ALSController extends BaseCatalogController {
     /** Преобразует LBC в LC и отдельный LB в каталожной конфигурации ALS. */
     @PostMapping("/{alsId}/replaceLC")
     public String replaceLBCWithLC(@PathVariable Long alsId) {
-        ALS saved = alsService.replaceWithNewLCandSaveALS(alsId);
+        ALS saved = alsService.replaceWithNewLCAndSaveALS(alsId);
         return "redirect:/alss/" + saved.getId();
     }
 
     @PostMapping("/{alsId}/replaceLBC")
     public String replaceLBC(@PathVariable Long alsId) {
-        com.lb_calc_web.domain.model.ALS saved = alsService.replaceWithNewLBCandSaveALS(alsId);
+        com.lb_calc_web.domain.model.ALS saved = alsService.replaceWithNewLBCAndSaveALS(alsId);
         return "redirect:/alss/" + saved.getId();
     }
 
@@ -364,7 +364,7 @@ public class ALSController extends BaseCatalogController {
             @PathVariable Long alsId,
             @PathVariable Long lbId
     ) {
-        ALS als = alsService.deleteLBandSaveALS(alsId, lbId);
+        ALS als = alsService.deleteLBAndSaveALS(alsId, lbId);
         return "redirect:/alss/" + als.getId();
     }
 
