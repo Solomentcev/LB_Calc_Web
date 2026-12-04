@@ -24,7 +24,7 @@ public class LBCEntity extends StorageModuleEntity {
     @ElementCollection(fetch = FetchType.LAZY)
     @CollectionTable(
             name = "lbc_equipment",
-            joinColumns = @JoinColumn(name = "lbc_id"),
+            joinColumns = @JoinColumn(name = "lbc_id", nullable = false),
             uniqueConstraints = @UniqueConstraint(
                     name = "uk_lbc_equipment",
                     columnNames = {"lbc_id", "equipment_id"}
