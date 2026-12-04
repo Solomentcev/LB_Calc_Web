@@ -673,6 +673,10 @@ class PersistenceIntegrationTest {
                     .map(LB.class::cast)
                     .findFirst()
                     .orElseThrow();
+            LB selectedLB = projectService.findLBInProject(
+                    projectId, changedALS.getId(), changedLB.getInstanceId());
+            assertEquals(changedLB.getId(), selectedLB.getId());
+            assertEquals(changedLB.getInstanceId(), selectedLB.getInstanceId());
             LBDTO changedLBDTO = LBDtoMapper.toDto(changedLB, null);
             changedLBDTO.setCountCells(4);
             changedALS = projectService.saveLBAtProject(
