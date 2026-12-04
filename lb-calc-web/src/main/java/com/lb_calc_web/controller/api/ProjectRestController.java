@@ -566,7 +566,7 @@ public class ProjectRestController {
             LB savedLB = savedALS.getStorageModules().stream()
                     .filter(LB.class::isInstance)
                     .map(LB.class::cast)
-                    .filter(lbModule -> lbId.equals(lbModule.getInstanceId()))
+                    .filter(lbModule -> replacement.getInstanceId().equals(lbModule.getInstanceId()))
                     .findFirst()
                     .orElseThrow(() -> new NoSuchElementException(
                             "LB с instanceId " + lbId + " не найден в сохранённой ALS " + savedALS.getId()
