@@ -160,6 +160,10 @@ public class EmployeeService {
     @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     @Transactional
     public void deactivateById(Long id) {
+        logger.debug("Деактивация учётной записи сотрудника: id={}", id);
+        if (id == null || id <= 0) {
+            throw new NoSuchElementException("Сотрудник с id=" + id + " не найден");
+        }
         EmployeeEntity entity = employeeRepository.findEntityById(id);
 
         if (entity.isActive()) {
@@ -178,6 +182,10 @@ public class EmployeeService {
     @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     @Transactional
     public void activateById(Long id) {
+        logger.debug("Активация учётной записи сотрудника: id={}", id);
+        if (id == null || id <= 0) {
+            throw new NoSuchElementException("Сотрудник с id=" + id + " не найден");
+        }
         EmployeeEntity entity = employeeRepository.findEntityById(id);
 
         if (!entity.isActive()) {
@@ -198,6 +206,9 @@ public class EmployeeService {
     @Transactional(readOnly = true)
     public boolean isActive(Long id) {
         logger.debug("Проверка активности сотрудника: id={}", id);
+        if (id == null || id <= 0) {
+            throw new NoSuchElementException("Сотрудник с id=" + id + " не найден");
+        }
 
         return employeeRepository.findEntityById(id).isActive();
     }
