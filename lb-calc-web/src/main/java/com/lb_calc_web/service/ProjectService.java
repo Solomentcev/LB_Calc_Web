@@ -221,6 +221,8 @@ return projectRepository.findAllWithUsers()
                     : ProjectEntityMapper.toDomain(existing, sizeBounds).getQuantityALS();
         }
 
+        Map<ALS, Integer> savedConfigurations = persistProjectConfigurations(
+                resolveProjectConfigurations(requestedConfigurations));
         Project domain = Project.restore(
                 name,
                 company,
@@ -228,7 +230,7 @@ return projectRepository.findAllWithUsers()
                 createdBy,
                 today,
                 currentEmployee,
-                resolveProjectConfigurations(requestedConfigurations)
+                savedConfigurations
         );
         domain.setId(existing == null ? null : existing.getId());
 
@@ -257,12 +259,21 @@ return projectRepository.findAllWithUsers()
                 candidate.setId(null);
                 candidate.clearModuleInstanceIds();
             }
-            if (candidate.getId() == null) {
-                candidate = alsService.savePreparedALS(candidate);
-            }
             configurations.put(candidate, quantity);
         });
         return configurations;
+    }
+
+    /** Сохраняет только новые или изменённые, уже подготовленные конфигурации проекта. */
+    private Map<ALS, Integer> persistProjectConfigurations(Map<ALS, Integer> configurations) {
+        Map<ALS, Integer> savedConfigurations = new java.util.LinkedHashMap<>();
+        configurations.forEach((configuration, quantity) -> {
+            ALS saved = configuration.getId() == null
+                    ? alsService.savePreparedALS(configuration)
+                    : configuration;
+            savedConfigurations.put(saved, quantity);
+        });
+        return savedConfigurations;
     }
 
     /** Удаляет проект по идентификатору. */
