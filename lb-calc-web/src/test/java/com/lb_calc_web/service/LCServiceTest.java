@@ -174,6 +174,15 @@ LC restored = LCDtoMapper.toDomain(dto, TestDataFactory.createSizeBounds());
     }
 
     @Test
+    void findById_shouldRejectInvalidIdBeforeRepositoryAccess() {
+        assertThrows(java.util.NoSuchElementException.class, () -> service.findById(null));
+        assertThrows(java.util.NoSuchElementException.class, () -> service.findById(0L));
+        assertThrows(java.util.NoSuchElementException.class, () -> service.findById(-1L));
+
+        verifyNoInteractions(repository);
+    }
+
+    @Test
     void prepareFunctionalEquipment_shouldApplySelectionToModuleAndRecalculateWidth() {
         LC domain = TestDataFactory.validLC(null);
         ControlConfiguration configuration = domain.getControlConfiguration();
