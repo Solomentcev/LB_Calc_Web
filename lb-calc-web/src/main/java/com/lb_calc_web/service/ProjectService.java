@@ -18,7 +18,6 @@ import com.lb_calc_web.repository.ALSRepository;
 import com.lb_calc_web.repository.EmployeeRepository;
 import com.lb_calc_web.repository.ProjectRepository;
 import com.lb_calc_web.repository.specification.CatalogSpecifications;
-import com.lb_calc_web.security.CurrentEmployeeProvider;
 import com.lb_calc_web.service.validation.ValidationError;
 import com.lb_calc_web.service.validation.ValidationResult;
 import com.lb_calc_web.service.validation.ValidationSizeException;
@@ -58,7 +57,7 @@ public class ProjectService {
     private final ALSRepository alsRepository;
     private final EmployeeRepository employeeRepository;
     private final ALSService alsService;
-    private final CurrentEmployeeProvider currentEmployeeProvider;
+    private final EmployeeService employeeService;
     private final SizeValidator sizeValidator;
     private final SizeBounds sizeBounds;
     private final String projectDefaultCompany;
@@ -68,7 +67,7 @@ public class ProjectService {
             ALSRepository alsRepository,
             EmployeeRepository employeeRepository,
             ALSService alsService,
-            CurrentEmployeeProvider currentEmployeeProvider,
+            EmployeeService employeeService,
             SizeValidator sizeValidator,
             SizeBounds sizeBounds,
             @Value("${project.company.default:Заказчик}") String projectDefaultCompany
@@ -77,7 +76,7 @@ public class ProjectService {
         this.alsRepository = alsRepository;
         this.employeeRepository = employeeRepository;
         this.alsService = alsService;
-        this.currentEmployeeProvider = currentEmployeeProvider;
+        this.employeeService = employeeService;
         this.sizeValidator = sizeValidator;
         this.sizeBounds = sizeBounds;
         this.projectDefaultCompany = projectDefaultCompany;
@@ -155,7 +154,7 @@ return projectRepository.findAllWithUsers()
     public Project initProject(String company) {
         logger.debug("Инициализация проекта: company={}", company);
 
-        Employee currentEmployee = currentEmployeeProvider.getCurrentEmployee();
+        Employee currentEmployee = employeeService.getCurrentEmployee();
         LocalDate today = LocalDate.now();
 
         Project project = new Project(

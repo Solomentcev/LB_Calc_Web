@@ -14,6 +14,11 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+
+import java.util.NoSuchElementException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -293,4 +298,28 @@ public class EmployeeService {
         return employeeRepository.existsByEmail(email);
     }
 
+    /** Возвращает доменную модель текущего аутентифицированного сотрудника. */
+    @Transactional(readOnly = true)
+    public Employee getCurrentEmployee() {
+        logger.debug("Получение текущего сотрудника");
+
+        Authentication authentication =
+                SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null
+                || !authentication.isAuthenticated()
+                || authentication instanceof AnonymousAuthenticationToken) {
+            throw new NoSuchElementException("Пользователь не аутентифицирован");
+        }
+
+        EmployeeEntity entity;
+        Object principal = authentication.getPrincipal();
+        if (principal instanceof com.lb_calc_web.security.EmployeePrincipal employeePrincipal) {
+            entity = employeeRepository.findEntityById(employeePrincipal.getId());
+        } else {
+            entity = employeeRepository.findByEmail(authentication.getName())
+                    .orElseThrow(() -> new NoSuchElementException(
+                            "Пользователь " + authentication.getName() + " не найден"));
+        }
+        return EmployeeEntityMapper.toDomain(entity);
+    }
 }

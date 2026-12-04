@@ -9,6 +9,11 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
+
+import java.util.List;
 
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -32,6 +37,23 @@ class EmployeeServiceTest {
     void setUp() {
         employee = new EmployeeEntity();
         employee.setActive(true);
+    }
+
+    @org.junit.jupiter.api.AfterEach
+    void clearSecurityContext() {
+        SecurityContextHolder.clearContext();
+    }
+
+    @Test
+    void getCurrentEmployee_shouldRejectAnonymousAuthentication() {
+        SecurityContextHolder.getContext().setAuthentication(
+                new AnonymousAuthenticationToken(
+                        "test-key",
+                        "anonymousUser",
+                        List.of(new SimpleGrantedAuthority("ROLE_ANONYMOUS"))));
+
+        assertThrows(java.util.NoSuchElementException.class, employeeService::getCurrentEmployee);
+        verifyNoInteractions(employeeRepository);
     }
 
     @Test

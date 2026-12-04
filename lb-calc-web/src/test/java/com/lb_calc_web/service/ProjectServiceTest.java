@@ -18,7 +18,6 @@ import com.lb_calc_web.service.validation.ValidationSizeException;
 import com.lb_calc_web.repository.ProjectRepository;
 import com.lb_calc_web.repository.ALSRepository;
 import com.lb_calc_web.repository.EmployeeRepository;
-import com.lb_calc_web.security.CurrentEmployeeProvider;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -35,7 +34,7 @@ class ProjectServiceTest {
     private ALSRepository alsRepository;
     private EmployeeRepository employeeRepository;
     private ALSService alsService;
-    private CurrentEmployeeProvider currentEmployeeProvider;
+    private EmployeeService employeeService;
     private ProjectService projectService;
 
     @BeforeEach
@@ -49,14 +48,14 @@ class ProjectServiceTest {
                 .thenAnswer(invocation -> invocation.getArgument(1));
         when(alsService.prepareConfigurations(anyList(), anyList()))
                 .thenAnswer(invocation -> invocation.getArgument(1));
-        currentEmployeeProvider = mock(CurrentEmployeeProvider.class);
+        employeeService = mock(EmployeeService.class);
         projectService =
                 new ProjectService(
                         projectRepository,
                         alsRepository,
                         employeeRepository,
                         alsService,
-                        currentEmployeeProvider,
+                        employeeService,
                         TestDataFactory.createSizeValidator(),
                         TestDataFactory.createSizeBounds(),
                         "TEST_COMPANY"
@@ -68,7 +67,7 @@ class ProjectServiceTest {
         Employee employee = new Employee(1L, "Иван", "Иванов", "ivan@example.com",
                 java.time.LocalDate.of(2026, 9, 18), Role.ROLE_MANAGER);
 
-        when(currentEmployeeProvider.getCurrentEmployee())
+        when(employeeService.getCurrentEmployee())
                 .thenReturn(employee);
 
         com.lb_calc_web.domain.model.Project result =
