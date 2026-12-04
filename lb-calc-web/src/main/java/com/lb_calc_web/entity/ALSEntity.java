@@ -372,10 +372,17 @@ public class ALSEntity {
      * @param desiredModules модули в физическом порядке слева направо
      */
     public void synchronizeModules(List<ModuleEntity> desiredModules) {
-        Objects.requireNonNull(
-                desiredModules,
-                "Список модулей не должен быть null"
-        );
+        Objects.requireNonNull(desiredModules, "Список модулей не должен быть null");
+        synchronizeModules(desiredModules, java.util.Collections.nCopies(desiredModules.size(), null));
+    }
+
+    /** Синхронизирует связи по идентификаторам физических вхождений. */
+    public void synchronizeModules(List<ModuleEntity> desiredModules, List<Long> desiredInstanceIds) {
+        Objects.requireNonNull(desiredModules, "Список модулей не должен быть null");
+        Objects.requireNonNull(desiredInstanceIds, "Список ID вхождений не должен быть null");
+        if (desiredModules.size() != desiredInstanceIds.size()) {
+            throw new IllegalArgumentException("Списки модулей и ID вхождений должны иметь одинаковый размер");
+        }
 
         /*
          * Сначала переносим существующие связи на временные уникальные позиции.
@@ -389,20 +396,18 @@ public class ALSEntity {
         List<ALSModuleEntity> unmatched = new ArrayList<>(modules);
         List<ALSModuleEntity> synchronizedModules = new ArrayList<>();
 
-        for (ModuleEntity desiredModule : desiredModules) {
-            ModuleEntity module = Objects.requireNonNull(
-                    desiredModule,
-                    "Модуль не должен быть null"
-            );
-
+        for (int index = 0; index < desiredModules.size(); index++) {
+            ModuleEntity module = Objects.requireNonNull(desiredModules.get(index), "Модуль не должен быть null");
+            Long desiredInstanceId = desiredInstanceIds.get(index);
             ALSModuleEntity association = unmatched.stream()
-                    .filter(candidate -> {
-                        ModuleEntity current = candidate.getModule();
-                        return isSameModuleIdentity(current, module);
-                    })
-                    .findFirst()
-                    .orElse(null);
-
+                    .filter(candidate -> desiredInstanceId != null
+                            ? desiredInstanceId.equals(candidate.getId())
+                            : isSameModuleIdentity(candidate.getModule(), module))
+                    .findFirst().orElse(null);
+            if (desiredInstanceId != null && association == null) {
+                throw new IllegalArgumentException("Вхождение модуля с id " + desiredInstanceId
+                        + " не принадлежит данной ALS");
+            }
             if (association != null) {
                 unmatched.remove(association);
                 association.setModule(module);
