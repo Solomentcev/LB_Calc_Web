@@ -43,6 +43,9 @@ class ProjectServiceTest {
         alsRepository = mock(ALSRepository.class);
         employeeRepository = mock(EmployeeRepository.class);
         alsService = mock(ALSService.class);
+        when(alsService.prepareConfiguration(nullable(com.lb_calc_web.domain.model.ALS.class),
+                any(com.lb_calc_web.domain.model.ALS.class)))
+                .thenAnswer(invocation -> invocation.getArgument(1));
         when(alsService.prepareConfigurations(anyList(), anyList()))
                 .thenAnswer(invocation -> invocation.getArgument(1));
         employeeService = mock(EmployeeService.class);
