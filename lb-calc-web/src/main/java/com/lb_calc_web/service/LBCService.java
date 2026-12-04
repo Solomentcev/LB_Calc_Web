@@ -168,15 +168,15 @@ public class LBCService {
     public void validateForSave(LBC domain) {
         logger.debug("Проверка LBC перед сохранением: id={}", domain == null ? null : domain.getId());
         Objects.requireNonNull(domain, "LBC не должен быть null");
-        LBC existing = domain.getId() == null ? null : findById(domain.getId());
-        validateForSave(domain, existing);
+        prepareForSave(domain);
+        validatePreparedForSave(domain);
     }
 
-    /** Проверяет конфигурацию, используя уже загруженную исходную модель. */
-    private void validateForSave(LBC domain, LBC existing) {
-        logger.debug("Проверка LBC перед сохранением: id={}", domain == null ? null : domain.getId());
-
+    /** Подготавливает комплектацию модуля с учётом ранее сохранённой конфигурации. */
+    private void prepareForSave(LBC domain) {
+        logger.debug("Подготовка LBC перед сохранением: id={}", domain == null ? null : domain.getId());
         Objects.requireNonNull(domain, "LBC не должен быть null");
+        LBC existing = domain.getId() == null ? null : findById(domain.getId());
         ControlConfiguration configuration = domain.getControlConfiguration();
         ControlConfiguration fallback = existing == null
                 ? null : existing.getControlConfiguration();
@@ -185,21 +185,11 @@ public class LBCService {
                 || (configuration.getEquipment().isEmpty()
                 && configuration.getFunctionalConfiguration().equals(fallback.getFunctionalConfiguration())));
         if (canReuseFallback) {
-            configuration = fallback.copy();
-            domain.setControlConfiguration(configuration);
+            domain.setControlConfiguration(fallback.copy());
         } else {
             configuration.prepareFunctionalEquipment(fallback, equipmentService.findAll());
             domain.setControlConfiguration(configuration);
         }
-        try {
-            configuration.validateEquipmentRequirements();
-        } catch (IllegalStateException exception) {
-            ValidationResult result = new ValidationResult("LBC", domain.getId());
-            result.addError("domainModel", exception.getMessage(), null, null, null);
-            throw new ValidationSizeException(result);
-        }
-
-        validatePreparedForSave(domain);
     }
 
 
@@ -227,12 +217,12 @@ public class LBCService {
         logger.debug("Сохранение LBC с блокировкой: id={}", domain == null ? null : domain.getId());
         Objects.requireNonNull(domain, "LBC не должен быть null");
         findOrCreateLockService.acquire();
-        validateForSave(domain);
+        prepareForSave(domain);
         return saveLBCWithinLockedTransaction(domain);
     }
 
     /**
-     * Сохраняет модуль в транзакции, в которой уже получена общая блокировка Find-or-Create.
+     * Сохраняет уже подготовленный модуль в транзакции с общей блокировкой Find-or-Create.
      */
     @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
     LBC saveLBCWithinLockedTransaction(LBC domain) {
@@ -285,7 +275,7 @@ public class LBCService {
     }
 
 
-    /** Разрешает выбранные модели оборудования одним запросом к каталогу. */
+    /** Возвращает ссылки на выбранные модели оборудования без повторной загрузки каталога. */
     private Map<Long, EquipmentEntity> resolveEquipmentEntities(LBC domain) {
         logger.debug("Разрешение моделей оборудования LBC: id={}", domain == null ? null : domain.getId());
         java.util.Set<Long> equipmentIds = domain.getControlConfiguration().getEquipment().keySet().stream()
