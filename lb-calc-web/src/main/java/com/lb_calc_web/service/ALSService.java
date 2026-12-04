@@ -149,6 +149,7 @@ public class ALSService {
     @Transactional(readOnly = true)
     public List<ALS> findByIds(Collection<Long> ids) {
         Objects.requireNonNull(ids, "Список идентификаторов ALS не должен быть null");
+        logger.debug("Пакетная загрузка ALS: count={}", ids.size());
         if (ids.isEmpty()) {
             return List.of();
         }
@@ -194,6 +195,7 @@ public class ALSService {
     /** Сохраняет доменную конфигурацию ALS, подготавливая её перед записью. */
     @Transactional
     public ALS saveALS(ALS domain) {
+        logger.debug("Сохранение ALS: id={}", domain == null ? null : domain.getId());
         Objects.requireNonNull(domain, "ALS не должен быть null");
         findOrCreateLockService.acquire();
         Optional<ALSEntity> existing = domain.getId() == null
@@ -308,6 +310,7 @@ public class ALSService {
 
     /** Находит физическую позицию LB по ID вхождения; каталожный ID допускается только при однозначном совпадении. */
     private int findLBIndex(ALS als, Long lbInstanceId) {
+        logger.debug("Поиск вхождения LB: alsId={}, instanceId={}", als == null ? null : als.getId(), lbInstanceId);
         Objects.requireNonNull(lbInstanceId, "ID вхождения LB не должен быть null");
         List<Module> modules = als.getModules();
         for (int index = 0; index < modules.size(); index++) {
@@ -463,6 +466,7 @@ public class ALSService {
      * относительно актуального состояния конфигурации.
      */
     private ALS updateExistingALS(Long alsId, UnaryOperator<ALS> operation) {
+        logger.debug("Обновление существующей ALS: id={}", alsId);
         Objects.requireNonNull(alsId, "Идентификатор ALS не должен быть null");
         Objects.requireNonNull(operation, "Операция изменения ALS не должна быть null");
 
@@ -712,6 +716,7 @@ public class ALSService {
 
     /** Проверяет геометрию уже подготовленной конфигурации без повторного разрешения оборудования. */
     private void validatePreparedForSave(ALS prepared) {
+        logger.debug("Проверка подготовленной ALS: id={}", prepared == null ? null : prepared.getId());
         var errors = sizeValidator.deepValidateALS(prepared).stream()
                 .filter(result -> !result.isValid())
                 .flatMap(result -> result.getErrors().stream())
