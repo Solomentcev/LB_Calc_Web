@@ -5,8 +5,6 @@ import com.lb_calc_web.domain.attributes.TypeLb;
 import jakarta.persistence.Column;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.MappedSuperclass;
 
 import java.util.Objects;
@@ -31,7 +29,7 @@ public abstract class StorageModuleEntity extends ModuleEntity {
      * <p>Соответствует {@code TypeLb.type} в domain.</p>
      */
     @Enumerated(EnumType.STRING)
-    @Column(name = "type", nullable = false, length = 20)
+    @Column(name = "type", nullable = false, length = 255)
     private TypeLb type;
 
     /**
