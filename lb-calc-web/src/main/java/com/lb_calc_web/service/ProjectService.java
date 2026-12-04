@@ -131,7 +131,7 @@ return projectRepository.findAllWithUsers()
         if (id == null || id <= 0) {
             throw new NoSuchElementException("Проект с id=" + id + " не найден");
         }
-        ProjectEntity entity = projectRepository.findById(id).orElseThrow(() =>
+        ProjectEntity entity = projectRepository.findById(id).orElseThrow(() ->
                 new NoSuchElementException("Проект с id " + id + " не найден"));
 
         return ProjectEntityMapper.toDomain(entity, sizeBounds);
