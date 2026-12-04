@@ -37,6 +37,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.NoSuchElementException;
@@ -142,6 +143,18 @@ public class ALSService {
         logger.debug("Загрузка АКХ: id={}", id);
 
         return ALSEntityMapper.toDomain(alsRepository.findEntityById(id), sizeBounds);
+    }
+
+    /** Пакетно загружает конфигурации ALS по идентификаторам. */
+    @Transactional(readOnly = true)
+    public List<ALS> findByIds(Collection<Long> ids) {
+        Objects.requireNonNull(ids, "Список идентификаторов ALS не должен быть null");
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        return alsRepository.findAllById(ids).stream()
+                .map(entity -> ALSEntityMapper.toDomain(entity, sizeBounds))
+                .toList();
     }
 
     /** Создаёт доменную конфигурацию ALS с параметрами по умолчанию. */
