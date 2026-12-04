@@ -128,7 +128,10 @@ return projectRepository.findAllWithUsers()
     @Transactional(readOnly = true)
     public Project findById(Long id) {
         logger.debug("Поиск проекта: id={}", id);
-        ProjectEntity entity = projectRepository.findById(id).orElseThrow(() ->
+        if (id == null || id <= 0) {
+            throw new NoSuchElementException("Проект с id=" + id + " не найден");
+        }
+        ProjectEntity entity = projectRepository.findById(id).orElseThrow(() =>
                 new NoSuchElementException("Проект с id " + id + " не найден"));
 
         return ProjectEntityMapper.toDomain(entity, sizeBounds);
@@ -349,6 +352,9 @@ return projectRepository.findAllWithUsers()
                 "Удаление проекта(id={})...",
                 id
         );
+        if (id == null || id <= 0) {
+            throw new NoSuchElementException("Проект с id=" + id + " не найден");
+        }
         ProjectEntity entity = projectRepository.findById(id).orElseThrow(() ->
                 new NoSuchElementException("Проект с id " + id + " не найден"));
 
