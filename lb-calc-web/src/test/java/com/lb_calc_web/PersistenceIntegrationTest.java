@@ -729,17 +729,13 @@ class PersistenceIntegrationTest {
             assertEquals(changedLB.getInstanceId(), selectedLB.getInstanceId());
             LBDTO changedLBDTO = LBDtoMapper.toDto(changedLB, null);
             changedLBDTO.setCountCells(4);
-            changedALS = projectService.saveLBAtProject(
+            changedLB = projectService.saveLBAtProject(
                     projectId,
                     changedALS.getId(),
                     changedLB.getInstanceId(),
                     LBDtoMapper.toDomain(changedLBDTO, TestDataFactory.createSizeBounds())
             );
-            changedLB = changedALS.getStorageModules().stream()
-                    .filter(LB.class::isInstance)
-                    .map(LB.class::cast)
-                    .findFirst()
-                    .orElseThrow();
+            changedALS = projectService.findALSInProject(projectId, changedALS.getId());
 
             Long removedLBId = changedALS.getStorageModules().stream()
                     .filter(LB.class::isInstance)
@@ -748,7 +744,7 @@ class PersistenceIntegrationTest {
                     .map(LB::getInstanceId)
                     .findFirst()
                     .orElseThrow();
-            changedALS = projectService.deleteLBatProject(
+            changedALS = projectService.deleteLBAtProject(
                     projectId,
                     changedALS.getId(),
                     removedLBId
