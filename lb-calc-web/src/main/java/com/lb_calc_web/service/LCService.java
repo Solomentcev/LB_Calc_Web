@@ -203,7 +203,10 @@ public class LCService {
         Objects.requireNonNull(domain, "LC не должен быть null");
         Optional<LCEntity> existing = domain.getId() == null
                 ? Optional.empty()
-                : Optional.of(lcRepository.findEntityById(domain.getId()));
+                : lcRepository.findById(domain.getId());
+        if (domain.getId() != null && existing.isEmpty()) {
+            throw new NoSuchElementException("LC с id=" + domain.getId() + " не найден");
+        }
         LC fallback = existing
                 .map(entity -> LCEntityMapper.toDomain(entity, sizeBounds))
                 .orElse(null);
