@@ -644,7 +644,7 @@ public class ProjectController
                 .findFirst()
                 .orElseThrow(() -> new NoSuchElementException(
                         "LB с id " + lbId + " не найден в ALS " + alsId));
-        LBDTO lb = LBDtoMapper.toDto(lbDomain);
+        LBDTO lb = LBDtoMapper.toDto(lbDomain, sizeBounds);
 
         model.addAttribute("project", project);
         model.addAttribute("als", als);
@@ -682,7 +682,7 @@ public class ProjectController
                 .orElseThrow(() -> new IllegalStateException(
                         "ALS отсутствует в предварительном просмотре проекта"));
         if (replacement != null) {
-            lb = LBDtoMapper.toDto(replacement);
+            lb = LBDtoMapper.toDto(replacement, sizeBounds);
         }
         model.addAttribute("project", ProjectDtoMapper.toDto(preview, null));
         model.addAttribute("als", ALSDtoMapper.toDto(updatedALS, null));
@@ -729,7 +729,7 @@ public class ProjectController
                     ValidationErrorFormatter.format(e.getValidationResult())
             );
             if (replacement != null) {
-                lb = LBDtoMapper.toDto(replacement);
+                lb = LBDtoMapper.toDto(replacement, sizeBounds);
             }
 
             Project domain = projectService.findById(projectId);
