@@ -3,6 +3,7 @@ package com.lb_calc_web.mapper.entity;
 import com.lb_calc_web.TestDataFactory;
 import com.lb_calc_web.domain.model.ALS;
 import com.lb_calc_web.entity.ALSEntity;
+import com.lb_calc_web.entity.ALSModuleEntity;
 import com.lb_calc_web.entity.LBEntity;
 import com.lb_calc_web.entity.LCEntity;
 import com.lb_calc_web.entity.ModuleEntity;
@@ -165,6 +166,46 @@ class ALSEntityMapperTest {
     }
 
     @Test
+    void synchronizeModules_shouldReplaceExactSecondOccurrenceOfSameCatalogModule() throws Exception {
+        ALSEntity entity = new ALSEntity();
+        LBEntity originalModule = new LBEntity();
+        LBEntity replacementModule = new LBEntity();
+        entity.addModule(originalModule, 0);
+        entity.addModule(originalModule, 1);
+
+        ALSModuleEntity firstOccurrence = entity.getModules().get(0);
+        ALSModuleEntity secondOccurrence = entity.getModules().get(1);
+        setAssociationId(firstOccurrence, 101L);
+        setAssociationId(secondOccurrence, 102L);
+
+        entity.synchronizeModules(List.of(replacementModule), List.of(102L));
+
+        assertEquals(1, entity.getModules().size());
+        assertSame(secondOccurrence, entity.getModules().get(0));
+        assertEquals(102L, entity.getModules().get(0).getId());
+        assertSame(replacementModule, entity.getModules().get(0).getModule());
+    }
+
+    @Test
+    void synchronizeModules_shouldRemoveExactSecondOccurrenceOfSameCatalogModule() throws Exception {
+        ALSEntity entity = new ALSEntity();
+        LBEntity sameModule = new LBEntity();
+        entity.addModule(sameModule, 0);
+        entity.addModule(sameModule, 1);
+
+        ALSModuleEntity firstOccurrence = entity.getModules().get(0);
+        ALSModuleEntity secondOccurrence = entity.getModules().get(1);
+        setAssociationId(firstOccurrence, 201L);
+        setAssociationId(secondOccurrence, 202L);
+
+        entity.synchronizeModules(List.of(sameModule), List.of(202L));
+
+        assertEquals(1, entity.getModules().size());
+        assertSame(secondOccurrence, entity.getModules().get(0));
+        assertEquals(202L, entity.getModules().get(0).getId());
+    }
+
+    @Test
     void synchronizeModules_shouldReuseAssociationWhenModuleIsProxySubclass() throws Exception {
         ALSEntity entity = new ALSEntity();
         LBEntity storedModule = new LBEntity();
@@ -194,6 +235,12 @@ class ALSEntityMapperTest {
         assertEquals(1, entity.getModules().size());
         assertNotSame(originalAssociation, entity.getModules().get(0));
         assertInstanceOf(LCEntity.class, entity.getModules().get(0).getModule());
+    }
+
+    private static void setAssociationId(ALSModuleEntity association, Long id) throws Exception {
+        Field field = ALSModuleEntity.class.getDeclaredField("id");
+        field.setAccessible(true);
+        field.set(association, id);
     }
 
     private static void setModuleId(ModuleEntity module, Long id) throws Exception {
