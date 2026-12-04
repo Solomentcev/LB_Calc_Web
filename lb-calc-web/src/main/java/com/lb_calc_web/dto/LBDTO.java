@@ -11,6 +11,7 @@ import java.util.Objects;
 public class LBDTO {
 
     private Long id;
+    private Long instanceId;
     private String name;
     private String description;
 
@@ -65,6 +66,9 @@ public class LBDTO {
     public void setId(Long id) {
         this.id = id;
     }
+
+    public Long getInstanceId() { return instanceId; }
+    public void setInstanceId(Long instanceId) { this.instanceId = instanceId; }
 
     public String getName() {
         return name;
