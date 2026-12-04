@@ -504,17 +504,29 @@ public class ALSService {
         boolean[] matchedPreviousModules = new boolean[previousModules.size()];
         for (Module currentModule : restoredModules) {
             int previousIndex = -1;
-            if (currentModule.getId() != null) {
+            if (currentModule.getInstanceId() != null) {
                 for (int index = 0; index < previousModules.size(); index++) {
+                    Module previousModule = previousModules.get(index);
                     if (!matchedPreviousModules[index]
-                            && previousModules.get(index).getClass() == currentModule.getClass()
-                            && Objects.equals(previousModules.get(index).getId(), currentModule.getId())) {
+                            && previousModule.getClass() == currentModule.getClass()
+                            && Objects.equals(previousModule.getInstanceId(), currentModule.getInstanceId())) {
+                        previousIndex = index;
+                        break;
+                    }
+                }
+            } else if (currentModule.getId() != null) {
+                for (int index = 0; index < previousModules.size(); index++) {
+                    Module previousModule = previousModules.get(index);
+                    if (!matchedPreviousModules[index]
+                            && previousModule.getClass() == currentModule.getClass()
+                            && previousModule.getInstanceId() == null
+                            && Objects.equals(previousModule.getId(), currentModule.getId())) {
                         previousIndex = index;
                         break;
                     }
                 }
             }
-            if (previousIndex < 0) {
+            if (previousIndex < 0 && currentModule.getInstanceId() == null) {
                 for (int index = 0; index < previousModules.size(); index++) {
                     if (!matchedPreviousModules[index]
                             && previousModules.get(index).equals(currentModule)) {
