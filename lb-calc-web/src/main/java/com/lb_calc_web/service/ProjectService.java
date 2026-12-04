@@ -227,18 +227,8 @@ return projectRepository.findAllWithUsers()
             }
         }
 
-        Map<Long, ALS> alreadyLoadedConfigurations = existingDomain == null
-                ? Map.of()
-                : existingDomain.getQuantityALS().keySet().stream()
-                        .filter(als -> als.getId() != null)
-                        .collect(java.util.stream.Collectors.toMap(
-                                ALS::getId,
-                                als -> als,
-                                (first, second) -> first,
-                                LinkedHashMap::new
-                        ));
         Map<ALS, Integer> savedConfigurations = persistProjectConfigurations(
-                resolveProjectConfigurations(requestedConfigurations, alreadyLoadedConfigurations));
+                resolveProjectConfigurations(requestedConfigurations, existingDomain));
         Project domain = Project.restore(
                 name,
                 company,
@@ -261,20 +251,24 @@ return projectRepository.findAllWithUsers()
      */
     private Map<ALS, Integer> resolveProjectConfigurations(
             Map<ALS, Integer> requested,
-            Map<Long, ALS> alreadyLoadedConfigurations
+            Project alreadyLoadedProject
     ) {
-        logger.debug("Выполнение resolveProjectConfigurations: requested={}, alreadyLoaded={}",
-                requested, alreadyLoadedConfigurations == null ? 0 : alreadyLoadedConfigurations.size());
+        logger.debug("Выполнение resolveProjectConfigurations: requested={}, alreadyLoadedProjectId={}",
+                requested, alreadyLoadedProject == null ? null : alreadyLoadedProject.getId());
 
         Objects.requireNonNull(requested, "Состав проекта не должен быть null");
-        Objects.requireNonNull(alreadyLoadedConfigurations, "Кэш загруженных ALS не должен быть null");
 
         List<Long> persistedIds = requested.keySet().stream()
                 .map(ALS::getId)
                 .filter(Objects::nonNull)
                 .distinct()
                 .toList();
-        Map<Long, ALS> persistedById = new LinkedHashMap<>(alreadyLoadedConfigurations);
+        Map<Long, ALS> persistedById = new LinkedHashMap<>();
+        if (alreadyLoadedProject != null) {
+            alreadyLoadedProject.getQuantityALS().keySet().stream()
+                    .filter(als -> als.getId() != null)
+                    .forEach(als -> persistedById.putIfAbsent(als.getId(), als));
+        }
         List<Long> idsToLoad = persistedIds.stream()
                 .filter(id -> !persistedById.containsKey(id))
                 .toList();
@@ -726,17 +720,7 @@ return projectRepository.findAllWithUsers()
             }
         }
 
-        Map<Long, ALS> alreadyLoadedConfigurations = existingDomain == null
-                ? Map.of()
-                : existingDomain.getQuantityALS().keySet().stream()
-                        .filter(als -> als.getId() != null)
-                        .collect(java.util.stream.Collectors.toMap(
-                                ALS::getId,
-                                als -> als,
-                                (first, second) -> first,
-                                LinkedHashMap::new
-                        ));
-        configurations = resolveProjectConfigurations(configurations, alreadyLoadedConfigurations);
+        configurations = resolveProjectConfigurations(configurations, existingDomain);
 
         Project restored = Project.restore(
                 name,
