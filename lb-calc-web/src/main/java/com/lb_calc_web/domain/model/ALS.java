@@ -381,6 +381,22 @@ public class ALS {
                 .toList();
     }
 
+    /** Восстанавливает ID физических вхождений после сохранения ALS. */
+    public void restoreModuleInstanceIds(List<Long> instanceIds) {
+        Objects.requireNonNull(instanceIds, "Список ID модулей не должен быть null");
+        if (instanceIds.size() != modules.size()) {
+            throw new IllegalArgumentException("Количество ID не соответствует составу ALS");
+        }
+        for (int index = 0; index < modules.size(); index++) {
+            modules.get(index).setInstanceId(instanceIds.get(index));
+        }
+    }
+
+    /** Очищает ID вхождений при создании новой конфигурации на основе существующей. */
+    public void clearModuleInstanceIds() {
+        modules.forEach(module -> module.setInstanceId(null));
+    }
+
     /**
      * Добавляет независимую копию модуля в конец ALS.
      *
@@ -530,6 +546,7 @@ public class ALS {
         }
 
         Module replacementCopy = replacement.copy();
+        replacementCopy.setInstanceId(current.getInstanceId());
         mutate(candidate -> {
             if (replacementCopy instanceof ControlModule controlModule) {
                 candidate.functionalConfiguration = controlModule.getControlConfiguration()
@@ -594,9 +611,10 @@ public class ALS {
         Module replacementCopy = replacement.copy();
 
         mutate(candidate -> {
+            int controlIndex = candidate.getControlModuleIndex();
+            replacementCopy.setInstanceId(candidate.modules.get(controlIndex).getInstanceId());
             candidate.functionalConfiguration = ((ControlModule) replacementCopy)
                     .getControlConfiguration().getFunctionalConfiguration();
-            int controlIndex = candidate.getControlModuleIndex();
             candidate.modules.set(controlIndex, replacementCopy);
         });
     }
@@ -627,7 +645,9 @@ public class ALS {
             candidate.functionalConfiguration =
                     controlReplacement.getControlConfiguration()
                             .getFunctionalConfiguration();
-            candidate.modules.set(controlIndex, controlReplacement.copy());
+            LC replacement = controlReplacement.copy();
+            replacement.setInstanceId(candidate.modules.get(controlIndex).getInstanceId());
+            candidate.modules.set(controlIndex, replacement);
         });
     }
 
