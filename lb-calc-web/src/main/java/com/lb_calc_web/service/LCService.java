@@ -153,6 +153,7 @@ public class LCService {
 
     /** Проверяет комплектацию и геометрию LC перед сохранением в каталоге или составе ALS. */
     public void validateForSave(LC domain) {
+        Objects.requireNonNull(domain, "LC не должен быть null");
         LC existing = domain.getId() == null ? null : findById(domain.getId());
         validateForSave(domain, existing);
     }
