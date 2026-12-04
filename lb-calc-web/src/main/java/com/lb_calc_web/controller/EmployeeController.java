@@ -71,8 +71,7 @@ public class EmployeeController {
     /** Отображает форму смены пароля текущего сотрудника. */
     @GetMapping("/myprofile/changepassword")
     public String changePasswordForm(
-            Model model,
-            @AuthenticationPrincipal EmployeePrincipal principal
+            Model model
     ) {
 
         model.addAttribute(
@@ -96,7 +95,8 @@ public class EmployeeController {
             ChangePasswordDTO changePasswordDTO,
             BindingResult bindingResult,
             RedirectAttributes redirectAttributes,
-            Model model
+            Model model,
+            @AuthenticationPrincipal EmployeePrincipal principal
     ) {
 
         model.addAttribute(
