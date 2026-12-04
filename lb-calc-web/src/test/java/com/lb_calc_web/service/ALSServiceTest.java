@@ -270,6 +270,11 @@ class ALSServiceTest {
         ALS first = TestDataFactory.validALS(null);
         first.removeModule(first.getStorageModules().get(1));
         ALS second = first.copy();
+        second.getLC().setFunctionalConfiguration(new com.lb_calc_web.domain.model.FunctionalConfiguration(
+                com.lb_calc_web.domain.equipment.DisplayPurpose.INCH_10,
+                java.util.Set.of(com.lb_calc_web.domain.equipment.AccessPurpose.BAR_CODE),
+                com.lb_calc_web.domain.equipment.PaymentPurpose.NONE,
+                com.lb_calc_web.domain.equipment.PrinterPurpose.ABSENT));
 
         assertEquals(1, first.getStorageModules().size());
         assertEquals(first.getStorageModules().get(0), second.getStorageModules().get(0));
@@ -300,7 +305,7 @@ class ALSServiceTest {
 
         assertEquals(2, saved.size());
         verify(lbService, times(1)).saveLBWithinLockedTransaction(any(LB.class));
-        verify(lcService, times(1)).saveLCWithinLockedTransaction(any(LC.class));
+        verify(lcService, times(2)).saveLCWithinLockedTransaction(any(LC.class));
         verify(lockService, times(1)).acquire();
     }
 
