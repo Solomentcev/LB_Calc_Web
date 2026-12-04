@@ -345,6 +345,7 @@ public class AuthService {
     }
 
     private void sendEvent(UserEvent event, UserEventType type, Long userId) {
+        logger.debug("Отправка события Kafka: type={}, userId={}", type, userId);
         try {
             CompletableFuture<SendResult<String, UserEvent>> future =
                     kafkaTemplate.send(
