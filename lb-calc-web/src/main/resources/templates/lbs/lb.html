@@ -28,11 +28,12 @@
 
     <form th:action="${pageContext == 'CATALOG'} ? @{/lbs/save} :
                      (${pageContext == 'ALS_CATALOG'} ?
-                     @{/alss/{alsId}/lbs/{lbId}/save(alsId=${als.id},lbId=${lb.id})} :
+                     @{/alss/{alsId}/lbs/{lbId}/save(alsId=${als.id},lbId=${lb.instanceId})} :
                      @{/projects/{projectId}/alss/{alsId}/lbs/{lbId}/save(projectId=${projectId},alsId=${alsId},lbId=${lbId})})"
           th:object="${lb}" method="post">
         <input type="hidden" th:field="*{name}">
         <input type="hidden" th:field="*{description}">
+        <input type="hidden" th:field="*{instanceId}">
 
         <button type="submit" hidden formnovalidate data-form-refresh
                 th:formaction="${pageContext == 'CATALOG'} ? @{/lbs/refresh} :
@@ -76,8 +77,7 @@
                 <div class="form-row">
                     <div class="col-sm-6 col-lg-3 module-field">
                         <label for="lb-id">Идентификатор</label>
-                        <input id="lb-id" class="form-control" type="number" th:field="*{id}"
-        <input type="hidden" th:field="*{instanceId}"> readonly>
+                        <input id="lb-id" class="form-control" type="number" th:field="*{id}" readonly>
                     </div>
                     <div class="col-sm-6 col-lg-3 module-field">
                         <label for="lb-type">Тип модуля</label>
