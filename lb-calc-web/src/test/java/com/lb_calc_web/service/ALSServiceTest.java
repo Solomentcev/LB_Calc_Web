@@ -272,7 +272,7 @@ class ALSServiceTest {
         ALS second = first.copy();
 
         assertEquals(1, first.getStorageModules().size());
-        assertEquals(first.getLB(), second.getLB());
+        assertEquals(first.getStorageModules().get(0), second.getStorageModules().get(0));
 
         when(alsRepository.findCandidates(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(),
                 any(), any(), any(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(),
