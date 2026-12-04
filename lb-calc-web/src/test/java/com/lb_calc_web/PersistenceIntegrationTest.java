@@ -865,6 +865,8 @@ class PersistenceIntegrationTest {
         Long secondInstanceId = secondOccurrence.getInstanceId();
         LB changedConfiguration = secondOccurrence.copy();
         changedConfiguration.setCountCells(changedConfiguration.getCountCells() + 1);
+        int expectedCellCount = secondOccurrence.getCountCells() + 1;
+        assertEquals(expectedCellCount, changedConfiguration.getCountCells());
         ALS replaced = alsService.replaceLBandSaveALS(
                 restored.getId(), secondInstanceId, changedConfiguration);
         List<LB> afterReplacement = replaced.getStorageModules().stream()
@@ -877,6 +879,7 @@ class PersistenceIntegrationTest {
                 .filter(lb -> firstInstanceId.equals(lb.getInstanceId()))
                 .findFirst().orElseThrow().getInstanceId());
         assertEquals(secondInstanceId, replacedOccurrence.getInstanceId());
+        assertEquals(expectedCellCount, replacedOccurrence.getCountCells());
         assertNotEquals(secondOccurrence.getId(), replacedOccurrence.getId(),
                 "Изменённая конфигурация должна получить новый каталожный ID");
 
