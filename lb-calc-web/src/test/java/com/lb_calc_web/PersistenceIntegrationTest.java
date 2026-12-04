@@ -745,6 +745,8 @@ class PersistenceIntegrationTest {
                     .filter(lb -> replacementLB.getInstanceId().equals(lb.getInstanceId()))
                     .findFirst()
                     .orElseThrow();
+            assertEquals(4, changedLB.getCountCells());
+            assertEquals(replacementLB.getInstanceId(), changedLB.getInstanceId());
 
             Long removedLBId = changedALS.getStorageModules().stream()
                     .filter(LB.class::isInstance)
