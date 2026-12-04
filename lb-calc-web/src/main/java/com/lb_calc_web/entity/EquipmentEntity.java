@@ -13,6 +13,7 @@ import java.util.Objects;
  * функциональным типом оборудования.</p>
  */
 @Entity
+@org.hibernate.annotations.BatchSize(size = 50)
 @Table(name = "equipment")
 public class EquipmentEntity {
 
