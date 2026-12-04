@@ -776,12 +776,21 @@ class PersistenceIntegrationTest {
                     EmployeeEntityMapper.toDomain(editorEntity),
                     LocalDate.of(2000, 1, 1),
                     employee,
-                    savedProject.getQuantityALS()
+                    Map.of()
             );
             tamperedProject.setId(projectId);
             Project updatedMetadata = projectService.saveProject(tamperedProject,
                     editorEntity.getId());
 
+            assertEquals(
+                    savedProject.getQuantityALS().entrySet().stream()
+                            .collect(java.util.stream.Collectors.toMap(
+                                    entry -> entry.getKey().getId(), Map.Entry::getValue)),
+                    updatedMetadata.getQuantityALS().entrySet().stream()
+                            .collect(java.util.stream.Collectors.toMap(
+                                    entry -> entry.getKey().getId(), Map.Entry::getValue)),
+                    "Пустой состав в запросе должен сохранять ранее сохранённые конфигурации ALS"
+            );
             assertEquals(employeeEntity.getId(), updatedMetadata.getCreatedBy().getId());
             assertEquals(originalCreatedAt, updatedMetadata.getCreatedAt());
             assertEquals(editorEntity.getId(), updatedMetadata.getUpdatedBy().getId());
