@@ -19,6 +19,11 @@ import java.util.Objects;
                         name = "uk_als_module_order",
                         columnNames = {"als_id", "module_order"}
                 )
+        },
+        indexes = {
+                @Index(name = "idx_als_module_lb_id", columnList = "lb_id"),
+                @Index(name = "idx_als_module_lc_id", columnList = "lc_id"),
+                @Index(name = "idx_als_module_lbc_id", columnList = "lbc_id")
         }
 )
 public class ALSModuleEntity {
