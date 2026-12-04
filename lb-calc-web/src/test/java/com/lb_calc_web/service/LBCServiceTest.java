@@ -234,19 +234,21 @@ class LBCServiceTest {
     }
     @Test
     void saveLBC_shouldPersistNewConfiguration() throws Exception {
-        LBC domain = TestDataFactory.validLBC(null);
+        LBC domain = TestDataFactory.validLBC(56L);
         List<com.lb_calc_web.domain.equipment.Equipment> equipment = configureValidEquipment(domain);
         stubEquipment(equipment);
-        LBCEntity saved = spy(LBCEntityMapper.toEntity(domain, equipmentEntities(equipment)));
-        doReturn(100L).when(saved).getId();
+        LBCEntity existing = spy(LBCEntityMapper.toEntity(domain, equipmentEntities(equipment)));
+        doReturn(56L).when(existing).getId();
+        when(repository.findById(56L)).thenReturn(Optional.of(existing));
         when(repository.findCandidates(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(),
                 any(), any(), any(TypeLb.class), anyInt(), any(), anyInt(), any(),
                 anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(), any(), any())).thenReturn(List.of());
-        when(repository.save(any(LBCEntity.class))).thenReturn(saved);
+        when(repository.save(any(LBCEntity.class))).thenReturn(existing);
 
         LBC result = service.saveLBC(domain);
 
-        assertEquals(100L, result.getId());
+        assertEquals(56L, result.getId());
+        verify(repository).findById(56L);
         verify(lockService).acquire();
         verify(repository).save(any(LBCEntity.class));
     }
