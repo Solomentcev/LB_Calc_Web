@@ -274,7 +274,7 @@ return projectRepository.findAllWithUsers()
                 candidate.setId(null);
                 candidate.clearModuleInstanceIds();
             }
-            configurations.put(candidate, quantity);
+            configurations.merge(candidate, quantity, Math::addExact);
         });
         return configurations;
     }
@@ -286,7 +286,7 @@ return projectRepository.findAllWithUsers()
             ALS saved = configuration.getId() == null
                     ? alsService.savePreparedALS(configuration)
                     : configuration;
-            savedConfigurations.put(saved, quantity);
+            savedConfigurations.merge(saved, quantity, Math::addExact);
         });
         return savedConfigurations;
     }
