@@ -85,6 +85,15 @@ class ALSServiceTest {
     }
 
     @Test
+    void findByIds_shouldRejectInvalidIdsBeforeRepositoryAccess() {
+        assertThrows(IllegalArgumentException.class, () -> service.findByIds(Arrays.asList(1L, null)));
+        assertThrows(IllegalArgumentException.class, () -> service.findByIds(List.of(1L, 0L)));
+        assertThrows(IllegalArgumentException.class, () -> service.findByIds(List.of(-1L)));
+
+        verifyNoInteractions(alsRepository);
+    }
+
+    @Test
     void createALS_shouldCreateControlAndStorageModules() {
         when(lcService.createLC(anyInt(), anyInt(), anyInt(), anyInt(), any()))
                 .thenReturn(TestDataFactory.validLC(10L));
