@@ -217,14 +217,28 @@ return projectRepository.findAllWithUsers()
                 );
 
         Map<ALS, Integer> requestedConfigurations = requested.getQuantityALS();
+        Project existingDomain = null;
         if (requestedConfigurations.isEmpty()) {
-            requestedConfigurations = existing == null
-                    ? Map.of(alsService.createALS(), 1)
-                    : ProjectEntityMapper.toDomain(existing, sizeBounds).getQuantityALS();
+            if (existing == null) {
+                requestedConfigurations = Map.of(alsService.createALS(), 1);
+            } else {
+                existingDomain = ProjectEntityMapper.toDomain(existing, sizeBounds);
+                requestedConfigurations = existingDomain.getQuantityALS();
+            }
         }
 
+        Map<Long, ALS> alreadyLoadedConfigurations = existingDomain == null
+                ? Map.of()
+                : existingDomain.getQuantityALS().keySet().stream()
+                        .filter(als -> als.getId() != null)
+                        .collect(java.util.stream.Collectors.toMap(
+                                ALS::getId,
+                                als -> als,
+                                (first, second) -> first,
+                                LinkedHashMap::new
+                        ));
         Map<ALS, Integer> savedConfigurations = persistProjectConfigurations(
-                resolveProjectConfigurations(requestedConfigurations));
+                resolveProjectConfigurations(requestedConfigurations, alreadyLoadedConfigurations));
         Project domain = Project.restore(
                 name,
                 company,
@@ -245,17 +259,27 @@ return projectRepository.findAllWithUsers()
      * Если содержимое конфигурации изменилось относительно каталожной записи,
      * она сохраняется как новая конфигурация с отдельной идентичностью.
      */
-    private Map<ALS, Integer> resolveProjectConfigurations(Map<ALS, Integer> requested) {
-        logger.debug("Выполнение resolveProjectConfigurations: requested={}", requested);
+    private Map<ALS, Integer> resolveProjectConfigurations(
+            Map<ALS, Integer> requested,
+            Map<Long, ALS> alreadyLoadedConfigurations
+    ) {
+        logger.debug("Выполнение resolveProjectConfigurations: requested={}, alreadyLoaded={}",
+                requested, alreadyLoadedConfigurations == null ? 0 : alreadyLoadedConfigurations.size());
+
+        Objects.requireNonNull(requested, "Состав проекта не должен быть null");
+        Objects.requireNonNull(alreadyLoadedConfigurations, "Кэш загруженных ALS не должен быть null");
 
         List<Long> persistedIds = requested.keySet().stream()
                 .map(ALS::getId)
                 .filter(Objects::nonNull)
                 .distinct()
                 .toList();
-        Map<Long, ALS> persistedById = new LinkedHashMap<>();
-        if (!persistedIds.isEmpty()) {
-            alsService.findByIds(persistedIds)
+        Map<Long, ALS> persistedById = new LinkedHashMap<>(alreadyLoadedConfigurations);
+        List<Long> idsToLoad = persistedIds.stream()
+                .filter(id -> !persistedById.containsKey(id))
+                .toList();
+        if (!idsToLoad.isEmpty()) {
+            alsService.findByIds(idsToLoad)
                     .forEach(als -> persistedById.put(als.getId(), als));
         }
 
