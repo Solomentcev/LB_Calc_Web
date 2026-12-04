@@ -5,6 +5,7 @@ import com.lb_calc_web.domain.model.ALS;
 import com.lb_calc_web.domain.model.ControlModule;
 import com.lb_calc_web.domain.model.Employee;
 import com.lb_calc_web.domain.model.LB;
+import com.lb_calc_web.domain.model.Module;
 import com.lb_calc_web.domain.model.LBC;
 import com.lb_calc_web.domain.model.LC;
 import com.lb_calc_web.domain.model.Project;
@@ -558,11 +559,12 @@ return projectRepository.findAllWithUsers()
             );
         }
 
-        LB savedLB = savedALS.getStorageModules().stream()
-                .filter(LB.class::isInstance)
-                .map(LB.class::cast)
-                .toList()
-                .get(lbIndex);
+        Module savedModule = savedALS.getModules().get(lbIndex);
+        if (!(savedModule instanceof LB savedLB)) {
+            throw new IllegalStateException(
+                    "После сохранения на позиции LB оказался модуль другого типа"
+            );
+        }
         replacement.setId(savedLB.getId());
         replacement.setInstanceId(savedLB.getInstanceId());
 
