@@ -863,6 +863,8 @@ class PersistenceIntegrationTest {
 
         Long firstInstanceId = firstOccurrence.getInstanceId();
         Long secondInstanceId = secondOccurrence.getInstanceId();
+        List<Long> originalModuleOrder = restored.getModules().stream()
+                .map(Module::getInstanceId).toList();
         LB changedConfiguration = secondOccurrence.copy();
         changedConfiguration.setCountCells(changedConfiguration.getCountCells() + 1);
         int expectedCellCount = secondOccurrence.getCountCells() + 1;
@@ -872,6 +874,8 @@ class PersistenceIntegrationTest {
         List<LB> afterReplacement = replaced.getStorageModules().stream()
                 .filter(LB.class::isInstance).map(LB.class::cast).toList();
         assertEquals(3, afterReplacement.size());
+        assertEquals(originalModuleOrder, replaced.getModules().stream()
+                .map(Module::getInstanceId).toList(), "Замена должна сохранять физический порядок ALS");
         LB replacedOccurrence = afterReplacement.stream()
                 .filter(lb -> secondInstanceId.equals(lb.getInstanceId()))
                 .findFirst().orElseThrow();
@@ -887,6 +891,10 @@ class PersistenceIntegrationTest {
         List<LB> afterDeletion = deleted.getStorageModules().stream()
                 .filter(LB.class::isInstance).map(LB.class::cast).toList();
         assertEquals(2, afterDeletion.size());
+        List<Long> expectedOrderAfterDeletion = new ArrayList<>(originalModuleOrder);
+        expectedOrderAfterDeletion.remove(secondInstanceId);
+        assertEquals(expectedOrderAfterDeletion, deleted.getModules().stream()
+                .map(Module::getInstanceId).toList(), "Удаление должно сохранить порядок оставшихся модулей");
         assertTrue(afterDeletion.stream().anyMatch(lb -> firstInstanceId.equals(lb.getInstanceId())));
         assertFalse(afterDeletion.stream().anyMatch(lb -> secondInstanceId.equals(lb.getInstanceId())));
     }
