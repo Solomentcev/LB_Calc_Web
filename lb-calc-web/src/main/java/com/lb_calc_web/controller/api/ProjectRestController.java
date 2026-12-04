@@ -22,6 +22,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
 import com.lb_calc_web.service.export.ProjectExcelExportService;
 import com.lb_calc_web.service.ProjectService;
+import com.lb_calc_web.security.EmployeePrincipal;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -31,6 +32,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -188,9 +190,9 @@ public class ProjectRestController {
     @Operation(
             summary = "Получить шаблон нового проекта"
     )
-    public ResponseEntity<ApiResponse<ProjectDTO>> createProject() {
+    public ResponseEntity<ApiResponse<ProjectDTO>> createProject(@AuthenticationPrincipal EmployeePrincipal principal) {
 
-        ProjectDTO dto = ProjectDtoMapper.toDto(projectService.createProject(), null);
+        ProjectDTO dto = ProjectDtoMapper.toDto(projectService.createProject(principal.getId()), null);
         dto.setId(0L);
         return ResponseEntity.ok(ApiResponse.success(dto));
     }
@@ -205,7 +207,8 @@ public class ProjectRestController {
     )
     public ResponseEntity<ApiResponse<ProjectDTO>> createProject(
             @RequestBody @Valid ProjectDTO project
-    ) {
+    ,
+            @AuthenticationPrincipal EmployeePrincipal principal) {
 
             /*
              * Новый проект всегда создаётся как новый объект.
@@ -213,7 +216,8 @@ public class ProjectRestController {
             project.setId(0L);
 
             Project domain = ProjectDtoMapper.toDomain(project, sizeBounds);
-            Project saved = projectService.saveProject(domain);
+            Project saved = projectService.saveProject(domain,
+                    principal.getId());
 
             return ResponseEntity
                     .status(HttpStatus.CREATED)
@@ -231,7 +235,8 @@ public class ProjectRestController {
     public ResponseEntity<ApiResponse<ProjectDTO>> updateProject(
             @PathVariable @Positive Long id,
             @RequestBody @Valid ProjectDTO project
-    ) {
+    ,
+            @AuthenticationPrincipal EmployeePrincipal principal) {
 
             /*
              * ID из URL является источником истины.
@@ -239,7 +244,8 @@ public class ProjectRestController {
             project.setId(id);
 
             Project domain = ProjectDtoMapper.toDomain(project, sizeBounds);
-            Project saved = projectService.saveProject(domain);
+            Project saved = projectService.saveProject(domain,
+                    principal.getId());
 
             return ResponseEntity.ok(
                     ApiResponse.success(ProjectDtoMapper.toDto(saved, null))
@@ -256,9 +262,11 @@ public class ProjectRestController {
     )
     public ResponseEntity<ApiResponse<Void>> deleteProject(
             @PathVariable @Positive Long id
-    ) {
+    ,
+            @AuthenticationPrincipal EmployeePrincipal principal) {
 
-            projectService.deleteById(id);
+            projectService.deleteById(id,
+                    principal.getId());
 
             return ResponseEntity.ok(
                     ApiResponse.success(
@@ -298,9 +306,11 @@ public class ProjectRestController {
     )
     public ResponseEntity<ApiResponse<ProjectDTO>> addALS(
             @PathVariable @Positive Long projectId
-    ) {
+    ,
+            @AuthenticationPrincipal EmployeePrincipal principal) {
 
-            Project project = projectService.addNewALSAndSaveProject(projectId);
+            Project project = projectService.addNewALSAndSaveProject(projectId,
+                    principal.getId());
 
             return ResponseEntity
                     .status(HttpStatus.CREATED)
@@ -324,7 +334,8 @@ public class ProjectRestController {
             @PathVariable @Positive Long projectId,
             @PathVariable @Positive Long alsId,
             @RequestBody @Valid ALSDTO als
-    ) {
+    ,
+            @AuthenticationPrincipal EmployeePrincipal principal) {
 
             als.setId(alsId);
             ALS restored = ALSDtoMapper.toDomain(als, sizeBounds);
@@ -332,7 +343,8 @@ public class ProjectRestController {
                     projectId,
                     alsId,
                     restored
-            );
+            ,
+                    principal.getId());
 
             return ResponseEntity.ok(
                     ApiResponse.success(
@@ -353,12 +365,14 @@ public class ProjectRestController {
     public ResponseEntity<ApiResponse<ProjectDTO>> deleteALS(
             @PathVariable @Positive Long projectId,
             @PathVariable @Positive Long alsId
-    ) {
+    ,
+            @AuthenticationPrincipal EmployeePrincipal principal) {
 
             Project project = projectService.deleteALSAndSaveProject(
                     projectId,
                     alsId
-            );
+            ,
+                    principal.getId());
 
             return ResponseEntity.ok(
                     ApiResponse.success(
@@ -407,7 +421,8 @@ public class ProjectRestController {
             @PathVariable @Positive Long alsId,
             @PathVariable @Positive Long lcId,
             @RequestBody @Valid LCDTO lc
-    ) {
+    ,
+            @AuthenticationPrincipal EmployeePrincipal principal) {
 
             lc.setId(lcId);
             LC replacement = LCDtoMapper.toDomain(lc, sizeBounds);
@@ -415,7 +430,8 @@ public class ProjectRestController {
                     projectId,
                     alsId,
                     lcId,
-                    replacement);
+                    replacement,
+                    principal.getId());
             LCDTO saved = LCDtoMapper.toDto(savedALS.getLC());
 
             return ResponseEntity.ok(
@@ -439,13 +455,15 @@ public class ProjectRestController {
     public ResponseEntity<ApiResponse<ALSDTO>> replaceLBC(
             @PathVariable @Positive Long projectId,
             @PathVariable @Positive Long alsId
-    ) {
+    ,
+            @AuthenticationPrincipal EmployeePrincipal principal) {
 
             ALS saved =
                     projectService.replaceWithNewLBCAtProject(
                             projectId,
                             alsId
-                    );
+                    ,
+                    principal.getId());
 
             return ResponseEntity.ok(
                     ApiResponse.success(
@@ -494,7 +512,8 @@ public class ProjectRestController {
             @PathVariable @Positive Long alsId,
             @PathVariable @Positive Long lbcId,
             @RequestBody @Valid LBCDTO lbc
-    ) {
+    ,
+            @AuthenticationPrincipal EmployeePrincipal principal) {
 
             lbc.setId(lbcId);
             LBC replacement = LBCDtoMapper.toDomain(lbc, sizeBounds);
@@ -502,7 +521,8 @@ public class ProjectRestController {
                     projectId,
                     alsId,
                     lbcId,
-                    replacement);
+                    replacement,
+                    principal.getId());
             LBCDTO saved = LBCDtoMapper.toDto(savedALS.getLBC(), null);
 
             return ResponseEntity.ok(
@@ -552,7 +572,8 @@ public class ProjectRestController {
             @PathVariable @Positive Long alsId,
             @PathVariable @Positive Long lbId,
             @RequestBody @Valid LBDTO lb
-    ) {
+    ,
+            @AuthenticationPrincipal EmployeePrincipal principal) {
 
             lb.setInstanceId(lbId);
 
@@ -562,7 +583,8 @@ public class ProjectRestController {
                     alsId,
                     lbId,
                     replacement
-            );
+            ,
+                    principal.getId());
             LB savedLB = savedALS.getStorageModules().stream()
                     .filter(LB.class::isInstance)
                     .map(LB.class::cast)
@@ -600,13 +622,15 @@ public class ProjectRestController {
     public ResponseEntity<ApiResponse<ALSDTO>> addLB(
             @PathVariable @Positive Long projectId,
             @PathVariable @Positive Long alsId
-    ) {
+    ,
+            @AuthenticationPrincipal EmployeePrincipal principal) {
 
             ALS als =
                     projectService.addLBAtProject(
                             projectId,
                             alsId
-                    );
+                    ,
+                    principal.getId());
 
             return ResponseEntity
                     .status(HttpStatus.CREATED)
@@ -632,14 +656,16 @@ public class ProjectRestController {
             @PathVariable @Positive Long projectId,
             @PathVariable @Positive Long alsId,
             @PathVariable @Positive Long lbId
-    ) {
+    ,
+            @AuthenticationPrincipal EmployeePrincipal principal) {
 
             ALS als =
                     projectService.deleteLBAtProject(
                             projectId,
                             alsId,
                             lbId
-                    );
+                    ,
+                    principal.getId());
 
             return ResponseEntity.ok(
                     ApiResponse.success(
