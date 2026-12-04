@@ -404,8 +404,7 @@ return projectRepository.findAllWithUsers()
         controlModule.setFunctionalConfiguration(replacement.getFunctionalConfiguration());
         replacement.replaceControlModule(controlModule);
         replacement = alsService.prepareConfiguration(oldConfiguration, replacement);
-        replaceProjectConfiguration(domain, oldConfiguration, replacement);
-        replacement = alsService.savePreparedALS(replacement);
+        replacement = replaceProjectConfiguration(domain, oldConfiguration, replacement);
 
         Project savedProject = saveDomainProject(domain);
         return findDomainALS(savedProject, replacement);
@@ -432,8 +431,7 @@ return projectRepository.findAllWithUsers()
         replacementModule.setId(controlModuleId);
 
         ALS updated = alsService.replaceControlModule(original.copy(), replacement);
-        replaceProjectConfiguration(domain, original, updated);
-        updated = alsService.savePreparedALS(updated);
+        updated = replaceProjectConfiguration(domain, original, updated);
 
         Project savedProject = saveDomainProject(domain);
         return findDomainALS(savedProject, updated);
@@ -452,8 +450,7 @@ return projectRepository.findAllWithUsers()
         Project domain = findById(projectId);
         ALS original = findDomainALS(domain, alsId);
         ALS updated = alsService.replaceWithNewLBC(original.copy());
-        replaceProjectConfiguration(domain, original, updated);
-        updated = alsService.savePreparedALS(updated);
+        updated = replaceProjectConfiguration(domain, original, updated);
 
         Project savedProject = saveDomainProject(domain);
         return findDomainALS(savedProject, updated);
@@ -469,8 +466,7 @@ return projectRepository.findAllWithUsers()
         Project domain = findById(projectId);
         ALS original = findDomainALS(domain, alsId);
         ALS updated = alsService.replaceWithNewLC(original.copy());
-        replaceProjectConfiguration(domain, original, updated);
-        updated = alsService.savePreparedALS(updated);
+        updated = replaceProjectConfiguration(domain, original, updated);
 
         Project savedProject = saveDomainProject(domain);
         return findDomainALS(savedProject, updated);
@@ -489,8 +485,7 @@ return projectRepository.findAllWithUsers()
         Project domain = findById(projectId);
         ALS original = findDomainALS(domain, alsId);
         ALS updated = alsService.addNewLB(original.copy());
-        replaceProjectConfiguration(domain, original, updated);
-        updated = alsService.savePreparedALS(updated);
+        updated = replaceProjectConfiguration(domain, original, updated);
 
         Project savedProject = saveDomainProject(domain);
         return findDomainALS(savedProject, updated);
@@ -517,8 +512,7 @@ return projectRepository.findAllWithUsers()
                 .count();
 
         ALS updated = alsService.replaceLB(original.copy(), lbInstanceId, replacement);
-        replaceProjectConfiguration(domain, original, updated);
-        updated = alsService.savePreparedALS(updated);
+        updated = replaceProjectConfiguration(domain, original, updated);
 
         Project savedProject = saveDomainProject(domain);
         ALS savedALS = findDomainALS(savedProject, updated);
@@ -550,8 +544,7 @@ return projectRepository.findAllWithUsers()
         Project domain = findById(projectId);
         ALS original = findDomainALS(domain, alsId);
         ALS updated = alsService.deleteLB(original.copy(), lbInstanceId);
-        replaceProjectConfiguration(domain, original, updated);
-        updated = alsService.savePreparedALS(updated);
+        updated = replaceProjectConfiguration(domain, original, updated);
 
         Project savedProject = saveDomainProject(domain);
         return findDomainALS(savedProject, updated);
@@ -563,12 +556,14 @@ return projectRepository.findAllWithUsers()
      * Существующая ALS может использоваться другими проектами, поэтому её запись
      * нельзя изменять при редактировании состава только одного проекта.
      */
-    private void replaceProjectConfiguration(Project project, ALS current, ALS replacement) {
+    private ALS replaceProjectConfiguration(Project project, ALS current, ALS replacement) {
         logger.debug("Выполнение replaceProjectConfiguration: projectId={}, currentId={}, replacementId={}", project == null ? null : project.getId(), current == null ? null : current.getId(), replacement == null ? null : replacement.getId());
 
         replacement.setId(null);
         replacement.clearModuleInstanceIds();
-        project.replaceALS(current, replacement);
+        ALS saved = alsService.savePreparedALS(replacement);
+        project.replaceALS(current, saved);
+        return saved;
     }
 
     /**
