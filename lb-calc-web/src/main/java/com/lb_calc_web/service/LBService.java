@@ -153,9 +153,20 @@ public class LBService {
      */
     @Transactional
     public LB saveLB(LB domain) {
-        Objects.requireNonNull(domain, "LB не должен быть null");
+        validateForSave(domain);
         findOrCreateLockService.acquire();
         return saveLBWithinLockedTransaction(domain);
+    }
+
+    /** Проверяет геометрию LB до получения блокировки Find-or-Create. */
+    void validateForSave(LB domain) {
+        Objects.requireNonNull(domain, "LB не должен быть null");
+        ValidationResult validationResult = sizeValidator.validateLB(domain);
+        validationResult.setObjectId(domain.getId());
+        if (!validationResult.isValid()) {
+            logger.warn("LB не прошёл валидацию: {}", validationResult.getErrors());
+            throw new ValidationSizeException(validationResult);
+        }
     }
 
     /**
@@ -166,13 +177,6 @@ public class LBService {
         Objects.requireNonNull(domain, "LB не должен быть null");
         logger.info("Сохранение LB: id={}, type={}",
                 domain.getId(), domain.getTypeLb().getType());
-
-        ValidationResult validationResult = sizeValidator.validateLB(domain);
-        validationResult.setObjectId(domain.getId());
-        if (!validationResult.isValid()) {
-            logger.warn("LB не прошёл валидацию: {}", validationResult.getErrors());
-            throw new ValidationSizeException(validationResult);
-        }
 
         Optional<LBEntity> existing = domain.getId() == null
                 ? Optional.empty()
