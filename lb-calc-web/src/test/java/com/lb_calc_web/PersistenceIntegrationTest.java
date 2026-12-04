@@ -829,6 +829,40 @@ class PersistenceIntegrationTest {
         return EquipmentEntityMapper.toDomain(saved);
     }
 
+
+    @Test
+    void repeatedLbConfigurations_shouldKeepIndependentOccurrenceIdentityAcrossReplaceAndDelete() {
+        ALS source = alsService.prepareConfiguration(null, TestDataFactory.validALS(null));
+        LB first = source.getStorageModules().stream()
+                .filter(LB.class::isInstance).map(LB.class::cast).findFirst().orElseThrow();
+        source.addStorageModule(first);
+        ALS saved = alsService.saveALS(source);
+        ALS restored = alsService.findById(saved.getId());
+        List<LB> modules = restored.getStorageModules().stream()
+                .filter(LB.class::isInstance).map(LB.class::cast).toList();
+
+        assertEquals(2, modules.size());
+        assertEquals(modules.get(0).getId(), modules.get(1).getId());
+        assertNotNull(modules.get(0).getInstanceId());
+        assertNotNull(modules.get(1).getInstanceId());
+        assertNotEquals(modules.get(0).getInstanceId(), modules.get(1).getInstanceId());
+
+        Long firstInstanceId = modules.get(0).getInstanceId();
+        Long secondInstanceId = modules.get(1).getInstanceId();
+        ALS replaced = alsService.replaceLBandSaveALS(restored.getId(), secondInstanceId, modules.get(1).copy());
+        List<LB> afterReplacement = replaced.getStorageModules().stream()
+                .filter(LB.class::isInstance).map(LB.class::cast).toList();
+        assertEquals(firstInstanceId, afterReplacement.get(0).getInstanceId());
+        assertEquals(secondInstanceId, afterReplacement.get(1).getInstanceId());
+
+        ALS deleted = alsService.deleteLBandSaveALS(replaced.getId(), secondInstanceId);
+        List<LB> afterDeletion = deleted.getStorageModules().stream()
+                .filter(LB.class::isInstance).map(LB.class::cast).toList();
+        assertEquals(1, afterDeletion.size());
+        assertEquals(firstInstanceId, afterDeletion.get(0).getInstanceId());
+    }
+
+
     private ALS restoreAlsEntity(ALSEntity entity) {
         return ALSEntityMapper.toDomain(entity, TestDataFactory.createSizeBounds());
     }
