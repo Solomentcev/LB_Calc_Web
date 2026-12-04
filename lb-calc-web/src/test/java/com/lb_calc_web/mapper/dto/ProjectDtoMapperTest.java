@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 class ProjectDtoMapperTest {
 
@@ -40,6 +41,29 @@ class ProjectDtoMapperTest {
 
         assertEquals(1, result.getQuantityALS().size());
         assertEquals(1, result.getQuantityALS().values().iterator().next());
+    }
+
+    @Test
+    void toDto_withBounds_shouldAddImagesWithoutInvalidatingAlsMapKeys() {
+        Project project = new Project(
+                "Тестовый проект",
+                "Тестовая компания",
+                java.time.LocalDate.of(2026, 12, 3),
+                null
+        );
+        project.addALS(TestDataFactory.validALS(null));
+
+        ProjectDTO dto = ProjectDtoMapper.toDto(
+                project,
+                TestDataFactory.createSizeBounds()
+        );
+
+        ALSDTO alsDto = dto.getQuantityALS().keySet().iterator().next();
+
+        assertNotNull(alsDto.getStringALSImage());
+        assertNotNull(alsDto.getLC().getStringLCImage());
+        assertNotNull(alsDto.getLbList().get(0).getStringLBImage());
+        assertEquals(1, dto.getQuantityALS().get(alsDto));
     }
 
     @Test
