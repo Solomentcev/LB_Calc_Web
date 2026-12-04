@@ -222,7 +222,7 @@ public class ProjectController
         }
 
         com.lb_calc_web.domain.model.Project project =
-                projectService.addNewALSandSaveProject(id);
+                projectService.addNewALSAndSaveProject(id);
 
         return "redirect:/projects/"
                 + project.getId();
@@ -237,7 +237,7 @@ public class ProjectController
             @PathVariable Long alsId
     ) {
         com.lb_calc_web.domain.model.Project project =
-                projectService.deleteALSandSaveProject(
+                projectService.deleteALSAndSaveProject(
                         projectId,
                         alsId
                 );
@@ -326,7 +326,7 @@ public class ProjectController
             als.setId(alsId);
             ALS restored = ALSDtoMapper.toDomain(als, sizeBounds);
             replacement = restored;
-            ALS savedALS = projectService.replaceALSandSaveProject(
+            ALS savedALS = projectService.replaceALSAndSaveProject(
                     projectId,
                     alsId,
                     replacement
