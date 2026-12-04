@@ -479,10 +479,10 @@ return projectRepository.findAllWithUsers()
     public ALS saveLBAtProject(
             Long projectId,
             Long alsId,
-            Long lbId,
+            Long lbInstanceId,
             LB replacement
     ) {
-        logger.debug("Сохранение LB в проекте: projectId={}, alsId={}, lbId={}", projectId, alsId, lbId);
+        logger.debug("Сохранение LB в проекте: projectId={}, alsId={}, instanceId={}", projectId, alsId, lbInstanceId);
 
         Objects.requireNonNull(replacement, "LB не должен быть null");
 
@@ -492,8 +492,7 @@ return projectRepository.findAllWithUsers()
                 .filter(LB.class::isInstance)
                 .count();
 
-        replacement.setId(lbId);
-        ALS updated = alsService.replaceLB(original.copy(), lbId, replacement);
+        ALS updated = alsService.replaceLB(original.copy(), lbInstanceId, replacement);
         replaceProjectConfiguration(domain, original, updated);
 
         Project savedProject = saveDomainProject(domain);
@@ -519,13 +518,13 @@ return projectRepository.findAllWithUsers()
     public ALS deleteLBatProject(
             Long projectId,
             Long alsId,
-            Long lbId
+            Long lbInstanceId
     ) {
-        logger.debug("Удаление LB из проекта: projectId={}, alsId={}, lbId={}", projectId, alsId, lbId);
+        logger.debug("Удаление LB из проекта: projectId={}, alsId={}, instanceId={}", projectId, alsId, lbInstanceId);
 
         Project domain = findById(projectId);
         ALS original = findDomainALS(domain, alsId);
-        ALS updated = alsService.deleteLB(original.copy(), lbId);
+        ALS updated = alsService.deleteLB(original.copy(), lbInstanceId);
         replaceProjectConfiguration(domain, original, updated);
 
         Project savedProject = saveDomainProject(domain);
@@ -542,6 +541,7 @@ return projectRepository.findAllWithUsers()
         logger.debug("Выполнение replaceProjectConfiguration: projectId={}, currentId={}, replacementId={}", project == null ? null : project.getId(), current == null ? null : current.getId(), replacement == null ? null : replacement.getId());
 
         replacement.setId(null);
+        replacement.clearModuleInstanceIds();
         project.replaceALS(current, replacement);
     }
 
@@ -627,10 +627,10 @@ return projectRepository.findAllWithUsers()
      * Подготовка комплектации выполняется один раз внутри сценария проекта.
      */
     @Transactional(readOnly = true)
-    public Project previewModuleReplacement(Long projectId, Long alsId, Long moduleId,
+    public Project previewModuleReplacement(Long projectId, Long alsId, Long moduleInstanceId,
                                             com.lb_calc_web.domain.model.Module replacement) {
-        logger.debug("Проверка замены модуля без сохранения: projectId={}, alsId={}, moduleId={}",
-                projectId, alsId, moduleId);
+        logger.debug("Проверка замены модуля без сохранения: projectId={}, alsId={}, instanceId={}",
+                projectId, alsId, moduleInstanceId);
 
         Objects.requireNonNull(replacement, "Новый модуль не должен быть null");
         Project project = findById(projectId);
@@ -639,8 +639,8 @@ return projectRepository.findAllWithUsers()
         if (replacement instanceof ControlModule controlModule) {
             updated = alsService.replaceControlModule(current.copy(), controlModule);
         } else if (replacement instanceof LB lb) {
-            Objects.requireNonNull(moduleId, "Идентификатор LB не должен быть null");
-            updated = alsService.replaceLB(current.copy(), moduleId, lb);
+            Objects.requireNonNull(moduleInstanceId, "ID вхождения LB не должен быть null");
+            updated = alsService.replaceLB(current.copy(), moduleInstanceId, lb);
         } else {
             throw new IllegalArgumentException("Неподдерживаемый тип заменяемого модуля");
         }
