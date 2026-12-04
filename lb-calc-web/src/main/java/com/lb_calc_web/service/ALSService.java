@@ -662,17 +662,17 @@ public class ALSService {
         if (domain instanceof LB lb) {
             LB candidate = lb.copy();
             candidate.setId(null);
-            LB saved = lbService.saveLB(candidate);
+            LB saved = lbService.saveLBWithinLockedTransaction(candidate);
             resolved = lbRepository.findEntityById(saved.getId());
         } else if (domain instanceof LC lc) {
             LC candidate = lc.copy();
             candidate.setId(null);
-            LC saved = lcService.saveLC(candidate);
+            LC saved = lcService.saveLCWithinLockedTransaction(candidate);
             resolved = lcRepository.findEntityById(saved.getId());
         } else if (domain instanceof LBC lbc) {
             LBC candidate = lbc.copy();
             candidate.setId(null);
-            LBC saved = lbcService.saveLBC(candidate);
+            LBC saved = lbcService.saveLBCWithinLockedTransaction(candidate);
             resolved = lbcRepository.findEntityById(saved.getId());
         } else {
             throw new IllegalArgumentException(
