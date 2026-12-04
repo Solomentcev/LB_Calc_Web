@@ -433,4 +433,15 @@ class ALSServiceTest {
         return ALSDtoMapper.toDomain(dto, TestDataFactory.createSizeBounds());
     }
 
+
+    @Test
+    void deleteALS_whenUsedInProject_shouldNotLoadEntity() {
+        when(projectALSRepository.existsByAls_Id(31L)).thenReturn(true);
+
+        assertThrows(IllegalStateException.class, () -> service.deleteALS(31L));
+
+        verify(projectALSRepository).existsByAls_Id(31L);
+        verify(alsRepository, never()).findEntityById(31L);
+        verify(alsRepository, never()).delete(any(ALSEntity.class));
+    }
 }

@@ -285,11 +285,11 @@ public class LCService {
     /** Удаляет LC, если он не используется ни в одной конфигурации ALS. */
     @Transactional
     public void deleteLC(Long id) {
-        LCEntity entity = lcRepository.findEntityById(id);
         if (lcRepository.existsInALS(id)) {
             throw new IllegalStateException(
                     "Нельзя удалить LC с id=" + id + ": модуль используется в конфигурациях ALS");
         }
+        LCEntity entity = lcRepository.findEntityById(id);
         lcRepository.delete(entity);
         logger.info("LC удалён: id={}", id);
     }

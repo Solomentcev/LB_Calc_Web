@@ -168,4 +168,15 @@ class LBServiceTest {
         assertEquals(1L, result.get(0).getId());
         assertEquals(2L, result.get(1).getId());
     }
+
+    @Test
+    void deleteLB_whenUsedInALS_shouldNotLoadEntity() {
+        when(lbRepository.existsInALS(31L)).thenReturn(true);
+
+        assertThrows(IllegalStateException.class, () -> lbService.deleteLB(31L));
+
+        verify(lbRepository).existsInALS(31L);
+        verify(lbRepository, never()).findEntityById(31L);
+        verify(lbRepository, never()).delete(any(LBEntity.class));
+    }
 }

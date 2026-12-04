@@ -301,11 +301,11 @@ public class LBCService {
     /** Удаляет LBC, если он не используется ни в одной конфигурации ALS. */
     @Transactional
     public void deleteLBC(Long id) {
-        LBCEntity entity = lbcRepository.findEntityById(id);
         if (lbcRepository.existsInALS(id)) {
             throw new IllegalStateException(
                     "Нельзя удалить LBC с id=" + id + ": модуль используется в конфигурациях ALS");
         }
+        LBCEntity entity = lbcRepository.findEntityById(id);
         lbcRepository.delete(entity);
         logger.info("LBC удалён: id={}", id);
     }

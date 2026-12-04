@@ -226,11 +226,11 @@ public class LBService {
         if (id == null || id <= 0) {
             throw new NoSuchElementException("LB с id=" + id + " не найден");
         }
-        LBEntity entity = lbRepository.findEntityById(id);
         if (lbRepository.existsInALS(id)) {
             throw new IllegalStateException(
                     "Нельзя удалить LB с id=" + id + ": модуль используется в конфигурациях ALS");
         }
+        LBEntity entity = lbRepository.findEntityById(id);
         lbRepository.delete(entity);
         logger.info("LB удалён: id={}", id);
     }

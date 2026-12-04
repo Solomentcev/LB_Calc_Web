@@ -310,11 +310,11 @@ public class ALSService {
     public void deleteALS(Long id) {
         logger.debug("Удаление АКХ: id={}", id);
 
-        ALSEntity entity = alsRepository.findEntityById(id);
         if (projectALSRepository.existsByAls_Id(id)) {
             throw new IllegalStateException(
                     "Нельзя удалить ALS с id=" + id + ": конфигурация используется в проектах");
         }
+        ALSEntity entity = alsRepository.findEntityById(id);
         alsRepository.delete(entity);
     }
 

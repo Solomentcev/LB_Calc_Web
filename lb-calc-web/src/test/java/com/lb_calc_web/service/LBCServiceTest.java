@@ -267,4 +267,15 @@ class LBCServiceTest {
         assertThrows(ValidationSizeException.class, () -> service.saveLBC(domain));
         verify(repository, never()).save(any());
     }
+
+    @Test
+    void deleteLBC_whenUsedInALS_shouldNotLoadEntity() {
+        when(repository.existsInALS(31L)).thenReturn(true);
+
+        assertThrows(IllegalStateException.class, () -> service.deleteLBC(31L));
+
+        verify(repository).existsInALS(31L);
+        verify(repository, never()).findEntityById(31L);
+        verify(repository, never()).delete(any(LBCEntity.class));
+    }
 }

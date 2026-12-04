@@ -350,4 +350,15 @@ LC restored = LCDtoMapper.toDomain(dto, TestDataFactory.createSizeBounds());
         assertThrows(ValidationSizeException.class, () -> service.saveLC(domain));
         verify(repository, never()).save(any());
     }
+
+    @Test
+    void deleteLC_whenUsedInALS_shouldNotLoadEntity() {
+        when(repository.existsInALS(31L)).thenReturn(true);
+
+        assertThrows(IllegalStateException.class, () -> service.deleteLC(31L));
+
+        verify(repository).existsInALS(31L);
+        verify(repository, never()).findEntityById(31L);
+        verify(repository, never()).delete(any(LCEntity.class));
+    }
 }
