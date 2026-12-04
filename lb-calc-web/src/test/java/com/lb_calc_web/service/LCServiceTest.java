@@ -313,9 +313,9 @@ LC restored = LCDtoMapper.toDomain(dto, TestDataFactory.createSizeBounds());
             EquipmentEntity entity = EquipmentEntityMapper.toEntity(model);
             idField.set(entity, model.getId());
             when(equipmentRepository.findById(model.getId())).thenReturn(Optional.of(entity));
-            entities.add(entity);
+            when(equipmentRepository.getReferenceById(model.getId())).thenReturn(entity);
         }
-        when(equipmentRepository.findAllById(anyIterable())).thenReturn(entities);
+        when(equipmentService.findAll()).thenReturn(models);
     }
     @Test
     void saveLC_shouldPersistUsingExistingEquipmentReferences() throws Exception {
@@ -325,6 +325,7 @@ LC restored = LCDtoMapper.toDomain(dto, TestDataFactory.createSizeBounds());
         LCEntity existing = spy(LCEntityMapper.toEntity(domain, equipmentEntities(equipment)));
         doReturn(55L).when(existing).getId();
         when(repository.findById(55L)).thenReturn(Optional.of(existing));
+        when(repository.findEntityById(55L)).thenReturn(existing);
         when(repository.findCandidates(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(),
                 any(), any(), any(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(),
                 any(), any())).thenReturn(List.of());
@@ -345,7 +346,8 @@ LC restored = LCDtoMapper.toDomain(dto, TestDataFactory.createSizeBounds());
                 10, source.getWidth(), source.getDepth(), source.getUpperFrame(),
                 source.getBottomFrame(), source.getColorBody(), source.getColorDoor(),
                 source.getControlConfiguration(), TestDataFactory.createSizeBounds());
-        configureValidEquipment(domain);
+        List<Equipment> equipment = configureValidEquipment(domain);
+        when(equipmentService.findAll()).thenReturn(equipment);
 
         assertThrows(ValidationSizeException.class, () -> service.saveLC(domain));
         verify(repository, never()).save(any());
