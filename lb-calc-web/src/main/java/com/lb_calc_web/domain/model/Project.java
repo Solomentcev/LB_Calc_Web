@@ -274,6 +274,25 @@ public class Project {
     }
 
     /**
+     * Находит конфигурацию ALS по идентификатору внутри состава проекта.
+     *
+     * @param alsId идентификатор сохранённой конфигурации ALS
+     * @return конфигурация ALS проекта
+     * @throws NullPointerException если идентификатор равен null
+     * @throws java.util.NoSuchElementException если ALS отсутствует в проекте
+     */
+    public ALS findALSById(Long alsId) {
+        Objects.requireNonNull(alsId, "Идентификатор ALS не должен быть null");
+
+        return quantityALS.keySet().stream()
+                .filter(als -> Objects.equals(als.getId(), alsId))
+                .findFirst()
+                .orElseThrow(() -> new java.util.NoSuchElementException(
+                        "ALS с id " + alsId + " не найден в проекте " + id
+                ));
+    }
+
+    /**
      * Устанавливает название проекта.
      *
      * <p>Изменение названия само по себе не пересчитывает
