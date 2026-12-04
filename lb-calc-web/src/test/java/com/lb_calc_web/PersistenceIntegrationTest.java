@@ -808,8 +808,7 @@ class PersistenceIntegrationTest {
                     projectId,
                     changedALS.getId(),
                     changedLB.getInstanceId(),
-                    replacementLB
-            ,
+                    replacementLB,
                     editorEntity.getId());
             changedLB = changedALS.getStorageModules().stream()
                     .filter(LB.class::isInstance)
@@ -830,8 +829,7 @@ class PersistenceIntegrationTest {
             changedALS = projectService.deleteLBAtProject(
                     projectId,
                     changedALS.getId(),
-                    removedLBId
-            ,
+                    removedLBId,
                     editorEntity.getId());
             assertEquals(2, changedALS.getStorageModules().size());
 
@@ -877,8 +875,7 @@ class PersistenceIntegrationTest {
 
             ALS regeneratedLBC = projectService.replaceWithNewLBCAtProject(
                     projectId,
-                    changedWithLBC.getId()
-            ,
+                    changedWithLBC.getId(),
                     editorEntity.getId());
             // Идентичная конфигурация LBC переиспользуется глобальным Find-or-Create.
             assertEquals(changedWithLBC.getLBC().getId(), regeneratedLBC.getLBC().getId());
