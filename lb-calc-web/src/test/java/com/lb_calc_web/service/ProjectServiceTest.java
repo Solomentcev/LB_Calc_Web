@@ -217,6 +217,18 @@ class ProjectServiceTest {
     }
 
     @Test
+    void findByIdAndDeleteById_shouldRejectInvalidIdsBeforeRepositoryAccess() {
+        assertThrows(NoSuchElementException.class, () -> projectService.findById(null));
+        assertThrows(NoSuchElementException.class, () -> projectService.findById(0L));
+        assertThrows(NoSuchElementException.class, () -> projectService.findById(-1L));
+        assertThrows(NoSuchElementException.class, () -> projectService.deleteById(null, 1L));
+        assertThrows(NoSuchElementException.class, () -> projectService.deleteById(0L, 1L));
+        assertThrows(NoSuchElementException.class, () -> projectService.deleteById(-1L, 1L));
+
+        verifyNoInteractions(projectRepository);
+    }
+
+    @Test
     void findById_missingProject_shouldThrow() {
         when(projectRepository.findById(1L)).thenReturn(Optional.empty());
         assertThrows(NoSuchElementException.class, () -> projectService.findById(1L));
