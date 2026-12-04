@@ -153,6 +153,9 @@ public class ALSService {
     public List<ALS> findByIds(Collection<Long> ids) {
         Objects.requireNonNull(ids, "Список идентификаторов ALS не должен быть null");
         logger.debug("Пакетная загрузка ALS: count={}", ids.size());
+        if (ids.stream().anyMatch(id -> id == null || id <= 0)) {
+            throw new IllegalArgumentException("Список должен содержать только положительные идентификаторы ALS");
+        }
         if (ids.isEmpty()) {
             return List.of();
         }
