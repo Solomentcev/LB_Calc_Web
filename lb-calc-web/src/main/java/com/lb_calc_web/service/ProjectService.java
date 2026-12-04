@@ -282,13 +282,28 @@ return projectRepository.findAllWithUsers()
     /** Сохраняет только новые или изменённые, уже подготовленные конфигурации проекта. */
     private Map<ALS, Integer> persistProjectConfigurations(Map<ALS, Integer> configurations) {
         logger.debug("Сохранение конфигураций ALS проекта: count={}", configurations == null ? null : configurations.size());
+
+        List<Map.Entry<ALS, Integer>> entries = configurations.entrySet().stream().toList();
+        List<Boolean> requiresSave = entries.stream()
+                .map(entry -> entry.getKey().getId() == null)
+                .toList();
+        List<ALS> newConfigurations = entries.stream()
+                .filter(entry -> entry.getKey().getId() == null)
+                .map(Map.Entry::getKey)
+                .toList();
+        List<ALS> savedNewConfigurations = newConfigurations.isEmpty()
+                ? List.of()
+                : alsService.savePreparedALSBatch(newConfigurations);
+
         Map<ALS, Integer> savedConfigurations = new java.util.LinkedHashMap<>();
-        configurations.forEach((configuration, quantity) -> {
-            ALS saved = configuration.getId() == null
-                    ? alsService.savePreparedALS(configuration)
-                    : configuration;
-            savedConfigurations.merge(saved, quantity, Math::addExact);
-        });
+        int savedIndex = 0;
+        for (int index = 0; index < entries.size(); index++) {
+            Map.Entry<ALS, Integer> entry = entries.get(index);
+            ALS saved = requiresSave.get(index)
+                    ? savedNewConfigurations.get(savedIndex++)
+                    : entry.getKey();
+            savedConfigurations.merge(saved, entry.getValue(), Math::addExact);
+        }
         return savedConfigurations;
     }
 
