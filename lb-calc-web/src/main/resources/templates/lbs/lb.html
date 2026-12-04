@@ -76,7 +76,8 @@
                 <div class="form-row">
                     <div class="col-sm-6 col-lg-3 module-field">
                         <label for="lb-id">Идентификатор</label>
-                        <input id="lb-id" class="form-control" type="number" th:field="*{id}" readonly>
+                        <input id="lb-id" class="form-control" type="number" th:field="*{id}"
+        <input type="hidden" th:field="*{instanceId}"> readonly>
                     </div>
                     <div class="col-sm-6 col-lg-3 module-field">
                         <label for="lb-type">Тип модуля</label>
