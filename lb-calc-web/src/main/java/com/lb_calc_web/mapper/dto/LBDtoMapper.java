@@ -22,6 +22,7 @@ public final class LBDtoMapper {
 
         LBDTO dto = new LBDTO();
         dto.setId(domain.getId());
+        dto.setInstanceId(domain.getInstanceId());
         dto.setName(domain.getName());
         dto.setDescription(domain.getDescription());
         dto.setHeight(domain.getHeight());
@@ -74,6 +75,7 @@ public final class LBDtoMapper {
                 bounds
         );
         domain.setId(dto.getId() == null || dto.getId() <= 0 ? null : dto.getId());
+        domain.setInstanceId(dto.getInstanceId() == null || dto.getInstanceId() <= 0 ? null : dto.getInstanceId());
         return domain;
     }
 }
