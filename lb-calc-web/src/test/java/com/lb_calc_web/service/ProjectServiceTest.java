@@ -104,7 +104,7 @@ class ProjectServiceTest {
         com.lb_calc_web.service.validation.ValidationResult validation =
                 new com.lb_calc_web.service.validation.ValidationResult("ALS", 10L);
         validation.addError("height", "Некорректная высота", 10, 100, 3000);
-        when(alsService.savePreparedALS(any(com.lb_calc_web.domain.model.ALS.class)))
+        when(alsService.savePreparedALSBatch(anyList()))
                 .thenThrow(new ValidationSizeException(validation));
 
         ProjectDTO dto = TestDataFactory.validProject(1L);
