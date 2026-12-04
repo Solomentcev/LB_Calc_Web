@@ -239,6 +239,7 @@ public class ALSService {
 
     /** Сохраняет одну подготовленную ALS при уже полученной блокировке Find-or-Create. */
     private ALS savePreparedALSWithinLockedTransaction(ALS domain) {
+        logger.debug("Сохранение подготовленной ALS: id={}", domain == null ? null : domain.getId());
         Objects.requireNonNull(domain, "ALS не должен быть null");
         validatePreparedForSave(domain);
         Optional<ALSEntity> existing = domain.getId() == null
@@ -253,6 +254,10 @@ public class ALSService {
             ALS domain,
             Optional<ALSEntity> existing
     ) {
+        logger.debug("Сохранение ALS в хранилище: requestedId={}, domainId={}, existing={}",
+                requested == null ? null : requested.getId(),
+                domain == null ? null : domain.getId(),
+                existing != null && existing.isPresent());
         Optional<ALSEntity> duplicate = findDuplicate(domain);
         if (duplicate.isPresent()) {
             domain.setId(duplicate.get().getId());
