@@ -214,6 +214,7 @@ class ALSServiceTest {
         assertEquals(domain, saved);
         assertEquals(77L, saved.getId());
         verify(alsRepository).save(same(existing));
+        verify(alsRepository).findEntityById(77L);
     }
 
     @Test
