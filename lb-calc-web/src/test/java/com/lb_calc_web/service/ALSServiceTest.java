@@ -230,6 +230,7 @@ class ALSServiceTest {
         assertEquals(77L, saved.getId());
         verify(alsRepository).save(same(existing));
         verify(alsRepository).findEntityById(77L);
+        verify(lockService, times(1)).acquire();
     }
 
     @Test
