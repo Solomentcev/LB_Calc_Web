@@ -716,13 +716,27 @@ return projectRepository.findAllWithUsers()
         }
 
         Map<ALS, Integer> configurations = requested.getQuantityALS();
+        Project existingDomain = null;
         if (configurations.isEmpty()) {
-            configurations = existing == null
-                    ? Map.of(alsService.createALS(), 1)
-                    : ProjectEntityMapper.toDomain(existing, sizeBounds).getQuantityALS();
+            if (existing == null) {
+                configurations = Map.of(alsService.createALS(), 1);
+            } else {
+                existingDomain = ProjectEntityMapper.toDomain(existing, sizeBounds);
+                configurations = existingDomain.getQuantityALS();
+            }
         }
 
-        configurations = resolveProjectConfigurations(configurations);
+        Map<Long, ALS> alreadyLoadedConfigurations = existingDomain == null
+                ? Map.of()
+                : existingDomain.getQuantityALS().keySet().stream()
+                        .filter(als -> als.getId() != null)
+                        .collect(java.util.stream.Collectors.toMap(
+                                ALS::getId,
+                                als -> als,
+                                (first, second) -> first,
+                                LinkedHashMap::new
+                        ));
+        configurations = resolveProjectConfigurations(configurations, alreadyLoadedConfigurations);
 
         Project restored = Project.restore(
                 name,
