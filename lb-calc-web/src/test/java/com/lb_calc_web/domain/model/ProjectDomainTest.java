@@ -45,6 +45,49 @@ class ProjectDomainTest {
     }
 
     @Test
+    void findALSById_shouldReturnConfigurationFromProject() {
+        Employee employee = new Employee(
+                "Тест",
+                "Тестов",
+                "project-find-als@example.test",
+                LocalDate.of(2026, 1, 10),
+                Role.ROLE_MANAGER
+        );
+        ALS expected = TestDataFactory.validALS(15L);
+        Project project = new Project(
+                "Проект",
+                "Компания",
+                LocalDate.of(2026, 1, 10),
+                employee
+        );
+        project.addALS(expected);
+
+        assertEquals(expected.getId(), project.findALSById(expected.getId()).getId());
+    }
+
+    @Test
+    void findALSById_missingConfiguration_shouldThrow() {
+        Employee employee = new Employee(
+                "Тест",
+                "Тестов",
+                "project-find-missing-als@example.test",
+                LocalDate.of(2026, 1, 10),
+                Role.ROLE_MANAGER
+        );
+        Project project = new Project(
+                "Проект",
+                "Компания",
+                LocalDate.of(2026, 1, 10),
+                employee
+        );
+
+        org.junit.jupiter.api.Assertions.assertThrows(
+                java.util.NoSuchElementException.class,
+                () -> project.findALSById(15L)
+        );
+    }
+
+    @Test
     void description_shouldNotDependOnAlsInsertionOrder() {
         Employee employee = new Employee(
                 "Тест",
