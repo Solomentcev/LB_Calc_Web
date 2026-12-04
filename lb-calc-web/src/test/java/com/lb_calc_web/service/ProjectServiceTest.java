@@ -43,8 +43,7 @@ class ProjectServiceTest {
         alsRepository = mock(ALSRepository.class);
         employeeRepository = mock(EmployeeRepository.class);
         alsService = mock(ALSService.class);
-        when(alsService.prepareConfiguration(nullable(com.lb_calc_web.domain.model.ALS.class),
-                any(com.lb_calc_web.domain.model.ALS.class)))
+        when(alsService.prepareConfigurations(anyList(), anyList()))
                 .thenAnswer(invocation -> invocation.getArgument(1));
         employeeService = mock(EmployeeService.class);
         projectService =
@@ -175,10 +174,7 @@ class ProjectServiceTest {
         );
 
         verify(projectRepository, never()).save(any(ProjectEntity.class));
-        verify(alsService, never()).prepareConfiguration(
-                any(com.lb_calc_web.domain.model.ALS.class),
-                any(com.lb_calc_web.domain.model.ALS.class)
-        );
+        verify(alsService, never()).prepareConfigurations(anyList(), anyList());
     }
 
     @Test

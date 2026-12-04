@@ -247,7 +247,6 @@ return projectRepository.findAllWithUsers()
     private Map<ALS, Integer> resolveProjectConfigurations(Map<ALS, Integer> requested) {
         logger.debug("Выполнение resolveProjectConfigurations: requested={}", requested);
 
-        Map<ALS, Integer> configurations = new java.util.LinkedHashMap<>();
         List<Long> persistedIds = requested.keySet().stream()
                 .map(ALS::getId)
                 .filter(Objects::nonNull)
@@ -259,6 +258,9 @@ return projectRepository.findAllWithUsers()
                     .forEach(als -> persistedById.put(als.getId(), als));
         }
 
+        List<ALS> existingConfigurations = new ArrayList<>(requested.size());
+        List<ALS> restoredConfigurations = new ArrayList<>(requested.size());
+        List<Integer> quantities = new ArrayList<>(requested.size());
         requested.forEach((configuration, quantity) -> {
             ALS candidate = configuration.copy();
             ALS persisted = candidate.getId() == null
@@ -270,13 +272,23 @@ return projectRepository.findAllWithUsers()
             if (persisted == null) {
                 candidate.clearModuleInstanceIds();
             }
-            candidate = alsService.prepareConfiguration(persisted, candidate);
+            existingConfigurations.add(persisted);
+            restoredConfigurations.add(candidate);
+            quantities.add(quantity);
+        });
+
+        List<ALS> preparedConfigurations = alsService.prepareConfigurations(
+                existingConfigurations, restoredConfigurations);
+        Map<ALS, Integer> configurations = new LinkedHashMap<>();
+        for (int index = 0; index < preparedConfigurations.size(); index++) {
+            ALS candidate = preparedConfigurations.get(index);
+            ALS persisted = existingConfigurations.get(index);
             if (persisted != null && !persisted.equals(candidate)) {
                 candidate.setId(null);
                 candidate.clearModuleInstanceIds();
             }
-            configurations.merge(candidate, quantity, Math::addExact);
-        });
+            configurations.merge(candidate, quantities.get(index), Math::addExact);
+        }
         return configurations;
     }
 
