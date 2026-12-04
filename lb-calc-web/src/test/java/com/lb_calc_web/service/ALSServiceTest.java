@@ -270,10 +270,14 @@ class ALSServiceTest {
     void savePreparedALSBatch_shouldReuseSharedStorageModuleAcrossConfigurations() {
         ALS first = TestDataFactory.validALS(null);
         ALS second = first.copy();
-        second.getLC().setColorBody(Colors.White);
+        second.getLC().setFunctionalConfiguration(new com.lb_calc_web.domain.model.FunctionalConfiguration(
+                com.lb_calc_web.domain.equipment.DisplayPurpose.INCH_10,
+                java.util.Set.of(com.lb_calc_web.domain.equipment.AccessPurpose.BAR_CODE),
+                com.lb_calc_web.domain.equipment.PaymentPurpose.NONE,
+                com.lb_calc_web.domain.equipment.PrinterPurpose.ABSENT));
 
         when(alsRepository.findCandidates(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(),
-                any(), any(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(),
+                any(), any(), any(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(),
                 any(), any()))
                 .thenReturn(List.of());
 
