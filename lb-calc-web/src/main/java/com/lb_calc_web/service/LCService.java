@@ -201,8 +201,16 @@ public class LCService {
     /** Проверяет и сохраняет доменную конфигурацию LC. */
     @Transactional
     public LC saveLC(LC domain) {
-        Objects.requireNonNull(domain, "LC не должен быть null");
         findOrCreateLockService.acquire();
+        return saveLCWithinLockedTransaction(domain);
+    }
+
+    /**
+     * Сохраняет модуль в транзакции, в которой уже получена общая блокировка Find-or-Create.
+     */
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
+    LC saveLCWithinLockedTransaction(LC domain) {
+        Objects.requireNonNull(domain, "LC не должен быть null");
         Optional<LCEntity> existing = domain.getId() == null
                 ? Optional.empty()
                 : lcRepository.findById(domain.getId());
@@ -248,7 +256,9 @@ public class LCService {
         domain.setId(saved.getId());
         logger.info("LC сохранён, id={}", saved.getId());
         return domain;
+    
     }
+
 
     /** Разрешает выбранные модели оборудования одним запросом к каталогу. */
     private Map<Long, EquipmentEntity> resolveEquipmentEntities(LC domain) {
