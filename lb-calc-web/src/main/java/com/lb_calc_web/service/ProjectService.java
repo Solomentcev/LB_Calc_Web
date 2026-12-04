@@ -526,7 +526,7 @@ return projectRepository.findAllWithUsers()
      * Сохраняет выбранный LB конкретного ALS проекта и возвращает его сохранённую модель.
      */
     @Transactional
-    public ALS saveLBAtProject(
+    public LB saveLBAtProject(
             Long projectId,
             Long alsId,
             Long lbInstanceId,
@@ -538,9 +538,22 @@ return projectRepository.findAllWithUsers()
 
         Project domain = findById(projectId);
         ALS original = findDomainALS(domain, alsId);
-        long originalLBCount = original.getStorageModules().stream()
+        List<LB> originalLBs = original.getStorageModules().stream()
                 .filter(LB.class::isInstance)
-                .count();
+                .map(LB.class::cast)
+                .toList();
+        int lbIndex = -1;
+        for (int index = 0; index < originalLBs.size(); index++) {
+            if (lbInstanceId.equals(originalLBs.get(index).getInstanceId())) {
+                lbIndex = index;
+                break;
+            }
+        }
+        if (lbIndex < 0) {
+            throw new NoSuchElementException(
+                    "LB с id " + lbInstanceId + " не найден в ALS " + alsId
+            );
+        }
 
         ALS updated = alsService.replaceLB(original.copy(), lbInstanceId, replacement);
         updated = replaceProjectConfiguration(domain, original, updated);
@@ -552,13 +565,13 @@ return projectRepository.findAllWithUsers()
                 .map(LB.class::cast)
                 .toList();
 
-        if (savedLBs.size() != originalLBCount) {
+        if (savedLBs.size() != originalLBs.size()) {
             throw new IllegalStateException(
                     "После сохранения изменился состав LB в ALS"
             );
         }
 
-        return savedALS;
+        return savedLBs.get(lbIndex);
     }
 
     /**
