@@ -333,7 +333,7 @@ return projectRepository.findAllWithUsers()
      * Добавляет одну единицу новой конфигурации ALS в проект.
      */
     @Transactional
-    public Project addNewALSandSaveProject(Long projectId) {
+    public Project addNewALSAndSaveProject(Long projectId) {
         logger.debug("Добавление АКХ в проект: projectId={}", projectId);
 
         Project domain = findById(projectId);
@@ -346,7 +346,7 @@ return projectRepository.findAllWithUsers()
      * Удаляет одну единицу выбранной конфигурации ALS из проекта.
      */
     @Transactional
-    public Project deleteALSandSaveProject(
+    public Project deleteALSAndSaveProject(
             Long projectId,
             Long alsId
     ) {
@@ -414,7 +414,7 @@ return projectRepository.findAllWithUsers()
      * Сохранение проекта выполняется одной транзакцией.</p>
      */
     @Transactional
-    public ALS replaceALSandSaveProject(
+    public ALS replaceALSAndSaveProject(
             Long projectId,
             Long alsId,
             ALS replacement
