@@ -7,6 +7,7 @@ import com.lb_calc_web.domain.attributes.PositionControlModule;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.NoSuchElementException;
 
 /**
  * Автоматизированная система хранения.
@@ -521,6 +522,58 @@ public class ALS {
         }
 
         mutate(candidate -> candidate.modules.remove(moduleIndex));
+    }
+
+    /**
+     * Находит физическую позицию LB по идентификатору вхождения.
+     *
+     * <p>Для новой ALS без сохранённых вхождений допускается однозначный
+     * поиск по каталожному ID модуля.</p>
+     *
+     * @param lbInstanceId идентификатор вхождения LB
+     * @return индекс LB в физическом порядке модулей
+     * @throws NullPointerException если идентификатор равен null
+     * @throws NoSuchElementException если LB не найден
+     * @throws IllegalArgumentException если каталожный ID неоднозначен
+     */
+    public int findLBIndexByInstanceId(Long lbInstanceId) {
+        Objects.requireNonNull(lbInstanceId, "ID вхождения LB не должен быть null");
+
+        for (int index = 0; index < modules.size(); index++) {
+            Module module = modules.get(index);
+            if (module instanceof LB lb && Objects.equals(lb.getInstanceId(), lbInstanceId)) {
+                return index;
+            }
+        }
+
+        boolean hasPersistedOccurrences = modules.stream()
+                .filter(LB.class::isInstance)
+                .map(LB.class::cast)
+                .anyMatch(lb -> lb.getInstanceId() != null);
+        if (hasPersistedOccurrences) {
+            throw new NoSuchElementException(
+                    "Вхождение LB с id " + lbInstanceId + " не найдено в ALS " + id
+            );
+        }
+
+        List<Integer> matches = new ArrayList<>();
+        for (int index = 0; index < modules.size(); index++) {
+            Module module = modules.get(index);
+            if (module instanceof LB lb && Objects.equals(lb.getId(), lbInstanceId)) {
+                matches.add(index);
+            }
+        }
+        if (matches.size() == 1) {
+            return matches.get(0);
+        }
+        if (matches.size() > 1) {
+            throw new IllegalArgumentException(
+                    "Каталожный ID LB неоднозначен: для выбора экземпляра требуется instanceId"
+            );
+        }
+        throw new NoSuchElementException(
+                "Вхождение LB с id " + lbInstanceId + " не найдено в ALS " + id
+        );
     }
 
     /**
