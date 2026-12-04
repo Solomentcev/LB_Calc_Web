@@ -164,12 +164,6 @@ public class LCService {
         logger.debug("Проверка LC перед сохранением: id={}", domain == null ? null : domain.getId());
 
         Objects.requireNonNull(domain, "LC не должен быть null");
-        ValidationResult validationResult = sizeValidator.validateLC(domain);
-        validationResult.setObjectId(domain.getId());
-        if (!validationResult.isValid()) {
-            throw new ValidationSizeException(validationResult);
-        }
-
         ControlConfiguration configuration = domain.getControlConfiguration();
         ControlConfiguration fallback = existing == null
                 ? null : existing.getControlConfiguration();
@@ -192,7 +186,22 @@ public class LCService {
             throw new ValidationSizeException(result);
         }
 
-        validationResult = sizeValidator.validateLC(domain);
+        validatePreparedForSave(domain);
+    }
+
+
+    /** Проверяет геометрию и уже подготовленную комплектацию без повторной загрузки каталога. */
+    private void validatePreparedForSave(LC domain) {
+        logger.debug("Проверка подготовленного LC: id={}", domain == null ? null : domain.getId());
+        try {
+            domain.getControlConfiguration().validateEquipmentRequirements();
+        } catch (IllegalStateException exception) {
+            ValidationResult result = new ValidationResult("LC", domain.getId());
+            result.addError("domainModel", exception.getMessage(), null, null, null);
+            throw new ValidationSizeException(result);
+        }
+
+        ValidationResult validationResult = sizeValidator.validateLC(domain);
         validationResult.setObjectId(domain.getId());
         if (!validationResult.isValid()) {
             throw new ValidationSizeException(validationResult);
@@ -205,6 +214,7 @@ public class LCService {
         logger.debug("Сохранение LC с блокировкой: id={}", domain == null ? null : domain.getId());
         Objects.requireNonNull(domain, "LC не должен быть null");
         findOrCreateLockService.acquire();
+        validateForSave(domain);
         return saveLCWithinLockedTransaction(domain);
     }
 
@@ -220,10 +230,7 @@ public class LCService {
         if (domain.getId() != null && existing.isEmpty()) {
             throw new NoSuchElementException("LC с id=" + domain.getId() + " не найден");
         }
-        LC fallback = existing
-                .map(entity -> LCEntityMapper.toDomain(entity, sizeBounds))
-                .orElse(null);
-        validateForSave(domain, fallback);
+        validatePreparedForSave(domain);
         logger.info("Сохранение LC: id={}, name={}", domain.getId(), domain.getName());
 
         Optional<LCEntity> duplicate = lcRepository.findCandidates(
@@ -272,13 +279,8 @@ public class LCService {
             throw new IllegalStateException("У выбранной модели оборудования отсутствует идентификатор");
         }
 
-        Map<Long, EquipmentEntity> resolved = equipmentRepository.findAllById(equipmentIds).stream()
-                .collect(java.util.stream.Collectors.toMap(EquipmentEntity::getId, entity -> entity));
-        if (!resolved.keySet().containsAll(equipmentIds)) {
-            java.util.Set<Long> missing = new java.util.LinkedHashSet<>(equipmentIds);
-            missing.removeAll(resolved.keySet());
-            throw new NoSuchElementException("Модели оборудования не найдены: " + missing);
-        }
+        Map<Long, EquipmentEntity> resolved = new java.util.LinkedHashMap<>();
+        equipmentIds.forEach(id -> resolved.put(id, equipmentRepository.getReferenceById(id)));
         return resolved;
     }
 
