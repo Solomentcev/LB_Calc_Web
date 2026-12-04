@@ -444,10 +444,18 @@ public class ALSService {
 
     /** Заменяет модуль управления в ALS и сохраняет обновлённую конфигурацию. */
     @Transactional
-    public ALS replaceControlModuleAndSaveALS(ALS als, ControlModule replacement) {
-        logger.debug("Замена модуля управления с сохранением АКХ: alsId={}, replacementType={}", als == null ? null : als.getId(), replacement == null ? null : replacement.getClass().getSimpleName());
+    public ALS replaceControlModuleAndSaveALS(Long alsId, ControlModule replacement) {
+        logger.debug("Замена модуля управления с сохранением АКХ: alsId={}, replacementType={}",
+                alsId, replacement == null ? null : replacement.getClass().getSimpleName());
+        Objects.requireNonNull(alsId, "Идентификатор ALS не должен быть null");
+        Objects.requireNonNull(replacement, "Новый модуль управления не должен быть null");
 
-        return savePreparedALS(replaceControlModule(als, replacement));
+        findOrCreateLockService.acquire();
+        ALSEntity existingEntity = alsRepository.findEntityById(alsId);
+        ALS original = ALSEntityMapper.toDomain(existingEntity, sizeBounds);
+        ALS updated = replaceControlModule(original, replacement);
+        validatePreparedForSave(updated);
+        return persistALS(updated, updated, Optional.of(existingEntity));
     }
 
     /** Заменяет управляющий модуль на новый LBC и сохраняет ALS. */
