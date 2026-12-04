@@ -6,6 +6,7 @@ import com.lb_calc_web.domain.attributes.TypeLb;
 import com.lb_calc_web.domain.model.LB;
 import com.lb_calc_web.dto.LBDTO;
 import com.lb_calc_web.domain.configuration.SizeBounds;
+import com.lb_calc_web.service.image.LBImageService;
 
 
 /** Преобразует доменную модель LB в DTO и восстанавливает её из DTO. */
@@ -44,9 +45,13 @@ public final class LBDtoMapper {
         return dto;
     }
 
-    /** Совместимый вызов преобразования без формирования изображения. */
+    /** Преобразует LB в DTO и при наличии геометрических настроек добавляет изображение. */
     public static LBDTO toDto(LB domain, SizeBounds bounds) {
-        return toDto(domain);
+        LBDTO dto = toDto(domain);
+        if (dto != null && bounds != null) {
+            dto.setStringLBImage(LBImageService.getStringLBImage(domain));
+        }
+        return dto;
     }
 
     /**
