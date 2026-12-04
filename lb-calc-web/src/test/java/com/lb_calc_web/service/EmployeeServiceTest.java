@@ -64,6 +64,18 @@ class EmployeeServiceTest {
     }
 
     @Test
+    void getActiveStatuses_shouldRejectNullAndInvalidIdsBeforeRepositoryAccess() {
+        assertThrows(NullPointerException.class, () -> employeeService.getActiveStatuses(null));
+        assertThrows(IllegalArgumentException.class,
+                () -> employeeService.getActiveStatuses(java.util.List.of(1L, 0L)));
+        assertThrows(IllegalArgumentException.class,
+                () -> employeeService.getActiveStatuses(java.util.Arrays.asList(1L, null)));
+
+        assertTrue(employeeService.getActiveStatuses(java.util.List.of()).isEmpty());
+        verifyNoInteractions(employeeRepository);
+    }
+
+    @Test
     void create_shouldPersistDomainEmployeeAndEncodedPassword() {
         Employee domain = new Employee(
                 "Иван", "Иванов", "ivan@example.com",
