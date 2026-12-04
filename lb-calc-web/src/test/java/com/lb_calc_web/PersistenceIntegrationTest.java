@@ -734,7 +734,8 @@ class PersistenceIntegrationTest {
             requested.addALS(repeatedALS);
             requested.addALS(independentALS);
 
-            Project savedProject = projectService.saveProject(requested);
+            Project savedProject = projectService.saveProject(requested,
+                    employeeEntity.getId());
             List<ALS> savedConfigurations =
                     new ArrayList<>(savedProject.getQuantityALS().keySet());
             ALS originalConfiguration = savedConfigurations.get(0).copy();
@@ -778,14 +779,16 @@ class PersistenceIntegrationTest {
                     savedProject.getQuantityALS()
             );
             tamperedProject.setId(projectId);
-            Project updatedMetadata = projectService.saveProject(tamperedProject);
+            Project updatedMetadata = projectService.saveProject(tamperedProject,
+                    editorEntity.getId());
 
             assertEquals(employeeEntity.getId(), updatedMetadata.getCreatedBy().getId());
             assertEquals(originalCreatedAt, updatedMetadata.getCreatedAt());
             assertEquals(editorEntity.getId(), updatedMetadata.getUpdatedBy().getId());
             assertEquals(LocalDate.now(), updatedMetadata.getUpdatedAt());
 
-            ALS changedALS = projectService.addLBAtProject(projectId, selectedAlsId);
+            ALS changedALS = projectService.addLBAtProject(projectId, selectedAlsId,
+                    editorEntity.getId());
             LB changedLB = changedALS.getStorageModules().stream()
                     .filter(LB.class::isInstance)
                     .map(LB.class::cast)
@@ -806,7 +809,8 @@ class PersistenceIntegrationTest {
                     changedALS.getId(),
                     changedLB.getInstanceId(),
                     replacementLB
-            );
+            ,
+                    editorEntity.getId());
             changedLB = changedALS.getStorageModules().stream()
                     .filter(LB.class::isInstance)
                     .map(LB.class::cast)
@@ -827,7 +831,8 @@ class PersistenceIntegrationTest {
                     projectId,
                     changedALS.getId(),
                     removedLBId
-            );
+            ,
+                    editorEntity.getId());
             assertEquals(2, changedALS.getStorageModules().size());
 
             LCDTO changedLCDTO = LCDtoMapper.toDto(changedALS.getLC());
@@ -843,7 +848,8 @@ class PersistenceIntegrationTest {
                     projectId,
                     changedALS.getId(),
                     changedLCDTO.getId(),
-                    LCDtoMapper.toDomain(changedLCDTO, TestDataFactory.createSizeBounds()));
+                    LCDtoMapper.toDomain(changedLCDTO, TestDataFactory.createSizeBounds()),
+                    editorEntity.getId());
             var selectedLCEquipment = LCDtoMapper.toDto(changedWithLC.getLC()).getSelectedEquipment();
             assertEquals(2, selectedLCEquipment.size());
             var selectedBarcodeScanner = selectedLCEquipment.stream()
@@ -861,7 +867,8 @@ class PersistenceIntegrationTest {
                     projectId,
                     independentAlsId,
                     changedLBCDTO.getId(),
-                    LBCDtoMapper.toDomain(changedLBCDTO, TestDataFactory.createSizeBounds()));
+                    LBCDtoMapper.toDomain(changedLBCDTO, TestDataFactory.createSizeBounds()),
+                    editorEntity.getId());
             assertEquals(
                     Set.of(AccessPurpose.BAR_CODE),
                     LBCDtoMapper.toDto(changedWithLBC.getLBC(), null)
@@ -871,7 +878,8 @@ class PersistenceIntegrationTest {
             ALS regeneratedLBC = projectService.replaceWithNewLBCAtProject(
                     projectId,
                     changedWithLBC.getId()
-            );
+            ,
+                    editorEntity.getId());
             // Идентичная конфигурация LBC переиспользуется глобальным Find-or-Create.
             assertEquals(changedWithLBC.getLBC().getId(), regeneratedLBC.getLBC().getId());
             assertNotEquals(independentAlsId, regeneratedLBC.getId());
