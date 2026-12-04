@@ -896,15 +896,15 @@ return projectRepository.findAllWithUsers()
             ids.add(id);
         }
 
-        Map<Long, ALSEntity> entitiesById = alsRepository.findAllById(ids).stream()
-                .collect(java.util.stream.Collectors.toMap(ALSEntity::getId, entity -> entity));
-
+        /*
+         * Существование конфигураций уже подтверждено при загрузке в
+         * resolveProjectConfigurations(), а новые ALS только что сохранены.
+         * Для связи проекта нужен только идентификатор, поэтому используем
+         * JPA-ссылки без повторного SELECT полного графа ALS.
+         */
+        Map<Long, ALSEntity> entitiesById = new LinkedHashMap<>();
         for (Long id : ids) {
-            if (!entitiesById.containsKey(id)) {
-                throw new NoSuchElementException(
-                        "ALS с id " + id + " не найдена в БД"
-                );
-            }
+            entitiesById.put(id, alsRepository.getReferenceById(id));
         }
 
         Map<ALS, ALSEntity> resolved = new LinkedHashMap<>();
