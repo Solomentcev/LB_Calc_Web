@@ -834,6 +834,26 @@ class PersistenceIntegrationTest {
     }
 
 
+
+    @Test
+    void replaceControlModuleAndSaveALS_shouldLoadAndPersistByAggregateId() {
+        ALS source = alsService.prepareConfiguration(null, TestDataFactory.validALS(null));
+        ALS saved = alsService.saveALS(source);
+        Long alsId = saved.getId();
+        Long controlInstanceId = ((Module) saved.getControlModule()).getInstanceId();
+        com.lb_calc_web.domain.model.LC replacement = saved.getLC();
+
+        ALS updated = alsService.replaceControlModuleAndSaveALS(alsId, replacement);
+        ALS restored = alsService.findById(alsId);
+
+        assertEquals(alsId, updated.getId());
+        assertEquals(controlInstanceId,
+                ((Module) updated.getControlModule()).getInstanceId());
+        assertEquals(controlInstanceId,
+                ((Module) restored.getControlModule()).getInstanceId());
+    }
+
+
     @Test
     void repeatedLbConfigurations_shouldKeepIndependentOccurrenceIdentityAcrossReplaceAndDelete() {
         ALS source = alsService.prepareConfiguration(null, TestDataFactory.validALS(null));
