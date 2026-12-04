@@ -158,9 +158,6 @@ class ALSServiceTest {
         doReturn(15L).when(existing).getId();
         when(alsRepository.findEntityById(15L)).thenReturn(existing);
 
-        LC replacement = TestDataFactory.validLC(null);
-        when(lcService.createLC(anyInt(), anyInt(), anyInt(), anyInt(), any(), any()))
-                .thenReturn(replacement);
         ALS expected = service.replaceWithNewLC(original.copy());
         ALSEntity duplicate = spy(toEntity(expected));
         doReturn(77L).when(duplicate).getId();
