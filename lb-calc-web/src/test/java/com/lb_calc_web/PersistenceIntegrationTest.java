@@ -29,6 +29,7 @@ import com.lb_calc_web.dto.LBCDTO;
 import com.lb_calc_web.dto.LBDTO;
 import com.lb_calc_web.dto.ProjectDTO;
 import com.lb_calc_web.service.ProjectService;
+import com.lb_calc_web.service.ProjectCatalogFilter;
 import com.lb_calc_web.service.ALSService;
 import com.lb_calc_web.service.LBService;
 import com.lb_calc_web.service.LCService;
@@ -71,6 +72,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.annotation.Propagation;
+import org.springframework.data.domain.PageRequest;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -350,6 +352,72 @@ class PersistenceIntegrationTest {
                 () -> equipmentService.delete(saved.getId())
         );
         assertTrue(equipmentRepository.existsById(saved.getId()));
+    }
+
+    @Test
+    void findPage_shouldLoadProjectAssociationsInBatches() {
+        EmployeeEntity employeeEntity = new EmployeeEntity();
+        employeeEntity.setFirstName("Тест");
+        employeeEntity.setLastName("Каталог");
+        employeeEntity.setEmail("project-page-statistics@example.test");
+        employeeEntity.setEncryptedPassword("encoded-password");
+        employeeEntity.setRegistrationDate(LocalDate.of(2026, 1, 10));
+        employeeEntity.setRole(Role.ROLE_ADMIN);
+        employeeEntity = employeeRepository.saveAndFlush(employeeEntity);
+
+        Employee employee = EmployeeEntityMapper.toDomain(employeeEntity);
+        for (int index = 0; index < 5; index++) {
+            ALSDTO alsDTO = TestDataFactory.validALSDTO(null);
+            alsDTO.setDepth(500 + index);
+            ALS preparedALS = alsService.prepareConfiguration(
+                    null,
+                    ALSDtoMapper.toDomain(alsDTO, TestDataFactory.createSizeBounds())
+            );
+            ALS savedALS = alsService.saveALS(preparedALS);
+            ALSEntity alsEntity = alsRepository.findById(savedALS.getId()).orElseThrow();
+
+            Project project = new Project(
+                    "Проект для проверки пакетной загрузки " + index,
+                    "Тестовая компания",
+                    LocalDate.of(2026, 1, 10),
+                    employee
+            );
+            project.addALS(savedALS);
+
+            ProjectEntity projectEntity = ProjectEntityMapper.toEntity(
+                    project,
+                    employeeEntity,
+                    employeeEntity,
+                    Map.of(savedALS, alsEntity)
+            );
+            projectRepository.saveAndFlush(projectEntity);
+        }
+
+        entityManager.flush();
+        entityManager.clear();
+
+        Statistics statistics = entityManagerFactory
+                .unwrap(SessionFactory.class)
+                .getStatistics();
+        statistics.clear();
+
+        var page = projectService.findPage(
+                new ProjectCatalogFilter(
+                        null, null, null, null,
+                        null, null, null, null,
+                        null, null, null, null
+                ),
+                PageRequest.of(0, 20)
+        );
+
+        long statementCount = statistics.getPrepareStatementCount();
+        assertEquals(5, page.getTotalElements());
+        assertTrue(page.getContent().stream()
+                        .allMatch(project -> project.getQuantityALS().size() == 1),
+                "Каждый проект должен восстановить свою конфигурацию ALS");
+        assertTrue(statementCount <= 12,
+                "Загрузка страницы пяти проектов должна использовать пакетную загрузку связей; SQL-запросов: "
+                        + statementCount);
     }
 
     @Test
