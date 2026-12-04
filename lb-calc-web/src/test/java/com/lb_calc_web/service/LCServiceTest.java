@@ -363,6 +363,15 @@ LC restored = LCDtoMapper.toDomain(dto, TestDataFactory.createSizeBounds());
     }
 
     @Test
+    void deleteLC_shouldRejectInvalidIdBeforeRepositoryAccess() {
+        assertThrows(java.util.NoSuchElementException.class, () -> service.deleteLC(null));
+        assertThrows(java.util.NoSuchElementException.class, () -> service.deleteLC(0L));
+        assertThrows(java.util.NoSuchElementException.class, () -> service.deleteLC(-1L));
+
+        verifyNoInteractions(repository);
+    }
+
+    @Test
     void deleteLC_whenUsedInALS_shouldNotLoadEntity() {
         when(repository.existsInALS(31L)).thenReturn(true);
 
