@@ -381,13 +381,15 @@ public class ALS {
                 .toList();
     }
 
-    /** Восстанавливает ID физических вхождений после сохранения ALS. */
-    public void restoreModuleInstanceIds(List<Long> instanceIds) {
-        Objects.requireNonNull(instanceIds, "Список ID модулей не должен быть null");
-        if (instanceIds.size() != modules.size()) {
-            throw new IllegalArgumentException("Количество ID не соответствует составу ALS");
+    /** Восстанавливает каталожные ID и ID физических вхождений после сохранения ALS. */
+    public void restoreModuleIdentities(List<Long> moduleIds, List<Long> instanceIds) {
+        Objects.requireNonNull(moduleIds, "Список каталожных ID не должен быть null");
+        Objects.requireNonNull(instanceIds, "Список ID вхождений не должен быть null");
+        if (moduleIds.size() != modules.size() || instanceIds.size() != modules.size()) {
+            throw new IllegalArgumentException("Количество идентификаторов не соответствует составу ALS");
         }
         for (int index = 0; index < modules.size(); index++) {
+            modules.get(index).setId(moduleIds.get(index));
             modules.get(index).setInstanceId(instanceIds.get(index));
         }
     }
