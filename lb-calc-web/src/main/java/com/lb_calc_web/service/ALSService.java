@@ -328,7 +328,7 @@ public class ALSService {
                 als == null ? null : als.getId(), lbInstanceId, replacement == null ? null : replacement.getId());
         Objects.requireNonNull(als, "ALS не должен быть null");
         Objects.requireNonNull(replacement, "Новый LB не должен быть null");
-        als.replaceModuleAt(findLBIndex(als, lbInstanceId), replacement);
+        als.replaceModuleAt(als.findLBIndexByInstanceId(lbInstanceId), replacement);
         return als;
     }
 
@@ -341,7 +341,7 @@ public class ALSService {
         Objects.requireNonNull(moduleType, "Тип модуля не должен быть null");
 
         if (moduleType == LB.class) {
-            return moduleType.cast(als.getModules().get(findLBIndex(als, moduleId)));
+            return moduleType.cast(als.getModules().get(als.findLBIndexByInstanceId(moduleId)));
         }
 
         return als.getModules().stream()
