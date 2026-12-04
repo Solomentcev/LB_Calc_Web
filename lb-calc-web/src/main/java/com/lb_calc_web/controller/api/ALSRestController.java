@@ -291,7 +291,7 @@ ALSDtoMapper.toDto(alsService.createALS(), sizeBounds)
             @PathVariable @Positive Long alsId
     ) {
 
-            ALS saved = alsService.replaceWithNewLBCandSaveALS(alsId);
+            ALS saved = alsService.replaceWithNewLBCAndSaveALS(alsId);
             return ResponseEntity.ok(ApiResponse.success(ALSDtoMapper.toDto(saved)));
 
     }
@@ -306,7 +306,7 @@ ALSDtoMapper.toDto(alsService.createALS(), sizeBounds)
             @PathVariable @Positive Long alsId
     ) {
 
-            ALSDTO saved = ALSDtoMapper.toDto(alsService.addNewLBandSaveALS(alsId), sizeBounds);
+            ALSDTO saved = ALSDtoMapper.toDto(alsService.addNewLBAndSaveALS(alsId), sizeBounds);
             return ResponseEntity.status(HttpStatus.CREATED)
                     .body(ApiResponse.success(saved));
 
@@ -322,7 +322,7 @@ ALSDtoMapper.toDto(alsService.createALS(), sizeBounds)
             @PathVariable @Positive Long lbId
     ) {
 
-            ALS saved = alsService.deleteLBandSaveALS(alsId, lbId);
+            ALS saved = alsService.deleteLBAndSaveALS(alsId, lbId);
             return ResponseEntity.ok(ApiResponse.success(ALSDtoMapper.toDto(saved, sizeBounds)));
 
     }
