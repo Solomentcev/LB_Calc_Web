@@ -222,20 +222,21 @@ public class ALSController extends BaseCatalogController {
             Model model
     ) {
         model.addAttribute("pageContext", "ALS_CATALOG");
-        com.lb_calc_web.domain.model.ALS original = alsService.findById(alsId);
         try {
             lc.setId(lcId);
             LC replacement = LCDtoMapper.toDomain(lc, sizeBounds);
             com.lb_calc_web.domain.model.ALS saved =
-                    alsService.replaceControlModuleAndSaveALS(original.copy(), replacement);
+                    alsService.replaceControlModuleAndSaveALS(alsId, replacement);
             return "redirect:/alss/" + saved.getId();
         } catch (ValidationSizeException exception) {
+            com.lb_calc_web.domain.model.ALS original = alsService.findById(alsId);
             model.addAttribute("errors", ValidationErrorFormatter.format(exception.getValidationResult()));
             model.addAttribute("als", DtoImageAssembler.toAlsDto(original, sizeBounds));
             model.addAttribute("lc", lc);
             addEquipmentList(model, equipmentService);
             return "lcs/lc";
         } catch (IllegalArgumentException | IllegalStateException | NoSuchElementException exception) {
+            com.lb_calc_web.domain.model.ALS original = alsService.findById(alsId);
             model.addAttribute("errors", List.of(exception.getMessage()));
             model.addAttribute("als", DtoImageAssembler.toAlsDto(original, sizeBounds));
             model.addAttribute("lc", lc);
@@ -296,20 +297,21 @@ public class ALSController extends BaseCatalogController {
             Model model
     ) {
         model.addAttribute("pageContext", "ALS_CATALOG");
-        com.lb_calc_web.domain.model.ALS original = alsService.findById(alsId);
         try {
             lbc.setId(lbcId);
             LBC replacement = LBCDtoMapper.toDomain(lbc, sizeBounds);
             com.lb_calc_web.domain.model.ALS saved =
-                    alsService.replaceControlModuleAndSaveALS(original.copy(), replacement);
+                    alsService.replaceControlModuleAndSaveALS(alsId, replacement);
             return "redirect:/alss/" + saved.getId();
         } catch (ValidationSizeException exception) {
+            com.lb_calc_web.domain.model.ALS original = alsService.findById(alsId);
             model.addAttribute("errors", ValidationErrorFormatter.format(exception.getValidationResult()));
             model.addAttribute("als", DtoImageAssembler.toAlsDto(original, sizeBounds));
             model.addAttribute("lbc", lbc);
             addEquipmentList(model, equipmentService);
             return "lbcs/lbc";
         } catch (IllegalArgumentException | IllegalStateException | NoSuchElementException exception) {
+            com.lb_calc_web.domain.model.ALS original = alsService.findById(alsId);
             model.addAttribute("errors", List.of(exception.getMessage()));
             model.addAttribute("als", DtoImageAssembler.toAlsDto(original, sizeBounds));
             model.addAttribute("lbc", lbc);
