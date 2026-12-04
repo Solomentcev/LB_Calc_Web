@@ -214,6 +214,7 @@ public class LBCService {
     /** Проверяет и сохраняет доменную конфигурацию LBC. */
     @Transactional
     public LBC saveLBC(LBC domain) {
+        Objects.requireNonNull(domain, "LBC не должен быть null");
         findOrCreateLockService.acquire();
         return saveLBCWithinLockedTransaction(domain);
     }
