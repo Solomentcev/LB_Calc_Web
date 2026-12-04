@@ -678,7 +678,7 @@ class PersistenceIntegrationTest {
             changedALS = projectService.saveLBAtProject(
                     projectId,
                     changedALS.getId(),
-                    changedLB.getId(),
+                    changedLB.getInstanceId(),
                     LBDtoMapper.toDomain(changedLBDTO, TestDataFactory.createSizeBounds())
             );
             changedLB = changedALS.getStorageModules().stream()
@@ -691,7 +691,7 @@ class PersistenceIntegrationTest {
                     .filter(LB.class::isInstance)
                     .map(LB.class::cast)
                     .skip(1)
-                    .map(LB::getId)
+                    .map(LB::getInstanceId)
                     .findFirst()
                     .orElseThrow();
             changedALS = projectService.deleteLBatProject(
@@ -833,9 +833,17 @@ class PersistenceIntegrationTest {
     @Test
     void repeatedLbConfigurations_shouldKeepIndependentOccurrenceIdentityAcrossReplaceAndDelete() {
         ALS source = alsService.prepareConfiguration(null, TestDataFactory.validALS(null));
-        LB first = source.getStorageModules().stream()
-                .filter(LB.class::isInstance).map(LB.class::cast).findFirst().orElseThrow();
-        source.addStorageModule(first);
+        List<Module> sourceModules = source.getModules();
+        int firstLbIndex = -1;
+        int secondLbIndex = -1;
+        for (int index = 0; index < sourceModules.size(); index++) {
+            if (sourceModules.get(index) instanceof LB) {
+                if (firstLbIndex < 0) firstLbIndex = index;
+                else secondLbIndex = index;
+            }
+        }
+        assertTrue(firstLbIndex >= 0 && secondLbIndex >= 0);
+        source.replaceModuleAt(secondLbIndex, (LB) sourceModules.get(firstLbIndex));
         ALS saved = alsService.saveALS(source);
         ALS restored = alsService.findById(saved.getId());
         List<LB> modules = restored.getStorageModules().stream()
