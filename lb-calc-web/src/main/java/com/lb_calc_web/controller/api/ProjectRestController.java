@@ -626,7 +626,7 @@ public class ProjectRestController {
     ) {
 
             ALS als =
-                    projectService.deleteLBatProject(
+                    projectService.deleteLBAtProject(
                             projectId,
                             alsId,
                             lbId
