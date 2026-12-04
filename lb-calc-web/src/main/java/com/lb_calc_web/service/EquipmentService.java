@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.Objects;
 
 /** Управляет каталогом физических моделей оборудования. */
@@ -80,6 +81,9 @@ public class EquipmentService {
     @Transactional(readOnly = true)
     public Equipment findById(Long id) {
         logger.debug("Поиск модели оборудования: id={}", id);
+        if (id == null || id <= 0) {
+            throw new NoSuchElementException("Модель оборудования с id=" + id + " не найдена");
+        }
 
         return EquipmentEntityMapper.toDomain(equipmentRepository.findEntityById(id));
     }
@@ -141,6 +145,9 @@ public class EquipmentService {
     @Transactional
     public void delete(Long id) {
         logger.debug("Удаление модели оборудования: id={}", id);
+        if (id == null || id <= 0) {
+            throw new NoSuchElementException("Модель оборудования с id=" + id + " не найдена");
+        }
         EquipmentEntity entity = equipmentRepository.findEntityById(id);
         if (equipmentRepository.countModuleReferencesByEquipmentId(id) > 0) {
             throw new IllegalStateException(
