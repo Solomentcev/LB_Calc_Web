@@ -12,8 +12,10 @@ import java.util.Objects;
  */
 public abstract class Module {
 
-    /** Идентификатор сохранённого модуля. */
+    /** Идентификатор каталожной конфигурации модуля. */
     private Long id;
+    /** Идентификатор физического вхождения модуля в ALS. */
+    private Long instanceId;
 
     /** @return идентификатор сохранённого модуля или {@code null} для нового */
     public Long getId() {
@@ -25,9 +27,16 @@ public abstract class Module {
         this.id = id;
     }
 
-    /** Переносит идентификатор в независимую копию модуля. */
+    /** @return идентификатор физического вхождения модуля в ALS */
+    public Long getInstanceId() { return instanceId; }
+
+    /** @param instanceId идентификатор физического вхождения */
+    public void setInstanceId(Long instanceId) { this.instanceId = instanceId; }
+
+    /** Переносит идентификаторы в независимую копию модуля. */
     protected <T extends Module> T copyIdentityTo(T copy) {
         copy.setId(id);
+        copy.setInstanceId(instanceId);
         return copy;
     }
 
