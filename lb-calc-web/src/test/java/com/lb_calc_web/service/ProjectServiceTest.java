@@ -125,6 +125,7 @@ class ProjectServiceTest {
         );
 
         verify(alsService).savePreparedALS(any(com.lb_calc_web.domain.model.ALS.class));
+        verify(alsService).findByIds(List.of(10L));
         verify(projectRepository, never()).save(any(ProjectEntity.class));
     }
 
