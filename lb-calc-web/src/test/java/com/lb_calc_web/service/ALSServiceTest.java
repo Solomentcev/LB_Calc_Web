@@ -132,14 +132,14 @@ class ALSServiceTest {
     }
 
     @Test
-    void deleteLBandSaveALS_shouldLoadAggregateOnlyOnce() {
+    void deleteLBAndSaveALS_shouldLoadAggregateOnlyOnce() {
         ALSEntity entity = spy(toEntity(TestDataFactory.validALS(15L)));
         doReturn(15L).when(entity).getId();
         when(alsRepository.findEntityById(15L)).thenReturn(entity);
 
         assertThrows(
                 java.util.NoSuchElementException.class,
-                () -> service.deleteLBandSaveALS(15L, Long.MAX_VALUE));
+                () -> service.deleteLBAndSaveALS(15L, Long.MAX_VALUE));
 
         verify(lockService, times(1)).acquire();
         verify(alsRepository, times(1)).findEntityById(15L);
@@ -147,7 +147,7 @@ class ALSServiceTest {
     }
 
     @Test
-    void replaceWithNewLCandSaveALS_shouldLoadAggregateOnlyOnce() {
+    void replaceWithNewLCAndSaveALS_shouldLoadAggregateOnlyOnce() {
         ALS original = TestDataFactory.validALS(15L);
         var lbc = TestDataFactory.validLBC(42L);
         lbc.setControlConfiguration(new ControlConfiguration(
@@ -166,7 +166,7 @@ class ALSServiceTest {
                 any(), any()))
                 .thenReturn(List.of(duplicate));
 
-        ALS result = service.replaceWithNewLCandSaveALS(15L);
+        ALS result = service.replaceWithNewLCAndSaveALS(15L);
 
         assertEquals(77L, result.getId());
         verify(lockService, times(1)).acquire();
