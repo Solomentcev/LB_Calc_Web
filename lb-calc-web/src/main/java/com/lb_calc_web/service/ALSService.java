@@ -193,6 +193,7 @@ public class ALSService {
         Optional<ALSEntity> duplicate = findDuplicate(domain);
         if (duplicate.isPresent()) {
             domain.setId(duplicate.get().getId());
+            ALSEntityMapper.restoreModuleInstanceIds(domain, duplicate.get());
             requested.setId(domain.getId());
             logger.info("Такая ALS уже существует: id={}", domain.getId());
             return domain;
@@ -213,6 +214,7 @@ public class ALSService {
         }
         ALSEntity saved = alsRepository.save(entity);
         domain.setId(saved.getId());
+        ALSEntityMapper.restoreModuleInstanceIds(domain, saved);
         requested.setId(saved.getId());
         logger.info("АКХ сохранена: id={}", saved.getId());
         return domain;
@@ -243,38 +245,40 @@ public class ALSService {
     }
 
     /** Удаляет из ALS выбранный экземпляр LB. */
-    public ALS deleteLB(ALS als, Long lbId) {
-        logger.debug("Удаление LB из АКХ: alsId={}, lbId={}", als == null ? null : als.getId(), lbId);
-
+    public ALS deleteLB(ALS als, Long lbInstanceId) {
+        logger.debug("Удаление LB из АКХ: alsId={}, instanceId={}", als == null ? null : als.getId(), lbInstanceId);
         Objects.requireNonNull(als, "ALS не должен быть null");
-        Objects.requireNonNull(lbId, "Идентификатор LB не должен быть null");
-        List<Module> modules = als.getModules();
-        for (int index = 0; index < modules.size(); index++) {
-            Module module = modules.get(index);
-            if (module instanceof LB lb && Objects.equals(lb.getId(), lbId)) {
-                als.removeModuleAt(index);
-                return als;
-            }
-        }
-        throw new NoSuchElementException("LB с id " + lbId + " не найден в ALS " + als.getId());
+        als.removeModuleAt(findLBIndex(als, lbInstanceId));
+        return als;
     }
 
     /** Заменяет только выбранный экземпляр LB в конфигурации ALS. */
-    public ALS replaceLB(ALS als, Long lbId, LB replacement) {
-        logger.debug("Замена LB в АКХ: alsId={}, lbId={}, replacementId={}", als == null ? null : als.getId(), lbId, replacement == null ? null : replacement.getId());
-
+    public ALS replaceLB(ALS als, Long lbInstanceId, LB replacement) {
+        logger.debug("Замена LB в АКХ: alsId={}, instanceId={}, replacementId={}",
+                als == null ? null : als.getId(), lbInstanceId, replacement == null ? null : replacement.getId());
         Objects.requireNonNull(als, "ALS не должен быть null");
-        Objects.requireNonNull(lbId, "Идентификатор LB не должен быть null");
         Objects.requireNonNull(replacement, "Новый LB не должен быть null");
+        als.replaceModuleAt(findLBIndex(als, lbInstanceId), replacement);
+        return als;
+    }
+
+    /** Находит физическую позицию LB по ID вхождения; каталожный ID допускается только при однозначном совпадении. */
+    private int findLBIndex(ALS als, Long lbInstanceId) {
+        Objects.requireNonNull(lbInstanceId, "ID вхождения LB не должен быть null");
         List<Module> modules = als.getModules();
         for (int index = 0; index < modules.size(); index++) {
             Module module = modules.get(index);
-            if (module instanceof LB current && Objects.equals(current.getId(), lbId)) {
-                als.replaceModuleAt(index, replacement);
-                return als;
-            }
+            if (module instanceof LB lb && Objects.equals(lb.getInstanceId(), lbInstanceId)) return index;
         }
-        throw new NoSuchElementException("LB с id " + lbId + " не найден в ALS " + als.getId());
+        List<Integer> matches = new ArrayList<>();
+        for (int index = 0; index < modules.size(); index++) {
+            Module module = modules.get(index);
+            if (module instanceof LB lb && Objects.equals(lb.getId(), lbInstanceId)) matches.add(index);
+        }
+        if (matches.size() == 1) return matches.get(0);
+        if (matches.size() > 1) throw new IllegalArgumentException(
+                "Каталожный ID LB неоднозначен: для выбора экземпляра требуется instanceId");
+        throw new NoSuchElementException("Вхождение LB с id " + lbInstanceId + " не найдено в ALS " + als.getId());
     }
 
     /** Находит модуль указанного типа внутри конфигурации ALS. */
@@ -288,7 +292,10 @@ public class ALSService {
         return als.getModules().stream()
                 .filter(moduleType::isInstance)
                 .map(moduleType::cast)
-                .filter(module -> Objects.equals(module.getId(), moduleId))
+                .filter(module -> module instanceof LB
+                        ? Objects.equals(module.getInstanceId(), moduleId)
+                                || module.getInstanceId() == null && Objects.equals(module.getId(), moduleId)
+                        : Objects.equals(module.getId(), moduleId))
                 .findFirst()
                 .orElseThrow(() -> new NoSuchElementException(
                         moduleType.getSimpleName() + " с id " + moduleId
