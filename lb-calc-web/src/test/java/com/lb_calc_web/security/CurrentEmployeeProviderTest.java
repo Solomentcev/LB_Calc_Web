@@ -81,6 +81,13 @@ class CurrentEmployeeProviderTest {
         entity.setEncryptedPassword("encoded");
         entity.setRegistrationDate(LocalDate.of(2026, 1, 1));
         entity.setRole(Role.ROLE_MANAGER);
+        try {
+            var idField = EmployeeEntity.class.getDeclaredField("id");
+            idField.setAccessible(true);
+            idField.set(entity, 15L);
+        } catch (ReflectiveOperationException exception) {
+            throw new AssertionError("Не удалось установить ID тестового сотрудника", exception);
+        }
         return entity;
     }
 }
