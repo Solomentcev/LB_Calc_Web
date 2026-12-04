@@ -333,6 +333,7 @@ public class AuthService {
                     new TransactionSynchronization() {
                         @Override
                         public void afterCommit() {
+                            logger.debug("Отправка события после commit: type={}, userId={}", type, userId);
                             sendEvent.run();
                         }
                     }
