@@ -20,12 +20,29 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /** Проверяет операции каталога физических моделей оборудования. */
 class EquipmentServiceTest {
+
+    @Test
+    void findByIdAndDelete_shouldRejectInvalidIdsBeforeRepositoryAccess() {
+        EquipmentRepository repository = mock(EquipmentRepository.class);
+        EquipmentService service = new EquipmentService(repository);
+
+        assertThrows(java.util.NoSuchElementException.class, () -> service.findById(null));
+        assertThrows(java.util.NoSuchElementException.class, () -> service.findById(0L));
+        assertThrows(java.util.NoSuchElementException.class, () -> service.findById(-1L));
+        assertThrows(java.util.NoSuchElementException.class, () -> service.delete(null));
+        assertThrows(java.util.NoSuchElementException.class, () -> service.delete(0L));
+        assertThrows(java.util.NoSuchElementException.class, () -> service.delete(-1L));
+
+        verifyNoInteractions(repository);
+    }
 
     @Test
     void findAll_shouldExposeDefaultModelMetadata() throws Exception {
