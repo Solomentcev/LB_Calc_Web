@@ -249,6 +249,9 @@ return projectRepository.findAllWithUsers()
             ALS candidate = configuration.copy();
             ALS persisted = candidate.getId() == null
                     ? null : alsService.findById(candidate.getId());
+            if (persisted == null) {
+                candidate.clearModuleInstanceIds();
+            }
             candidate = alsService.prepareConfiguration(persisted, candidate);
             if (persisted != null && !persisted.equals(candidate)) {
                 candidate.setId(null);
