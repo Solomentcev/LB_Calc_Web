@@ -166,6 +166,7 @@ public class LBCService {
 
     /** Проверяет комплектацию и геометрию LBC перед сохранением в каталоге или составе ALS. */
     public void validateForSave(LBC domain) {
+        logger.debug("Проверка LBC перед сохранением: id={}", domain == null ? null : domain.getId());
         Objects.requireNonNull(domain, "LBC не должен быть null");
         LBC existing = domain.getId() == null ? null : findById(domain.getId());
         validateForSave(domain, existing);
@@ -214,6 +215,7 @@ public class LBCService {
     /** Проверяет и сохраняет доменную конфигурацию LBC. */
     @Transactional
     public LBC saveLBC(LBC domain) {
+        logger.debug("Сохранение LBC с блокировкой: id={}", domain == null ? null : domain.getId());
         Objects.requireNonNull(domain, "LBC не должен быть null");
         findOrCreateLockService.acquire();
         return saveLBCWithinLockedTransaction(domain);
@@ -278,6 +280,7 @@ public class LBCService {
 
     /** Разрешает выбранные модели оборудования одним запросом к каталогу. */
     private Map<Long, EquipmentEntity> resolveEquipmentEntities(LBC domain) {
+        logger.debug("Разрешение моделей оборудования LBC: id={}", domain == null ? null : domain.getId());
         java.util.Set<Long> equipmentIds = domain.getControlConfiguration().getEquipment().keySet().stream()
                 .map(com.lb_calc_web.domain.equipment.Equipment::getId)
                 .collect(java.util.stream.Collectors.toCollection(java.util.LinkedHashSet::new));
