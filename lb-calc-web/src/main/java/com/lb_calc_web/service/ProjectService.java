@@ -254,6 +254,9 @@ return projectRepository.findAllWithUsers()
                 candidate.setId(null);
                 candidate.clearModuleInstanceIds();
             }
+            if (candidate.getId() == null) {
+                candidate = alsService.savePreparedALS(candidate);
+            }
             configurations.put(candidate, quantity);
         });
         return configurations;
@@ -742,10 +745,6 @@ return projectRepository.findAllWithUsers()
          * конфигурация сохраняется ровно один раз независимо от количества.
          */
         List<ALS> savedALS = new ArrayList<>(domain.getQuantityALS().keySet());
-        savedALS.stream()
-                .filter(als -> als.getId() == null)
-                .forEach(alsService::saveALS);
-
         Map<ALS, ALSEntity> alsEntities = resolveALSEntities(savedALS);
         EmployeeEntity createdBy = employeeRepository.findEntityById(domain.getCreatedBy().getId());
         EmployeeEntity updatedBy = Objects.equals(domain.getCreatedBy().getId(), domain.getUpdatedBy().getId())
