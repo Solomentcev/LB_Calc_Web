@@ -863,13 +863,22 @@ class PersistenceIntegrationTest {
 
         Long firstInstanceId = firstOccurrence.getInstanceId();
         Long secondInstanceId = secondOccurrence.getInstanceId();
+        LB changedConfiguration = secondOccurrence.copy();
+        changedConfiguration.setCountCells(changedConfiguration.getCountCells() + 1);
         ALS replaced = alsService.replaceLBandSaveALS(
-                restored.getId(), secondInstanceId, secondOccurrence.copy());
+                restored.getId(), secondInstanceId, changedConfiguration);
         List<LB> afterReplacement = replaced.getStorageModules().stream()
                 .filter(LB.class::isInstance).map(LB.class::cast).toList();
         assertEquals(3, afterReplacement.size());
-        assertTrue(afterReplacement.stream().anyMatch(lb -> firstInstanceId.equals(lb.getInstanceId())));
-        assertTrue(afterReplacement.stream().anyMatch(lb -> secondInstanceId.equals(lb.getInstanceId())));
+        LB replacedOccurrence = afterReplacement.stream()
+                .filter(lb -> secondInstanceId.equals(lb.getInstanceId()))
+                .findFirst().orElseThrow();
+        assertEquals(firstInstanceId, afterReplacement.stream()
+                .filter(lb -> firstInstanceId.equals(lb.getInstanceId()))
+                .findFirst().orElseThrow().getInstanceId());
+        assertEquals(secondInstanceId, replacedOccurrence.getInstanceId());
+        assertNotEquals(secondOccurrence.getId(), replacedOccurrence.getId(),
+                "Изменённая конфигурация должна получить новый каталожный ID");
 
         ALS deleted = alsService.deleteLBandSaveALS(replaced.getId(), secondInstanceId);
         List<LB> afterDeletion = deleted.getStorageModules().stream()
