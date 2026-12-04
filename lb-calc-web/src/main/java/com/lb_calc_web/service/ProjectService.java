@@ -139,11 +139,11 @@ return projectRepository.findAllWithUsers()
      * Сохранение выполняется только после отправки формы.
      */
     @Transactional
-    public Project createProject() {
+    public Project createProject(Long employeeId) {
         logger.info("Создание проекта...");
 
         String company = getDefaultCompany();
-        Project project = initProject(company);
+        Project project = initProject(company, employeeId);
         project.addALS(alsService.createALS());
         return project;
     }
@@ -151,10 +151,10 @@ return projectRepository.findAllWithUsers()
     /**
      * Инициализирует новый доменный проект.
      */
-    public Project initProject(String company) {
+    public Project initProject(String company, Long employeeId) {
         logger.debug("Инициализация проекта: company={}", company);
 
-        Employee currentEmployee = employeeService.getCurrentEmployee();
+        Employee currentEmployee = employeeService.findById(employeeId);
         LocalDate today = LocalDate.now();
 
         Project project = new Project(
@@ -172,7 +172,7 @@ return projectRepository.findAllWithUsers()
      * на основании сохранённой записи и текущего сотрудника.
      */
     @Transactional
-    public Project saveProject(Project requested) {
+    public Project saveProject(Project requested, Long employeeId) {
         logger.debug("Сохранение проекта: id={}, alsCount={}", requested == null ? null : requested.getId(), requested == null ? 0 : requested.getQuantityALS().size());
 
         Objects.requireNonNull(requested, "Проект не должен быть null");
@@ -180,7 +180,7 @@ return projectRepository.findAllWithUsers()
         ProjectEntity existing = requested.getId() == null || requested.getId() <= 0 ? null
                 : projectRepository.findById(requested.getId()).orElseThrow(() ->
                 new NoSuchElementException("Проект с id " + requested.getId() + " не найден"));
-        Employee currentEmployee = currentEmployeeProvider.getCurrentEmployee();
+        Employee currentEmployee = employeeService.findById(employeeId);
         assertCanModifyProject(
                 existing != null,
                 existing == null || existing.getCreatedBy() == null
@@ -324,7 +324,8 @@ return projectRepository.findAllWithUsers()
     /** Удаляет проект по идентификатору. */
     @Transactional
     public void deleteById(
-            Long id
+            Long id,
+            Long employeeId
     ) {
         logger.info(
                 "Удаление проекта(id={})...",
@@ -336,7 +337,7 @@ return projectRepository.findAllWithUsers()
         assertCanModifyProject(
                 true,
                 entity.getCreatedBy() == null ? null : entity.getCreatedBy().getId(),
-                currentEmployeeProvider.getCurrentEmployee()
+                employeeService.findById(employeeId)
         );
 
         projectRepository.delete(entity);
@@ -346,13 +347,13 @@ return projectRepository.findAllWithUsers()
      * Добавляет одну единицу новой конфигурации ALS в проект.
      */
     @Transactional
-    public Project addNewALSAndSaveProject(Long projectId) {
+    public Project addNewALSAndSaveProject(Long projectId, Long employeeId) {
         logger.debug("Добавление АКХ в проект: projectId={}", projectId);
 
         Project domain = findById(projectId);
         ALS initialALS = alsService.prepareConfiguration(null, alsService.createALS());
         domain.addALS(alsService.savePreparedALS(initialALS));
-        return saveDomainProject(domain);
+        return saveDomainProject(domain, employeeId);
     }
 
     /**
@@ -361,7 +362,8 @@ return projectRepository.findAllWithUsers()
     @Transactional
     public Project deleteALSAndSaveProject(
             Long projectId,
-            Long alsId
+            Long alsId,
+            Long employeeId
     ) {
         logger.debug("Удаление АКХ из проекта: projectId={}, alsId={}", projectId, alsId);
 
@@ -377,7 +379,7 @@ return projectRepository.findAllWithUsers()
 
         domain.removeALS(selectedDomain);
 
-        return saveDomainProject(domain);
+        return saveDomainProject(domain, employeeId);
     }
 
     /**
@@ -430,7 +432,8 @@ return projectRepository.findAllWithUsers()
     public ALS replaceALSAndSaveProject(
             Long projectId,
             Long alsId,
-            ALS replacement
+            ALS replacement,
+            Long employeeId
     ) {
         logger.debug("Замена АКХ в проекте: projectId={}, alsId={}", projectId, alsId);
 
@@ -451,7 +454,7 @@ return projectRepository.findAllWithUsers()
         replacement = alsService.prepareConfiguration(oldConfiguration, replacement);
         replacement = replaceProjectConfiguration(domain, oldConfiguration, replacement);
 
-        Project savedProject = saveDomainProject(domain);
+        Project savedProject = saveDomainProject(domain, employeeId);
         return findALSByConfiguration(savedProject, replacement);
     }
 
@@ -463,7 +466,8 @@ return projectRepository.findAllWithUsers()
             Long projectId,
             Long alsId,
             Long controlModuleId,
-            ControlModule replacement) {
+            ControlModule replacement,
+            Long employeeId) {
         logger.debug("Сохранение модуля управления проекта: projectId={}, alsId={}, controlModuleId={}", projectId, alsId, controlModuleId);
 
         Objects.requireNonNull(replacement, "Модуль управления не должен быть null");
@@ -478,7 +482,7 @@ return projectRepository.findAllWithUsers()
         ALS updated = alsService.replaceControlModule(original.copy(), replacement);
         updated = replaceProjectConfiguration(domain, original, updated);
 
-        Project savedProject = saveDomainProject(domain);
+        Project savedProject = saveDomainProject(domain, employeeId);
         return findALSByConfiguration(savedProject, updated);
     }
 
@@ -488,7 +492,8 @@ return projectRepository.findAllWithUsers()
     @Transactional
     public ALS replaceWithNewLBCAtProject(
             Long projectId,
-            Long alsId
+            Long alsId,
+            Long employeeId
     ) {
         logger.debug("Замена модуля управления на LBC в проекте: projectId={}, alsId={}", projectId, alsId);
 
@@ -497,7 +502,7 @@ return projectRepository.findAllWithUsers()
         ALS updated = alsService.replaceWithNewLBC(original.copy());
         updated = replaceProjectConfiguration(domain, original, updated);
 
-        Project savedProject = saveDomainProject(domain);
+        Project savedProject = saveDomainProject(domain, employeeId);
         return findALSByConfiguration(savedProject, updated);
     }
 
@@ -505,7 +510,7 @@ return projectRepository.findAllWithUsers()
      * Преобразует LBC в LC и LB только в выбранном экземпляре ALS проекта.
      */
     @Transactional
-    public ALS replaceWithNewLCAtProject(Long projectId, Long alsId) {
+    public ALS replaceWithNewLCAtProject(Long projectId, Long alsId, Long employeeId) {
         logger.debug("Преобразование LBC в LC в проекте: projectId={}, alsId={}", projectId, alsId);
 
         Project domain = findById(projectId);
@@ -513,7 +518,7 @@ return projectRepository.findAllWithUsers()
         ALS updated = alsService.replaceWithNewLC(original.copy());
         updated = replaceProjectConfiguration(domain, original, updated);
 
-        Project savedProject = saveDomainProject(domain);
+        Project savedProject = saveDomainProject(domain, employeeId);
         return findALSByConfiguration(savedProject, updated);
     }
 
@@ -523,7 +528,8 @@ return projectRepository.findAllWithUsers()
     @Transactional
     public ALS addLBAtProject(
             Long projectId,
-            Long alsId
+            Long alsId,
+            Long employeeId
     ) {
         logger.debug("Добавление LB в проект: projectId={}, alsId={}", projectId, alsId);
 
@@ -532,7 +538,7 @@ return projectRepository.findAllWithUsers()
         ALS updated = alsService.addNewLB(original.copy());
         updated = replaceProjectConfiguration(domain, original, updated);
 
-        Project savedProject = saveDomainProject(domain);
+        Project savedProject = saveDomainProject(domain, employeeId);
         return findALSByConfiguration(savedProject, updated);
     }
 
@@ -547,7 +553,8 @@ return projectRepository.findAllWithUsers()
             Long projectId,
             Long alsId,
             Long lbInstanceId,
-            LB replacement
+            LB replacement,
+            Long employeeId
     ) {
         logger.debug("Сохранение LB в проекте: projectId={}, alsId={}, instanceId={}", projectId, alsId, lbInstanceId);
 
@@ -563,7 +570,7 @@ return projectRepository.findAllWithUsers()
         ALS updated = alsService.replaceLB(original.copy(), lbInstanceId, replacement);
         updated = replaceProjectConfiguration(domain, original, updated);
 
-        Project savedProject = saveDomainProject(domain);
+        Project savedProject = saveDomainProject(domain, employeeId);
         ALS savedALS = findALSByConfiguration(savedProject, updated);
         long savedLBCount = savedALS.getStorageModules().stream()
                 .filter(LB.class::isInstance)
@@ -594,7 +601,8 @@ return projectRepository.findAllWithUsers()
     public ALS deleteLBAtProject(
             Long projectId,
             Long alsId,
-            Long lbInstanceId
+            Long lbInstanceId,
+            Long employeeId
     ) {
         logger.debug("Удаление LB из проекта: projectId={}, alsId={}, instanceId={}", projectId, alsId, lbInstanceId);
 
@@ -603,7 +611,7 @@ return projectRepository.findAllWithUsers()
         ALS updated = alsService.deleteLB(original.copy(), lbInstanceId);
         updated = replaceProjectConfiguration(domain, original, updated);
 
-        Project savedProject = saveDomainProject(domain);
+        Project savedProject = saveDomainProject(domain, employeeId);
         return findALSByConfiguration(savedProject, updated);
     }
 
@@ -631,16 +639,16 @@ return projectRepository.findAllWithUsers()
      * @return проверенный доменный проект
      */
     @Transactional(readOnly = true)
-    public Project previewProject(Project requested) {
+    public Project previewProject(Project requested, Long employeeId) {
         logger.debug("Проверка проекта без сохранения: projectId={}", requested == null ? null : requested.getId());
 
         Objects.requireNonNull(requested, "Проект не должен быть null");
 
+        Employee currentEmployee = employeeService.findById(employeeId);
         if (requested.getId() == null
                 && requested.getName() != null && !requested.getName().isBlank()
                 && requested.getCompany() != null && !requested.getCompany().isBlank()
                 && requested.getCreatedAt() != null
-                && requested.getCreatedBy() != null
                 && !requested.getQuantityALS().isEmpty()) {
             requested.getQuantityALS().forEach((als, quantity) -> {
                 ALS prepared = alsService.prepareConfiguration(null, als);
@@ -648,15 +656,23 @@ return projectRepository.findAllWithUsers()
                     requested.replaceALS(als, prepared);
                 }
             });
-            validateProject(requested);
-            return requested;
+            Project preview = Project.restore(
+                    requested.getName(),
+                    requested.getCompany(),
+                    requested.getCreatedAt(),
+                    currentEmployee,
+                    LocalDate.now(),
+                    currentEmployee,
+                    requested.getQuantityALS()
+            );
+            validateProject(preview);
+            return preview;
         }
 
         ProjectEntity existing = requested.getId() == null || requested.getId() <= 0
                 ? null
                 : projectRepository.findById(requested.getId()).orElseThrow(() ->
                 new NoSuchElementException("Проект с id " + requested.getId() + " не найден"));
-        Employee currentEmployee = currentEmployeeProvider.getCurrentEmployee();
         assertCanModifyProject(
                 existing != null,
                 existing == null || existing.getCreatedBy() == null
@@ -776,12 +792,12 @@ return projectRepository.findAllWithUsers()
     /**
      * Сохраняет уже изменённый доменный проект.
      */
-    private Project saveDomainProject(Project domain) {
+    private Project saveDomainProject(Project domain, Long employeeId) {
         logger.debug("Выполнение saveDomainProject: domainId={}", domain == null ? null : domain.getId());
 
         ProjectEntity existing = projectRepository.findById(domain.getId()).orElseThrow(() ->
                 new NoSuchElementException("Проект с id " + domain.getId() + " не найден"));
-        Employee currentEmployee = currentEmployeeProvider.getCurrentEmployee();
+        Employee currentEmployee = employeeService.findById(employeeId);
         assertCanModifyProject(
                 existing != null,
                 existing == null || existing.getCreatedBy() == null
