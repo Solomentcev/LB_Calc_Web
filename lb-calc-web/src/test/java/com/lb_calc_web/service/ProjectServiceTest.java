@@ -34,7 +34,7 @@ class ProjectServiceTest {
     private ALSRepository alsRepository;
     private EmployeeRepository employeeRepository;
     private ALSService alsService;
-    private EmployeeService employeeService;
+    private CurrentEmployeeProvider currentEmployeeProvider;
     private ProjectService projectService;
 
     @BeforeEach
@@ -48,14 +48,14 @@ class ProjectServiceTest {
                 .thenAnswer(invocation -> invocation.getArgument(1));
         when(alsService.prepareConfigurations(anyList(), anyList()))
                 .thenAnswer(invocation -> invocation.getArgument(1));
-        employeeService = mock(EmployeeService.class);
+        currentEmployeeProvider = mock(CurrentEmployeeProvider.class);
         projectService =
                 new ProjectService(
                         projectRepository,
                         alsRepository,
                         employeeRepository,
                         alsService,
-                        employeeService,
+                        currentEmployeeProvider,
                         TestDataFactory.createSizeValidator(),
                         TestDataFactory.createSizeBounds(),
                         "TEST_COMPANY"
@@ -67,7 +67,7 @@ class ProjectServiceTest {
         Employee employee = new Employee(1L, "Иван", "Иванов", "ivan@example.com",
                 java.time.LocalDate.of(2026, 9, 18), Role.ROLE_MANAGER);
 
-        when(employeeService.getCurrentEmployee())
+        when(currentEmployeeProvider.getCurrentEmployee())
                 .thenReturn(employee);
 
         com.lb_calc_web.domain.model.Project result =
@@ -84,7 +84,7 @@ class ProjectServiceTest {
         Employee employee = new Employee(1L, "Иван", "Иванов", "ivan@example.com",
                 java.time.LocalDate.of(2026, 9, 18), Role.ROLE_MANAGER);
 
-        when(employeeService.getCurrentEmployee())
+        when(currentEmployeeProvider.getCurrentEmployee())
                 .thenReturn(employee);
 
         ALSDTO alsDto = TestDataFactory.validALSDTO(10L);
@@ -101,7 +101,7 @@ class ProjectServiceTest {
     void saveProject_domain_shouldDelegateALSValidationToALSService() {
         Employee employee = new Employee(1L, "Иван", "Иванов", "ivan@example.com",
                 java.time.LocalDate.of(2026, 9, 18), Role.ROLE_MANAGER);
-        when(employeeService.getCurrentEmployee()).thenReturn(employee);
+        when(currentEmployeeProvider.getCurrentEmployee()).thenReturn(employee);
         when(alsService.findByIds(anyList())).thenReturn(List.of(TestDataFactory.validALS(10L)));
         com.lb_calc_web.service.validation.ValidationResult validation =
                 new com.lb_calc_web.service.validation.ValidationResult("ALS", 10L);
@@ -138,7 +138,7 @@ class ProjectServiceTest {
         Employee admin = new Employee(1L, "Админ", "Админов", "admin@example.com",
                 java.time.LocalDate.of(2026, 9, 18), Role.ROLE_ADMIN);
 
-        when(employeeService.getCurrentEmployee())
+        when(currentEmployeeProvider.getCurrentEmployee())
                 .thenReturn(admin);
         when(projectRepository.findById(10L)).thenReturn(Optional.of(entity));
 
@@ -235,7 +235,7 @@ class ProjectServiceTest {
 
         Employee manager = new Employee(11L, "Иван", "Иванов", "ivan@example.com",
                 java.time.LocalDate.of(2026, 9, 18), Role.ROLE_MANAGER);
-        when(employeeService.getCurrentEmployee()).thenReturn(manager);
+        when(currentEmployeeProvider.getCurrentEmployee()).thenReturn(manager);
 
         ProjectDTO dto = TestDataFactory.validProject(1L);
         dto.setId(1L);
@@ -267,7 +267,7 @@ class ProjectServiceTest {
 
         Employee manager = new Employee(11L, "Иван", "Иванов", "ivan@example.com",
                 java.time.LocalDate.of(2026, 9, 18), Role.ROLE_MANAGER);
-        when(employeeService.getCurrentEmployee()).thenReturn(manager);
+        when(currentEmployeeProvider.getCurrentEmployee()).thenReturn(manager);
 
         assertThrows(
                 AccessDeniedException.class,

@@ -18,6 +18,7 @@ import com.lb_calc_web.repository.ALSRepository;
 import com.lb_calc_web.repository.EmployeeRepository;
 import com.lb_calc_web.repository.ProjectRepository;
 import com.lb_calc_web.repository.specification.CatalogSpecifications;
+import com.lb_calc_web.security.CurrentEmployeeProvider;
 import com.lb_calc_web.service.validation.ValidationError;
 import com.lb_calc_web.service.validation.ValidationResult;
 import com.lb_calc_web.service.validation.ValidationSizeException;
@@ -57,7 +58,7 @@ public class ProjectService {
     private final ALSRepository alsRepository;
     private final EmployeeRepository employeeRepository;
     private final ALSService alsService;
-    private final EmployeeService employeeService;
+    private final CurrentEmployeeProvider currentEmployeeProvider;
     private final SizeValidator sizeValidator;
     private final SizeBounds sizeBounds;
     private final String projectDefaultCompany;
@@ -67,7 +68,7 @@ public class ProjectService {
             ALSRepository alsRepository,
             EmployeeRepository employeeRepository,
             ALSService alsService,
-            EmployeeService employeeService,
+            CurrentEmployeeProvider currentEmployeeProvider,
             SizeValidator sizeValidator,
             SizeBounds sizeBounds,
             @Value("${project.company.default:Заказчик}") String projectDefaultCompany
@@ -76,7 +77,7 @@ public class ProjectService {
         this.alsRepository = alsRepository;
         this.employeeRepository = employeeRepository;
         this.alsService = alsService;
-        this.employeeService = employeeService;
+        this.currentEmployeeProvider = currentEmployeeProvider;
         this.sizeValidator = sizeValidator;
         this.sizeBounds = sizeBounds;
         this.projectDefaultCompany = projectDefaultCompany;
@@ -154,7 +155,7 @@ return projectRepository.findAllWithUsers()
     public Project initProject(String company) {
         logger.debug("Инициализация проекта: company={}", company);
 
-        Employee currentEmployee = employeeService.getCurrentEmployee();
+        Employee currentEmployee = currentEmployeeProvider.getCurrentEmployee();
         LocalDate today = LocalDate.now();
 
         Project project = new Project(
@@ -180,7 +181,7 @@ return projectRepository.findAllWithUsers()
         ProjectEntity existing = requested.getId() == null || requested.getId() <= 0 ? null
                 : projectRepository.findById(requested.getId()).orElseThrow(() ->
                 new NoSuchElementException("Проект с id " + requested.getId() + " не найден"));
-        Employee currentEmployee = employeeService.getCurrentEmployee();
+        Employee currentEmployee = currentEmployeeProvider.getCurrentEmployee();
         assertCanModifyProject(
                 existing != null,
                 existing == null || existing.getCreatedBy() == null
@@ -336,7 +337,7 @@ return projectRepository.findAllWithUsers()
         assertCanModifyProject(
                 true,
                 entity.getCreatedBy() == null ? null : entity.getCreatedBy().getId(),
-                employeeService.getCurrentEmployee()
+                currentEmployeeProvider.getCurrentEmployee()
         );
 
         projectRepository.delete(entity);
@@ -656,7 +657,7 @@ return projectRepository.findAllWithUsers()
                 ? null
                 : projectRepository.findById(requested.getId()).orElseThrow(() ->
                 new NoSuchElementException("Проект с id " + requested.getId() + " не найден"));
-        Employee currentEmployee = employeeService.getCurrentEmployee();
+        Employee currentEmployee = currentEmployeeProvider.getCurrentEmployee();
         assertCanModifyProject(
                 existing != null,
                 existing == null || existing.getCreatedBy() == null
@@ -781,7 +782,7 @@ return projectRepository.findAllWithUsers()
 
         ProjectEntity existing = projectRepository.findById(domain.getId()).orElseThrow(() ->
                 new NoSuchElementException("Проект с id " + domain.getId() + " не найден"));
-        Employee currentEmployee = employeeService.getCurrentEmployee();
+        Employee currentEmployee = currentEmployeeProvider.getCurrentEmployee();
         assertCanModifyProject(
                 existing != null,
                 existing == null || existing.getCreatedBy() == null
