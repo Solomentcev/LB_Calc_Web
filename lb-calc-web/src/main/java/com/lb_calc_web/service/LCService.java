@@ -279,6 +279,9 @@ public class LCService {
     /** Удаляет LC, если он не используется ни в одной конфигурации ALS. */
     @Transactional
     public void deleteLC(Long id) {
+        if (id == null || id <= 0) {
+            throw new NoSuchElementException("LC с id=" + id + " не найден");
+        }
         if (lcRepository.existsInALS(id)) {
             throw new IllegalStateException(
                     "Нельзя удалить LC с id=" + id + ": модуль используется в конфигурациях ALS");
