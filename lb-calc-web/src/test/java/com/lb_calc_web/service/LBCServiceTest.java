@@ -271,6 +271,15 @@ class LBCServiceTest {
     }
 
     @Test
+    void deleteLBC_shouldRejectInvalidIdBeforeRepositoryAccess() {
+        assertThrows(java.util.NoSuchElementException.class, () -> service.deleteLBC(null));
+        assertThrows(java.util.NoSuchElementException.class, () -> service.deleteLBC(0L));
+        assertThrows(java.util.NoSuchElementException.class, () -> service.deleteLBC(-1L));
+
+        verifyNoInteractions(repository);
+    }
+
+    @Test
     void deleteLBC_whenUsedInALS_shouldNotLoadEntity() {
         when(repository.existsInALS(31L)).thenReturn(true);
 
