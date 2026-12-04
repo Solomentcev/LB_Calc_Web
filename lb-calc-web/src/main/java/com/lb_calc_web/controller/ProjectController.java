@@ -640,7 +640,7 @@ public class ProjectController
         LB lbDomain = domainALS.getModules().stream()
                 .filter(LB.class::isInstance)
                 .map(LB.class::cast)
-                .filter(module -> lbId.equals(module.getId()))
+                .filter(module -> lbId.equals(module.getInstanceId()))
                 .findFirst()
                 .orElseThrow(() -> new NoSuchElementException(
                         "LB с id " + lbId + " не найден в ALS " + alsId));
@@ -663,7 +663,7 @@ public class ProjectController
     public String refreshLB(@PathVariable Long projectId, @PathVariable Long alsId,
                             @PathVariable Long lbId, @ModelAttribute("lb") LBDTO lb,
                             Model model) {
-        lb.setId(lbId);
+        lb.setInstanceId(lbId);
         com.lb_calc_web.domain.model.Project preview;
         LB replacement = null;
         try {
@@ -708,7 +708,7 @@ public class ProjectController
     ) {
         LB replacement = null;
         try {
-            lb.setId(lbId);
+            lb.setInstanceId(lbId);
             replacement = LBDtoMapper.toDomain(lb, sizeBounds);
             ALS savedALS = projectService.saveLBAtProject(
                     projectId,
