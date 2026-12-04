@@ -553,7 +553,7 @@ public class ProjectRestController {
             @RequestBody @Valid LBDTO lb
     ) {
 
-            lb.setId(lbId);
+            lb.setInstanceId(lbId);
 
             LB replacement = LBDtoMapper.toDomain(lb, sizeBounds);
             ALS originalALS = projectService.findALSInProject(projectId, alsId);
@@ -563,7 +563,7 @@ public class ProjectRestController {
                     .toList();
             int lbIndex = -1;
             for (int index = 0; index < originalLBs.size(); index++) {
-                if (lbId.equals(originalLBs.get(index).getId())) {
+                if (lbId.equals(originalLBs.get(index).getInstanceId())) {
                     lbIndex = index;
                     break;
                 }
@@ -592,7 +592,7 @@ public class ProjectRestController {
                             HttpHeaders.LOCATION,
                             "/api/v1/projects/" + projectId
                                     + "/als/" + savedALS.getId()
-                                    + "/lb/" + savedLB.getId()
+                                    + "/lb/" + savedLB.getInstanceId()
                     )
                     .body(ApiResponse.success(
                             "LB updated successfully",
