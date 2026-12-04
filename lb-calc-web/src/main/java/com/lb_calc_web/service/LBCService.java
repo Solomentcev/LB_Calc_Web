@@ -166,6 +166,12 @@ public class LBCService {
 
     /** Проверяет комплектацию и геометрию LBC перед сохранением в каталоге или составе ALS. */
     public void validateForSave(LBC domain) {
+        LBC existing = domain.getId() == null ? null : findById(domain.getId());
+        validateForSave(domain, existing);
+    }
+
+    /** Проверяет конфигурацию, используя уже загруженную исходную модель. */
+    private void validateForSave(LBC domain, LBC existing) {
         logger.debug("Проверка LBC перед сохранением: id={}", domain == null ? null : domain.getId());
 
         Objects.requireNonNull(domain, "LBC не должен быть null");
@@ -176,8 +182,8 @@ public class LBCService {
         }
 
         ControlConfiguration configuration = domain.getControlConfiguration();
-        ControlConfiguration fallback = domain.getId() == null
-                ? null : findById(domain.getId()).getControlConfiguration();
+        ControlConfiguration fallback = existing == null
+                ? null : existing.getControlConfiguration();
         boolean canReuseFallback = fallback != null
                 && (configuration.equals(fallback)
                 || (configuration.getEquipment().isEmpty()
@@ -207,17 +213,17 @@ public class LBCService {
     /** Проверяет и сохраняет доменную конфигурацию LBC. */
     @Transactional
     public LBC saveLBC(LBC domain) {
-        validateForSave(domain);
+        Objects.requireNonNull(domain, "LBC не должен быть null");
+        Optional<LBCEntity> existing = domain.getId() == null
+                ? Optional.empty()
+                : Optional.of(lbcRepository.findEntityById(domain.getId()));
+        LBC fallback = existing
+                .map(entity -> LBCEntityMapper.toDomain(entity, sizeBounds))
+                .orElse(null);
+        validateForSave(domain, fallback);
         logger.info("Сохранение LBC: id={}, type={}", domain.getId(), domain.getTypeLb().getType());
 
         findOrCreateLockService.acquire();
-        Optional<LBCEntity> existing = domain.getId() == null
-                ? Optional.empty()
-                : lbcRepository.findById(domain.getId());
-        if (domain.getId() != null && existing.isEmpty()) {
-            throw new NoSuchElementException("LBC с id=" + domain.getId() + " не найден");
-        }
-
         TypeLb typeLb = domain.getTypeLb();
         Optional<LBCEntity> duplicate = lbcRepository.findCandidates(
                         domain.getHeight(), domain.getWidth(), domain.getDepth(),
