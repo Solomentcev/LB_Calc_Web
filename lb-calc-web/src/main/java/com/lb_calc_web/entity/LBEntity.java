@@ -2,6 +2,7 @@ package com.lb_calc_web.entity;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import org.hibernate.annotations.BatchSize;
 
 /**
@@ -19,7 +20,19 @@ import org.hibernate.annotations.BatchSize;
  */
 @Entity
 @BatchSize(size = 50)
-@Table(name = "lb")
+@Table(
+        name = "lb",
+        uniqueConstraints = @UniqueConstraint(
+                name = "uk_lb_configuration",
+                columnNames = {
+                        "height", "width", "depth",
+                        "upper_frame", "bottom_frame",
+                        "color_body", "color_door",
+                        "type", "door_thickness",
+                        "direction_door_opening", "count_cells"
+                }
+        )
+)
 public class LBEntity extends StorageModuleEntity {
 
     /**
