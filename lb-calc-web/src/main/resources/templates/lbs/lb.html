@@ -38,7 +38,7 @@
         <button type="submit" hidden formnovalidate data-form-refresh
                 th:formaction="${pageContext == 'CATALOG'} ? @{/lbs/refresh} :
                     (${pageContext == 'ALS_CATALOG'} ?
-                    @{/alss/{alsId}/lbs/{lbId}/refresh(alsId=${als.id},lbId=${lb.id})} :
+                    @{/alss/{alsId}/lbs/{lbId}/refresh(alsId=${als.id},lbId=${lb.instanceId})} :
                     @{/projects/{projectId}/alss/{alsId}/lbs/{lbId}/refresh(projectId=${projectId},alsId=${alsId},lbId=${lbId})})">
         </button>
 
