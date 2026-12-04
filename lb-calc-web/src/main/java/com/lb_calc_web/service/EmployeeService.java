@@ -21,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.Objects;
 
 /** Сервис загрузки, изменения и поиска учётных записей и профилей сотрудников. */
@@ -108,6 +109,9 @@ public class EmployeeService {
     @Transactional(readOnly = true)
     public Employee findById(Long id) {
         logger.debug("Поиск сотрудника: id={}", id);
+        if (id == null || id <= 0) {
+            throw new NoSuchElementException("Сотрудник с id=" + id + " не найден");
+        }
 
         EmployeeEntity entity = employeeRepository.findEntityById(id);
 
