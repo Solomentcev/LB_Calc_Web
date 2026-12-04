@@ -26,7 +26,6 @@ import org.springframework.data.jpa.domain.Specification;
 
 import java.lang.reflect.Field;
 import java.util.List;
-import java.util.ArrayList;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -308,7 +307,6 @@ LC restored = LCDtoMapper.toDomain(dto, TestDataFactory.createSizeBounds());
     private void stubEquipment(List<Equipment> models) throws Exception {
         Field idField = EquipmentEntity.class.getDeclaredField("id");
         idField.setAccessible(true);
-        List<EquipmentEntity> entities = new ArrayList<>();
         for (var model : models) {
             EquipmentEntity entity = EquipmentEntityMapper.toEntity(model);
             idField.set(entity, model.getId());
@@ -336,6 +334,8 @@ LC restored = LCDtoMapper.toDomain(dto, TestDataFactory.createSizeBounds());
         assertEquals(55L, result.getId());
         verify(repository).findById(55L);
         verify(lockService).acquire();
+        verify(equipmentService, never()).findAll();
+        verify(equipmentRepository, times(2)).getReferenceById(anyLong());
         verify(repository).save(any(LCEntity.class));
     }
 
