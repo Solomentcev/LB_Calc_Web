@@ -9,6 +9,7 @@ import com.lb_calc_web.domain.model.Employee;
 import com.lb_calc_web.mapper.dto.EmployeeDtoMapper;
 import com.lb_calc_web.service.AuthService;
 import com.lb_calc_web.service.EmployeeService;
+import com.lb_calc_web.security.EmployeePrincipal;
 import jakarta.validation.Valid;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -16,6 +17,7 @@ import jakarta.validation.constraints.Positive;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -245,10 +247,12 @@ public class EmployeeRestController {
     @Operation(summary = "Получить свой профиль")
     @GetMapping("/me")
     @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<ApiResponse<EmployeeDTO>> getCurrentProfile() {
+    public ResponseEntity<ApiResponse<EmployeeDTO>> getCurrentProfile(
+            @AuthenticationPrincipal EmployeePrincipal principal
+    ) {
 
             return ResponseEntity.ok(
-                    ApiResponse.success(EmployeeDtoMapper.toDto(employeeService.getCurrentEmployee()))
+                    ApiResponse.success(EmployeeDtoMapper.toDto(employeeService.findById(principal.getId())))
             );
 
     }
@@ -288,14 +292,14 @@ public class EmployeeRestController {
     @PutMapping("/me/password")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ApiResponse<Void>> changeCurrentPassword(
-            @RequestBody @Valid ChangePasswordDTO passwordDTO
+            @RequestBody @Valid ChangePasswordDTO passwordDTO,
+            @AuthenticationPrincipal EmployeePrincipal principal
     ) {
         if (!passwordDTO.getPassword().equals(passwordDTO.getConfirmPassword())) {
             throw new IllegalArgumentException("Пароли не совпадают");
         }
 
-            Employee currentEmployee = employeeService.getCurrentEmployee();
-            authService.changePassword(currentEmployee.getId(), passwordDTO.getPassword());
+            authService.changePassword(principal.getId(), passwordDTO.getPassword());
             return ResponseEntity.ok(
                     ApiResponse.success("Пароль успешно изменён")
             );

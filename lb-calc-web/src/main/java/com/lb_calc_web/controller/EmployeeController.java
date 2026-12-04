@@ -10,8 +10,10 @@ import com.lb_calc_web.mapper.dto.EmployeeDtoMapper;
 import com.lb_calc_web.service.AuthService;
 import com.lb_calc_web.service.EmployeeCatalogFilter;
 import com.lb_calc_web.service.EmployeeService;
+import com.lb_calc_web.security.EmployeePrincipal;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.data.domain.Pageable;
 
@@ -51,9 +53,12 @@ public class EmployeeController {
 
     /** Отображает профиль текущего аутентифицированного сотрудника. */
     @GetMapping("/myprofile")
-    public String myProfile(Model model) {
+    public String myProfile(
+            @AuthenticationPrincipal EmployeePrincipal principal,
+            Model model
+    ) {
 
-        EmployeeDTO employee = EmployeeDtoMapper.toDto(employeeService.getCurrentEmployee());
+        EmployeeDTO employee = EmployeeDtoMapper.toDto(employeeService.findById(principal.getId()));
 
         model.addAttribute(
                 "employee",
@@ -66,7 +71,8 @@ public class EmployeeController {
     /** Отображает форму смены пароля текущего сотрудника. */
     @GetMapping("/myprofile/changepassword")
     public String changePasswordForm(
-            Model model
+            Model model,
+            @AuthenticationPrincipal EmployeePrincipal principal
     ) {
 
         model.addAttribute(
@@ -116,10 +122,8 @@ public class EmployeeController {
 
         try {
 
-            Employee employee = employeeService.getCurrentEmployee();
-
             authService.changePassword(
-                    employee.getId(),
+                    principal.getId(),
                     changePasswordDTO.getPassword()
             );
 
