@@ -9,6 +9,8 @@ import org.hibernate.annotations.BatchSize;
 
 import java.util.EnumSet;
 import java.util.HashSet;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Set;
 import java.util.Objects;
 
@@ -79,16 +81,24 @@ public class LCEntity extends ModuleEntity {
 
     public void setEquipment(Set<EquipmentQuantityEmbeddable> equipment) {
         Objects.requireNonNull(equipment, "Состав оборудования LC не должен быть null");
-        Set<Long> equipmentIds = new HashSet<>();
+        Map<Long, Integer> requestedQuantities = new HashMap<>();
         for (EquipmentQuantityEmbeddable item : equipment) {
             Objects.requireNonNull(item, "Позиция оборудования LC не должна быть null");
             Long id = Objects.requireNonNull(
                     item.getEquipment().getId(),
                     "Физическая модель оборудования должна быть сохранена до привязки к LC");
-            if (!equipmentIds.add(id)) {
+            if (requestedQuantities.putIfAbsent(id, item.getQuantity()) != null) {
                 throw new IllegalArgumentException(
                         "Модель оборудования LC не может быть указана несколько раз: " + id);
             }
+        }
+
+        Map<Long, Integer> currentQuantities = new HashMap<>();
+        for (EquipmentQuantityEmbeddable item : this.equipment) {
+            currentQuantities.put(item.getEquipment().getId(), item.getQuantity());
+        }
+        if (currentQuantities.equals(requestedQuantities)) {
+            return;
         }
         this.equipment.clear();
         this.equipment.addAll(equipment);
