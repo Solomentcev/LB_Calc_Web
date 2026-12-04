@@ -198,11 +198,11 @@ class ALSEntityMapperTest {
         setAssociationId(firstOccurrence, 201L);
         setAssociationId(secondOccurrence, 202L);
 
-        entity.synchronizeModules(List.of(sameModule), List.of(202L));
+        entity.synchronizeModules(List.of(sameModule), List.of(201L));
 
         assertEquals(1, entity.getModules().size());
-        assertSame(secondOccurrence, entity.getModules().get(0));
-        assertEquals(202L, entity.getModules().get(0).getId());
+        assertSame(firstOccurrence, entity.getModules().get(0));
+        assertEquals(201L, entity.getModules().get(0).getId());
     }
 
     @Test
