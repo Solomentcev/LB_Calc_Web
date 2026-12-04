@@ -215,6 +215,7 @@ public class LBCService {
     @Transactional
     public LBC saveLBC(LBC domain) {
         Objects.requireNonNull(domain, "LBC не должен быть null");
+        findOrCreateLockService.acquire();
         Optional<LBCEntity> existing = domain.getId() == null
                 ? Optional.empty()
                 : lbcRepository.findById(domain.getId());
@@ -227,7 +228,6 @@ public class LBCService {
         validateForSave(domain, fallback);
         logger.info("Сохранение LBC: id={}, type={}", domain.getId(), domain.getTypeLb().getType());
 
-        findOrCreateLockService.acquire();
         TypeLb typeLb = domain.getTypeLb();
         Optional<LBCEntity> duplicate = lbcRepository.findCandidates(
                         domain.getHeight(), domain.getWidth(), domain.getDepth(),
