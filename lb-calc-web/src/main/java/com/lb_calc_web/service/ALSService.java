@@ -413,7 +413,7 @@ public class ALSService {
 
     /** Заменяет LBC на LC и сохраняет обновлённую ALS. */
     @Transactional
-    public ALS replaceWithNewLCandSaveALS(Long alsId) {
+    public ALS replaceWithNewLCAndSaveALS(Long alsId) {
         logger.debug("Преобразование LBC в LC с сохранением АКХ: alsId={}", alsId);
 
         return updateExistingALS(alsId, this::replaceWithNewLC);
@@ -438,7 +438,7 @@ public class ALSService {
 
     /** Добавляет LB в сохранённую ALS и сохраняет обновлённую конфигурацию. */
     @Transactional
-    public ALS addNewLBandSaveALS(Long alsId) {
+    public ALS addNewLBAndSaveALS(Long alsId) {
         logger.debug("Добавление LB с сохранением АКХ: alsId={}", alsId);
 
         return updateExistingALS(alsId, this::addNewLB);
@@ -446,7 +446,7 @@ public class ALSService {
 
     /** Удаляет выбранный LB из сохранённой ALS и сохраняет результат. */
     @Transactional
-    public ALS deleteLBandSaveALS(Long alsId, Long lbId) {
+    public ALS deleteLBAndSaveALS(Long alsId, Long lbId) {
         logger.debug("Удаление LB с сохранением АКХ: alsId={}, lbId={}", alsId, lbId);
 
         return updateExistingALS(alsId, als -> deleteLB(als, lbId));
@@ -454,7 +454,7 @@ public class ALSService {
 
     /** Заменяет выбранный LB в сохранённой ALS и сохраняет результат. */
     @Transactional
-    public ALS replaceLBandSaveALS(Long alsId, Long lbId, LB replacement) {
+    public ALS replaceLBAndSaveALS(Long alsId, Long lbId, LB replacement) {
         logger.debug("Замена LB с сохранением АКХ: alsId={}, lbId={}", alsId, lbId);
 
         Objects.requireNonNull(replacement, "Новый LB не должен быть null");
@@ -493,7 +493,7 @@ public class ALSService {
 
     /** Заменяет управляющий модуль на новый LBC и сохраняет ALS. */
     @Transactional
-    public ALS replaceWithNewLBCandSaveALS(Long alsId) {
+    public ALS replaceWithNewLBCAndSaveALS(Long alsId) {
         logger.debug("Замена модуля управления на LBC с сохранением АКХ: alsId={}", alsId);
 
         return updateExistingALS(alsId, this::replaceWithNewLBC);
