@@ -123,8 +123,7 @@ public class ProjectController
      */
     @GetMapping("/create")
     public String createProject(
-            Model model
-    ,
+            Model model,
             @AuthenticationPrincipal EmployeePrincipal principal) {
         ProjectDTO project = ProjectDtoMapper.toDto(projectService.createProject(principal.getId()), sizeBounds);
         project.setId(0L);
@@ -180,8 +179,7 @@ public class ProjectController
     public String saveProject(
             @PathVariable Long id,
             @ModelAttribute("project") ProjectDTO project,
-            Model model
-    ,
+            Model model,
             @AuthenticationPrincipal EmployeePrincipal principal) {
         try {
             /*
@@ -217,8 +215,7 @@ public class ProjectController
     public String addALS(
             @PathVariable Long id,
             @ModelAttribute("project") ProjectDTO draft,
-            Model model
-    ,
+            Model model,
             @AuthenticationPrincipal EmployeePrincipal principal) {
         /*
          * Проект с ID 0 ещё не сохранён. В этом сценарии добавляем
@@ -245,14 +242,12 @@ public class ProjectController
     @PostMapping("/{projectId}/alss/{alsId}/delete")
     public String deleteALS(
             @PathVariable Long projectId,
-            @PathVariable Long alsId
-    ,
+            @PathVariable Long alsId,
             @AuthenticationPrincipal EmployeePrincipal principal) {
         com.lb_calc_web.domain.model.Project project =
                 projectService.deleteALSAndSaveProject(
                         projectId,
-                        alsId
-                ,
+                        alsId,
                     principal.getId());
 
         return "redirect:/projects/"
@@ -332,8 +327,7 @@ public class ProjectController
             @PathVariable Long projectId,
             @PathVariable Long alsId,
             @ModelAttribute("als") ALSDTO als,
-            Model model
-    ,
+            Model model,
             @AuthenticationPrincipal EmployeePrincipal principal) {
         ALS replacement = null;
         try {
@@ -343,8 +337,7 @@ public class ProjectController
             ALS savedALS = projectService.replaceALSAndSaveProject(
                     projectId,
                     alsId,
-                    replacement
-            ,
+                    replacement,
                     principal.getId());
 
             return "redirect:/projects/"
@@ -466,8 +459,7 @@ public class ProjectController
             @PathVariable Long alsId,
             @PathVariable Long lcId,
             @ModelAttribute("lc") LCDTO lc,
-            Model model
-    ,
+            Model model,
             @AuthenticationPrincipal EmployeePrincipal principal) {
         LC replacement = null;
         try {
@@ -600,8 +592,7 @@ public class ProjectController
             @PathVariable Long alsId,
             @PathVariable Long lbcId,
             @ModelAttribute("lbc") LBCDTO lbc,
-            Model model
-    ,
+            Model model,
             @AuthenticationPrincipal EmployeePrincipal principal) {
         LBC replacement = null;
         try {
@@ -723,8 +714,7 @@ public class ProjectController
             @PathVariable Long alsId,
             @PathVariable Long lbId,
             @ModelAttribute("lb") LBDTO lb,
-            Model model
-    ,
+            Model model,
             @AuthenticationPrincipal EmployeePrincipal principal) {
         LB replacement = null;
         try {
@@ -734,8 +724,7 @@ public class ProjectController
                     projectId,
                     alsId,
                     lbId,
-                    replacement
-            ,
+                    replacement,
                     principal.getId());
 
             return "redirect:/projects/"
@@ -789,14 +778,12 @@ public class ProjectController
     )
     public String replaceLBC(
             @PathVariable Long projectId,
-            @PathVariable Long alsId
-    ,
+            @PathVariable Long alsId,
             @AuthenticationPrincipal EmployeePrincipal principal) {
         ALS als =
                 projectService.replaceWithNewLBCAtProject(
                         projectId,
-                        alsId
-                ,
+                        alsId,
                     principal.getId());
 
         return "redirect:/projects/"
@@ -811,8 +798,7 @@ public class ProjectController
     @PostMapping("/{projectId}/alss/{alsId}/replaceLC")
     public String replaceLBCWithLC(
             @PathVariable Long projectId,
-            @PathVariable Long alsId
-    ,
+            @PathVariable Long alsId,
             @AuthenticationPrincipal EmployeePrincipal principal) {
         ALS als = projectService.replaceWithNewLCAtProject(projectId, alsId,
                     principal.getId());
@@ -827,14 +813,12 @@ public class ProjectController
     )
     public String addLB(
             @PathVariable Long projectId,
-            @PathVariable Long alsId
-    ,
+            @PathVariable Long alsId,
             @AuthenticationPrincipal EmployeePrincipal principal) {
         ALS als =
                 projectService.addLBAtProject(
                         projectId,
-                        alsId
-                ,
+                        alsId,
                     principal.getId());
 
         return "redirect:/projects/"
@@ -852,15 +836,13 @@ public class ProjectController
     public String deleteLB(
             @PathVariable Long projectId,
             @PathVariable Long alsId,
-            @PathVariable Long lbId
-    ,
+            @PathVariable Long lbId,
             @AuthenticationPrincipal EmployeePrincipal principal) {
         ALS als =
                 projectService.deleteLBAtProject(
                         projectId,
                         alsId,
-                        lbId
-                ,
+                        lbId,
                     principal.getId());
 
         return "redirect:/projects/"
