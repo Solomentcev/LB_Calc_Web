@@ -155,15 +155,15 @@ public class LCService {
     public void validateForSave(LC domain) {
         logger.debug("Проверка LC перед сохранением: id={}", domain == null ? null : domain.getId());
         Objects.requireNonNull(domain, "LC не должен быть null");
-        LC existing = domain.getId() == null ? null : findById(domain.getId());
-        validateForSave(domain, existing);
+        prepareForSave(domain);
+        validatePreparedForSave(domain);
     }
 
-    /** Проверяет конфигурацию, используя уже загруженную исходную модель. */
-    private void validateForSave(LC domain, LC existing) {
-        logger.debug("Проверка LC перед сохранением: id={}", domain == null ? null : domain.getId());
-
+    /** Подготавливает комплектацию модуля с учётом ранее сохранённой конфигурации. */
+    private void prepareForSave(LC domain) {
+        logger.debug("Подготовка LC перед сохранением: id={}", domain == null ? null : domain.getId());
         Objects.requireNonNull(domain, "LC не должен быть null");
+        LC existing = domain.getId() == null ? null : findById(domain.getId());
         ControlConfiguration configuration = domain.getControlConfiguration();
         ControlConfiguration fallback = existing == null
                 ? null : existing.getControlConfiguration();
@@ -172,21 +172,11 @@ public class LCService {
                 || (configuration.getEquipment().isEmpty()
                 && configuration.getFunctionalConfiguration().equals(fallback.getFunctionalConfiguration())));
         if (canReuseFallback) {
-            configuration = fallback.copy();
-            domain.setControlConfiguration(configuration);
+            domain.setControlConfiguration(fallback.copy());
         } else {
             configuration.prepareFunctionalEquipment(fallback, equipmentService.findAll());
             domain.setControlConfiguration(configuration);
         }
-        try {
-            configuration.validateEquipmentRequirements();
-        } catch (IllegalStateException exception) {
-            ValidationResult result = new ValidationResult("LC", domain.getId());
-            result.addError("domainModel", exception.getMessage(), null, null, null);
-            throw new ValidationSizeException(result);
-        }
-
-        validatePreparedForSave(domain);
     }
 
 
@@ -214,12 +204,12 @@ public class LCService {
         logger.debug("Сохранение LC с блокировкой: id={}", domain == null ? null : domain.getId());
         Objects.requireNonNull(domain, "LC не должен быть null");
         findOrCreateLockService.acquire();
-        validateForSave(domain);
+        prepareForSave(domain);
         return saveLCWithinLockedTransaction(domain);
     }
 
     /**
-     * Сохраняет модуль в транзакции, в которой уже получена общая блокировка Find-or-Create.
+     * Сохраняет уже подготовленный модуль в транзакции с общей блокировкой Find-or-Create.
      */
     @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
     LC saveLCWithinLockedTransaction(LC domain) {
@@ -269,7 +259,7 @@ public class LCService {
     }
 
 
-    /** Разрешает выбранные модели оборудования одним запросом к каталогу. */
+    /** Возвращает ссылки на выбранные модели оборудования без повторной загрузки каталога. */
     private Map<Long, EquipmentEntity> resolveEquipmentEntities(LC domain) {
         logger.debug("Разрешение моделей оборудования LC: id={}", domain == null ? null : domain.getId());
         java.util.Set<Long> equipmentIds = domain.getControlConfiguration().getEquipment().keySet().stream()
