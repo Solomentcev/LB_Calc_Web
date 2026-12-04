@@ -182,6 +182,7 @@ public class ALSService {
     @Transactional
     public ALS saveALS(ALS domain) {
         Objects.requireNonNull(domain, "ALS не должен быть null");
+        findOrCreateLockService.acquire();
         Optional<ALSEntity> existing = domain.getId() == null
                 ? Optional.empty()
                 : Optional.of(alsRepository.findEntityById(domain.getId()));
@@ -190,7 +191,6 @@ public class ALSService {
                 .orElse(null);
         ALS prepared = prepareConfiguration(existingDomain, domain);
         validatePreparedForSave(prepared);
-        findOrCreateLockService.acquire();
         return persistALS(domain, prepared, existing);
     }
 
