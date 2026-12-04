@@ -99,7 +99,7 @@ class ProjectServiceTest {
         Employee employee = new Employee(1L, "Иван", "Иванов", "ivan@example.com",
                 java.time.LocalDate.of(2026, 9, 18), Role.ROLE_MANAGER);
         when(employeeService.getCurrentEmployee()).thenReturn(employee);
-        when(alsService.findById(10L)).thenReturn(TestDataFactory.validALS(10L));
+        when(alsService.findByIds(anyList())).thenReturn(List.of(TestDataFactory.validALS(10L)));
         com.lb_calc_web.service.validation.ValidationResult validation =
                 new com.lb_calc_web.service.validation.ValidationResult("ALS", 10L);
         validation.addError("height", "Некорректная высота", 10, 100, 3000);
