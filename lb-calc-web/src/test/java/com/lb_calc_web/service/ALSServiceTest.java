@@ -2,6 +2,7 @@ package com.lb_calc_web.service;
 
 import com.lb_calc_web.TestDataFactory;
 import com.lb_calc_web.domain.model.ALS;
+import com.lb_calc_web.domain.attributes.Colors;
 import com.lb_calc_web.domain.model.LB;
 import com.lb_calc_web.domain.model.LC;
 import com.lb_calc_web.domain.model.ControlConfiguration;
@@ -9,6 +10,8 @@ import com.lb_calc_web.domain.attributes.TypeLb;
 import com.lb_calc_web.dto.ALSDTO;
 import com.lb_calc_web.mapper.dto.ALSDtoMapper;
 import com.lb_calc_web.entity.ALSEntity;
+import com.lb_calc_web.entity.LBEntity;
+import com.lb_calc_web.entity.LCEntity;
 import com.lb_calc_web.entity.ModuleEntity;
 import com.lb_calc_web.mapper.entity.ALSEntityMapper;
 import com.lb_calc_web.mapper.entity.ModuleEntityMapper;
@@ -260,6 +263,42 @@ class ALSServiceTest {
         verify(alsRepository).findEntityById(77L);
         verify(lbRepository, never()).findEntityById(anyLong());
         verify(lcRepository, never()).findEntityById(anyLong());
+        verify(lockService, times(1)).acquire();
+    }
+
+    @Test
+    void savePreparedALSBatch_shouldReuseSharedStorageModuleAcrossConfigurations() {
+        ALS first = TestDataFactory.validALS(null);
+        ALS second = first.copy();
+        second.getLC().setColorBody(Colors.White);
+
+        when(alsRepository.findCandidates(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(),
+                any(), any(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(),
+                any(), any()))
+                .thenReturn(List.of());
+
+        when(lbService.saveLBWithinLockedTransaction(any())).thenAnswer(invocation -> {
+            LB saved = invocation.getArgument(0);
+            saved.setId(901L);
+            return saved;
+        });
+        when(lbRepository.getReferenceById(901L)).thenReturn(mock(LBEntity.class));
+
+        long[] nextLcId = {902L};
+        when(lcService.saveLCWithinLockedTransaction(any())).thenAnswer(invocation -> {
+            LC saved = invocation.getArgument(0);
+            saved.setId(nextLcId[0]++);
+            return saved;
+        });
+        when(lcRepository.getReferenceById(anyLong())).thenReturn(mock(LCEntity.class));
+        when(alsRepository.save(any(ALSEntity.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        List<ALS> saved = service.savePreparedALSBatch(List.of(first, second));
+
+        assertEquals(2, saved.size());
+        verify(lbService, times(1)).saveLBWithinLockedTransaction(any(LB.class));
+        verify(lcService, times(2)).saveLCWithinLockedTransaction(any(LC.class));
         verify(lockService, times(1)).acquire();
     }
 
