@@ -288,8 +288,16 @@ public class ALSService {
         ALSEntity entity;
         if (existing.isPresent()) {
             entity = existing.get();
-            entity.moveModuleOrdersToTemporary();
-            alsRepository.flush();
+            List<Long> existingInstanceIds = entity.getModules().stream()
+                    .map(com.lb_calc_web.entity.ALSModuleEntity::getId)
+                    .toList();
+            List<Long> requestedInstanceIds = domain.getModules().stream()
+                    .map(Module::getInstanceId)
+                    .toList();
+            if (!existingInstanceIds.equals(requestedInstanceIds)) {
+                entity.moveModuleOrdersToTemporary();
+                alsRepository.flush();
+            }
             ALSEntityMapper.updateEntity(domain, entity, moduleEntities);
         } else {
             entity = ALSEntityMapper.toEntity(domain, moduleEntities);
