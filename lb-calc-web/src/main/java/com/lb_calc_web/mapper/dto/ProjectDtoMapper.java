@@ -49,6 +49,15 @@ public final class ProjectDtoMapper {
 
     /** Преобразует доменный проект в DTO, включая состав и количество ALS. */
     public static ProjectDTO toDto(Project domain) {
+        return mapProject(domain, null);
+    }
+
+    /** Преобразует проект в DTO и добавляет изображения конфигураций ALS для представления. */
+    public static ProjectDTO toDto(Project domain, SizeBounds bounds) {
+        return mapProject(domain, bounds);
+    }
+
+    private static ProjectDTO mapProject(Project domain, SizeBounds bounds) {
         if (domain == null) {
             return null;
         }
@@ -109,7 +118,7 @@ public final class ProjectDtoMapper {
                     entry.getValue();
 
             ALSDTO quantityDto =
-                    ALSDtoMapper.toDto(als);
+                    ALSDtoMapper.toDto(als, bounds);
 
             quantityALS.put(
                     quantityDto,
@@ -139,11 +148,6 @@ public final class ProjectDtoMapper {
         );
 
         return dto;
-    }
-
-    /** Совместимый вызов преобразования без генерации изображений. */
-    public static ProjectDTO toDto(Project domain, SizeBounds bounds) {
-        return toDto(domain);
     }
 
     /**
