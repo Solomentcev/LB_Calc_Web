@@ -189,7 +189,6 @@ public class ALSService {
      * Сохраняет уже подготовленную конфигурацию без повторного разрешения оборудования.
      * Используется только внутри application-сценариев, которые выполнили prepareConfiguration.
      */
-    @Transactional
     ALS savePreparedALS(ALS domain) {
         Objects.requireNonNull(domain, "ALS не должен быть null");
         validatePreparedForSave(domain);
