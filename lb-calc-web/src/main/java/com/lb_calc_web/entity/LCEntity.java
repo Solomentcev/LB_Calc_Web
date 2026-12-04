@@ -24,7 +24,7 @@ public class LCEntity extends ModuleEntity {
     @ElementCollection(fetch = FetchType.LAZY)
     @CollectionTable(
             name = "lc_equipment",
-            joinColumns = @JoinColumn(name = "lc_id"),
+            joinColumns = @JoinColumn(name = "lc_id", nullable = false),
             uniqueConstraints = @UniqueConstraint(
                     name = "uk_lc_equipment",
                     columnNames = {"lc_id", "equipment_id"}
