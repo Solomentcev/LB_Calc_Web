@@ -439,7 +439,7 @@ public class ALSService {
     public ALS replaceWithNewLCandSaveALS(Long alsId) {
         logger.debug("Преобразование LBC в LC с сохранением АКХ: alsId={}", alsId);
 
-        return savePreparedALS(replaceWithNewLC(findById(alsId)));
+        return updateExistingALS(alsId, this::replaceWithNewLC);
     }
 
     /** Заменяет управляющий модуль ALS новым модулем LBC. */
