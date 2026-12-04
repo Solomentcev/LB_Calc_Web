@@ -214,8 +214,16 @@ public class LBCService {
     /** Проверяет и сохраняет доменную конфигурацию LBC. */
     @Transactional
     public LBC saveLBC(LBC domain) {
-        Objects.requireNonNull(domain, "LBC не должен быть null");
         findOrCreateLockService.acquire();
+        return saveLBCWithinLockedTransaction(domain);
+    }
+
+    /**
+     * Сохраняет модуль в транзакции, в которой уже получена общая блокировка Find-or-Create.
+     */
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
+    LBC saveLBCWithinLockedTransaction(LBC domain) {
+        Objects.requireNonNull(domain, "LBC не должен быть null");
         Optional<LBCEntity> existing = domain.getId() == null
                 ? Optional.empty()
                 : lbcRepository.findById(domain.getId());
@@ -264,7 +272,9 @@ public class LBCService {
         domain.setId(saved.getId());
         logger.info("LBC сохранён, id={}", saved.getId());
         return domain;
+    
     }
+
 
     /** Разрешает выбранные модели оборудования одним запросом к каталогу. */
     private Map<Long, EquipmentEntity> resolveEquipmentEntities(LBC domain) {
