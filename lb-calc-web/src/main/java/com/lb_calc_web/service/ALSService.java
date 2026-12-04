@@ -206,7 +206,7 @@ public class ALSService {
                 .orElse(null);
         ALS prepared = prepareConfiguration(existingDomain, domain);
         validatePreparedForSave(prepared);
-        return persistALS(domain, prepared, existing);
+        return persistALS(domain, prepared, existing, new ArrayList<>(), new ArrayList<>());
     }
 
     /**
@@ -216,7 +216,7 @@ public class ALSService {
     ALS savePreparedALS(ALS domain) {
         Objects.requireNonNull(domain, "ALS не должен быть null");
         findOrCreateLockService.acquire();
-        return savePreparedALSWithinLockedTransaction(domain);
+        return savePreparedALSWithinLockedTransaction(domain, new ArrayList<>(), new ArrayList<>());
     }
 
     /**
@@ -232,27 +232,37 @@ public class ALSService {
 
         logger.debug("Пакетное сохранение подготовленных ALS: count={}", requested.size());
         findOrCreateLockService.acquire();
+
+        List<Module> resolvedDomains = new ArrayList<>();
+        List<ModuleEntity> resolvedEntities = new ArrayList<>();
         return requested.stream()
-                .map(this::savePreparedALSWithinLockedTransaction)
+                .map(domain -> savePreparedALSWithinLockedTransaction(
+                        domain, resolvedDomains, resolvedEntities))
                 .toList();
     }
 
     /** Сохраняет одну подготовленную ALS при уже полученной блокировке Find-or-Create. */
-    private ALS savePreparedALSWithinLockedTransaction(ALS domain) {
+    private ALS savePreparedALSWithinLockedTransaction(
+            ALS domain,
+            List<Module> resolvedDomains,
+            List<ModuleEntity> resolvedEntities
+    ) {
         logger.debug("Сохранение подготовленной ALS: id={}", domain == null ? null : domain.getId());
         Objects.requireNonNull(domain, "ALS не должен быть null");
         validatePreparedForSave(domain);
         Optional<ALSEntity> existing = domain.getId() == null
                 ? Optional.empty()
                 : Optional.of(alsRepository.findEntityById(domain.getId()));
-        return persistALS(domain, domain, existing);
+        return persistALS(domain, domain, existing, resolvedDomains, resolvedEntities);
     }
 
     /** Выполняет persistence-сценарий для уже проверенной доменной конфигурации. */
     private ALS persistALS(
             ALS requested,
             ALS domain,
-            Optional<ALSEntity> existing
+            Optional<ALSEntity> existing,
+            List<Module> resolvedDomains,
+            List<ModuleEntity> resolvedEntities
     ) {
         logger.debug("Сохранение ALS в хранилище: requestedId={}, domainId={}, existing={}",
                 requested == null ? null : requested.getId(),
@@ -270,8 +280,6 @@ public class ALSService {
             return domain;
         }
 
-        List<Module> resolvedDomains = new ArrayList<>();
-        List<ModuleEntity> resolvedEntities = new ArrayList<>();
         List<ModuleEntity> moduleEntities = domain.getModules().stream()
                 .map(module -> resolveModule(module, resolvedDomains, resolvedEntities))
                 .toList();
