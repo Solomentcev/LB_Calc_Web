@@ -330,6 +330,21 @@ class ControlConfigurationTest {
 
 
     @Test
+    void prepareFunctionalEquipment_shouldRejectSelectedEquipmentMissingFromCatalog() {
+        Equipment selected = new Equipment(
+                8091L, EquipmentFunctionalType.ACCESS, AccessPurpose.RFID,
+                EquipmentCategory.RFID_READER, "Отсутствующий RFID", "", 0, 0, 0);
+        ControlConfiguration configuration = new ControlConfiguration(
+                functionalConfiguration(
+                        DisplayPurpose.NONE, Set.of(AccessPurpose.RFID),
+                        PaymentPurpose.NONE, PrinterPurpose.ABSENT),
+                Map.of(selected, 1));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> configuration.prepareFunctionalEquipment(null, java.util.List.of()));
+    }
+
+    @Test
     void prepareFunctionalEquipment_shouldPreservePreviousAlternativeForMissingRequirement() {
         FunctionalConfiguration functional = functionalConfiguration(
                 DisplayPurpose.INCH_10, Set.of(AccessPurpose.RFID),
