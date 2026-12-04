@@ -318,7 +318,7 @@ public class ALSService {
     public ALS deleteLB(ALS als, Long lbInstanceId) {
         logger.debug("Удаление LB из АКХ: alsId={}, instanceId={}", als == null ? null : als.getId(), lbInstanceId);
         Objects.requireNonNull(als, "ALS не должен быть null");
-        als.removeModuleAt(findLBIndex(als, lbInstanceId));
+        als.removeModuleAt(als.findLBIndexByInstanceId(lbInstanceId));
         return als;
     }
 
@@ -330,34 +330,6 @@ public class ALSService {
         Objects.requireNonNull(replacement, "Новый LB не должен быть null");
         als.replaceModuleAt(findLBIndex(als, lbInstanceId), replacement);
         return als;
-    }
-
-    /** Находит физическую позицию LB по ID вхождения; каталожный ID допускается только при однозначном совпадении. */
-    private int findLBIndex(ALS als, Long lbInstanceId) {
-        logger.debug("Поиск вхождения LB: alsId={}, instanceId={}", als == null ? null : als.getId(), lbInstanceId);
-        Objects.requireNonNull(lbInstanceId, "ID вхождения LB не должен быть null");
-        List<Module> modules = als.getModules();
-        for (int index = 0; index < modules.size(); index++) {
-            Module module = modules.get(index);
-            if (module instanceof LB lb && Objects.equals(lb.getInstanceId(), lbInstanceId)) return index;
-        }
-        boolean hasPersistedOccurrences = modules.stream()
-                .filter(LB.class::isInstance)
-                .map(LB.class::cast)
-                .anyMatch(lb -> lb.getInstanceId() != null);
-        if (hasPersistedOccurrences) {
-            throw new NoSuchElementException(
-                    "Вхождение LB с id " + lbInstanceId + " не найдено в ALS " + als.getId());
-        }
-        List<Integer> matches = new ArrayList<>();
-        for (int index = 0; index < modules.size(); index++) {
-            Module module = modules.get(index);
-            if (module instanceof LB lb && Objects.equals(lb.getId(), lbInstanceId)) matches.add(index);
-        }
-        if (matches.size() == 1) return matches.get(0);
-        if (matches.size() > 1) throw new IllegalArgumentException(
-                "Каталожный ID LB неоднозначен: для выбора экземпляра требуется instanceId");
-        throw new NoSuchElementException("Вхождение LB с id " + lbInstanceId + " не найдено в ALS " + als.getId());
     }
 
     /** Находит модуль указанного типа внутри конфигурации ALS. */
