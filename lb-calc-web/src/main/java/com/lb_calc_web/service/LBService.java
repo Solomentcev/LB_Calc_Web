@@ -153,6 +153,7 @@ public class LBService {
      */
     @Transactional
     public LB saveLB(LB domain) {
+        Objects.requireNonNull(domain, "LB не должен быть null");
         findOrCreateLockService.acquire();
         return saveLBWithinLockedTransaction(domain);
     }
