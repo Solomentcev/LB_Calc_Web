@@ -547,12 +547,11 @@ return projectRepository.findAllWithUsers()
 
         Project savedProject = saveDomainProject(domain);
         ALS savedALS = findDomainALS(savedProject, updated);
-        List<LB> savedLBs = savedALS.getStorageModules().stream()
+        long savedLBCount = savedALS.getStorageModules().stream()
                 .filter(LB.class::isInstance)
-                .map(LB.class::cast)
-                .toList();
+                .count();
 
-        if (savedLBs.size() != originalLBCount) {
+        if (savedLBCount != originalLBCount) {
             throw new IllegalStateException(
                     "После сохранения изменился состав LB в ALS"
             );
