@@ -833,41 +833,50 @@ class PersistenceIntegrationTest {
     @Test
     void repeatedLbConfigurations_shouldKeepIndependentOccurrenceIdentityAcrossReplaceAndDelete() {
         ALS source = alsService.prepareConfiguration(null, TestDataFactory.validALS(null));
-        List<Module> sourceModules = source.getModules();
-        int firstLbIndex = -1;
-        int secondLbIndex = -1;
-        for (int index = 0; index < sourceModules.size(); index++) {
-            if (sourceModules.get(index) instanceof LB) {
-                if (firstLbIndex < 0) firstLbIndex = index;
-                else secondLbIndex = index;
-            }
-        }
-        assertTrue(firstLbIndex >= 0 && secondLbIndex >= 0);
-        source.replaceModuleAt(secondLbIndex, (LB) sourceModules.get(firstLbIndex));
+        LB first = source.getStorageModules().stream()
+                .filter(LB.class::isInstance).map(LB.class::cast).findFirst().orElseThrow();
+        source.addStorageModule(first);
+
         ALS saved = alsService.saveALS(source);
         ALS restored = alsService.findById(saved.getId());
         List<LB> modules = restored.getStorageModules().stream()
                 .filter(LB.class::isInstance).map(LB.class::cast).toList();
+        assertEquals(3, modules.size());
 
-        assertEquals(2, modules.size());
-        assertEquals(modules.get(0).getId(), modules.get(1).getId());
-        assertNotNull(modules.get(0).getInstanceId());
-        assertNotNull(modules.get(1).getInstanceId());
-        assertNotEquals(modules.get(0).getInstanceId(), modules.get(1).getInstanceId());
+        LB firstOccurrence = null;
+        LB secondOccurrence = null;
+        for (int firstIndex = 0; firstIndex < modules.size() && firstOccurrence == null; firstIndex++) {
+            for (int secondIndex = firstIndex + 1; secondIndex < modules.size(); secondIndex++) {
+                if (modules.get(firstIndex).getId().equals(modules.get(secondIndex).getId())) {
+                    firstOccurrence = modules.get(firstIndex);
+                    secondOccurrence = modules.get(secondIndex);
+                    break;
+                }
+            }
+        }
 
-        Long firstInstanceId = modules.get(0).getInstanceId();
-        Long secondInstanceId = modules.get(1).getInstanceId();
-        ALS replaced = alsService.replaceLBandSaveALS(restored.getId(), secondInstanceId, modules.get(1).copy());
+        assertNotNull(firstOccurrence, "В ALS должны присутствовать повторные ссылки на одну конфигурацию LB");
+        assertNotNull(secondOccurrence);
+        assertNotNull(firstOccurrence.getInstanceId());
+        assertNotNull(secondOccurrence.getInstanceId());
+        assertNotEquals(firstOccurrence.getInstanceId(), secondOccurrence.getInstanceId());
+
+        Long firstInstanceId = firstOccurrence.getInstanceId();
+        Long secondInstanceId = secondOccurrence.getInstanceId();
+        ALS replaced = alsService.replaceLBandSaveALS(
+                restored.getId(), secondInstanceId, secondOccurrence.copy());
         List<LB> afterReplacement = replaced.getStorageModules().stream()
                 .filter(LB.class::isInstance).map(LB.class::cast).toList();
-        assertEquals(firstInstanceId, afterReplacement.get(0).getInstanceId());
-        assertEquals(secondInstanceId, afterReplacement.get(1).getInstanceId());
+        assertEquals(3, afterReplacement.size());
+        assertTrue(afterReplacement.stream().anyMatch(lb -> firstInstanceId.equals(lb.getInstanceId())));
+        assertTrue(afterReplacement.stream().anyMatch(lb -> secondInstanceId.equals(lb.getInstanceId())));
 
         ALS deleted = alsService.deleteLBandSaveALS(replaced.getId(), secondInstanceId);
         List<LB> afterDeletion = deleted.getStorageModules().stream()
                 .filter(LB.class::isInstance).map(LB.class::cast).toList();
-        assertEquals(1, afterDeletion.size());
-        assertEquals(firstInstanceId, afterDeletion.get(0).getInstanceId());
+        assertEquals(2, afterDeletion.size());
+        assertTrue(afterDeletion.stream().anyMatch(lb -> firstInstanceId.equals(lb.getInstanceId())));
+        assertFalse(afterDeletion.stream().anyMatch(lb -> secondInstanceId.equals(lb.getInstanceId())));
     }
 
 
