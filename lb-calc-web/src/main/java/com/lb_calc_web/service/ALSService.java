@@ -142,7 +142,9 @@ public class ALSService {
     @Transactional(readOnly = true)
     public ALS findById(Long id) {
         logger.debug("Загрузка АКХ: id={}", id);
-
+        if (id == null || id <= 0) {
+            throw new NoSuchElementException("ALS с id=" + id + " не найден");
+        }
         return ALSEntityMapper.toDomain(alsRepository.findEntityById(id), sizeBounds);
     }
 
