@@ -166,6 +166,7 @@ public class LBCService {
 
     /** Проверяет комплектацию и геометрию LBC перед сохранением в каталоге или составе ALS. */
     public void validateForSave(LBC domain) {
+        Objects.requireNonNull(domain, "LBC не должен быть null");
         LBC existing = domain.getId() == null ? null : findById(domain.getId());
         validateForSave(domain, existing);
     }
