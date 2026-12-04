@@ -18,6 +18,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
@@ -263,19 +264,19 @@ public class EmployeeService {
     public java.util.Map<Long, Boolean> getActiveStatuses(Iterable<Long> ids) {
         logger.debug("Получение статусов активности сотрудников");
         Objects.requireNonNull(ids, "Список идентификаторов сотрудников не должен быть null");
-        boolean hasIds = false;
+        List<Long> employeeIds = new ArrayList<>();
         for (Long id : ids) {
             if (id == null || id <= 0) {
                 throw new IllegalArgumentException(
                         "Список должен содержать только положительные идентификаторы сотрудников");
             }
-            hasIds = true;
+            employeeIds.add(id);
         }
-        if (!hasIds) {
+        if (employeeIds.isEmpty()) {
             return java.util.Map.of();
         }
 
-        return employeeRepository.findAllById(ids).stream()
+        return employeeRepository.findAllById(employeeIds).stream()
                 .collect(java.util.stream.Collectors.toMap(
                         EmployeeEntity::getId, EmployeeEntity::isActive));
     }
