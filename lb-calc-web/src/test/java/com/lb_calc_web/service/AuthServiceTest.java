@@ -29,6 +29,7 @@ class AuthServiceTest {
 
         AuthService authService = new AuthService(
                 employeeService,
+                mock(com.lb_calc_web.security.EmployeeUserDetailsService.class),
                 mock(PasswordEncoder.class),
                 jwtService,
                 mock(KafkaTemplate.class),
@@ -56,6 +57,7 @@ class AuthServiceTest {
 
         AuthService authService = new AuthService(
                 mock(EmployeeService.class),
+                mock(com.lb_calc_web.security.EmployeeUserDetailsService.class),
                 mock(PasswordEncoder.class),
                 mock(JwtService.class),
                 kafkaTemplate,
@@ -84,6 +86,7 @@ class AuthServiceTest {
         KafkaTemplate<String, UserEvent> kafkaTemplate = mock(KafkaTemplate.class);
         AuthService authService = new AuthService(
                 mock(EmployeeService.class),
+                mock(com.lb_calc_web.security.EmployeeUserDetailsService.class),
                 mock(PasswordEncoder.class),
                 mock(JwtService.class),
                 kafkaTemplate,
@@ -112,6 +115,7 @@ class AuthServiceTest {
 
         AuthService authService = new AuthService(
                 employeeService,
+                mock(com.lb_calc_web.security.EmployeeUserDetailsService.class),
                 mock(PasswordEncoder.class),
                 mock(JwtService.class),
                 mock(KafkaTemplate.class),
@@ -131,6 +135,7 @@ class AuthServiceTest {
         EmployeeService employeeService = mock(EmployeeService.class);
         AuthService authService = new AuthService(
                 employeeService,
+                mock(com.lb_calc_web.security.EmployeeUserDetailsService.class),
                 mock(PasswordEncoder.class),
                 mock(JwtService.class),
                 mock(KafkaTemplate.class),
@@ -158,6 +163,7 @@ class AuthServiceTest {
 
         AuthService authService = new AuthService(
                 employeeService,
+                mock(com.lb_calc_web.security.EmployeeUserDetailsService.class),
                 passwordEncoder,
                 mock(JwtService.class),
                 kafkaTemplate,
@@ -183,6 +189,7 @@ class AuthServiceTest {
 
         AuthService authService = new AuthService(
                 mock(EmployeeService.class),
+                mock(com.lb_calc_web.security.EmployeeUserDetailsService.class),
                 mock(PasswordEncoder.class),
                 mock(JwtService.class),
                 kafkaTemplate,
@@ -209,6 +216,7 @@ class AuthServiceTest {
 
         AuthService authService = new AuthService(
                 employeeService,
+                mock(com.lb_calc_web.security.EmployeeUserDetailsService.class),
                 passwordEncoder,
                 mock(JwtService.class),
                 mock(KafkaTemplate.class),

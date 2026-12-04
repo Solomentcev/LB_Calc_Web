@@ -1,7 +1,7 @@
 package com.lb_calc_web.security.jwt;
 
 import com.lb_calc_web.security.EmployeePrincipal;
-import com.lb_calc_web.service.EmployeeService;
+import com.lb_calc_web.security.EmployeeUserDetailsService;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
@@ -29,14 +29,14 @@ public class JwtAuthentificationFilter
             );
 
     private final JwtService jwtService;
-    private final EmployeeService employeeService;
+    private final EmployeeUserDetailsService employeeUserDetailsService;
 
     public JwtAuthentificationFilter(
             JwtService jwtService,
-            EmployeeService employeeService
+            EmployeeUserDetailsService employeeUserDetailsService
     ) {
         this.jwtService = jwtService;
-        this.employeeService = employeeService;
+        this.employeeUserDetailsService = employeeUserDetailsService;
     }
 
     /** Извлекает токен запроса, восстанавливает аутентификацию и продолжает цепочку фильтров. */
@@ -180,7 +180,7 @@ public class JwtAuthentificationFilter
         }
 
         EmployeePrincipal principal =
-                employeeService.loadUserByUsername(
+                employeeUserDetailsService.loadUserByUsername(
                         email
                 );
 
@@ -236,7 +236,7 @@ public class JwtAuthentificationFilter
     ) {
 
         EmployeePrincipal principal =
-                employeeService.loadUserByUsername(
+                employeeUserDetailsService.loadUserByUsername(
                         email
                 );
 

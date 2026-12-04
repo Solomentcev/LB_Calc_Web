@@ -2,7 +2,7 @@ package com.lb_calc_web.security.jwt;
 
 import com.lb_calc_web.domain.attributes.Role;
 import com.lb_calc_web.security.EmployeePrincipal;
-import com.lb_calc_web.service.EmployeeService;
+import com.lb_calc_web.security.EmployeeUserDetailsService;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.impl.DefaultClaims;
@@ -23,18 +23,18 @@ import static org.mockito.Mockito.*;
 class JwtAuthentificationFilterTest {
 
     private JwtService jwtService;
-    private EmployeeService employeeService;
+    private EmployeeUserDetailsService employeeUserDetailsService;
     private JwtAuthentificationFilter filter;
     private FilterChain chain;
 
     @BeforeEach
     void setUp() {
         jwtService = mock(JwtService.class);
-        employeeService = mock(EmployeeService.class);
+        employeeUserDetailsService = mock(EmployeeUserDetailsService.class);
         filter =
                 new JwtAuthentificationFilter(
                         jwtService,
-                        employeeService
+                        employeeUserDetailsService
                 );
         chain = mock(FilterChain.class);
         SecurityContextHolder.clearContext();
@@ -120,7 +120,7 @@ class JwtAuthentificationFilterTest {
                 .thenReturn(true);
         when(jwtService.isExpired(accessClaims))
                 .thenReturn(false);
-        when(employeeService.loadUserByUsername("u@test.local"))
+        when(employeeUserDetailsService.loadUserByUsername("u@test.local"))
                 .thenReturn(principal);
 
         filter.doFilter(request, response, chain);
@@ -179,7 +179,7 @@ class JwtAuthentificationFilterTest {
                 .thenReturn(true);
         when(jwtService.isExpired(refreshClaims))
                 .thenReturn(false);
-        when(employeeService.loadUserByUsername("rest@test.local"))
+        when(employeeUserDetailsService.loadUserByUsername("rest@test.local"))
                 .thenReturn(principal);
         when(jwtService.generateAccessToken(principal))
                 .thenReturn("new-access");
@@ -246,7 +246,7 @@ class JwtAuthentificationFilterTest {
                 .thenReturn(true);
         when(jwtService.isExpired(refreshClaims))
                 .thenReturn(false);
-        when(employeeService.loadUserByUsername("web@test.local"))
+        when(employeeUserDetailsService.loadUserByUsername("web@test.local"))
                 .thenReturn(principal);
         when(jwtService.generateAccessToken(principal))
                 .thenReturn("new-access");
@@ -359,7 +359,7 @@ class JwtAuthentificationFilterTest {
                 .thenReturn(true);
         when(jwtService.isExpired(refreshClaims))
                 .thenReturn(false);
-        when(employeeService.loadUserByUsername("disabled@test.local"))
+        when(employeeUserDetailsService.loadUserByUsername("disabled@test.local"))
                 .thenReturn(inactivePrincipal);
 
         filter.doFilter(request, response, chain);

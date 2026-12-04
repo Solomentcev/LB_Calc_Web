@@ -38,6 +38,7 @@ public class AuthService {
             LoggerFactory.getLogger(AuthService.class);
 
     private final EmployeeService employeeService;
+    private final com.lb_calc_web.security.EmployeeUserDetailsService employeeUserDetailsService;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final KafkaTemplate<String, UserEvent> kafkaTemplate;
@@ -45,6 +46,7 @@ public class AuthService {
 
     public AuthService(
             EmployeeService employeeService,
+            com.lb_calc_web.security.EmployeeUserDetailsService employeeUserDetailsService,
             PasswordEncoder passwordEncoder,
             JwtService jwtService,
             KafkaTemplate<String, UserEvent> kafkaTemplate,
@@ -52,6 +54,7 @@ public class AuthService {
             String userEventsTopic
     ) {
         this.employeeService = employeeService;
+        this.employeeUserDetailsService = employeeUserDetailsService;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.kafkaTemplate = kafkaTemplate;
@@ -72,7 +75,7 @@ public class AuthService {
 
         try {
             principal =
-                    employeeService.loadUserByUsername(email);
+                    employeeUserDetailsService.loadUserByUsername(email);
         } catch (UsernameNotFoundException e) {
         logger.debug("Попытка аутентификации пользователя");
 
@@ -145,7 +148,7 @@ public class AuthService {
         String email = claims.getSubject();
 
         EmployeePrincipal principal =
-                employeeService.loadUserByUsername(email);
+                employeeUserDetailsService.loadUserByUsername(email);
 
         if (!principal.isEnabled()) {
             throw new JwtException(

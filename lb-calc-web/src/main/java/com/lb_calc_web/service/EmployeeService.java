@@ -18,8 +18,6 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.UserDetailsService;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,7 +29,7 @@ import java.util.Objects;
 
 /** Сервис загрузки, изменения и поиска учётных записей и профилей сотрудников. */
 @Service
-public class EmployeeService implements UserDetailsService {
+public class EmployeeService {
 
     private static final Logger logger =
             LoggerFactory.getLogger(EmployeeService.class);
@@ -42,35 +40,6 @@ public class EmployeeService implements UserDetailsService {
             EmployeeRepository employeeRepository
     ) {
         this.employeeRepository = employeeRepository;
-    }
-
-    /**
-     * Используется Spring Security.
-     *
-     * Здесь возвращается именно EmployeePrincipal,
-     * а не EmployeeDTO.
-     */
-    @Override
-    @Transactional(readOnly = true)
-    public EmployeePrincipal loadUserByUsername(String email) {
-        logger.debug("Загрузка учётной записи для аутентификации");
-
-
-        EmployeeEntity entity = employeeRepository
-                .findByEmail(email)
-                .orElseThrow(() ->
-                        new UsernameNotFoundException(
-                                "Пользователь " + email + " не найден"
-                        )
-                );
-
-        return new EmployeePrincipal(
-                entity.getId(),
-                entity.getEmail(),
-                entity.getEncryptedPassword(),
-                entity.getRole(),
-                entity.isActive()
-        );
     }
 
     /**
