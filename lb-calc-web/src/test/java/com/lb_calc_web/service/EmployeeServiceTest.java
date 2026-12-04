@@ -47,6 +47,23 @@ class EmployeeServiceTest {
     }
 
     @Test
+    void employeeStatusOperations_shouldRejectInvalidIdsBeforeRepositoryAccess() {
+        assertThrows(java.util.NoSuchElementException.class, () -> employeeService.deactivateById(null));
+        assertThrows(java.util.NoSuchElementException.class, () -> employeeService.deactivateById(0L));
+        assertThrows(java.util.NoSuchElementException.class, () -> employeeService.deactivateById(-1L));
+
+        assertThrows(java.util.NoSuchElementException.class, () -> employeeService.activateById(null));
+        assertThrows(java.util.NoSuchElementException.class, () -> employeeService.activateById(0L));
+        assertThrows(java.util.NoSuchElementException.class, () -> employeeService.activateById(-1L));
+
+        assertThrows(java.util.NoSuchElementException.class, () -> employeeService.isActive(null));
+        assertThrows(java.util.NoSuchElementException.class, () -> employeeService.isActive(0L));
+        assertThrows(java.util.NoSuchElementException.class, () -> employeeService.isActive(-1L));
+
+        verifyNoInteractions(employeeRepository);
+    }
+
+    @Test
     void create_shouldPersistDomainEmployeeAndEncodedPassword() {
         Employee domain = new Employee(
                 "Иван", "Иванов", "ivan@example.com",
