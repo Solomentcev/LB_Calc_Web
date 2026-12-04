@@ -216,6 +216,30 @@ public class ALSService {
     ALS savePreparedALS(ALS domain) {
         Objects.requireNonNull(domain, "ALS не должен быть null");
         findOrCreateLockService.acquire();
+        return savePreparedALSWithinLockedTransaction(domain);
+    }
+
+    /**
+     * Сохраняет несколько подготовленных конфигураций ALS под одной общей блокировкой.
+     * Используется при сохранении проекта с несколькими новыми конфигурациями.
+     */
+    List<ALS> savePreparedALSBatch(Collection<ALS> domains) {
+        Objects.requireNonNull(domains, "Список конфигураций ALS не должен быть null");
+        List<ALS> requested = List.copyOf(domains);
+        if (requested.isEmpty()) {
+            return List.of();
+        }
+
+        logger.debug("Пакетное сохранение подготовленных ALS: count={}", requested.size());
+        findOrCreateLockService.acquire();
+        return requested.stream()
+                .map(this::savePreparedALSWithinLockedTransaction)
+                .toList();
+    }
+
+    /** Сохраняет одну подготовленную ALS при уже полученной блокировке Find-or-Create. */
+    private ALS savePreparedALSWithinLockedTransaction(ALS domain) {
+        Objects.requireNonNull(domain, "ALS не должен быть null");
         validatePreparedForSave(domain);
         Optional<ALSEntity> existing = domain.getId() == null
                 ? Optional.empty()
