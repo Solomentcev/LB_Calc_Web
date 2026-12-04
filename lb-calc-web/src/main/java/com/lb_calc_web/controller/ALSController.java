@@ -138,7 +138,7 @@ public class ALSController extends BaseCatalogController {
         LB lb = alsService.findModuleInALS(als, lbId, LB.class);
 
         model.addAttribute("als", ALSDtoMapper.toDto(als, sizeBounds));
-        model.addAttribute("lb", LBDtoMapper.toDto(lb));
+        model.addAttribute("lb", LBDtoMapper.toDto(lb, sizeBounds));
         return "lbs/lb";
     }
 
@@ -154,7 +154,7 @@ public class ALSController extends BaseCatalogController {
         try {
             LB replacement = LBDtoMapper.toDomain(lb, sizeBounds);
             als = alsService.replaceLB(als.copy(), lbId, replacement);
-            lb = LBDtoMapper.toDto(replacement);
+            lb = LBDtoMapper.toDto(replacement, sizeBounds);
         } catch (IllegalArgumentException | NoSuchElementException exception) {
             model.addAttribute("errors", List.of("Проверьте введённые параметры модуля."));
         }
