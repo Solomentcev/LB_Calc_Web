@@ -322,6 +322,7 @@ class ALSServiceTest {
         assertEquals(2, saved.size());
         verify(lbService, times(1)).saveLBWithinLockedTransaction(any(LB.class));
         verify(lcService, times(2)).saveLCWithinLockedTransaction(any(LC.class));
+        verifyNoInteractions(equipmentService);
         verify(lockService, times(1)).acquire();
     }
 
