@@ -352,7 +352,7 @@ return projectRepository.findAllWithUsers()
         logger.debug("Удаление АКХ из проекта: projectId={}, alsId={}", projectId, alsId);
 
         Project domain = findById(projectId);
-        ALS selectedDomain = findDomainALS(domain, alsId);
+        ALS selectedDomain = domain.findALSById(alsId);
 
         if (domain.getQuantity(selectedDomain) == 0) {
             throw new NoSuchElementException(
@@ -373,7 +373,7 @@ return projectRepository.findAllWithUsers()
     public ALS findALSInProject(Long projectId, Long alsId) {
         logger.debug("Поиск АКХ в проекте: projectId={}, alsId={}", projectId, alsId);
 
-        return findDomainALS(findById(projectId), alsId);
+        return findById(projectId).findALSById(alsId);
     }
 
     /**
@@ -423,7 +423,7 @@ return projectRepository.findAllWithUsers()
         Objects.requireNonNull(replacement, "ALS не должен быть null");
 
         Project domain = findById(projectId);
-        ALS oldConfiguration = findDomainALS(domain, alsId);
+        ALS oldConfiguration = domain.findALSById(alsId);
 
         /*
          * ID из URL определяет исходную конфигурацию.
@@ -458,7 +458,7 @@ return projectRepository.findAllWithUsers()
         }
 
         Project domain = findById(projectId);
-        ALS original = findDomainALS(domain, alsId);
+        ALS original = domain.findALSById(alsId);
         replacementModule.setId(controlModuleId);
 
         ALS updated = alsService.replaceControlModule(original.copy(), replacement);
@@ -479,7 +479,7 @@ return projectRepository.findAllWithUsers()
         logger.debug("Замена модуля управления на LBC в проекте: projectId={}, alsId={}", projectId, alsId);
 
         Project domain = findById(projectId);
-        ALS original = findDomainALS(domain, alsId);
+        ALS original = domain.findALSById(alsId);
         ALS updated = alsService.replaceWithNewLBC(original.copy());
         updated = replaceProjectConfiguration(domain, original, updated);
 
@@ -495,7 +495,7 @@ return projectRepository.findAllWithUsers()
         logger.debug("Преобразование LBC в LC в проекте: projectId={}, alsId={}", projectId, alsId);
 
         Project domain = findById(projectId);
-        ALS original = findDomainALS(domain, alsId);
+        ALS original = domain.findALSById(alsId);
         ALS updated = alsService.replaceWithNewLC(original.copy());
         updated = replaceProjectConfiguration(domain, original, updated);
 
@@ -514,7 +514,7 @@ return projectRepository.findAllWithUsers()
         logger.debug("Добавление LB в проект: projectId={}, alsId={}", projectId, alsId);
 
         Project domain = findById(projectId);
-        ALS original = findDomainALS(domain, alsId);
+        ALS original = domain.findALSById(alsId);
         ALS updated = alsService.addNewLB(original.copy());
         updated = replaceProjectConfiguration(domain, original, updated);
 
@@ -537,7 +537,7 @@ return projectRepository.findAllWithUsers()
         Objects.requireNonNull(replacement, "LB не должен быть null");
 
         Project domain = findById(projectId);
-        ALS original = findDomainALS(domain, alsId);
+        ALS original = domain.findALSById(alsId);
         List<LB> originalLBs = original.getStorageModules().stream()
                 .filter(LB.class::isInstance)
                 .map(LB.class::cast)
@@ -586,7 +586,7 @@ return projectRepository.findAllWithUsers()
         logger.debug("Удаление LB из проекта: projectId={}, alsId={}, instanceId={}", projectId, alsId, lbInstanceId);
 
         Project domain = findById(projectId);
-        ALS original = findDomainALS(domain, alsId);
+        ALS original = domain.findALSById(alsId);
         ALS updated = alsService.deleteLB(original.copy(), lbInstanceId);
         updated = replaceProjectConfiguration(domain, original, updated);
 
@@ -699,7 +699,7 @@ return projectRepository.findAllWithUsers()
 
         Objects.requireNonNull(replacement, "Новый модуль не должен быть null");
         Project project = findById(projectId);
-        ALS current = findDomainALS(project, alsId);
+        ALS current = project.findALSById(alsId);
         ALS updated;
         if (replacement instanceof ControlModule controlModule) {
             updated = alsService.replaceControlModule(current.copy(), controlModule);
@@ -731,7 +731,7 @@ return projectRepository.findAllWithUsers()
 
         Objects.requireNonNull(replacement, "Новая ALS не должна быть null");
         Project project = findById(projectId);
-        ALS current = findDomainALS(project, alsId);
+        ALS current = project.findALSById(alsId);
         // Физическая модель управляющего модуля берётся из агрегата, а функции — из формы ALS.
         ControlModule controlModule = current.getControlModule();
         controlModule.setFunctionalConfiguration(replacement.getFunctionalConfiguration());
@@ -741,20 +741,6 @@ return projectRepository.findAllWithUsers()
         project.replaceALS(current, replacement);
         validateProject(project);
         return project;
-    }
-
-    /**
-     * Находит конкретную конфигурацию ALS по persistence ID в агрегате проекта.
-     */
-    private ALS findDomainALS(Project project, Long alsId) {
-        logger.debug("Выполнение findDomainALS: projectId={}, alsId={}", project == null ? null : project.getId(), alsId);
-
-        return project.getQuantityALS().keySet().stream()
-                .filter(als -> Objects.equals(als.getId(), alsId))
-                .findFirst()
-                .orElseThrow(() -> new NoSuchElementException(
-                        "ALS с id " + alsId + " не найден в проекте " + project.getId()
-                ));
     }
 
     /**
