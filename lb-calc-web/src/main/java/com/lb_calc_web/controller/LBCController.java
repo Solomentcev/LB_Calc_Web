@@ -96,7 +96,7 @@ public class LBCController extends BaseCatalogController {
                 id
         );
 
-        LBCDTO lbc = LBCDtoMapper.toDto(lbcService.findById(id));
+        LBCDTO lbc = LBCDtoMapper.toDto(lbcService.findById(id), sizeBounds);
         model.addAttribute("lbc", lbc);
         addEquipmentList(model, equipmentService);
 
