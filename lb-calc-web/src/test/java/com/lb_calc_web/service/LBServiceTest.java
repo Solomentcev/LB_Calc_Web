@@ -120,6 +120,7 @@ class LBServiceTest {
         LB domain = TestDataFactory.restoreLB(dto);
 
         assertThrows(ValidationSizeException.class, () -> lbService.saveLB(domain));
+        verify(findOrCreateLockService, never()).acquire();
         verify(lbRepository, never()).save(any());
     }
 
