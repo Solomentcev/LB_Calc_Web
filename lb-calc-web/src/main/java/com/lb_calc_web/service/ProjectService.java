@@ -538,22 +538,9 @@ return projectRepository.findAllWithUsers()
 
         Project domain = findById(projectId);
         ALS original = domain.findALSById(alsId);
-        List<LB> originalLBs = original.getStorageModules().stream()
+        long originalLBCount = original.getStorageModules().stream()
                 .filter(LB.class::isInstance)
-                .map(LB.class::cast)
-                .toList();
-        int lbIndex = -1;
-        for (int index = 0; index < originalLBs.size(); index++) {
-            if (lbInstanceId.equals(originalLBs.get(index).getInstanceId())) {
-                lbIndex = index;
-                break;
-            }
-        }
-        if (lbIndex < 0) {
-            throw new NoSuchElementException(
-                    "LB с id " + lbInstanceId + " не найден в ALS " + alsId
-            );
-        }
+                .count();
 
         ALS updated = alsService.replaceLB(original.copy(), lbInstanceId, replacement);
         updated = replaceProjectConfiguration(domain, original, updated);
@@ -565,7 +552,7 @@ return projectRepository.findAllWithUsers()
                 .map(LB.class::cast)
                 .toList();
 
-        if (savedLBs.size() != originalLBs.size()) {
+        if (savedLBs.size() != originalLBCount) {
             throw new IllegalStateException(
                     "После сохранения изменился состав LB в ALS"
             );
