@@ -182,7 +182,16 @@ public class ALSService {
     @Transactional
     public ALS saveALS(ALS domain) {
         Objects.requireNonNull(domain, "ALS не должен быть null");
-        return persistALS(domain, validateForSave(domain));
+        Optional<ALSEntity> existing = domain.getId() == null
+                ? Optional.empty()
+                : Optional.of(alsRepository.findEntityById(domain.getId()));
+        ALS existingDomain = existing
+                .map(entity -> ALSEntityMapper.toDomain(entity, sizeBounds))
+                .orElse(null);
+        ALS prepared = prepareConfiguration(existingDomain, domain);
+        validatePreparedForSave(prepared);
+        findOrCreateLockService.acquire();
+        return persistALS(domain, prepared, existing);
     }
 
     /**
@@ -192,17 +201,19 @@ public class ALSService {
     ALS savePreparedALS(ALS domain) {
         Objects.requireNonNull(domain, "ALS не должен быть null");
         validatePreparedForSave(domain);
-        return persistALS(domain, domain);
-    }
-
-    /** Выполняет persistence-сценарий для уже проверенной доменной конфигурации. */
-    private ALS persistALS(ALS requested, ALS domain) {
         findOrCreateLockService.acquire();
-
         Optional<ALSEntity> existing = domain.getId() == null
                 ? Optional.empty()
                 : Optional.of(alsRepository.findEntityById(domain.getId()));
+        return persistALS(domain, domain, existing);
+    }
 
+    /** Выполняет persistence-сценарий для уже проверенной доменной конфигурации. */
+    private ALS persistALS(
+            ALS requested,
+            ALS domain,
+            Optional<ALSEntity> existing
+    ) {
         Optional<ALSEntity> duplicate = findDuplicate(domain);
         if (duplicate.isPresent()) {
             domain.setId(duplicate.get().getId());
