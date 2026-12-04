@@ -1,6 +1,10 @@
 package com.lb_calc_web.mapper.dto;
 
 import com.lb_calc_web.domain.configuration.SizeBounds;
+import com.lb_calc_web.service.image.ALSImageService;
+import com.lb_calc_web.service.image.LBImageService;
+import com.lb_calc_web.service.image.LBCImageService;
+import com.lb_calc_web.service.image.LCImageService;
 
 import com.lb_calc_web.domain.attributes.PositionControlModule;
 import com.lb_calc_web.domain.model.ALS;
@@ -69,9 +73,28 @@ public final class ALSDtoMapper {
         return dto;
     }
 
-    /** Совместимый вызов преобразования без формирования изображения. */
+    /** Преобразует ALS в DTO и добавляет изображения агрегата и вложенных модулей. */
     public static ALSDTO toDto(ALS domain, SizeBounds bounds) {
-        return toDto(domain);
+        ALSDTO dto = toDto(domain);
+        if (domain == null || dto == null || bounds == null) {
+            return dto;
+        }
+
+        dto.setStringALSImage(ALSImageService.getStringALSImage(domain, bounds));
+        int lbIndex = 0;
+        for (Module module : domain.getModules()) {
+            if (module instanceof LC lc && dto.getLC() != null) {
+                dto.getLC().setStringLCImage(LCImageService.getStringLCImage(lc, bounds));
+            } else if (module instanceof LBC lbc && dto.getLBC() != null) {
+                dto.getLBC().setStringLBCImage(LBCImageService.getStringLBCImage(lbc));
+            } else if (module instanceof LB lb) {
+                if (dto.getLbList() != null && lbIndex < dto.getLbList().size()) {
+                    dto.getLbList().get(lbIndex).setStringLBImage(LBImageService.getStringLBImage(lb));
+                }
+                lbIndex++;
+            }
+        }
+        return dto;
     }
 
     /** Восстанавливает доменную конфигурацию ALS из транспортной модели. */
