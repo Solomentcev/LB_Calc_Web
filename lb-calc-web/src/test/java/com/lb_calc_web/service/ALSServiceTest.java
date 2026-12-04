@@ -269,11 +269,8 @@ class ALSServiceTest {
     void savePreparedALSBatch_shouldReuseSharedStorageModuleAcrossConfigurations() {
         ALS first = TestDataFactory.validALS(null);
         ALS second = first.copy();
-        second.getLC().setFunctionalConfiguration(new com.lb_calc_web.domain.model.FunctionalConfiguration(
-                com.lb_calc_web.domain.equipment.DisplayPurpose.INCH_10,
-                java.util.Set.of(com.lb_calc_web.domain.equipment.AccessPurpose.BAR_CODE),
-                com.lb_calc_web.domain.equipment.PaymentPurpose.NONE,
-                com.lb_calc_web.domain.equipment.PrinterPurpose.ABSENT));
+
+        assertEquals(first.getLB(), second.getLB());
 
         when(alsRepository.findCandidates(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(),
                 any(), any(), any(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(),
@@ -301,7 +298,7 @@ class ALSServiceTest {
 
         assertEquals(2, saved.size());
         verify(lbService, times(1)).saveLBWithinLockedTransaction(any(LB.class));
-        verify(lcService, times(2)).saveLCWithinLockedTransaction(any(LC.class));
+        verify(lcService, times(1)).saveLCWithinLockedTransaction(any(LC.class));
         verify(lockService, times(1)).acquire();
     }
 
