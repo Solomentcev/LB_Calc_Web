@@ -25,9 +25,11 @@ public final class ALSEntityMapper {
 
         List<Module> modules = entity.getModules().stream()
                 .sorted(Comparator.comparingInt(ALSModuleEntity::getModuleOrder))
-                .map(ALSModuleEntity::getModule)
-                .map(module -> ModuleEntityMapper.toDomain(module, bounds))
-                .toList();
+                .map(association -> {
+                    Module module = ModuleEntityMapper.toDomain(association.getModule(), bounds);
+                    module.setInstanceId(association.getId());
+                    return module;
+                }).toList();
 
         ALS domain = new ALS(
                 entity.getHeight(),
@@ -95,11 +97,21 @@ public final class ALSEntityMapper {
         entity.setPaymentPurpose(configuration.getPayment());
         entity.setPrinterPurpose(configuration.getPrinter());
 
-        if (moduleEntities.size() != domain.getModules().size()
+        List<Module> domainModules = domain.getModules();
+        if (moduleEntities.size() != domainModules.size()
                 || moduleEntities.stream().anyMatch(Objects::isNull)) {
             throw new IllegalArgumentException(
                     "Список JPA-модулей должен соответствовать физическому составу ALS");
         }
-        entity.synchronizeModules(moduleEntities);
+        entity.synchronizeModules(moduleEntities,
+                domainModules.stream().map(Module::getInstanceId).toList());
+    }
+
+    /** Переносит ID сохранённых связей в доменные модули. */
+    public static void restoreModuleInstanceIds(ALS domain, ALSEntity entity) {
+        List<Long> ids = entity.getModules().stream()
+                .sorted(Comparator.comparingInt(ALSModuleEntity::getModuleOrder))
+                .map(ALSModuleEntity::getId).toList();
+        domain.restoreModuleInstanceIds(ids);
     }
 }
