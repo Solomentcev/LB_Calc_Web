@@ -61,6 +61,22 @@ class EmployeeDomainTest {
         );
     }
 
+    @Test
+    void constructor_shouldPreserveAccountActivity() {
+        Employee inactive = new Employee(
+                15L,
+                "Иван",
+                "Иванов",
+                "ivan@example.com",
+                LocalDate.of(2026, 1, 10),
+                Role.ROLE_MANAGER,
+                false
+        );
+
+        assertFalse(inactive.isActive());
+        assertTrue(employee(16L, "active@example.com").isActive());
+    }
+
     private Employee employee(Long id, String email) {
         return new Employee(
                 id,
