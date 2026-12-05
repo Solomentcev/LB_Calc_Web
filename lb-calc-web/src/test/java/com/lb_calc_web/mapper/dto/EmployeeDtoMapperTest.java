@@ -29,6 +29,23 @@ class EmployeeDtoMapperTest {
     }
 
     @Test
+    void toDomain_shouldMapProfileDtoForUpdate() {
+        ProfileDTO dto = new ProfileDTO();
+        dto.setId(42L);
+        dto.setFirstName("Иван");
+        dto.setLastName("Иванов");
+        dto.setEmail("ivanov@example.com");
+        dto.setRegistrationDate(LocalDate.of(2026, 1, 10));
+        dto.setRole(Role.ROLE_MANAGER);
+
+        Employee domain = EmployeeDtoMapper.toDomain(dto);
+
+        assertEquals(42L, domain.getId());
+        assertEquals("ivanov@example.com", domain.getEmail());
+        assertEquals(LocalDate.of(2026, 1, 10), domain.getRegistrationDate());
+    }
+
+    @Test
     void toDto_shouldPreserveEmployeeId() {
         Employee domain = employee(42L);
 
