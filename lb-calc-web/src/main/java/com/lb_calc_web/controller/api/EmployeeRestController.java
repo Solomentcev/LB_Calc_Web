@@ -193,16 +193,18 @@ public class EmployeeRestController {
     ) {
 
             employeeUpd.setId((long) id);
-            Employee employee = employeeUpd.getRegistrationDate() == null
-                    ? employeeService.findById((long) id)
-                    : EmployeeDtoMapper.toDomain(employeeUpd);
-
-            employee.changePersonalData(
-                    employeeUpd.getFirstName(),
-                    employeeUpd.getLastName(),
-                    employeeUpd.getEmail()
-            );
-            employee.changeRole(employeeUpd.getRole());
+            Employee employee;
+            if (employeeUpd.getRegistrationDate() == null) {
+                employee = employeeService.findById((long) id);
+                employee.changePersonalData(
+                        employeeUpd.getFirstName(),
+                        employeeUpd.getLastName(),
+                        employeeUpd.getEmail()
+                );
+                employee.changeRole(employeeUpd.getRole());
+            } else {
+                employee = EmployeeDtoMapper.toDomain(employeeUpd);
+            }
 
             EmployeeDTO saved = EmployeeDtoMapper.toDto(employeeService.save(employee));
 
