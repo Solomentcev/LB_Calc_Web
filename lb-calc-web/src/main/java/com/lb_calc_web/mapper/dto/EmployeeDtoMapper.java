@@ -21,7 +21,7 @@ public final class EmployeeDtoMapper {
             return null;
         }
 
-        return new Employee(
+        return toDomain(
                 dto.getId(),
                 dto.getFirstName(),
                 dto.getLastName(),
@@ -29,6 +29,33 @@ public final class EmployeeDtoMapper {
                 dto.getRegistrationDate(),
                 dto.getRole()
         );
+    }
+
+    /** Преобразует DTO профиля в доменную модель сотрудника. */
+    public static Employee toDomain(ProfileDTO dto) {
+        if (dto == null) {
+            return null;
+        }
+
+        return toDomain(
+                dto.getId(),
+                dto.getFirstName(),
+                dto.getLastName(),
+                dto.getEmail(),
+                dto.getRegistrationDate(),
+                dto.getRole()
+        );
+    }
+
+    private static Employee toDomain(
+            Long id,
+            String firstName,
+            String lastName,
+            String email,
+            java.time.LocalDate registrationDate,
+            com.lb_calc_web.domain.attributes.Role role
+    ) {
+        return new Employee(id, firstName, lastName, email, registrationDate, role);
     }
 
     /** Преобразует доменную модель сотрудника в DTO. */
