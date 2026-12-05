@@ -50,6 +50,7 @@ class EmployeeEntityMapperTest {
                 LocalDate.of(2026, 9, 18)
         );
         entity.setRole(Role.ROLE_ADMIN);
+        entity.setActive(false);
 
         Employee domain =
                 EmployeeEntityMapper.toDomain(entity);
@@ -62,6 +63,7 @@ class EmployeeEntityMapperTest {
                 domain.getEmail()
         );
         assertEquals(Role.ROLE_ADMIN, domain.getRole());
+        assertFalse(domain.isActive());
     }
 
     @Test
