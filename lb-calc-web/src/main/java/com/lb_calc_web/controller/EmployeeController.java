@@ -460,14 +460,8 @@ public class EmployeeController {
             return "employees/employee";
         }
 
-        Employee employee = employeeService.findById((long) id);
-
-        employee.changePersonalData(
-                employeeUpd.getFirstName(),
-                employeeUpd.getLastName(),
-                employeeUpd.getEmail()
-        );
-        employee.changeRole(employeeUpd.getRole());
+        employeeUpd.setId((long) id);
+        Employee employee = EmployeeDtoMapper.toDomain(employeeUpd);
 
         try {
             Employee saved = employeeService.save(employee);
