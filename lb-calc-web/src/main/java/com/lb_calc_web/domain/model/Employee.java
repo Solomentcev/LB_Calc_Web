@@ -22,9 +22,10 @@ public class Employee {
     private String email;
     private final LocalDate registrationDate;
     private Role role;
+    private final boolean active;
 
     /**
-     * Создаёт нового сотрудника, ещё не имеющего persistence-идентификатора.
+     * Создаёт нового активного сотрудника, ещё не имеющего persistence-идентификатора.
      */
     public Employee(
             String firstName,
@@ -39,7 +40,8 @@ public class Employee {
                 lastName,
                 email,
                 registrationDate,
-                role
+                role,
+                true
         );
     }
 
@@ -60,6 +62,29 @@ public class Employee {
             String email,
             LocalDate registrationDate,
             Role role
+    ) {
+        this(id, firstName, lastName, email, registrationDate, role, true);
+    }
+
+    /**
+     * Восстанавливает полное состояние учётной записи сотрудника.
+     *
+     * @param id идентификатор сохранённого сотрудника; для нового сотрудника null
+     * @param firstName имя
+     * @param lastName фамилия
+     * @param email адрес электронной почты
+     * @param registrationDate дата регистрации
+     * @param role роль
+     * @param active признак активности учётной записи
+     */
+    public Employee(
+            Long id,
+            String firstName,
+            String lastName,
+            String email,
+            LocalDate registrationDate,
+            Role role,
+            boolean active
     ) {
         if (id != null && id <= 0) {
             throw new IllegalArgumentException(
@@ -88,6 +113,7 @@ public class Employee {
                 role,
                 "Роль сотрудника не должна быть null"
         );
+        this.active = active;
     }
 
     public Long getId() {
@@ -112,6 +138,10 @@ public class Employee {
 
     public Role getRole() {
         return role;
+    }
+
+    public boolean isActive() {
+        return active;
     }
 
     /**
