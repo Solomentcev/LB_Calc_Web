@@ -192,8 +192,10 @@ public class EmployeeRestController {
             @RequestBody @Valid ProfileDTO employeeUpd
     ) {
 
-            Employee employee = employeeService.findById((long) id);
-
+            employeeUpd.setId((long) id);
+            Employee employee = employeeUpd.getRegistrationDate() == null
+                    ? employeeService.findById((long) id)
+                    : EmployeeDtoMapper.toDomain(employeeUpd);
 
             employee.changePersonalData(
                     employeeUpd.getFirstName(),
