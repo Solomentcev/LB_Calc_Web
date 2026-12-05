@@ -1,9 +1,11 @@
 package com.lb_calc_web.mapper.dto;
 
+import com.lb_calc_web.domain.attributes.Role;
 import com.lb_calc_web.domain.model.Employee;
 import com.lb_calc_web.dto.EmployeeDTO;
 import com.lb_calc_web.dto.ProfileDTO;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
 
@@ -52,8 +54,8 @@ public final class EmployeeDtoMapper {
             String firstName,
             String lastName,
             String email,
-            java.time.LocalDate registrationDate,
-            com.lb_calc_web.domain.attributes.Role role
+            LocalDate registrationDate,
+            Role role
     ) {
         return new Employee(id, firstName, lastName, email, registrationDate, role);
     }
