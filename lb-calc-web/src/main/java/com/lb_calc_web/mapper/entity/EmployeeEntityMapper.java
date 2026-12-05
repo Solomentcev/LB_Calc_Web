@@ -32,7 +32,8 @@ public final class EmployeeEntityMapper {
                 entity.getLastName(),
                 entity.getEmail(),
                 entity.getRegistrationDate(),
-                entity.getRole()
+                entity.getRole(),
+                entity.isActive()
         );
     }
 
@@ -65,7 +66,8 @@ public final class EmployeeEntityMapper {
     /**
      * Обновляет существующую JPA-сущность данными доменной модели.
      *
-     * <p>Идентификатор и хэш пароля существующей сущности сохраняются.</p>
+     * <p>Идентификатор, статус активности и хэш пароля существующей
+     * сущности сохраняются.</p>
      *
      * @param domain доменная модель
      * @param entity существующая JPA-сущность
