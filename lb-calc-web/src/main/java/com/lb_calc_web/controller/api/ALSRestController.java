@@ -292,7 +292,7 @@ ALSDtoMapper.toDto(alsService.createALS(), sizeBounds)
     ) {
 
             ALS saved = alsService.replaceWithNewLBCAndSaveALS(alsId);
-            return ResponseEntity.ok(ApiResponse.success(ALSDtoMapper.toDto(saved)));
+            return ResponseEntity.ok(ApiResponse.success(ALSDtoMapper.toDto(saved, sizeBounds)));
 
     }
 
