@@ -41,6 +41,7 @@ class EmployeeEntityMapperTest {
     @Test
     void toEntity_shouldPreserveAccountActivity() {
         Employee domain = new Employee(
+                null,
                 "Иван",
                 "Иванов",
                 "ivan@example.com",
