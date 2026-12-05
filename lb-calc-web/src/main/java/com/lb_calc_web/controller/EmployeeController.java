@@ -298,8 +298,8 @@ public class EmployeeController {
         var result = domainPage.map(EmployeeDtoMapper::toDto);
         model.addAttribute("employees", result.getContent());
         model.addAttribute("filters", filter);
-        model.addAttribute("employeeStatuses", employeeService.getActiveStatuses(
-                domainPage.getContent().stream().map(Employee::getId).toList()));
+        model.addAttribute("employeeStatuses", domainPage.getContent().stream()
+                .collect(java.util.stream.Collectors.toMap(Employee::getId, Employee::isActive)));
         CatalogPageSupport.addModelAttributes(model, result, pageable);
         return "employees/employees";
     }
