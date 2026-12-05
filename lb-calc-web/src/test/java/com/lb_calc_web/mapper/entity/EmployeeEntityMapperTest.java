@@ -39,6 +39,22 @@ class EmployeeEntityMapperTest {
     }
 
     @Test
+    void toEntity_shouldPreserveAccountActivity() {
+        Employee domain = new Employee(
+                "Иван",
+                "Иванов",
+                "ivan@example.com",
+                LocalDate.of(2026, 9, 18),
+                Role.ROLE_MANAGER,
+                false
+        );
+
+        EmployeeEntity entity = EmployeeEntityMapper.toEntity(domain);
+
+        assertFalse(entity.isActive());
+    }
+
+    @Test
     void toDomain_shouldIgnorePersistencePassword() {
         EmployeeEntity entity = new EmployeeEntity();
 
