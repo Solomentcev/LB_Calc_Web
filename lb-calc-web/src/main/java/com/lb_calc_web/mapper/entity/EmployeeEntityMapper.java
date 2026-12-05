@@ -59,6 +59,7 @@ public final class EmployeeEntityMapper {
 
         EmployeeEntity entity = new EmployeeEntity();
         updateEntity(domain, entity);
+        entity.setActive(domain.isActive());
 
         return entity;
     }
