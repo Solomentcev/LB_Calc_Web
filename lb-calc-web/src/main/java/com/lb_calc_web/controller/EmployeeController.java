@@ -414,7 +414,8 @@ public class EmployeeController {
             Model model
     ) {
 
-        EmployeeDTO user = EmployeeDtoMapper.toDto(employeeService.findById((long) id));
+        Employee employee = employeeService.findById((long) id);
+        EmployeeDTO user = EmployeeDtoMapper.toDto(employee);
 
         model.addAttribute(
                 "employee",
@@ -427,7 +428,7 @@ public class EmployeeController {
         );
         model.addAttribute(
                 "active",
-                employeeService.isActive(user.getId())
+                employee.isActive()
         );
 
         return "employees/employee";
