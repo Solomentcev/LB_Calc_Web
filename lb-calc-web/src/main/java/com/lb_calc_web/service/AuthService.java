@@ -44,6 +44,12 @@ public class AuthService {
   private final KafkaTemplate<String, UserEvent> kafkaTemplate;
   private final String userEventsTopic;
 
+  /** Создаёт сервис аутентификации и управления учётными записями.
+   * @param employeeRepository репозиторий сотрудников
+   * @param passwordEncoder средство хэширования паролей
+   * @param employeeService сервис управления сотрудниками
+   * @param userEventPublisher публикация событий учётных записей
+   */
   public AuthService(
       EmployeeService employeeService,
       com.lb_calc_web.security.EmployeeUserDetailsService employeeUserDetailsService,
