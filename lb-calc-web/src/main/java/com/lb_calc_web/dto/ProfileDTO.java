@@ -30,7 +30,7 @@ public class ProfileDTO {
     private LocalDate registrationDate;
 
     @Schema(description = "Роль сотрудника.", requiredMode = Schema.RequiredMode.REQUIRED)
-    @NotNull
+    @NotNull(message = "Укажите роль сотрудника")
     private Role role;
 
     public Long getId() {
