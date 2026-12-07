@@ -55,16 +55,20 @@ class SizeValidatorTest {
 
     @Test
     void sizeBounds_shouldRejectCellWidthThatCannotFitIntoModule() {
-        assertThrows(IllegalArgumentException.class, () ->
-                TestDataFactory.createSizeBounds(
+        var exception = assertThrows(
+                org.springframework.beans.factory.BeanCreationException.class,
+                () -> TestDataFactory.createSizeBounds(
                         java.util.Map.of("size.width.cell.min", "1300")));
+        assertInstanceOf(IllegalArgumentException.class, exception.getRootCause());
     }
 
     @Test
     void sizeBounds_shouldRejectTechnicalCellWidthThatCannotFitIntoModule() {
-        assertThrows(IllegalArgumentException.class, () ->
-                TestDataFactory.createSizeBounds(
+        var exception = assertThrows(
+                org.springframework.beans.factory.BeanCreationException.class,
+                () -> TestDataFactory.createSizeBounds(
                         java.util.Map.of("lbc.geometry.technical-cell.width.min", "1300")));
+        assertInstanceOf(IllegalArgumentException.class, exception.getRootCause());
     }
 
     @Test
