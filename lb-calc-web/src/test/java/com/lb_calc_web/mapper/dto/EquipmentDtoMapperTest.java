@@ -3,7 +3,11 @@ package com.lb_calc_web.mapper.dto;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-import com.lb_calc_web.domain.equipment.*;
+import com.lb_calc_web.domain.equipment.AccessPurpose;
+import com.lb_calc_web.domain.equipment.EquipmentCategory;
+import com.lb_calc_web.domain.equipment.EquipmentFunctionalType;
+import com.lb_calc_web.domain.equipment.PaymentPurpose;
+import com.lb_calc_web.domain.equipment.SystemPurpose;
 import com.lb_calc_web.domain.equipment.Equipment;
 import com.lb_calc_web.dto.EquipmentDTO;
 import org.junit.jupiter.api.Test;
