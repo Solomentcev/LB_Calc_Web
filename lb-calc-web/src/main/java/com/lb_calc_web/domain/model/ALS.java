@@ -424,7 +424,7 @@ public class ALS {
           PositionControlModule position = candidate.getPositionControlModule();
 
           int insertionIndex =
-              switch (position) {
+          switch (position) {
             case LEFT -> controlIndex + 1;
             case RIGHT -> controlIndex;
             case CENTER -> {
