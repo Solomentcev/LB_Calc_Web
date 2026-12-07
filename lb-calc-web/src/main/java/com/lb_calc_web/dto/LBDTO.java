@@ -11,12 +11,17 @@ import java.util.Objects;
 public class LBDTO {
 
     @Schema(description = "Идентификатор каталожной конфигурации LB.")
+    @Schema(description = "Идентификатор каталожной конфигурации LB.")
     private Long id;
     @Schema(description = "Идентификатор физического вхождения LB в состав ALS.")
+    @Schema(description = "Идентификатор физического экземпляра LB внутри ALS.")
     private Long instanceId;
+    @Schema(description = "Название модуля LB.", accessMode = Schema.AccessMode.READ_ONLY)
     private String name;
+    @Schema(description = "Описание модуля LB.", accessMode = Schema.AccessMode.READ_ONLY)
     private String description;
 
+    @Schema(description = "Конструктивный тип модуля LB.", allowableValues = {"TYPE1", "TYPE2", "TYPE3", "TYPE4"}, example = "TYPE1")
     private String type;
 
     @Schema(description = "Высота модуля LB, мм.")
@@ -44,15 +49,21 @@ public class LBDTO {
     private int countCells;
 
     @Schema(description = "Высота ячейки хранения, мм.")
+    @Schema(description = "Расчётная высота ячейки хранения, мм.", accessMode = Schema.AccessMode.READ_ONLY)
     private double heightCell;
     @Schema(description = "Ширина ячейки хранения, мм.")
+    @Schema(description = "Расчётная ширина ячейки хранения, мм.", accessMode = Schema.AccessMode.READ_ONLY)
     private int widthCell;
     @Schema(description = "Глубина ячейки хранения, мм.")
+    @Schema(description = "Расчётная глубина ячейки хранения, мм.", accessMode = Schema.AccessMode.READ_ONLY)
     private int depthCell;
 
+    @Schema(description = "Направление открывания двери.", allowableValues = {"LEFT", "RIGHT"}, example = "LEFT")
     private String directionDoorOpening;
 
+    @Schema(description = "Цвет двери.", allowableValues = {"Black","Blue","Cyan","DarkGray","Gray","Green","LightGray","Magenta","Orange","Pink","Red","White","Yellow"})
     private String colorDoor;
+    @Schema(description = "Цвет корпуса.", allowableValues = {"Black","Blue","Cyan","DarkGray","Gray","Green","LightGray","Magenta","Orange","Pink","Red","White","Yellow"})
     private String colorBody;
 
     @JsonIgnore
