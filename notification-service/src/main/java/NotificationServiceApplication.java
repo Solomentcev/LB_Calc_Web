@@ -8,6 +8,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 public class NotificationServiceApplication {
 
   /** Запускает приложение обработки уведомлений.
+   *
    * @param args аргументы командной строки
    */
   public static void main(String[] args) {
