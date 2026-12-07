@@ -5,7 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -22,6 +24,7 @@ import io.jsonwebtoken.impl.DefaultClaims;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletResponse;
 import java.util.Date;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -44,6 +47,19 @@ class JwtAuthentificationFilterTest {
     authService = mock(AuthService.class);
     filter = new JwtAuthentificationFilter(jwtService, employeeUserDetailsService, authService);
     chain = mock(FilterChain.class);
+    doAnswer(
+            invocation -> {
+              MockHttpServletResponse response = invocation.getArgument(0);
+              Cookie access = new Cookie("jwtAccess", "");
+              access.setMaxAge(0);
+              response.addCookie(access);
+              Cookie refresh = new Cookie("jwtRefresh", "");
+              refresh.setMaxAge(0);
+              response.addCookie(refresh);
+              return null;
+            })
+        .when(jwtService)
+        .clearTokenCookies(any(HttpServletResponse.class));
     SecurityContextHolder.clearContext();
   }
 
