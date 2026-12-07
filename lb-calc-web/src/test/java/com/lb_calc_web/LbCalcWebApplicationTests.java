@@ -44,6 +44,7 @@ class LbCalcWebApplicationTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.components.responses.BadRequest.content['application/json'].schema.$ref")
                         .value("#/components/schemas/ApiErrorResponse"))
+                .andExpect(jsonPath("$.components.schemas.ApiResponse").doesNotExist())
                 .andExpect(jsonPath("$.components.schemas.ApiErrorResponse.properties.status").exists())
                 .andExpect(jsonPath("$.components.schemas.ApiErrorResponse.properties.message").exists())
                 .andExpect(jsonPath("$.components.schemas.ApiErrorResponse.properties.errors").exists())
