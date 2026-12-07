@@ -7,6 +7,7 @@ public class UserEvent {
   private Long userId;
   private String email;
 
+  /** Создаёт пустое событие для десериализации сообщения Kafka. */
   public UserEvent() {}
 
   public UserEvent(UserEventType type, Long userId, String email) {
