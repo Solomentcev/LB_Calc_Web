@@ -371,11 +371,6 @@ public class OpenApiConfig {
                 "message",
                 new StringSchema().description("Сообщение о результате выполнения операции."))
             .addProperty(
-                "errors",
-                new ArraySchema()
-                    .items(new StringSchema())
-                    .description("Список ошибок, если операция завершилась с ошибкой."))
-            .addProperty(
                 "timestamp",
                 new StringSchema()
                     .format("date")
