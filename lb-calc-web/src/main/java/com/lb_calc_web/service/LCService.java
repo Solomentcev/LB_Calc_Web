@@ -105,6 +105,7 @@ public class LCService {
             int height, int depth, int upperFrame, int bottomFrame, Colors colorBody,
             java.util.Collection<com.lb_calc_web.domain.equipment.Equipment> catalog
     ) {
+        logger.debug("Формирование LC с подготовленным каталогом: height={}, depth={}", height, depth);
         FunctionalConfiguration functional = sizeBounds.getLcDefaultFunctionalConfiguration();
         ControlConfiguration controlConfiguration = new ControlConfiguration(functional, Map.of());
         controlConfiguration.prepareFunctionalEquipment(null, catalog);
