@@ -136,17 +136,41 @@ public class EmployeeService {
         logger.info("Обновление учётной записи сотрудника: id={}", employee.getId());
 
         EmployeeEntity entity = employeeRepository.findEntityById(employee.getId());
+        return updateExistingEmployee(employee, entity);
+    }
+
+    /**
+     * Обновляет профиль сотрудника по данным формы, сохраняя неизменяемые поля записи.
+     */
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+    @Transactional
+    public Employee updateProfile(
+            Long employeeId,
+            String firstName,
+            String lastName,
+            String email,
+            com.lb_calc_web.domain.attributes.Role role
+    ) {
+        logger.info("Обновление профиля сотрудника: id={}", employeeId);
+        if (employeeId == null || employeeId <= 0) {
+            throw new IllegalArgumentException("Для обновления сотрудника требуется корректный ID");
+        }
+
+        EmployeeEntity entity = employeeRepository.findEntityById(employeeId);
+        Employee domain = EmployeeEntityMapper.toDomain(entity);
+        domain.changePersonalData(firstName, lastName, email);
+        domain.changeRole(role);
+        return updateExistingEmployee(domain, entity);
+    }
+
+    /** Применяет доменные изменения к существующей записи сотрудника. */
+    private Employee updateExistingEmployee(Employee employee, EmployeeEntity entity) {
         if (!entity.getEmail().equals(employee.getEmail())
                 && employeeRepository.existsByEmail(employee.getEmail())) {
             throw new IllegalStateException("Пользователь с таким email уже существует");
         }
-
         EmployeeEntityMapper.updateEntity(employee, entity);
-
-        EmployeeEntity saved =
-                employeeRepository.save(entity);
-
-        return EmployeeEntityMapper.toDomain(saved);
+        return EmployeeEntityMapper.toDomain(employeeRepository.save(entity));
     }
 
     /**
