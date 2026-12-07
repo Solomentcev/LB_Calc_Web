@@ -30,6 +30,7 @@ public class EmployeeService {
   private final EmployeeRepository employeeRepository;
 
   /** Создаёт сервис управления учётными записями сотрудников.
+   *
    * @param employeeRepository репозиторий сотрудников
    */
   public EmployeeService(EmployeeRepository employeeRepository) {
