@@ -114,7 +114,7 @@ class JwtAuthentificationFilterTest {
   @Test
   void bearerScheme_shouldBeCaseInsensitive() throws Exception {
     MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v1/projects");
-    MockHttpServletResponse response = new MockHttpServletResponse();
+    final MockHttpServletResponse response = new MockHttpServletResponse();
     request.addHeader("Authorization", "bearer access-ok");
 
     Claims accessClaims =
@@ -135,7 +135,7 @@ class JwtAuthentificationFilterTest {
   void publicAuthenticationEndpoints_shouldSkipJwtProcessing() throws Exception {
     for (String uri : java.util.List.of("/api/v1/login", "/api/v1/registration")) {
       MockHttpServletRequest request = new MockHttpServletRequest("POST", uri);
-      MockHttpServletResponse response = new MockHttpServletResponse();
+      final MockHttpServletResponse response = new MockHttpServletResponse();
       request.addHeader("Authorization", "Bearer expired-access");
       request.addHeader("Refresh-Token", "refresh-token");
 
@@ -143,7 +143,7 @@ class JwtAuthentificationFilterTest {
     }
 
     verifyNoInteractions(authService, jwtService, employeeUserDetailsService);
-    verify(chain, times(2)).doFilter(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
+    verify(chain, times(2)).doFilter(any(), any());
   }
 
   @Test
