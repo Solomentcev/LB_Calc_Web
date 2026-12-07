@@ -15,6 +15,13 @@ public class ValidationError {
     // Конструктор используется при формировании ответа валидации.
   }
 
+  /** Создаёт описание ошибки проверки отдельного поля.
+   * @param field имя проверенного поля
+   * @param message описание нарушения
+   * @param actualValue фактическое значение
+   * @param minValue минимально допустимое значение
+   * @param maxValue максимально допустимое значение
+   */
   public ValidationError(
       String field, String message, Object actualValue, Object minValue, Object maxValue) {
     this.field = field;
