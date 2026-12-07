@@ -85,6 +85,7 @@ public class ProjectEntity {
   private List<ProjectALSEntity> alsEntries = new ArrayList<>();
 
   /** Конструктор для JPA. */
+  @SuppressWarnings("PMD.UnnecessaryConstructor")
   public ProjectEntity() {
     // Конструктор необходим JPA для создания сущности.
   }
