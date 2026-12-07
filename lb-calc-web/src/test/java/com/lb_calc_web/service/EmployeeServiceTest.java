@@ -105,6 +105,39 @@ class EmployeeServiceTest {
     }
 
     @Test
+    void updateProfile_shouldLoadEmployeeOnceAndPreserveRegistrationDateAndActivity() {
+        java.time.LocalDate registrationDate = java.time.LocalDate.of(2024, 5, 10);
+        employee.setId(15L);
+        employee.setFirstName("Иван");
+        employee.setLastName("Иванов");
+        employee.setEmail("old@example.com");
+        employee.setRegistrationDate(registrationDate);
+        employee.setRole(com.lb_calc_web.domain.attributes.Role.ROLE_MANAGER);
+        employee.setActive(false);
+
+        when(employeeRepository.findEntityById(15L)).thenReturn(employee);
+        when(employeeRepository.existsByEmail("new@example.com")).thenReturn(false);
+        when(employeeRepository.save(employee)).thenReturn(employee);
+
+        Employee updated = employeeService.updateProfile(
+                15L,
+                "Пётр",
+                "Петров",
+                "new@example.com",
+                com.lb_calc_web.domain.attributes.Role.ROLE_ADMIN
+        );
+
+        assertEquals("Пётр", updated.getFirstName());
+        assertEquals("Петров", updated.getLastName());
+        assertEquals("new@example.com", updated.getEmail());
+        assertEquals(registrationDate, updated.getRegistrationDate());
+        assertFalse(updated.isActive());
+        assertEquals(com.lb_calc_web.domain.attributes.Role.ROLE_ADMIN, updated.getRole());
+        verify(employeeRepository, times(1)).findEntityById(15L);
+        verify(employeeRepository).save(employee);
+    }
+
+    @Test
     void deactivateById_shouldDeactivateWithoutDeletingEmployee() {
         when(employeeRepository.findEntityById(15L))
                 .thenReturn(employee);
