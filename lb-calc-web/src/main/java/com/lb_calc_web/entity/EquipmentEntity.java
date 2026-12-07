@@ -106,6 +106,9 @@ public class EquipmentEntity {
     return depth;
   }
 
+  /** Устанавливает обязательное название модели оборудования.
+   * @param name название модели
+   */
   public void setName(String name) {
     if (name == null || name.isBlank()) {
       throw new IllegalArgumentException("Название оборудования не должно быть пустым");
