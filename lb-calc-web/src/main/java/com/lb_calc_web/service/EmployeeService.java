@@ -165,6 +165,7 @@ public class EmployeeService {
 
     /** Применяет доменные изменения к существующей записи сотрудника. */
     private Employee updateExistingEmployee(Employee employee, EmployeeEntity entity) {
+        logger.debug("Применение изменений профиля сотрудника: id={}", employee == null ? null : employee.getId());
         if (!entity.getEmail().equals(employee.getEmail())
                 && employeeRepository.existsByEmail(employee.getEmail())) {
             throw new IllegalStateException("Пользователь с таким email уже существует");
