@@ -16,11 +16,11 @@ import java.util.Objects;
 @Schema(description = "Элемент физического порядка модулей ALS.")
 public class ALSModuleOrderDTO {
 
-    @Schema(description = "Тип модуля, на который ссылается элемент порядка.", allowableValues = {"LB", "LC", "LBC"}, requiredMode = Schema.RequiredMode.REQUIRED)
+    @Schema(description = "Тип модуля, на который ссылается элемент порядка.", allowableValues = {"LB", "LC", "LBC"}, example = "LB", requiredMode = Schema.RequiredMode.REQUIRED)
     @NotBlank(message = "Тип модуля обязателен")
     @Pattern(regexp = "LB|LC|LBC", message = "Тип модуля должен быть LB, LC или LBC")
     private String type;
-    @Schema(description = "Индекс модуля в соответствующем списке DTO, начиная с нуля.", minimum = "0", requiredMode = Schema.RequiredMode.REQUIRED)
+    @Schema(description = "Индекс модуля в соответствующем списке DTO, начиная с нуля.", minimum = "0", example = "0", requiredMode = Schema.RequiredMode.REQUIRED)
     @Min(value = 0, message = "Индекс модуля не может быть отрицательным")
     private int index;
 
