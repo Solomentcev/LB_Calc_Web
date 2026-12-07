@@ -49,6 +49,7 @@ public class EmployeeDTO {
   private Role role;
 
   /** Конструктор без аргументов для создания экземпляра средствами фреймворка. */
+  @SuppressWarnings("PMD.UnnecessaryConstructor")
   public EmployeeDTO() {
     // Конструктор необходим для создания DTO при десериализации JSON.
   }
