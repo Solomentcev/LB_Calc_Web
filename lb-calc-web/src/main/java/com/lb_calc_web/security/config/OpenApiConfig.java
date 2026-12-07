@@ -435,7 +435,7 @@ public class OpenApiConfig {
             return Map.of(
                     "name", "Камера хранения для бизнес-центра",
                     "company", "ООО Ромашка",
-                    "alsList", List.of());
+                    "alsList", List.of(alsExample()));
         }
         if (key.equals("POST /api/v1/alss")
                 || key.equals("PUT /api/v1/alss/{id}")
