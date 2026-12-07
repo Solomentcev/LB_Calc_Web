@@ -76,7 +76,7 @@ public class LBService {
     ) {
         logger.debug("Создание LB: height={}, depth={}, upperFrame={}, bottomFrame={}", height, depth, upperFrame, bottomFrame);
 
-        TypeLb typeLb = TypeLb.TYPE1;
+        TypeLb typeLb = sizeBounds.getLbDefaultType();
         return new LB(
                 height,
                 sizeBounds.getWidthDefault(),
