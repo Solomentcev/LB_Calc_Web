@@ -187,14 +187,24 @@ public class SizeBounds {
                 || doorThicknessMin <= 0 || countCellsMin <= 0
                 || countCellsMax < countCellsMin || lcMinimumWidth <= 0
                 || lcMinimumWidth > widthMax
+                || heightCellMin > heightMax
+                || heightLcMin > heightMax || heightLcPanelMin > heightMax
+                || widthCellMin > widthMax
+                || depthCellMax > depthMax
                 || lcDisplaySideClearance < 0 || lcWidthRoundingStep <= 0
-                || lcDisplayCenterHeight <= 0 || lcDisplayTopClearance < 0
-                || lbcStorageCellMinWidth <= 0 || lbcTechnicalCellMinWidth <= 0
-                || lbcTechnicalCellMinHeight <= 0 || lbcEquipmentClearance < 0
-                || lbcDisplayCenterHeight <= 0
+                || lcDisplayCenterHeight <= 0 || lcDisplayCenterHeight > heightMax
+                || lcDisplayTopClearance < 0
+                || lbcStorageCellMinWidth <= 0 || lbcStorageCellMinWidth > widthMax
+                || lbcTechnicalCellMinWidth <= 0 || lbcTechnicalCellMinWidth > widthMax
+                || lbcTechnicalCellMinHeight <= 0 || lbcTechnicalCellMinHeight > heightMax
+                || lbcEquipmentClearance < 0
+                || lbcDisplayCenterHeight <= 0 || lbcDisplayCenterHeight > heightMax
                 || typeGeometry.values().stream().anyMatch(type ->
-                        type.deltaWidth() < 0 || type.shelfThickness() < 0 || type.serviceZoneWidth() < 0)) {
-            throw new IllegalArgumentException("Размерные ограничения содержат недопустимые значения");
+                        type.deltaWidth() < 0 || type.shelfThickness() < 0 || type.serviceZoneWidth() < 0
+                                || (long) widthCellMin + type.deltaWidth() + type.serviceZoneWidth() > widthMax
+                                || (long) Math.max(lbcStorageCellMinWidth, lbcTechnicalCellMinWidth)
+                                + type.deltaWidth() > widthMax)) {
+            throw new IllegalArgumentException("Размерные ограничения содержат недопустимые или несовместимые значения");
         }
         validateDefault("высота", heightDefault, heightMin, heightMax);
         validateDefault("ширина", widthDefault, widthMin, widthMax);
