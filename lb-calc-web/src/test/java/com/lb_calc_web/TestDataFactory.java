@@ -35,18 +35,25 @@ import java.util.Properties;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.core.env.PropertiesPropertySource;
 
+/** Фабрика тестовых объектов и конфигураций для модульных и интеграционных тестов. */
 public final class TestDataFactory {
 
   private TestDataFactory() {}
 
+  /** Возвращает базовый тип LB, используемый в тестовых данных. */
   private static TypeLb type1() {
     return TypeLb.TYPE1;
   }
 
+  /** Создаёт геометрические ограничения со значениями из тестовых properties. */
   public static SizeBounds createSizeBounds() {
     return createSizeBounds(Map.of());
   }
 
+  /** Создаёт геометрические ограничения с переопределением указанных свойств.
+   * @param overrides свойства, значения которых нужно заменить
+   * @return настроенные геометрические ограничения
+   */
   public static SizeBounds createSizeBounds(Map<String, String> overrides) {
     Properties properties = loadSizeProperties();
     overrides.forEach(properties::setProperty);
@@ -62,6 +69,7 @@ public final class TestDataFactory {
     return sizeBounds;
   }
 
+  /** Создаёт валидатор размеров со стандартными тестовыми ограничениями. */
   public static SizeValidator createSizeValidator() {
     SizeBounds bounds = createSizeBounds();
     ModuleSizeValidator moduleValidator = new ModuleSizeValidator(bounds);
@@ -71,6 +79,11 @@ public final class TestDataFactory {
     return new SizeValidator(moduleValidator, alsValidator, projectValidator);
   }
 
+  /** Создаёт DTO выбранного оборудования.
+   * @param id идентификатор оборудования
+   * @param quantity выбранное количество
+   * @return DTO выбранного оборудования
+   */
   public static EquipmentDTO selectedEquipment(Long id, int quantity) {
     EquipmentDTO dto = new EquipmentDTO();
     dto.setId(id);
@@ -78,6 +91,10 @@ public final class TestDataFactory {
     return dto;
   }
 
+  /** Создаёт DTO корректного управляющего модуля LC.
+   * @param id идентификатор модуля
+   * @return заполненный DTO модуля LC
+   */
   public static LCDTO validLCDTO(Long id) {
     LCDTO lc = new LCDTO();
 
@@ -100,10 +117,18 @@ public final class TestDataFactory {
     return lc;
   }
 
+  /** Создаёт доменную модель корректного модуля LC.
+   * @param id идентификатор модуля
+   * @return доменная модель LC
+   */
   public static LC validLC(Long id) {
     return com.lb_calc_web.mapper.dto.LCDtoMapper.toDomain(validLCDTO(id), createSizeBounds());
   }
 
+  /** Создаёт DTO корректного модуля LB.
+   * @param id идентификатор модуля
+   * @return заполненный DTO модуля LB
+   */
   public static LBDTO validLBDTO(Long id) {
     LBDTO lb = new LBDTO();
 
@@ -127,6 +152,10 @@ public final class TestDataFactory {
     return lb;
   }
 
+  /** Создаёт доменную модель корректного модуля LB.
+   * @param id идентификатор модуля
+   * @return доменная модель LB
+   */
   public static LB validLB(Long id) {
     return restoreLB(validLBDTO(id));
   }
@@ -136,6 +165,10 @@ public final class TestDataFactory {
     return com.lb_calc_web.mapper.dto.LBDtoMapper.toDomain(dto, createSizeBounds());
   }
 
+  /** Создаёт DTO корректного комбинированного модуля LBC.
+   * @param id идентификатор модуля
+   * @return заполненный DTO модуля LBC
+   */
   public static LBCDTO validLBCDTO(Long id) {
     LBCDTO lbc = new LBCDTO();
 
@@ -166,10 +199,18 @@ public final class TestDataFactory {
     return lbc;
   }
 
+  /** Создаёт доменную модель корректного модуля LBC.
+   * @param id идентификатор модуля
+   * @return доменная модель LBC
+   */
   public static LBC validLBC(Long id) {
     return LBCDtoMapper.toDomain(validLBCDTO(id), createSizeBounds());
   }
 
+  /** Создаёт DTO корректной автоматизированной камеры хранения.
+   * @param id идентификатор АКХ
+   * @return заполненный DTO АКХ с отдельными модулями LB и LC
+   */
   public static ALSDTO validALSDTO(Long id) {
     ALSDTO als = new ALSDTO();
 
@@ -205,6 +246,10 @@ public final class TestDataFactory {
     return als;
   }
 
+  /** Создаёт DTO корректной АКХ на основе комбинированного модуля LBC.
+   * @param id идентификатор АКХ
+   * @return заполненный DTO АКХ с модулем LBC
+   */
   public static ALSDTO validLBCALSDTO(Long id) {
     ALSDTO als = new ALSDTO();
 
@@ -226,6 +271,10 @@ public final class TestDataFactory {
     return als;
   }
 
+  /** Создаёт доменную модель корректной АКХ.
+   * @param id идентификатор АКХ
+   * @return доменная модель АКХ
+   */
   public static ALS validALS(Long id) {
     return restoreALS(validALSDTO(id));
   }
@@ -235,10 +284,19 @@ public final class TestDataFactory {
     return ALSDtoMapper.toDomain(dto, createSizeBounds());
   }
 
+  /** Вычисляет идентификатор тестового объекта со смещением.
+   * @param id исходный идентификатор
+   * @param offset величина смещения
+   * @return смещённый идентификатор или null, если исходный идентификатор не задан
+   */
   private static Long offsetId(Long id, long offset) {
     return id == null ? null : id + offset;
   }
 
+  /** Создаёт DTO корректного проекта с двумя тестовыми АКХ.
+   * @param id идентификатор проекта
+   * @return заполненный DTO проекта
+   */
   public static ProjectDTO validProject(Long id) {
     ProjectDTO project = new ProjectDTO();
 
@@ -252,50 +310,88 @@ public final class TestDataFactory {
     return project;
   }
 
+  /** Возвращает минимальную ширину LC из тестовой конфигурации.
+   * @return минимальная ширина LC в миллиметрах
+   */
   public static int lcMinimumWidth() {
     return createSizeBounds().getLcMinimumWidth();
   }
 
+  /** Возвращает боковой зазор дисплея LC из тестовой конфигурации.
+   * @return боковой зазор в миллиметрах
+   */
   public static int lcDisplaySideClearance() {
     return createSizeBounds().getLcDisplaySideClearance();
   }
 
+  /** Возвращает шаг округления ширины LC из тестовой конфигурации.
+   * @return шаг округления в миллиметрах
+   */
   public static int lcWidthRoundingStep() {
     return createSizeBounds().getLcWidthRoundingStep();
   }
 
+  /** Возвращает высоту центра дисплея LC из тестовой конфигурации.
+   * @return высота центра дисплея в миллиметрах
+   */
   public static int lcDisplayCenterHeight() {
     return createSizeBounds().getLcDisplayCenterHeight();
   }
 
+  /** Возвращает верхний зазор дисплея LC из тестовой конфигурации.
+   * @return верхний зазор в миллиметрах
+   */
   public static int lcDisplayTopClearance() {
     return createSizeBounds().getLcDisplayTopClearance();
   }
 
+  /** Возвращает минимальную ширину технической ячейки LBC.
+   * @return минимальная ширина в миллиметрах
+   */
   public static int lbcTechnicalCellMinWidth() {
     return createSizeBounds().getLbcTechnicalCellMinWidth();
   }
 
+  /** Возвращает минимальную высоту технической ячейки LBC.
+   * @return минимальная высота в миллиметрах
+   */
   public static int lbcTechnicalCellMinHeight() {
     return createSizeBounds().getLbcTechnicalCellMinHeight();
   }
 
+  /** Возвращает зазор для оборудования в технической ячейке LBC.
+   * @return зазор в миллиметрах
+   */
   public static int lbcEquipmentClearance() {
     return createSizeBounds().getLbcEquipmentClearance();
   }
 
+  /** Возвращает высоту центра дисплея LBC.
+   * @return высота центра дисплея в миллиметрах
+   */
   public static int lbcDisplayCenterHeight() {
     return createSizeBounds().getLbcDisplayCenterHeight();
   }
 
+  /** Возвращает минимальную ширину ячейки хранения LBC.
+   * @return минимальная ширина в миллиметрах
+   */
   public static int lbcStorageCellMinWidth() {
     return createSizeBounds().getLbcStorageCellMinWidth();
   }
 
+  /** Возвращает минимальную высоту ячейки хранения из тестовой конфигурации.
+   * @return минимальная высота в миллиметрах
+   */
   public static int storageCellMinHeight() {
     return createSizeBounds().getHeightCellMin();
   }
 
+  /** Читает обязательное целочисленное свойство.
+   * @param properties источник свойств
+   * @param key имя свойства
+   * @return значение свойства
+   */
   private static int intProperty(Properties properties, String key) {
     String value = properties.getProperty(key);
     if (value == null) {
@@ -304,6 +400,9 @@ public final class TestDataFactory {
     return Integer.parseInt(value);
   }
 
+  /** Загружает тестовые геометрические ограничения из classpath.
+   * @return загруженные свойства
+   */
   private static Properties loadSizeProperties() {
     Properties properties = new Properties();
     try (InputStream input =
