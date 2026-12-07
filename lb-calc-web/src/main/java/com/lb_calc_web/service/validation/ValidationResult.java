@@ -81,7 +81,7 @@ public class ValidationResult {
     return objectId;
   }
 
-  public void setObjectId(Long objectId) {
+  /** Устанавливает идентификатор объекта и обновляет его в уже добавленных ошибках.\n   *\n   * @param objectId идентификатор проверяемого объекта\n   */\n  public void setObjectId(Long objectId) {
     this.objectId = objectId;
     if (errors != null) {
       errors.forEach(error -> error.setObjectId(objectId));
