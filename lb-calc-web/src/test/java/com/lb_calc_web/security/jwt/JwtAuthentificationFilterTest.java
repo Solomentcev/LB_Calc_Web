@@ -63,7 +63,7 @@ class JwtAuthentificationFilterTest {
   void missingAccessToken_shouldContinueWithoutAuthentication() throws Exception {
 
     MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v1/lbcs");
-    MockHttpServletResponse response = new MockHttpServletResponse();
+    final MockHttpServletResponse response = new MockHttpServletResponse();
 
     filter.doFilter(request, response, chain);
 
@@ -75,7 +75,7 @@ class JwtAuthentificationFilterTest {
   void validAccessToken_shouldAuthenticatePrincipal() throws Exception {
 
     MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v1/lbcs");
-    MockHttpServletResponse response = new MockHttpServletResponse();
+    final MockHttpServletResponse response = new MockHttpServletResponse();
 
     request.addHeader("Authorization", "Bearer access-ok");
 
@@ -99,7 +99,7 @@ class JwtAuthentificationFilterTest {
   void expiredAccess_withRefresh_restRequest_shouldRenewHeaders() throws Exception {
 
     MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v1/lbcs");
-    MockHttpServletResponse response = new MockHttpServletResponse();
+    final MockHttpServletResponse response = new MockHttpServletResponse();
 
     request.addHeader("Authorization", "Bearer access-expired");
     request.addHeader("Refresh-Token", "refresh-ok");
@@ -130,7 +130,7 @@ class JwtAuthentificationFilterTest {
   void expiredAccess_withRefresh_webRequest_shouldRenewCookies() throws Exception {
 
     MockHttpServletRequest request = new MockHttpServletRequest("GET", "/myprofile");
-    MockHttpServletResponse response = new MockHttpServletResponse();
+    final MockHttpServletResponse response = new MockHttpServletResponse();
 
     request.setCookies(
         new Cookie("jwtAccess", "access-expired"), new Cookie("jwtRefresh", "refresh-ok"));
@@ -171,7 +171,7 @@ class JwtAuthentificationFilterTest {
   void deactivatedEmployee_shouldRejectAccessAndRefreshTokens() throws Exception {
 
     MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v1/lbcs");
-    MockHttpServletResponse response = new MockHttpServletResponse();
+    final MockHttpServletResponse response = new MockHttpServletResponse();
 
     request.addHeader("Authorization", "Bearer access-ok");
     request.addHeader("Refresh-Token", "refresh-ok");
@@ -210,7 +210,7 @@ class JwtAuthentificationFilterTest {
   void invalidRefresh_shouldClearAuthenticationAndCookies() throws Exception {
 
     MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v1/lbcs");
-    MockHttpServletResponse response = new MockHttpServletResponse();
+    final MockHttpServletResponse response = new MockHttpServletResponse();
 
     request.setCookies(
         new Cookie("jwtAccess", "bad-access"), new Cookie("jwtRefresh", "bad-refresh"));
@@ -235,7 +235,7 @@ class JwtAuthentificationFilterTest {
   @Test
   void explicitRefreshEndpoint_shouldNotTriggerAutomaticRefresh() throws Exception {
     MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/v1/refresh");
-    MockHttpServletResponse response = new MockHttpServletResponse();
+    final MockHttpServletResponse response = new MockHttpServletResponse();
     request.addHeader("Authorization", "Bearer expired-access");
     request.addHeader("Refresh-Token", "refresh-token");
 
@@ -249,7 +249,7 @@ class JwtAuthentificationFilterTest {
   @Test
   void downstreamFailure_shouldNotBeSwallowedOrExecuteChainTwice() throws Exception {
     MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v1/lbcs");
-    MockHttpServletResponse response = new MockHttpServletResponse();
+    final MockHttpServletResponse response = new MockHttpServletResponse();
     ServletException failure = new ServletException("Ошибка нижележащего компонента");
     doThrow(failure).when(chain).doFilter(request, response);
 
