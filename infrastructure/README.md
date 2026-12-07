@@ -398,3 +398,123 @@ docker volume ls | grep -E 'test_mysql_data|test_kafka_data'
 - схема версионирования и release tags.
 
 Фактические значения секретных env-файлов и содержимое Jenkins Credentials в документацию не копировать.
+
+## 11. SonarQube на DEV
+
+SonarQube разворачивается отдельным Compose-стеком и не включается в `environments/dev/docker-compose.yml`. Это изолирует его жизненный цикл от приложений и сохраняет данные при обновлении DEV-приложений.
+
+### 11.1. Состав и доступ
+
+| Компонент | Контейнер | Назначение |
+|---|---|---|
+| SonarQube Community Build | `lb-calc-dev-sonarqube` | Анализ качества и безопасности кода |
+| PostgreSQL 17 | `lb-calc-dev-sonarqube-db` | Постоянное хранилище данных SonarQube |
+
+Используется зафиксированный образ `sonarqube:26.12.0.136340-community`. Веб-интерфейс после запуска доступен в локальной сети по адресу:
+
+```text
+http://192.168.88.210:9000
+```
+
+Порт 9000 публикуется только на LAN-адресе DEV-хоста. Не открывать его в Интернет; доступ ограничить доверенной локальной сетью и правилами firewall. При необходимости локального доступа поменять `SONARQUBE_BIND_ADDRESS` на `127.0.0.1` и использовать SSH-туннель.
+
+Compose-файл: `infrastructure/sonarqube/docker-compose.yml`.
+
+### 11.2. Подготовка DEV-хоста
+
+Для небольшого экземпляра SonarQube ориентир — не менее 4 ГБ RAM, 2 CPU и 30 ГБ свободного диска только под SonarQube. На DEV также работают Jenkins, MySQL, Kafka и приложения, поэтому до запуска проверить общий запас ресурсов:
+
+```bash
+free -h
+nproc
+df -h
+docker stats --no-stream
+```
+
+Для Elasticsearch на Linux требуется настроить параметры ядра. Выполнить на DEV-хосте:
+
+```bash
+sudo tee /etc/sysctl.d/99-sonarqube.conf >/dev/null <<'EOF'
+vm.max_map_count=524288
+fs.file-max=131072
+EOF
+
+sudo sysctl --system
+sysctl vm.max_map_count
+sysctl fs.file-max
+```
+
+Значение `vm.max_map_count` должно быть не меньше `524288`. Не ограничивать контейнер SonarQube памятью менее 4 ГБ.
+
+### 11.3. Секреты и запуск
+
+Создать отдельный секретный env-файл на DEV-хосте:
+
+```bash
+mkdir -p environments/.secrets
+cp infrastructure/sonarqube/.env.example environments/.secrets/sonarqube.env
+chmod 600 environments/.secrets/sonarqube.env
+```
+
+Заменить `SONAR_DB_PASSWORD` на длинный случайный пароль. Не использовать пароль MySQL, JWT или Jenkins. Env-файл не хранить в Git и не передавать в логи.
+
+Проверить Compose и запустить сервисы:
+
+```bash
+docker compose --env-file environments/.secrets/sonarqube.env \
+  -f infrastructure/sonarqube/docker-compose.yml config -q
+
+docker compose --env-file environments/.secrets/sonarqube.env \
+  -f infrastructure/sonarqube/docker-compose.yml up -d
+```
+
+Проверить состояние и запуск:
+
+```bash
+docker compose --env-file environments/.secrets/sonarqube.env \
+  -f infrastructure/sonarqube/docker-compose.yml ps
+
+docker compose --env-file environments/.secrets/sonarqube.env \
+  -f infrastructure/sonarqube/docker-compose.yml logs -f sonarqube
+```
+
+Первый запуск может занять несколько минут. Healthcheck SonarQube станет успешным после перехода API состояния в `UP`. Начальные учётные данные официального образа — `admin/admin`; при первом входе необходимо сменить пароль администратора.
+
+### 11.4. Данные и обслуживание
+
+Постоянные данные хранятся в отдельных Docker volumes:
+
+- `dev_sonarqube_postgres_data` — база PostgreSQL;
+- `dev_sonarqube_data` — данные и поисковые индексы;
+- `dev_sonarqube_extensions` — расширения;
+- `dev_sonarqube_logs` — журналы SonarQube.
+
+Обычная остановка без удаления данных:
+
+```bash
+docker compose --env-file environments/.secrets/sonarqube.env \
+  -f infrastructure/sonarqube/docker-compose.yml down
+```
+
+Обновление образа выполняется только после резервного копирования PostgreSQL и проверки пути обновления SonarQube:
+
+```bash
+docker compose --env-file environments/.secrets/sonarqube.env \
+  -f infrastructure/sonarqube/docker-compose.yml pull
+
+docker compose --env-file environments/.secrets/sonarqube.env \
+  -f infrastructure/sonarqube/docker-compose.yml up -d
+```
+
+Не использовать `down -v`, `docker volume prune` и удаление перечисленных volumes: это уничтожит результаты анализа и конфигурацию SonarQube. Для резервного копирования PostgreSQL использовать `pg_dump` и хранить копию вне Docker volumes.
+
+### 11.5. Подключение CI/CD
+
+После запуска создать в SonarQube отдельный технический токен для CI (не использовать пароль администратора). Токен сохранить в Jenkins Credentials как Secret text, например с ID `sonarqube-token`. Адрес сервера для Jenkins-контейнера:
+
+```text
+http://192.168.88.210:9000
+```
+
+До настройки токена и интеграции в Jenkins/GitHub Actions Quality Gate не считается подключённым и не может блокировать сборки. Настройка Maven Scanner, Quality Gate и проверка доступности из Jenkins выполняются отдельным этапом после подтверждения запуска сервера.
+
