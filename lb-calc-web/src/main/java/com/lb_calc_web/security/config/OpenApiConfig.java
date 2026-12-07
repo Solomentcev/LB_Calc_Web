@@ -12,8 +12,8 @@ import io.swagger.v3.oas.models.media.Content;
 import io.swagger.v3.oas.models.media.IntegerSchema;
 import io.swagger.v3.oas.models.media.MediaType;
 import io.swagger.v3.oas.models.media.Schema;
-import io.swagger.v3.oas.models.media.StringSchema;
 import io.swagger.v3.oas.models.headers.Header;
+import io.swagger.v3.oas.models.media.StringSchema;
 import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import java.lang.reflect.ParameterizedType;
@@ -181,7 +181,8 @@ public class OpenApiConfig {
                           (method, operation) -> {
                             for (String status :
                                 List.of(
-                                    "400", "401", "403", "404", "405", "406", "409", "415", "500")) {
+                                    "400", "401", "403", "404", "405",
+                                    "406", "409", "415", "500")) {
                               operation.getResponses().remove(status);
                             }
                             addRequestExample(path, method.name(), operation);
