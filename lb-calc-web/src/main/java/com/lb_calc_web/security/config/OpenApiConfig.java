@@ -80,6 +80,9 @@ public class OpenApiConfig {
             }
             openApi.getPaths().forEach((path, pathItem) ->
                     pathItem.readOperationsMap().forEach((method, operation) -> {
+                        for (String status : List.of("400", "401", "403", "404", "405", "409", "415", "500")) {
+                            operation.getResponses().remove(status);
+                        }
                         for (String status : applicableErrors(path, method.name(),
                                 operation.getRequestBody() != null)) {
                             operation.getResponses().addApiResponse(status,
