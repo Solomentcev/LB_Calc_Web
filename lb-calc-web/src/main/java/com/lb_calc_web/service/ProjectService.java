@@ -231,7 +231,7 @@ public class ProjectService {
     Project domain =
         Project.restore(
             name, company, createdAt, createdBy, today, currentEmployee, savedConfigurations);
-    domain.setId(existing.getId());
+    domain.setId(existing == null ? null : existing.getId());
 
     persistProjectEntity(domain, existing);
     return domain;
@@ -696,7 +696,7 @@ public class ProjectService {
             today,
             currentEmployee,
             configurations);
-    restored.setId(existing.getId());
+    restored.setId(existing == null ? null : existing.getId());
     validateProject(restored);
     return restored;
   }
