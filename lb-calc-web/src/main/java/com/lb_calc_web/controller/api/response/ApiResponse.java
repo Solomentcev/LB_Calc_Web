@@ -9,13 +9,13 @@ import java.util.List;
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
 /** Унифицированная обёртка успешного REST-ответа и ответа с ошибкой. */
-@Schema(description = "Унифицированный формат REST-ответа. Поле data содержит полезную нагрузку, errors — список ошибок валидации.")
+@Schema(name = "ApiResponse", description = "Единый формат REST-ответа. В успешном ответе заполняется data, в ответе с ошибкой — message и при необходимости errors.")
 public class ApiResponse<T> {
 
-    @Schema(description = "Результат обработки запроса.", allowableValues = {"success", "error"}, example = "success")
+    @Schema(description = "Результат обработки запроса.", allowableValues = {"success", "error"}, example = "success", requiredMode = Schema.RequiredMode.REQUIRED)
     public String status;
 
-    @Schema(description = "Полезная нагрузка успешного ответа.")
+    @Schema(description = "Полезная нагрузка успешного ответа. Тип определяется контрактом конкретной операции.")
     public T data;
 
     @Schema(description = "Краткое описание результата или ошибки.")
@@ -24,7 +24,7 @@ public class ApiResponse<T> {
     @Schema(description = "Список ошибок валидации входных данных.")
     public List<String> errors;
 
-    @Schema(description = "Дата формирования ответа.", type = "string", format = "date", example = "2026-11-28")
+    @Schema(description = "Дата формирования ответа.", type = "string", format = "date", example = "2026-12-07", requiredMode = Schema.RequiredMode.REQUIRED)
     public LocalDate timestamp;
 
     private ApiResponse() {}
