@@ -86,6 +86,9 @@ public class LCEntity extends ModuleEntity {
     return Set.copyOf(equipment);
   }
 
+  /** Заменяет состав физического оборудования модуля LC.
+   * @param equipment позиции оборудования с количеством
+   */
   public void setEquipment(Set<EquipmentQuantityEmbeddable> equipment) {
     Objects.requireNonNull(equipment, "Состав оборудования LC не должен быть null");
     Map<Long, Integer> requestedQuantities = new HashMap<>();
@@ -125,6 +128,9 @@ public class LCEntity extends ModuleEntity {
         Objects.requireNonNull(displayPurpose, "Назначение дисплея не должно быть null");
   }
 
+  /** Восстанавливает набор назначений доступа из хранимых флагов.
+   * @return неизменяемый набор назначений доступа
+   */
   public Set<AccessPurpose> getAccessPurposes() {
     Set<AccessPurpose> purposes = EnumSet.noneOf(AccessPurpose.class);
     if (accessPin) {
@@ -142,6 +148,9 @@ public class LCEntity extends ModuleEntity {
     return Set.copyOf(purposes);
   }
 
+  /** Сохраняет назначения доступа в соответствующих флагах сущности.
+   * @param accessPurposes набор назначений доступа
+   */
   public void setAccessPurposes(Set<AccessPurpose> accessPurposes) {
     Objects.requireNonNull(accessPurposes, "Назначения доступа не должны быть null");
     this.accessPin = accessPurposes.contains(AccessPurpose.PIN);
