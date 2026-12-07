@@ -38,6 +38,7 @@ public class LBCRestController {
   private final SizeBounds sizeBounds;
 
   /** Создаёт REST-контроллер комбинированных модулей LBC.
+   *
    * @param lbcService сервис управления модулями LBC
    * @param sizeBounds геометрические ограничения модулей
    */
@@ -49,6 +50,7 @@ public class LBCRestController {
   @GetMapping
   @Operation(summary = "Получить все LBC")
   /** Возвращает список всех модулей LBC.
+   *
    * @return REST-ответ со списком модулей
    */
   public ResponseEntity<ApiResponse<List<LBCDTO>>> getAllLBC() {
@@ -59,6 +61,7 @@ public class LBCRestController {
   @GetMapping("/{id}")
   @Operation(summary = "Получить LBC по ID")
   /** Возвращает модуль LBC по идентификатору.
+   *
    * @param id идентификатор модуля
    * @return REST-ответ с найденным модулем
    */
@@ -71,6 +74,7 @@ public class LBCRestController {
   @GetMapping("/create")
   @Operation(summary = "Получить шаблон LBC")
   /** Возвращает шаблон нового модуля LBC.
+   *
    * @return REST-ответ с заполненным шаблоном
    */
   public ResponseEntity<ApiResponse<LBCDTO>> createLBC() {
@@ -83,6 +87,7 @@ public class LBCRestController {
       description = "Модуль LBC создан")
   @Operation(summary = "Сохранить LBC")
   /** Создаёт модуль LBC из переданных данных.
+   *
    * @param dto данные создаваемого модуля
    * @return REST-ответ с сохранённым модулем
    */
