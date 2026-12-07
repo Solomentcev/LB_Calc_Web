@@ -27,7 +27,6 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.LocalDate;
-import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 
 /** Реализует аутентификацию, регистрацию сотрудников и управление учётными данными. Публикует события после успешного завершения транзакций. */
