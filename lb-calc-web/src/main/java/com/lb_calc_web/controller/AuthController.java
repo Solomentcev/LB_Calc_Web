@@ -1,10 +1,10 @@
-package com.lbcalcweb.controller;
+package com.lb_calc_web.controller;
 
-import com.lbcalcweb.dto.LoginRequest;
-import com.lbcalcweb.dto.RegistrationDTO;
-import com.lbcalcweb.security.jwt.AuthTokens;
-import com.lbcalcweb.security.jwt.JwtService;
-import com.lbcalcweb.service.AuthService;
+import com.lb_calc_web.dto.LoginRequest;
+import com.lb_calc_web.dto.RegistrationDTO;
+import com.lb_calc_web.security.jwt.AuthTokens;
+import com.lb_calc_web.security.jwt.JwtService;
+import com.lb_calc_web.service.AuthService;
 import jakarta.security.auth.message.AuthException;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
