@@ -51,6 +51,7 @@ public final class TestDataFactory {
   }
 
   /** Создаёт геометрические ограничения с переопределением указанных свойств.
+   *
    * @param overrides свойства, значения которых нужно заменить
    * @return настроенные геометрические ограничения
    */
@@ -80,6 +81,7 @@ public final class TestDataFactory {
   }
 
   /** Создаёт DTO выбранного оборудования.
+   *
    * @param id идентификатор оборудования
    * @param quantity выбранное количество
    * @return DTO выбранного оборудования
@@ -92,6 +94,7 @@ public final class TestDataFactory {
   }
 
   /** Создаёт DTO корректного управляющего модуля LC.
+   *
    * @param id идентификатор модуля
    * @return заполненный DTO модуля LC
    */
@@ -118,6 +121,7 @@ public final class TestDataFactory {
   }
 
   /** Создаёт доменную модель корректного модуля LC.
+   *
    * @param id идентификатор модуля
    * @return доменная модель LC
    */
@@ -126,6 +130,7 @@ public final class TestDataFactory {
   }
 
   /** Создаёт DTO корректного модуля LB.
+   *
    * @param id идентификатор модуля
    * @return заполненный DTO модуля LB
    */
@@ -153,6 +158,7 @@ public final class TestDataFactory {
   }
 
   /** Создаёт доменную модель корректного модуля LB.
+   *
    * @param id идентификатор модуля
    * @return доменная модель LB
    */
@@ -166,6 +172,7 @@ public final class TestDataFactory {
   }
 
   /** Создаёт DTO корректного комбинированного модуля LBC.
+   *
    * @param id идентификатор модуля
    * @return заполненный DTO модуля LBC
    */
@@ -200,6 +207,7 @@ public final class TestDataFactory {
   }
 
   /** Создаёт доменную модель корректного модуля LBC.
+   *
    * @param id идентификатор модуля
    * @return доменная модель LBC
    */
@@ -208,6 +216,7 @@ public final class TestDataFactory {
   }
 
   /** Создаёт DTO корректной автоматизированной камеры хранения.
+   *
    * @param id идентификатор АКХ
    * @return заполненный DTO АКХ с отдельными модулями LB и LC
    */
@@ -247,6 +256,7 @@ public final class TestDataFactory {
   }
 
   /** Создаёт DTO корректной АКХ на основе комбинированного модуля LBC.
+   *
    * @param id идентификатор АКХ
    * @return заполненный DTO АКХ с модулем LBC
    */
@@ -272,6 +282,7 @@ public final class TestDataFactory {
   }
 
   /** Создаёт доменную модель корректной АКХ.
+   *
    * @param id идентификатор АКХ
    * @return доменная модель АКХ
    */
@@ -285,6 +296,7 @@ public final class TestDataFactory {
   }
 
   /** Вычисляет идентификатор тестового объекта со смещением.
+   *
    * @param id исходный идентификатор
    * @param offset величина смещения
    * @return смещённый идентификатор или null, если исходный идентификатор не задан
@@ -294,6 +306,7 @@ public final class TestDataFactory {
   }
 
   /** Создаёт DTO корректного проекта с двумя тестовыми АКХ.
+   *
    * @param id идентификатор проекта
    * @return заполненный DTO проекта
    */
@@ -311,6 +324,7 @@ public final class TestDataFactory {
   }
 
   /** Возвращает минимальную ширину LC из тестовой конфигурации.
+   *
    * @return минимальная ширина LC в миллиметрах
    */
   public static int lcMinimumWidth() {
@@ -318,6 +332,7 @@ public final class TestDataFactory {
   }
 
   /** Возвращает боковой зазор дисплея LC из тестовой конфигурации.
+   *
    * @return боковой зазор в миллиметрах
    */
   public static int lcDisplaySideClearance() {
@@ -325,6 +340,7 @@ public final class TestDataFactory {
   }
 
   /** Возвращает шаг округления ширины LC из тестовой конфигурации.
+   *
    * @return шаг округления в миллиметрах
    */
   public static int lcWidthRoundingStep() {
@@ -332,6 +348,7 @@ public final class TestDataFactory {
   }
 
   /** Возвращает высоту центра дисплея LC из тестовой конфигурации.
+   *
    * @return высота центра дисплея в миллиметрах
    */
   public static int lcDisplayCenterHeight() {
@@ -339,6 +356,7 @@ public final class TestDataFactory {
   }
 
   /** Возвращает верхний зазор дисплея LC из тестовой конфигурации.
+   *
    * @return верхний зазор в миллиметрах
    */
   public static int lcDisplayTopClearance() {
@@ -346,6 +364,7 @@ public final class TestDataFactory {
   }
 
   /** Возвращает минимальную ширину технической ячейки LBC.
+   *
    * @return минимальная ширина в миллиметрах
    */
   public static int lbcTechnicalCellMinWidth() {
@@ -353,6 +372,7 @@ public final class TestDataFactory {
   }
 
   /** Возвращает минимальную высоту технической ячейки LBC.
+   *
    * @return минимальная высота в миллиметрах
    */
   public static int lbcTechnicalCellMinHeight() {
@@ -360,6 +380,7 @@ public final class TestDataFactory {
   }
 
   /** Возвращает зазор для оборудования в технической ячейке LBC.
+   *
    * @return зазор в миллиметрах
    */
   public static int lbcEquipmentClearance() {
@@ -367,6 +388,7 @@ public final class TestDataFactory {
   }
 
   /** Возвращает высоту центра дисплея LBC.
+   *
    * @return высота центра дисплея в миллиметрах
    */
   public static int lbcDisplayCenterHeight() {
@@ -374,6 +396,7 @@ public final class TestDataFactory {
   }
 
   /** Возвращает минимальную ширину ячейки хранения LBC.
+   *
    * @return минимальная ширина в миллиметрах
    */
   public static int lbcStorageCellMinWidth() {
@@ -381,6 +404,7 @@ public final class TestDataFactory {
   }
 
   /** Возвращает минимальную высоту ячейки хранения из тестовой конфигурации.
+   *
    * @return минимальная высота в миллиметрах
    */
   public static int storageCellMinHeight() {
@@ -388,6 +412,7 @@ public final class TestDataFactory {
   }
 
   /** Читает обязательное целочисленное свойство.
+   *
    * @param properties источник свойств
    * @param key имя свойства
    * @return значение свойства
@@ -401,6 +426,7 @@ public final class TestDataFactory {
   }
 
   /** Загружает тестовые геометрические ограничения из classpath.
+   *
    * @return загруженные свойства
    */
   private static Properties loadSizeProperties() {
