@@ -202,6 +202,60 @@ class LbCalcWebApplicationTests {
   }
 
   @Test
+  void openApi_shouldUseTypedSuccessEnvelopeForEveryJsonResponse() throws Exception {
+    String response =
+        mockMvc
+            .perform(get("/v3/api-docs"))
+            .andExpect(status().isOk())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    JsonNode paths = objectMapper.readTree(response).path("paths");
+
+    Iterator<Map.Entry<String, JsonNode>> pathIterator = paths.fields();
+    while (pathIterator.hasNext()) {
+      Map.Entry<String, JsonNode> pathEntry = pathIterator.next();
+      Iterator<Map.Entry<String, JsonNode>> operationIterator = pathEntry.getValue().fields();
+      while (operationIterator.hasNext()) {
+        Map.Entry<String, JsonNode> operationEntry = operationIterator.next();
+        JsonNode responses = operationEntry.getValue().path("responses");
+        Iterator<Map.Entry<String, JsonNode>> responseIterator = responses.fields();
+        while (responseIterator.hasNext()) {
+          Map.Entry<String, JsonNode> responseEntry = responseIterator.next();
+          if (!responseEntry.getKey().startsWith("2")) {
+            continue;
+          }
+
+          JsonNode content = responseEntry.getValue().path("content");
+          JsonNode jsonContent = content.path("application/json");
+          if (jsonContent.isMissingNode()) {
+            jsonContent = content.path("*/*");
+          }
+          if (jsonContent.isMissingNode()) {
+            continue;
+          }
+
+          JsonNode properties = jsonContent.path("schema").path("properties");
+          String context =
+              responseEntry.getKey() + " " + operationEntry.getKey() + " " + pathEntry.getKey();
+          assertTrue(properties.has("status"), context + ": отсутствует status");
+          assertTrue(properties.has("timestamp"), context + ": отсутствует timestamp");
+          assertTrue(!properties.has("errors"), context + ": errors не должно быть в success");
+          if (properties.has("data")) {
+            JsonNode dataSchema = properties.path("data");
+            assertTrue(
+                dataSchema.has("$ref")
+                    || dataSchema.has("type")
+                    || dataSchema.has("items")
+                    || dataSchema.has("additionalProperties"),
+                context + ": поле data не имеет типизированной схемы");
+          }
+        }
+      }
+    }
+  }
+
+  @Test
   void openApi_shouldContainOnlyResolvableReferencesAndValidRequiredFields() throws Exception {
     String response =
         mockMvc
