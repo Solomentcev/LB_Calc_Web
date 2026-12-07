@@ -423,17 +423,17 @@ public class ALS {
           PositionControlModule position = candidate.getPositionControlModule();
 
           int insertionIndex =
-              switch (position) {
-                case LEFT -> controlIndex + 1;
-                case RIGHT -> controlIndex;
-                case CENTER -> {
-                  int leftCount = controlIndex;
-                  int rightCount = candidate.modules.size() - controlIndex - 1;
-                  yield leftCount < rightCount ? controlIndex : controlIndex + 1;
-                }
-                default ->
-                    throw new IllegalStateException("Неизвестное положение модуля управления");
-              };
+          switch (position) {
+            case LEFT -> controlIndex + 1;
+            case RIGHT -> controlIndex;
+            case CENTER -> {
+              int leftCount = controlIndex;
+              int rightCount = candidate.modules.size() - controlIndex - 1;
+              yield leftCount < rightCount ? controlIndex : controlIndex + 1;
+            }
+            default ->
+                throw new IllegalStateException("Неизвестное положение модуля управления");
+          };
 
           candidate.modules.add(insertionIndex, moduleCopy);
         });
@@ -868,6 +868,7 @@ public class ALS {
           case LEFT -> storageModule.setDirectionDoorOpening(DirectionDoorOpening.RIGHT);
 
           case CENTER, RIGHT -> storageModule.setDirectionDoorOpening(DirectionDoorOpening.LEFT);
+          default -> throw new IllegalStateException("Неизвестное положение модуля управления");
         }
 
         continue;
