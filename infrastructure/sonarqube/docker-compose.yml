@@ -41,7 +41,7 @@ services:
         hard: 131072
       nproc: 8192
     healthcheck:
-      test: ["CMD-SHELL", "curl --fail --silent http://localhost:9000/api/system/status | grep -q '\\"status\\":\\"UP\\"'"]
+      test: ["CMD-SHELL", "curl --fail --silent http://localhost:9000/api/system/status | grep -q 'status.*UP'"]
       interval: 20s
       timeout: 10s
       retries: 30
