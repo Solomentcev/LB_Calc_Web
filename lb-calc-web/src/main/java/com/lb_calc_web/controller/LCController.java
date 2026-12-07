@@ -1,6 +1,7 @@
 package com.lb_calc_web.controller;
 
 import com.lb_calc_web.service.EquipmentService;
+import com.lb_calc_web.domain.equipment.Equipment;
 import com.lb_calc_web.domain.model.LC;
 import com.lb_calc_web.dto.LCDTO;
 import com.lb_calc_web.mapper.dto.LCDtoMapper;
@@ -48,12 +49,13 @@ public class LCController extends BaseCatalogController {
 
         logger.debug("Открытие страницы создания LC");
 
-        LC domain = lcService.createLC();
+        List<Equipment> equipment = equipmentService.findAll();
+        LC domain = lcService.createLC(equipment);
         LCDTO lc = LCDtoMapper.toDto(domain, sizeBounds);
         lc.setId(0L);
 
         model.addAttribute("lc", lc);
-        addEquipmentList(model, equipmentService);
+        addEquipmentList(model, equipment);
 
         return "lcs/lc";
     }
