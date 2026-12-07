@@ -97,6 +97,7 @@
                             <ruleset>${maven.multiModuleProjectDirectory}/config/pmd-ruleset.xml</ruleset>
                         </rulesets>
                         <failOnViolation>true</failOnViolation>
+                        <printFailingErrors>true</printFailingErrors>
                     </configuration>
                     <executions>
                         <execution>
