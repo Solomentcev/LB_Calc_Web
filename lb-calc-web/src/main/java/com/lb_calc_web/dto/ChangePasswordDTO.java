@@ -16,19 +16,19 @@ public class ChangePasswordDTO {
     @Schema(description = "Повтор нового пароля. Должен совпадать с password.", example = "NewStrongPassword123", requiredMode = Schema.RequiredMode.REQUIRED, accessMode = Schema.AccessMode.WRITE_ONLY)
     private String confirmPassword;
 
-    public @NotBlank @Size(max = 120) String getPassword() {
+    public String getPassword() {
         return password;
     }
 
-    public void setPassword(@NotBlank @Size(max = 120) String password) {
+    public void setPassword(String password) {
         this.password = password;
     }
 
-    public @NotBlank @Size(max = 120) String getConfirmPassword() {
+    public String getConfirmPassword() {
         return confirmPassword;
     }
 
-    public void setConfirmPassword(@NotBlank @Size(max = 120) String confirmPassword) {
+    public void setConfirmPassword(String confirmPassword) {
         this.confirmPassword = confirmPassword;
     }
 }
