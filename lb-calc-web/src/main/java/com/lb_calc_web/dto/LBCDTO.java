@@ -14,11 +14,15 @@ import java.util.Objects;
 @Schema(description = "Конфигурация комбинированного модуля LBC, объединяющего модуль хранения и управляющий модуль.")
 public class LBCDTO {
 
+    @Schema(description = "Идентификатор каталожной конфигурации LBC.")
     private Long id;
 
+    @Schema(description = "Название модуля LBC.", accessMode = Schema.AccessMode.READ_ONLY)
     private String name;
+    @Schema(description = "Описание модуля LBC.", accessMode = Schema.AccessMode.READ_ONLY)
     private String description;
 
+    @Schema(description = "Конструктивный тип модуля хранения в составе LBC.", allowableValues = {"TYPE1", "TYPE2", "TYPE3", "TYPE4"}, example = "TYPE1")
     private String type;
 
     @Schema(description = "Высота модуля LBC, мм.")
@@ -46,21 +50,29 @@ public class LBCDTO {
     private int countCells;
 
     @Schema(description = "Высота ячейки хранения, мм.")
+    @Schema(description = "Расчётная высота ячейки хранения, мм.", accessMode = Schema.AccessMode.READ_ONLY)
     private double heightCell;
     @Schema(description = "Ширина ячейки хранения, мм.")
+    @Schema(description = "Расчётная ширина ячейки хранения, мм.", accessMode = Schema.AccessMode.READ_ONLY)
     private int widthCell;
     @Schema(description = "Глубина ячейки хранения, мм.")
+    @Schema(description = "Расчётная глубина ячейки хранения, мм.", accessMode = Schema.AccessMode.READ_ONLY)
     private int depthCell;
 
+    @Schema(description = "Направление открывания двери.", allowableValues = {"LEFT", "RIGHT"}, example = "LEFT")
     private String directionDoorOpening;
 
+    @Schema(description = "Цвет двери.", allowableValues = {"Black","Blue","Cyan","DarkGray","Gray","Green","LightGray","Magenta","Orange","Pink","Red","White","Yellow"})
     private String colorDoor;
+    @Schema(description = "Цвет корпуса.", allowableValues = {"Black","Blue","Cyan","DarkGray","Gray","Green","LightGray","Magenta","Orange","Pink","Red","White","Yellow"})
     private String colorBody;
 
     @Valid
+    @Schema(description = "Функциональные назначения управляющего модуля.")
     private FunctionalConfigurationDTO functionalConfiguration;
     /** Выбранные модели с названиями и характеристиками для отображения в форме. */
     @Valid
+    @Schema(description = "Выбранные модели физического оборудования и их количество.")
     private List<EquipmentDTO> selectedEquipment = new ArrayList<>();
 @JsonIgnore
     private String stringLBCImage;
