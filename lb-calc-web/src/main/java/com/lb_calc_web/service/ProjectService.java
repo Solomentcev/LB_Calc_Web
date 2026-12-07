@@ -170,12 +170,11 @@ public class ProjectService {
    */
   @Transactional
   public Project saveProject(Project requested, Long employeeId) {
+    Objects.requireNonNull(requested, "Проект не должен быть null");
     logger.debug(
         "Сохранение проекта: id={}, alsCount={}",
         requested.getId(),
-        requested == null ? 0 : requested.getQuantityALS().size());
-
-    Objects.requireNonNull(requested, "Проект не должен быть null");
+        requested.getQuantityALS().size());
 
     ProjectEntity existing =
         requested.getId() == null || requested.getId() <= 0
@@ -873,7 +872,7 @@ public class ProjectService {
         "Проверка прав изменения проекта: projectExists={}, ownerId={}, currentEmployeeId={}",
         projectExists,
         ownerId,
-        currentEmployee.getId());
+        currentEmployee == null ? null : currentEmployee.getId());
 
     if (!projectExists) {
       return;

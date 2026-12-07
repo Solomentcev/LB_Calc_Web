@@ -59,11 +59,11 @@ public class ModuleSizeValidator {
 
   /** Проверяет геометрию доменной модели LB. */
   public ValidationResult validateLB(LB lb) {
-    logger.debug("Выполнение validateLB: lbId={}", lb.getId());
-
     if (lb == null) {
+      logger.debug("Выполнение validateLB: модуль LB не задан");
       return invalidResult("LB", "module", "Модуль LB не задан");
     }
+    logger.debug("Выполнение validateLB: lbId={}", lb.getId());
 
     return validateLB(
         lb, lb.getHeight(), lb.getDepth(), lb.getUpperFrame(), lb.getBottomFrame(), true);
@@ -86,21 +86,17 @@ public class ModuleSizeValidator {
         bottomFrame,
         validateCommonDimensions);
 
-    if (lb == null) {
-      return invalidResult("LB", "module", "Модуль LB не задан");
-    }
-
     return validateStorageModule(
         "LB", lb, height, depth, upperFrame, bottomFrame, validateCommonDimensions);
   }
 
   /** Проверяет геометрию доменной модели LBC. */
   public ValidationResult validateLBC(LBC lbc) {
-    logger.debug("Выполнение validateLBC: lbcId={}", lbc.getId());
-
     if (lbc == null) {
+      logger.debug("Выполнение validateLBC: модуль LBC не задан");
       return invalidResult("LBC", "module", "Модуль LBC не задан");
     }
+    logger.debug("Выполнение validateLBC: lbcId={}", lbc.getId());
 
     return validateLBC(
         lbc, lbc.getHeight(), lbc.getDepth(), lbc.getUpperFrame(), lbc.getBottomFrame(), true);
@@ -123,21 +119,17 @@ public class ModuleSizeValidator {
         bottomFrame,
         validateCommonDimensions);
 
-    if (lbc == null) {
-      return invalidResult("LBC", "module", "Модуль LBC не задан");
-    }
-
     return validateStorageModule(
         "LBC", lbc, height, depth, upperFrame, bottomFrame, validateCommonDimensions);
   }
 
   /** Проверяет геометрию доменной модели LC. */
   public ValidationResult validateLC(LC lc) {
-    logger.debug("Выполнение validateLC: lcId={}", lc.getId());
-
     if (lc == null) {
+      logger.debug("Выполнение validateLC: модуль LC не задан");
       return invalidResult("LC", "module", "Модуль LC не задан");
     }
+    logger.debug("Выполнение validateLC: lcId={}", lc.getId());
 
     return validateLC(
         lc, lc.getHeight(), lc.getDepth(), lc.getUpperFrame(), lc.getBottomFrame(), true);
@@ -222,7 +214,7 @@ public class ModuleSizeValidator {
     logger.debug(
         "Выполнение validateLBCellCount: resultId={}, moduleId={}",
         result == null ? null : result.getObjectId(),
-        module.getId());
+        module == null ? null : module.getId());
 
     if (module == null) {
       result.addError("module", "Модуль хранения не задан", null, null, null);
@@ -464,7 +456,7 @@ public class ModuleSizeValidator {
     logger.debug(
         "Выполнение validateLBCGeometry: resultId={}, lbcId={}, height={}, depth={}, upperFrame={},"
             + " bottomFrame={}",
-        result == null ? null : result.getObjectId(),
+        result.getObjectId(),
         lbc.getId(),
         height,
         depth,

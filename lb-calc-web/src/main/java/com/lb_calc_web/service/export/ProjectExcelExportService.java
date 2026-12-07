@@ -325,12 +325,11 @@ public class ProjectExcelExportService {
   }
 
   private static String employeeName(com.lb_calc_web.domain.model.Employee employee) {
-    logger.debug(
-        "Выполнение employeeName: employeeId={}", employee.getId());
-
     if (employee == null) {
+      logger.debug("Выполнение employeeName: сотрудник не задан");
       return "";
     }
+    logger.debug("Выполнение employeeName: employeeId={}", employee.getId());
     return employee.getFirstName() + " " + employee.getLastName();
   }
 
