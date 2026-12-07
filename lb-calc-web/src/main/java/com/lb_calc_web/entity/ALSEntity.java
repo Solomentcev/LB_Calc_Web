@@ -333,7 +333,7 @@ public class ALSEntity {
    */
   public void synchronizeModules(List<ModuleEntity> desiredModules) {
     Objects.requireNonNull(desiredModules, "Список модулей не должен быть null");
-    synchronizeModules(desiredModules, java.util.Collections.nCopies(desiredModules.size(), null));
+    synchronizeModules(desiredModules, Collections.nCopies(desiredModules.size(), null));
   }
 
   /** Синхронизирует связи по идентификаторам физических вхождений. */
