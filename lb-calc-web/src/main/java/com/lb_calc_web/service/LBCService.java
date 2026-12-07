@@ -112,7 +112,7 @@ public class LBCService {
             java.util.Collection<com.lb_calc_web.domain.equipment.Equipment> catalog
     ) {
         logger.debug("Формирование LBC с подготовленным каталогом: height={}, depth={}", height, depth);
-        TypeLb typeLb = TypeLb.TYPE1;
+        TypeLb typeLb = sizeBounds.getLbDefaultType();
         FunctionalConfiguration functional = sizeBounds.getLbcDefaultFunctionalConfiguration();
         ControlConfiguration controlConfiguration = new ControlConfiguration(functional, Map.of());
         controlConfiguration.prepareFunctionalEquipment(null, catalog);
