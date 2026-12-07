@@ -83,10 +83,30 @@ public class LCService {
     ) {
         logger.debug("Создание LC: height={}, depth={}, upperFrame={}, bottomFrame={}", height, depth, upperFrame, bottomFrame);
 
-        FunctionalConfiguration functional = sizeBounds.getLcDefaultFunctionalConfiguration();
+        return createLC(
+                height, depth, upperFrame, bottomFrame, colorBody, equipmentService.findAll());
+    }
 
+    /** Создаёт LC, используя уже загруженный каталог оборудования. */
+    public LC createLC(java.util.Collection<com.lb_calc_web.domain.equipment.Equipment> catalog) {
+        Objects.requireNonNull(catalog, "Каталог оборудования не должен быть null");
+        return createLC(
+                sizeBounds.getHeightDefault(),
+                sizeBounds.getDepthDefault(),
+                sizeBounds.getUpperFrameDefault(),
+                sizeBounds.getBottomFrameDefault(),
+                sizeBounds.getLcDefaultBodyColor(),
+                catalog
+        );
+    }
+
+    private LC createLC(
+            int height, int depth, int upperFrame, int bottomFrame, Colors colorBody,
+            java.util.Collection<com.lb_calc_web.domain.equipment.Equipment> catalog
+    ) {
+        FunctionalConfiguration functional = sizeBounds.getLcDefaultFunctionalConfiguration();
         ControlConfiguration controlConfiguration = new ControlConfiguration(functional, Map.of());
-        controlConfiguration.prepareFunctionalEquipment(null, equipmentService.findAll());
+        controlConfiguration.prepareFunctionalEquipment(null, catalog);
 
         return new LC(
                 height,
