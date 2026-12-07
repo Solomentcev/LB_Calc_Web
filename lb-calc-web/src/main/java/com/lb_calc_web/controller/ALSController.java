@@ -154,6 +154,7 @@ public class ALSController extends BaseCatalogController {
         try {
             LB replacement = LBDtoMapper.toDomain(lb, sizeBounds);
             als = alsService.replaceLB(als.copy(), lbId, replacement);
+            alsService.validatePreparedForSave(als);
             lb = LBDtoMapper.toDto(replacement, sizeBounds);
         } catch (ValidationSizeException exception) {
             model.addAttribute("errors", ValidationErrorFormatter.format(exception.getValidationResult()));
@@ -257,6 +258,7 @@ public class ALSController extends BaseCatalogController {
         try {
             LC replacement = LCDtoMapper.toDomain(lc, sizeBounds);
             source = alsService.replaceControlModule(source.copy(), replacement);
+            alsService.validatePreparedForSave(source);
             lc = LCDtoMapper.toDto(replacement, sizeBounds);
         } catch (ValidationSizeException exception) {
             model.addAttribute("errors", ValidationErrorFormatter.format(exception.getValidationResult()));
@@ -332,6 +334,7 @@ public class ALSController extends BaseCatalogController {
         try {
             LBC replacement = LBCDtoMapper.toDomain(lbc, sizeBounds);
             source = alsService.replaceControlModule(source.copy(), replacement);
+            alsService.validatePreparedForSave(source);
             lbc = LBCDtoMapper.toDto(replacement, sizeBounds);
         } catch (ValidationSizeException exception) {
             model.addAttribute("errors", ValidationErrorFormatter.format(exception.getValidationResult()));
