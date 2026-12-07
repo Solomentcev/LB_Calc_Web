@@ -41,6 +41,10 @@ public class LCRestController {
   private final LCService lcService;
   private final SizeBounds sizeBounds;
 
+  /** Создаёт REST-контроллер модулей LC.
+   * @param lcService сервис управления модулями LC
+   * @param sizeBounds геометрические ограничения модулей
+   */
   public LCRestController(LCService lcService, SizeBounds sizeBounds) {
     this.lcService = lcService;
     this.sizeBounds = sizeBounds;
