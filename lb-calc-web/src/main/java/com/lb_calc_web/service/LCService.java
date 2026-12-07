@@ -89,6 +89,7 @@ public class LCService {
 
     /** Создаёт LC, используя уже загруженный каталог оборудования. */
     public LC createLC(java.util.Collection<com.lb_calc_web.domain.equipment.Equipment> catalog) {
+        logger.debug("Создание LC по загруженному каталогу оборудования: count={}", catalog == null ? null : catalog.size());
         Objects.requireNonNull(catalog, "Каталог оборудования не должен быть null");
         return createLC(
                 sizeBounds.getHeightDefault(),
