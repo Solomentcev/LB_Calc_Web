@@ -30,6 +30,7 @@ public class JwtAuthentificationFilter extends OncePerRequestFilter {
   private final AuthService authService;
 
   /** Создаёт фильтр JWT с сервисами проверки токенов и загрузки сотрудника.
+   *
    * @param jwtService сервис проверки и выпуска JWT
    * @param employeeUserDetailsService сервис загрузки учётных записей
    * @param authService сервис обновления токенов
