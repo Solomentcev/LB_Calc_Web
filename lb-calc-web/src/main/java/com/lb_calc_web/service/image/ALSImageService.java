@@ -10,6 +10,7 @@ import com.lb_calc_web.domain.model.StorageCell;
 import com.lb_calc_web.domain.model.StorageModule;
 import java.awt.Color;
 import java.awt.Font;
+import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.Image;
 import java.awt.RenderingHints;
