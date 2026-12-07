@@ -7,10 +7,8 @@ public class UserEvent {
   private Long userId;
   private String email;
 
-  /** Создаёт пустое сообщение для десериализации Jackson. */
   public UserEvent() {}
 
-  /** Создаёт сообщение о событии пользователя. */
   public UserEvent(UserEventType type, Long userId, String email) {
     this.type = type;
     this.userId = userId;
