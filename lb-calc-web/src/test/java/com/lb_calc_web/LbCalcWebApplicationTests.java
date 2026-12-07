@@ -123,6 +123,8 @@ class LbCalcWebApplicationTests {
         .andExpect(
             jsonPath("$.paths['/api/v1/projects'].get.responses['403']").doesNotExist())
         .andExpect(
+            jsonPath("$.paths['/api/v1/projects/{id}'].put.responses['403']").exists())
+        .andExpect(
             jsonPath("$.paths['/api/v1/employees/profiles'].get.responses['403']").doesNotExist());
   }
 
