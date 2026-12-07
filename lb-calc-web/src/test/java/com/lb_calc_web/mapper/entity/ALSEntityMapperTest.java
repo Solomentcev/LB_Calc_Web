@@ -172,7 +172,7 @@ class ALSEntityMapperTest {
   void synchronizeModules_shouldReplaceExactSecondOccurrenceOfSameCatalogModule() throws Exception {
     ALSEntity entity = new ALSEntity();
     LBEntity originalModule = new LBEntity();
-    LBEntity replacementModule = new LBEntity();
+    final LBEntity replacementModule = new LBEntity();
     entity.addModule(originalModule, 0);
     entity.addModule(originalModule, 1);
 
