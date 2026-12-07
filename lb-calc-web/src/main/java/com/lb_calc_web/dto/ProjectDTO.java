@@ -3,6 +3,7 @@ package com.lb_calc_web.dto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -29,11 +30,14 @@ public class ProjectDTO {
      * <p>Для нового проекта может быть {@code null} или {@code 0},
      * в зависимости от сценария создания.</p>
      */
+    @Schema(description = "Идентификатор сохранённого проекта.", accessMode = Schema.AccessMode.READ_ONLY)
     private Long id;
 
     /**
      * Название проекта.
      */
+    @Schema(description = "Название проекта.", example = "Камера хранения для бизнес-центра", requiredMode = Schema.RequiredMode.REQUIRED)
+    @NotNull(message = "Название проекта обязательно")
     private String name;
 
     /**
@@ -42,31 +46,38 @@ public class ProjectDTO {
      * <p>Формируется на основании состава проекта
      * и является производным значением.</p>
      */
+    @Schema(description = "Сформированное сервером описание состава проекта.", accessMode = Schema.AccessMode.READ_ONLY)
     private String description;
 
     /**
      * Компания, для которой создаётся проект.
      */
+    @Schema(description = "Заказчик или компания, для которой создаётся проект.", example = "ООО Ромашка", requiredMode = Schema.RequiredMode.REQUIRED)
+    @NotNull(message = "Компания проекта обязательна")
     private String company;
 
     /**
      * Сотрудник, создавший проект.
      */
+    @Schema(description = "Сотрудник, создавший проект.", accessMode = Schema.AccessMode.READ_ONLY)
     private EmployeeDTO createdBy;
 
     /**
      * Дата создания проекта.
      */
+    @Schema(description = "Дата создания проекта.", format = "date", accessMode = Schema.AccessMode.READ_ONLY)
     private LocalDate createdAt;
 
     /**
      * Сотрудник, выполнивший последнее изменение проекта.
      */
+    @Schema(description = "Сотрудник, последним изменивший проект.", accessMode = Schema.AccessMode.READ_ONLY)
     private EmployeeDTO updatedBy;
 
     /**
      * Дата последнего изменения проекта.
      */
+    @Schema(description = "Дата последнего изменения проекта.", format = "date", accessMode = Schema.AccessMode.READ_ONLY)
     private LocalDate updatedAt;
 
     /**
@@ -78,6 +89,7 @@ public class ProjectDTO {
      * <p>Из списка рассчитывается количество одинаковых
      * конфигураций ALS.</p>
      */
+    @Schema(description = "Фактический состав проекта. Каждая запись соответствует одной конфигурации ALS.")
     @Valid
     private List<ALSDTO> alsList =
             new ArrayList<>();
