@@ -45,10 +45,12 @@ public class AuthService {
   private final String userEventsTopic;
 
   /** Создаёт сервис аутентификации и управления учётными записями.
-   * @param employeeRepository репозиторий сотрудников
-   * @param passwordEncoder средство хэширования паролей
    * @param employeeService сервис управления сотрудниками
-   * @param userEventPublisher публикация событий учётных записей
+   * @param employeeUserDetailsService загрузчик учётных записей для Spring Security
+   * @param passwordEncoder средство хэширования паролей
+   * @param jwtService сервис проверки и выпуска JWT
+   * @param kafkaTemplate отправитель событий пользователей в Kafka
+   * @param userEventsTopic имя Kafka-топика событий пользователей
    */
   public AuthService(
       EmployeeService employeeService,
