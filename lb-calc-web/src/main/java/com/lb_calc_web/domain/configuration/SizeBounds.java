@@ -119,6 +119,7 @@ public class SizeBounds {
   public record TypeGeometry(int deltaWidth, int shelfThickness, int serviceZoneWidth) {}
 
   /** Собирает и проверяет единый набор геометрических ограничений приложения.
+   *
    * @param general общие геометрические ограничения
    * @param lcGeometry геометрия LC
    * @param lbcGeometry геометрия LBC
