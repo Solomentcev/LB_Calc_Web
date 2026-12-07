@@ -86,12 +86,12 @@ public class LCRestController {
     return ResponseEntity.ok(ApiResponse.success(lc));
   }
 
-  /** Сохранить LC. */
+  /** Создать конфигурацию LC в каталоге. */
   @PostMapping
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "201",
       description = "Модуль LC создан")
-  @Operation(summary = "Сохранить LC", description = "Проверяет и сохраняет модуль управления LC")
+  @Operation(summary = "Создать LC", description = "Проверяет и создаёт конфигурацию модуля управления LC")
   public ResponseEntity<ApiResponse<LCDTO>> saveLC(@RequestBody @Valid LCDTO dto) {
     logger.debug(
         "POST /api/v1/lcs: display={}",
@@ -102,7 +102,7 @@ public class LCRestController {
     LC domain = LCDtoMapper.toDomain(dto, sizeBounds);
     LCDTO saved = LCDtoMapper.toDto(lcService.saveLC(domain));
     return ResponseEntity.status(HttpStatus.CREATED)
-        .body(ApiResponse.success("LC успешно сохранён", saved));
+        .body(ApiResponse.success("LC успешно создан", saved));
   }
 
   /** Обновляет существующую конфигурацию LC. */
