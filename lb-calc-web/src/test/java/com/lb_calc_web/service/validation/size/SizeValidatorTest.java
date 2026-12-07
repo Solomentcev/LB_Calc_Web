@@ -45,6 +45,15 @@ class SizeValidatorTest {
     }
 
     @Test
+    void sizeBounds_shouldReadDefaultStorageTypeFromProperties() {
+        var bounds = TestDataFactory.createSizeBounds(
+                java.util.Map.of("lb.type.default", "TYPE2"));
+
+        assertEquals(com.lb_calc_web.domain.attributes.TypeLb.TYPE2,
+                bounds.getLbDefaultType());
+    }
+
+    @Test
     void sizeBounds_shouldRejectCellWidthThatCannotFitIntoModule() {
         assertThrows(IllegalArgumentException.class, () ->
                 TestDataFactory.createSizeBounds(
