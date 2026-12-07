@@ -782,13 +782,11 @@ public class ALSService {
     }
 
     /** Восстанавливает комплектацию ALS и проверяет геометрию агрегата и вложенных модулей. */
-    public ALS validateForSave(ALS domain) {
+    public ALS validateForSave(ALS existing, ALS domain) {
         Objects.requireNonNull(domain, "ALS не должен быть null");
         logger.debug("Подготовка и проверка конфигурации АКХ перед сохранением: alsId={}", domain.getId());
 
-        ALS existing = domain.getId() == null ? null : findById(domain.getId());
         ALS prepared = prepareConfiguration(existing, domain);
-
         validatePreparedForSave(prepared);
         return prepared;
     }
