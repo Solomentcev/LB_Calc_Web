@@ -1,6 +1,7 @@
 package com.lb_calc_web.mapper.dto;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.lb_calc_web.domain.equipment.*;
 import com.lb_calc_web.domain.equipment.Equipment;

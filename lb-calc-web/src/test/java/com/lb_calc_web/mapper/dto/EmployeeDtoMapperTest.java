@@ -1,6 +1,6 @@
 package com.lb_calc_web.mapper.dto;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.lb_calc_web.domain.attributes.Role;
 import com.lb_calc_web.domain.model.Employee;
