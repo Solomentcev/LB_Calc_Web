@@ -299,7 +299,7 @@
                                    | //SLIST[not(parent::CASE_GROUP)]/SLIST/RCURLY"/>
     </module>
     <module name="AbbreviationAsWordInName">
-      <property name="allowedAbbreviations" value="ALS, API, CSV, DB, DTO, HTML, HTTP, ID, JPA, JSON, LB, LBC, LC, PDF, REST, SQL, UI, URL, UUID, UTF, XML, XLSX, JWT"/>
+      <property name="allowedAbbreviations" value="ALS, ALSDTO, API, CSV, DB, DTO, HTML, HTTP, ID, JPA, JSON, LB, LBC, LBCALS, LBCDTO, LBDTO, LC, LCDTO, PDF, REST, SQL, UI, URL, UUID, UTF, XML, XLSX, JWT"/>
       <property name="ignoreFinal" value="false"/>
       <property name="allowedAbbreviationLength" value="0"/>
       <property name="tokens"
