@@ -87,6 +87,7 @@ public class LCEntity extends ModuleEntity {
   }
 
   /** Заменяет состав физического оборудования модуля LC.
+   *
    * @param equipment позиции оборудования с количеством
    */
   public void setEquipment(Set<EquipmentQuantityEmbeddable> equipment) {
@@ -129,6 +130,7 @@ public class LCEntity extends ModuleEntity {
   }
 
   /** Восстанавливает набор назначений доступа из хранимых флагов.
+   *
    * @return неизменяемый набор назначений доступа
    */
   public Set<AccessPurpose> getAccessPurposes() {
@@ -149,6 +151,7 @@ public class LCEntity extends ModuleEntity {
   }
 
   /** Сохраняет назначения доступа в соответствующих флагах сущности.
+   *
    * @param accessPurposes набор назначений доступа
    */
   public void setAccessPurposes(Set<AccessPurpose> accessPurposes) {
