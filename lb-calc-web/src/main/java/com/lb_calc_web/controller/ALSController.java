@@ -1,7 +1,7 @@
 package com.lb_calc_web.controller;
 
 import com.lb_calc_web.domain.configuration.SizeBounds;
-import com.lb_calc_web.domain.model.ALS;
+import ALS;
 import com.lb_calc_web.domain.model.LB;
 import com.lb_calc_web.domain.model.LBC;
 import com.lb_calc_web.domain.model.LC;
@@ -188,7 +188,7 @@ public class ALSController extends BaseCatalogController {
   @GetMapping("/{alsId}/lcs/{lcId}")
   public String editLC(@PathVariable Long alsId, @PathVariable Long lcId, Model model) {
     model.addAttribute("pageContext", "ALS_CATALOG");
-    com.lb_calc_web.domain.model.ALS domain = alsService.findById(alsId);
+    ALS domain = alsService.findById(alsId);
     LC lc = alsService.findModuleInALS(domain, lcId, LC.class);
 
     model.addAttribute("als", ALSDtoMapper.toDto(domain, sizeBounds));
@@ -208,11 +208,11 @@ public class ALSController extends BaseCatalogController {
     try {
       lc.setId(lcId);
       LC replacement = LCDtoMapper.toDomain(lc, sizeBounds);
-      com.lb_calc_web.domain.model.ALS saved =
+      ALS saved =
           alsService.replaceControlModuleAndSaveALS(alsId, replacement);
       return "redirect:/alss/" + saved.getId();
     } catch (ValidationSizeException exception) {
-      com.lb_calc_web.domain.model.ALS original = alsService.findById(alsId);
+      ALS original = alsService.findById(alsId);
       model.addAttribute(
           "errors", ValidationErrorFormatter.format(exception.getValidationResult()));
       model.addAttribute("als", ALSDtoMapper.toDto(original, sizeBounds));
@@ -220,7 +220,7 @@ public class ALSController extends BaseCatalogController {
       addEquipmentList(model, equipmentService);
       return "lcs/lc";
     } catch (IllegalArgumentException | IllegalStateException | NoSuchElementException exception) {
-      com.lb_calc_web.domain.model.ALS original = alsService.findById(alsId);
+      ALS original = alsService.findById(alsId);
       model.addAttribute("errors", List.of(exception.getMessage()));
       model.addAttribute("als", ALSDtoMapper.toDto(original, sizeBounds));
       model.addAttribute("lc", lc);
@@ -237,11 +237,11 @@ public class ALSController extends BaseCatalogController {
       @ModelAttribute("lc") LCDTO lc,
       Model model) {
     model.addAttribute("pageContext", "ALS_CATALOG");
-    com.lb_calc_web.domain.model.ALS source = alsService.findById(alsId);
+    ALS source = alsService.findById(alsId);
     lc.setId(lcId);
     try {
       LC replacement = LCDtoMapper.toDomain(lc, sizeBounds);
-      com.lb_calc_web.domain.model.ALS candidate =
+      ALS candidate =
           alsService.replaceControlModule(source.copy(), replacement);
       alsService.validatePreparedForSave(candidate);
       source = candidate;
@@ -262,7 +262,7 @@ public class ALSController extends BaseCatalogController {
   @GetMapping("/{alsId}/lbcs/{lbcId}")
   public String editLBC(@PathVariable Long alsId, @PathVariable Long lbcId, Model model) {
     model.addAttribute("pageContext", "ALS_CATALOG");
-    com.lb_calc_web.domain.model.ALS domain = alsService.findById(alsId);
+    ALS domain = alsService.findById(alsId);
     ALSDTO als = ALSDtoMapper.toDto(domain, sizeBounds);
 
     model.addAttribute("als", als);
@@ -284,11 +284,11 @@ public class ALSController extends BaseCatalogController {
     try {
       lbc.setId(lbcId);
       LBC replacement = LBCDtoMapper.toDomain(lbc, sizeBounds);
-      com.lb_calc_web.domain.model.ALS saved =
+      ALS saved =
           alsService.replaceControlModuleAndSaveALS(alsId, replacement);
       return "redirect:/alss/" + saved.getId();
     } catch (ValidationSizeException exception) {
-      com.lb_calc_web.domain.model.ALS original = alsService.findById(alsId);
+      ALS original = alsService.findById(alsId);
       model.addAttribute(
           "errors", ValidationErrorFormatter.format(exception.getValidationResult()));
       model.addAttribute("als", ALSDtoMapper.toDto(original, sizeBounds));
@@ -296,7 +296,7 @@ public class ALSController extends BaseCatalogController {
       addEquipmentList(model, equipmentService);
       return "lbcs/lbc";
     } catch (IllegalArgumentException | IllegalStateException | NoSuchElementException exception) {
-      com.lb_calc_web.domain.model.ALS original = alsService.findById(alsId);
+      ALS original = alsService.findById(alsId);
       model.addAttribute("errors", List.of(exception.getMessage()));
       model.addAttribute("als", ALSDtoMapper.toDto(original, sizeBounds));
       model.addAttribute("lbc", lbc);
@@ -313,11 +313,11 @@ public class ALSController extends BaseCatalogController {
       @ModelAttribute("lbc") LBCDTO lbc,
       Model model) {
     model.addAttribute("pageContext", "ALS_CATALOG");
-    com.lb_calc_web.domain.model.ALS source = alsService.findById(alsId);
+    ALS source = alsService.findById(alsId);
     lbc.setId(lbcId);
     try {
       LBC replacement = LBCDtoMapper.toDomain(lbc, sizeBounds);
-      com.lb_calc_web.domain.model.ALS candidate =
+      ALS candidate =
           alsService.replaceControlModule(source.copy(), replacement);
       alsService.validatePreparedForSave(candidate);
       source = candidate;
@@ -344,7 +344,7 @@ public class ALSController extends BaseCatalogController {
 
   @PostMapping("/{alsId}/replaceLBC")
   public String replaceLBC(@PathVariable Long alsId) {
-    com.lb_calc_web.domain.model.ALS saved = alsService.replaceWithNewLBCAndSaveALS(alsId);
+    ALS saved = alsService.replaceWithNewLBCAndSaveALS(alsId);
     return "redirect:/alss/" + saved.getId();
   }
 

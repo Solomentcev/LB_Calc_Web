@@ -3,9 +3,9 @@ package com.lb_calc_web.controller;
 import com.lb_calc_web.domain.configuration.SizeBounds;
 import com.lb_calc_web.domain.model.ALS;
 import com.lb_calc_web.domain.model.LB;
-import com.lb_calc_web.domain.model.LBC;
-import com.lb_calc_web.domain.model.LC;
-import com.lb_calc_web.domain.model.Project;
+import LBC;
+import LC;
+import Project;
 import com.lb_calc_web.dto.ALSDTO;
 import com.lb_calc_web.dto.LBCDTO;
 import com.lb_calc_web.dto.LBDTO;
@@ -164,7 +164,7 @@ public class ProjectController extends BaseCatalogController {
       @AuthenticationPrincipal EmployeePrincipal principal) {
     project.setId(id);
     try {
-      com.lb_calc_web.domain.model.Project domain = ProjectDtoMapper.toDomain(project, sizeBounds);
+      Project domain = ProjectDtoMapper.toDomain(project, sizeBounds);
       project =
           ProjectDtoMapper.toDto(
               projectService.previewProject(domain, principal.getId()), sizeBounds);
@@ -190,8 +190,8 @@ public class ProjectController extends BaseCatalogController {
        * ID из URL имеет приоритет над значением формы.
        */
       project.setId(id);
-      com.lb_calc_web.domain.model.Project domain = ProjectDtoMapper.toDomain(project, sizeBounds);
-      com.lb_calc_web.domain.model.Project saved =
+      Project domain = ProjectDtoMapper.toDomain(project, sizeBounds);
+      Project saved =
           projectService.saveProject(domain, principal.getId());
 
       return "redirect:/projects/" + saved.getId();
@@ -224,7 +224,7 @@ public class ProjectController extends BaseCatalogController {
       return "projects/project";
     }
 
-    com.lb_calc_web.domain.model.Project project =
+    Project project =
         projectService.addNewALSAndSaveProject(id, principal.getId());
 
     return "redirect:/projects/" + project.getId();
@@ -236,7 +236,7 @@ public class ProjectController extends BaseCatalogController {
       @PathVariable Long projectId,
       @PathVariable Long alsId,
       @AuthenticationPrincipal EmployeePrincipal principal) {
-    com.lb_calc_web.domain.model.Project project =
+    Project project =
         projectService.deleteALSAndSaveProject(projectId, alsId, principal.getId());
 
     return "redirect:/projects/" + project.getId();
@@ -267,7 +267,7 @@ public class ProjectController extends BaseCatalogController {
       @ModelAttribute("als") ALSDTO als,
       Model model) {
     als.setId(alsId);
-    com.lb_calc_web.domain.model.Project preview;
+    Project preview;
     ALS replacement = null;
     try {
       ALS restored = ALSDtoMapper.toDomain(als, sizeBounds);
@@ -373,11 +373,11 @@ public class ProjectController extends BaseCatalogController {
       @ModelAttribute("lc") LCDTO lc,
       Model model) {
     lc.setId(lcId);
-    com.lb_calc_web.domain.model.Project preview;
+    Project preview;
     LCDTO lcForm = lc;
     boolean replacementPreviewed = false;
     try {
-      com.lb_calc_web.domain.model.LC replacement = LCDtoMapper.toDomain(lc, sizeBounds);
+      LC replacement = LCDtoMapper.toDomain(lc, sizeBounds);
       preview = projectService.previewModuleReplacement(projectId, alsId, lcId, replacement);
       replacementPreviewed = true;
     } catch (ValidationSizeException exception) {
@@ -477,11 +477,11 @@ public class ProjectController extends BaseCatalogController {
       @ModelAttribute("lbc") LBCDTO lbc,
       Model model) {
     lbc.setId(lbcId);
-    com.lb_calc_web.domain.model.Project preview;
+    Project preview;
     LBCDTO lbcForm = lbc;
     boolean replacementPreviewed = false;
     try {
-      com.lb_calc_web.domain.model.LBC replacement = LBCDtoMapper.toDomain(lbc, sizeBounds);
+      LBC replacement = LBCDtoMapper.toDomain(lbc, sizeBounds);
       preview = projectService.previewModuleReplacement(projectId, alsId, lbcId, replacement);
       replacementPreviewed = true;
     } catch (ValidationSizeException exception) {
@@ -576,7 +576,7 @@ public class ProjectController extends BaseCatalogController {
       @ModelAttribute("lb") LBDTO lb,
       Model model) {
     lb.setInstanceId(lbId);
-    com.lb_calc_web.domain.model.Project preview;
+    Project preview;
     LB replacement = null;
     try {
       replacement = LBDtoMapper.toDomain(lb, sizeBounds);

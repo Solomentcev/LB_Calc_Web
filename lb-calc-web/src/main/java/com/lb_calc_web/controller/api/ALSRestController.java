@@ -3,11 +3,11 @@ package com.lb_calc_web.controller.api;
 import com.lb_calc_web.controller.api.response.ApiResponse;
 import com.lb_calc_web.domain.configuration.SizeBounds;
 import com.lb_calc_web.domain.model.ALS;
-import com.lb_calc_web.domain.model.LBC;
+import LBC;
 import com.lb_calc_web.dto.ALSDTO;
 import com.lb_calc_web.dto.LBCDTO;
 import com.lb_calc_web.mapper.dto.ALSDtoMapper;
-import com.lb_calc_web.mapper.dto.LBCDtoMapper;
+import LBCDtoMapper;
 import com.lb_calc_web.service.ALSService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -121,8 +121,8 @@ public class ALSRestController {
     ALS als = alsService.findById(alsId);
     return ResponseEntity.ok(
         ApiResponse.success(
-            com.lb_calc_web.mapper.dto.LBCDtoMapper.toDto(
-                alsService.findModuleInALS(als, lbcId, com.lb_calc_web.domain.model.LBC.class),
+            LBCDtoMapper.toDto(
+                alsService.findModuleInALS(als, lbcId, LBC.class),
                 null)));
   }
 
@@ -138,10 +138,10 @@ public class ALSRestController {
 
     LBC replacement = LBCDtoMapper.toDomain(lbc, sizeBounds);
     ALS saved = alsService.replaceControlModuleAndSaveALS(alsId, replacement);
-    com.lb_calc_web.domain.model.LBC savedLBC =
-        (com.lb_calc_web.domain.model.LBC) saved.getControlModule();
+    LBC savedLBC =
+        (LBC) saved.getControlModule();
     return ResponseEntity.ok(
-        ApiResponse.success(com.lb_calc_web.mapper.dto.LBCDtoMapper.toDto(savedLBC, null)));
+        ApiResponse.success(LBCDtoMapper.toDto(savedLBC, null)));
   }
 
   /** Заменить управляющий модуль ALS новым LBC. */

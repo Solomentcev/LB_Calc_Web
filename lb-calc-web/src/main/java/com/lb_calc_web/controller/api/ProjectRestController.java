@@ -26,7 +26,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
 import java.util.List;
-import org.springframework.core.io.InputStreamResource;
+import InputStreamResource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -375,7 +375,7 @@ public class ProjectRestController {
               mediaType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
               schema =
                   @io.swagger.v3.oas.annotations.media.Schema(type = "string", format = "binary")))
-  public ResponseEntity<org.springframework.core.io.InputStreamResource> exportProjectToExcel(
+  public ResponseEntity<InputStreamResource> exportProjectToExcel(
       @PathVariable @Positive Long id) {
 
     InputStreamResource file =
