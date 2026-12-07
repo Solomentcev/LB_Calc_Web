@@ -218,16 +218,16 @@ public final class ALSDtoMapper {
                 : position);
 
     int index =
-        switch (controlPosition) {
-          case LEFT -> 0;
-          case RIGHT -> modules.size();
-          case CENTER -> {
-            if (modules.size() == 1) {
-              throw new IllegalStateException("Положение CENTER недопустимо для ALS с одним LB");
-            }
-            yield modules.size() / 2;
-          }
-        };
+    switch (controlPosition) {
+      case LEFT -> 0;
+      case RIGHT -> modules.size();
+      case CENTER -> {
+        if (modules.size() == 1) {
+          throw new IllegalStateException("Положение CENTER недопустимо для ALS с одним LB");
+        }
+        yield modules.size() / 2;
+      }
+    };
     modules.add(index, controlModule);
     return modules;
   }
