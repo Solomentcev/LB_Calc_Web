@@ -57,6 +57,7 @@ public class SizeBounds {
     public record Defaults(
             Colors lbDefaultBodyColor,
             Colors lbDefaultDoorColor,
+            TypeLb lbDefaultType,
             DirectionDoorOpening lbDefaultDoorDirection,
             Colors lcDefaultBodyColor,
             Colors lcDefaultDoorColor,
@@ -396,6 +397,7 @@ public class SizeBounds {
 
     public Colors getLbDefaultBodyColor() { return defaults.lbDefaultBodyColor(); }
     public Colors getLbDefaultDoorColor() { return defaults.lbDefaultDoorColor(); }
+    public TypeLb getLbDefaultType() { return defaults.lbDefaultType(); }
     public DirectionDoorOpening getLbDefaultDoorDirection() { return defaults.lbDefaultDoorDirection(); }
     public Colors getLcDefaultBodyColor() { return defaults.lcDefaultBodyColor(); }
     public Colors getLcDefaultDoorColor() { return defaults.lcDefaultDoorColor(); }
