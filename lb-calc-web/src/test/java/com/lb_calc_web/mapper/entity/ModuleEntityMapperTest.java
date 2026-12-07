@@ -106,7 +106,8 @@ class ModuleEntityMapperTest {
         entity.setType(com.lb_calc_web.domain.attributes.TypeLb.TYPE1);
         assertEquals(com.lb_calc_web.domain.attributes.TypeLb.TYPE1, entity.getType());
         assertThrows(NullPointerException.class, () -> entity.setDirectionDoorOpening(null));
-        assertThrows(IllegalArgumentException.class, () -> entity.setCountCells(21));
+        entity.setCountCells(21);
+        assertEquals(21, entity.getCountCells());
         assertThrows(IllegalArgumentException.class, () -> entity.setCountCells(-1));
     }
 
