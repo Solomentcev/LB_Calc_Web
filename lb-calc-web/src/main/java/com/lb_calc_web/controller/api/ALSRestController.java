@@ -6,7 +6,6 @@ import com.lb_calc_web.mapper.dto.ALSDtoMapper;
 import com.lb_calc_web.mapper.dto.LBCDtoMapper;
 import com.lb_calc_web.domain.model.ALS;
 import com.lb_calc_web.domain.model.LBC;
-import com.lb_calc_web.mapper.dto.LCDtoMapper;
 import com.lb_calc_web.dto.LBCDTO;
 import com.lb_calc_web.service.ALSService;
 import com.lb_calc_web.domain.configuration.SizeBounds;

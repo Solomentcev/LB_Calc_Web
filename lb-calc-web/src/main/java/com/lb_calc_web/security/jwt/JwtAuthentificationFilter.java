@@ -2,7 +2,6 @@ package com.lb_calc_web.security.jwt;
 
 import com.lb_calc_web.security.EmployeePrincipal;
 import com.lb_calc_web.service.AuthService;
-import com.lb_calc_web.security.jwt.AuthTokens;
 import com.lb_calc_web.security.EmployeeUserDetailsService;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
