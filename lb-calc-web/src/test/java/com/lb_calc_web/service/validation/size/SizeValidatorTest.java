@@ -234,7 +234,7 @@ class SizeValidatorTest {
   }
 
   @Test
-  void validateALSLBCWithoutSeparateLBShouldPass() {
+  void validateAlsLbcWithoutSeparateLbShouldPass() {
     ALS lbcALS = validLBCALS(21L);
 
     assertTrue(sizeValidator.validateALS(lbcALS).isValid());
