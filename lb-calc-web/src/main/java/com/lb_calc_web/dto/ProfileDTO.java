@@ -1,6 +1,7 @@
 package com.lb_calc_web.dto;
 
 import com.lb_calc_web.domain.attributes.Role;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -9,19 +10,26 @@ import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 
 /** Представление профиля текущего пользователя. */
+@Schema(description = "Данные профиля сотрудника для чтения и изменения.")
 public class ProfileDTO {
+    @Schema(description = "Идентификатор сотрудника.", accessMode = Schema.AccessMode.READ_ONLY)
     private Long id;
+    @Schema(description = "Имя сотрудника.", example = "Иван", requiredMode = Schema.RequiredMode.REQUIRED)
     @NotBlank
     private String firstName;
+    @Schema(description = "Фамилия сотрудника, не более 20 символов.", example = "Иванов", requiredMode = Schema.RequiredMode.REQUIRED)
     @NotBlank
     @Size(max = 20)
     private String lastName;
+    @Schema(description = "Адрес электронной почты сотрудника.", example = "employee@example.com", requiredMode = Schema.RequiredMode.REQUIRED)
     @NotBlank
     @Size(max = 50)
     @Email
     private String email;
+    @Schema(description = "Дата регистрации учётной записи.", format = "date", accessMode = Schema.AccessMode.READ_ONLY)
     private LocalDate registrationDate;
 
+    @Schema(description = "Роль сотрудника.", requiredMode = Schema.RequiredMode.REQUIRED)
     @NotNull
     private Role role;
 
