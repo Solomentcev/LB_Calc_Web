@@ -22,6 +22,7 @@ public class ModuleSizeValidator {
   private final SizeBounds bounds;
 
   /** Создаёт валидатор модулей с централизованными геометрическими ограничениями.
+   *
    * @param bounds общие размерные ограничения
    */
   public ModuleSizeValidator(SizeBounds bounds) {
