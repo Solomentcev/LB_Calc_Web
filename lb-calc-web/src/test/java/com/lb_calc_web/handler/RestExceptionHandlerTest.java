@@ -24,8 +24,8 @@ class RestExceptionHandlerTest {
         handler.handleAuthenticationFailure(new AuthException("Пароль не должен попадать в ответ"));
 
     assertEquals(HttpStatus.UNAUTHORIZED, response.getStatusCode());
-    assertEquals("Неверные учётные данные", response.getBody().message);
-    assertFalse(response.getBody().message.contains("Пароль"));
+    assertEquals("Неверные учётные данные", response.getBody().getMessage());
+    assertFalse(response.getBody().getMessage().contains("Пароль"));
   }
 
   @Test
@@ -33,7 +33,7 @@ class RestExceptionHandlerTest {
     var response = handler.handleInvalidToken(new JwtException("Внутренняя причина"));
 
     assertEquals(HttpStatus.UNAUTHORIZED, response.getStatusCode());
-    assertEquals("Недействительный или просроченный токен", response.getBody().message);
+    assertEquals("Недействительный или просроченный токен", response.getBody().getMessage());
   }
 
   @Test
@@ -41,7 +41,7 @@ class RestExceptionHandlerTest {
     var response = handler.handleAccessDenied(new AccessDeniedException("Внутренняя причина"));
 
     assertEquals(HttpStatus.FORBIDDEN, response.getStatusCode());
-    assertEquals("Недостаточно прав для выполнения операции", response.getBody().message);
+    assertEquals("Недостаточно прав для выполнения операции", response.getBody().getMessage());
   }
 
   @Test
@@ -50,7 +50,7 @@ class RestExceptionHandlerTest {
         handler.handleUnsupportedMediaType(new HttpMediaTypeNotSupportedException("text/plain"));
 
     assertEquals(HttpStatus.UNSUPPORTED_MEDIA_TYPE, response.getStatusCode());
-    assertEquals("Формат содержимого запроса не поддерживается", response.getBody().message);
+    assertEquals("Формат содержимого запроса не поддерживается", response.getBody().getMessage());
   }
 
   @Test
@@ -59,8 +59,8 @@ class RestExceptionHandlerTest {
         handler.handleNotFound(new java.util.NoSuchElementException("Внутренний идентификатор"));
 
     assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
-    assertEquals("Запрашиваемый объект не найден", response.getBody().message);
-    assertFalse(response.getBody().message.contains("Внутренний идентификатор"));
+    assertEquals("Запрашиваемый объект не найден", response.getBody().getMessage());
+    assertFalse(response.getBody().getMessage().contains("Внутренний идентификатор"));
   }
 
   @Test
@@ -70,7 +70,7 @@ class RestExceptionHandlerTest {
             new ConstraintViolationException("Некорректный параметр", Set.of()));
 
     assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
-    assertEquals("Некорректный запрос", response.getBody().message);
+    assertEquals("Некорректный запрос", response.getBody().getMessage());
   }
 
   @Test
@@ -80,7 +80,7 @@ class RestExceptionHandlerTest {
             new org.springframework.web.HttpRequestMethodNotSupportedException("PUT"));
 
     assertEquals(HttpStatus.METHOD_NOT_ALLOWED, response.getStatusCode());
-    assertEquals("HTTP-метод не поддерживается", response.getBody().message);
+    assertEquals("HTTP-метод не поддерживается", response.getBody().getMessage());
   }
 
   @Test
@@ -90,8 +90,8 @@ class RestExceptionHandlerTest {
     assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
     assertEquals(
         "Операцию невозможно выполнить из-за текущего состояния данных",
-        response.getBody().message);
-    assertFalse(response.getBody().message.contains("SQL"));
+        response.getBody().getMessage());
+    assertFalse(response.getBody().getMessage().contains("SQL"));
   }
 
   @Test
@@ -99,6 +99,6 @@ class RestExceptionHandlerTest {
     var response = handler.handleUnexpected(new RuntimeException("Секретные данные"));
 
     assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, response.getStatusCode());
-    assertEquals("Внутренняя ошибка сервера", response.getBody().message);
+    assertEquals("Внутренняя ошибка сервера", response.getBody().getMessage());
   }
 }
