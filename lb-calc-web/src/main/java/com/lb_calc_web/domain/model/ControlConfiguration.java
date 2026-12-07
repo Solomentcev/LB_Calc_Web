@@ -71,6 +71,7 @@ public class ControlConfiguration {
   }
 
   /** Возвращает копию функциональных назначений без доступа к внутреннему состоянию.
+   *
    * @return копия функциональных назначений, исключающая внешнюю модификацию состояния
    */
   public FunctionalConfiguration getFunctionalConfiguration() {
@@ -326,6 +327,7 @@ public class ControlConfiguration {
   }
 
   /** Возвращает неизменяемое представление установленного оборудования.
+   *
    * @return неизменяемое соответствие моделей оборудования и их количества
    */
   public Map<Equipment, Integer> getEquipment() {
@@ -333,6 +335,7 @@ public class ControlConfiguration {
   }
 
   /** Возвращает количество выбранной модели оборудования.
+   *
    * @return установленное количество модели или {@code 0}, если она отсутствует
    */
   public int getQuantity(Equipment item) {
@@ -384,6 +387,7 @@ public class ControlConfiguration {
   }
 
   /** Создаёт независимую копию конфигурации управления.
+   *
    * @return независимая копия функциональных назначений и установленного оборудования
    */
   public ControlConfiguration copy() {
