@@ -66,6 +66,17 @@ class LbCalcWebApplicationTests {
                         .value("BAR_READER"))
                 .andExpect(jsonPath("$.paths['/api/v1/employees'].get.security[0].bearerAuth").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/equipment'].get.security[0].bearerAuth").exists())
-                .andExpect(jsonPath("$.paths['/api/v1/login'].post.security").doesNotExist());
+                .andExpect(jsonPath("$.paths['/api/v1/login'].post.security").doesNotExist())
+                .andExpect(jsonPath("$.paths['/api/v1/login'].post.responses['200'].content['application/json'].schema")
+                        .exists())
+                .andExpect(jsonPath("$.components.schemas.LoginRequest.required").isArray())
+                .andExpect(jsonPath("$.components.schemas.LoginRequest.required").value(
+                        org.hamcrest.Matchers.hasItems("email", "password")))
+                .andExpect(jsonPath("$.components.schemas.JwtResponse.properties.accessToken").exists())
+                .andExpect(jsonPath("$.components.schemas.JwtResponse.properties.refreshToken").exists())
+                .andExpect(jsonPath("$.components.schemas.ALSDTO.properties.width.readOnly").value(true))
+                .andExpect(jsonPath("$.components.schemas.ALSDTO.properties.countCells.readOnly").value(true))
+                .andExpect(jsonPath("$.components.schemas.ProjectDTO.required").value(
+                        org.hamcrest.Matchers.hasItems("name", "company")));
     }
 }
