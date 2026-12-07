@@ -22,6 +22,7 @@ public final class EmployeePrincipal implements UserDetails {
   private final boolean active;
 
   /** Создаёт principal сотрудника для Spring Security.
+   *
    * @param id идентификатор сотрудника
    * @param email адрес электронной почты
    * @param encryptedPassword хэш пароля
