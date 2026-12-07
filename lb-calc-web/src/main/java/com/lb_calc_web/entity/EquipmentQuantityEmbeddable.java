@@ -24,6 +24,7 @@ public class EquipmentQuantityEmbeddable {
   }
 
   /** Создаёт позицию установленной модели оборудования.
+   *
    * @param equipment физическая модель оборудования
    * @param quantity количество единиц модели
    */
@@ -41,6 +42,7 @@ public class EquipmentQuantityEmbeddable {
   }
 
   /** Устанавливает положительное количество единиц оборудования.
+   *
    * @param quantity количество единиц модели
    */
   public void setQuantity(int quantity) {
