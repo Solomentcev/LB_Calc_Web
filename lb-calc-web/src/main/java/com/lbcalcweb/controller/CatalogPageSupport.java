@@ -1,4 +1,4 @@
-package com.lb_calc_web.controller;
+package com.lbcalcweb.controller;
 
 import java.util.Set;
 import java.util.Locale;

@@ -1,12 +1,12 @@
-package com.lb_calc_web.controller;
+package com.lbcalcweb.controller;
 
-import com.lb_calc_web.domain.equipment.Equipment;
-import com.lb_calc_web.domain.equipment.EquipmentCategory;
-import com.lb_calc_web.domain.equipment.EquipmentFunctionalType;
-import com.lb_calc_web.dto.EquipmentDTO;
-import com.lb_calc_web.mapper.dto.EquipmentDtoMapper;
-import com.lb_calc_web.service.EquipmentCatalogFilter;
-import com.lb_calc_web.service.EquipmentService;
+import com.lbcalcweb.domain.equipment.Equipment;
+import com.lbcalcweb.domain.equipment.EquipmentCategory;
+import com.lbcalcweb.domain.equipment.EquipmentFunctionalType;
+import com.lbcalcweb.dto.EquipmentDTO;
+import com.lbcalcweb.mapper.dto.EquipmentDtoMapper;
+import com.lbcalcweb.service.EquipmentCatalogFilter;
+import com.lbcalcweb.service.EquipmentService;
 import jakarta.validation.Valid;
 import java.util.Arrays;
 import java.util.List;

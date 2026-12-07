@@ -1,14 +1,14 @@
-package com.lb_calc_web.controller;
+package com.lbcalcweb.controller;
 
-import com.lb_calc_web.domain.configuration.SizeBounds;
-import com.lb_calc_web.domain.equipment.Equipment;
-import com.lb_calc_web.domain.model.LBC;
-import com.lb_calc_web.dto.LBCDTO;
-import com.lb_calc_web.mapper.dto.LBCDtoMapper;
-import com.lb_calc_web.service.EquipmentService;
-import com.lb_calc_web.service.LBCService;
-import com.lb_calc_web.service.ModuleCatalogFilter;
-import com.lb_calc_web.service.validation.ValidationSizeException;
+import com.lbcalcweb.domain.configuration.SizeBounds;
+import com.lbcalcweb.domain.equipment.Equipment;
+import com.lbcalcweb.domain.model.LBC;
+import com.lbcalcweb.dto.LBCDTO;
+import com.lbcalcweb.mapper.dto.LBCDtoMapper;
+import com.lbcalcweb.service.EquipmentService;
+import com.lbcalcweb.service.LBCService;
+import com.lbcalcweb.service.ModuleCatalogFilter;
+import com.lbcalcweb.service.validation.ValidationSizeException;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Set;
