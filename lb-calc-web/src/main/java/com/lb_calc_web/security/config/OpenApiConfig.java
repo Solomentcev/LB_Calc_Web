@@ -228,11 +228,8 @@ public class OpenApiConfig {
                 Map.entry("id", 10),
                 Map.entry("height", 1940),
                 Map.entry("depth", 500),
-                Map.entry("width", 850),
                 Map.entry("upperFrame", 50),
                 Map.entry("bottomFrame", 50),
-                Map.entry("depthCell", 500),
-                Map.entry("countCells", 3),
                 Map.entry("colorBody", "Gray"),
                 Map.entry("colorDoor", "White"),
                 Map.entry("lc", lcResponseExample()),
@@ -253,9 +250,6 @@ public class OpenApiConfig {
         Map<String, Object> example = new LinkedHashMap<>(lbExample());
         example.put("id", 12);
         example.put("name", "LB");
-        example.put("heightCell", 550);
-        example.put("widthCell", 450);
-        example.put("depthCell", 500);
         return example;
     }
 
