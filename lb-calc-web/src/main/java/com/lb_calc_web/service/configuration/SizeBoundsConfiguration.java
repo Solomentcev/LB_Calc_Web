@@ -29,6 +29,7 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class SizeBoundsConfiguration {
 
+  /** Формирует ограничения верхней и нижней рам из свойств приложения. */
   @Bean
   public SizeBounds.FrameBounds frameBounds(
       @Value("${size.frame.upper.min}") int upperMin,
@@ -44,6 +45,7 @@ public class SizeBoundsConfiguration {
         bottomDefault);
   }
 
+  /** Формирует ограничения высоты корпуса, ячеек и панели LC. */
   @Bean
   public SizeBounds.HeightBounds heightBounds(
       @Value("${size.height.cell.min}") int cellMin,
@@ -55,6 +57,7 @@ public class SizeBoundsConfiguration {
     return new SizeBounds.HeightBounds(cellMin, min, max, lcMin, lcPanelMin, defaultValue);
   }
 
+  /** Формирует ограничения количества ячеек. */
   @Bean
   public SizeBounds.CountBounds countBounds(
       @Value("${size.count.cells.min}") int min,
@@ -63,6 +66,7 @@ public class SizeBoundsConfiguration {
     return new SizeBounds.CountBounds(min, max, defaultValue);
   }
 
+  /** Формирует ограничения ширины ячеек и корпуса. */
   @Bean
   public SizeBounds.WidthBounds widthBounds(
       @Value("${size.width.cell.min}") int cellMin,
@@ -72,6 +76,7 @@ public class SizeBoundsConfiguration {
     return new SizeBounds.WidthBounds(cellMin, min, max, defaultValue);
   }
 
+  /** Формирует ограничения глубины ячеек и корпуса. */
   @Bean
   public SizeBounds.DepthBounds depthBounds(
       @Value("${size.depth.cell.min}") int cellMin,
@@ -82,6 +87,7 @@ public class SizeBoundsConfiguration {
     return new SizeBounds.DepthBounds(cellMin, cellMax, min, max, defaultValue);
   }
 
+  /** Формирует ограничения толщины дверей. */
   @Bean
   public SizeBounds.DoorBounds doorBounds(
       @Value("${size.door.thickness.min}") int min,
@@ -90,6 +96,7 @@ public class SizeBoundsConfiguration {
     return new SizeBounds.DoorBounds(min, max, defaultValue);
   }
 
+  /** Объединяет общие геометрические ограничения модулей. */
   @Bean
   public SizeBounds.GeneralBounds generalBounds(
       SizeBounds.FrameBounds frame,
@@ -101,6 +108,7 @@ public class SizeBoundsConfiguration {
     return new SizeBounds.GeneralBounds(frame, height, count, width, depth, door);
   }
 
+  /** Формирует геометрические параметры управляющего модуля LC. */
   @Bean
   public SizeBounds.LcGeometry lcGeometry(
       @Value("${lc.geometry.width.min}") int minimumWidth,
@@ -116,6 +124,7 @@ public class SizeBoundsConfiguration {
         displayTopClearance);
   }
 
+  /** Формирует геометрические параметры комбинированного модуля LBC. */
   @Bean
   public SizeBounds.LbcGeometry lbcGeometry(
       @Value("${lbc.geometry.storage-cell.width.min}") int storageCellMinWidth,
@@ -131,6 +140,7 @@ public class SizeBoundsConfiguration {
         displayCenterHeight);
   }
 
+  /** Собирает геометрию всех конструктивных типов LB/LBC из свойств. */
   @Bean("typeGeometryByType")
   public Map<TypeLb, SizeBounds.TypeGeometry> typeGeometryByType(
       @Value("${lb.type.TYPE1.delta-width}") int type1DeltaWidth,
@@ -160,6 +170,7 @@ public class SizeBoundsConfiguration {
                 type4DeltaWidth, type4ShelfThickness, type4ServiceZoneWidth));
   }
 
+  /** Формирует функциональную конфигурацию LC по умолчанию. */
   @Bean("lcDefaultFunctionalConfiguration")
   public FunctionalConfiguration lcDefaultFunctionalConfiguration(
       @Value("${lc.display-purpose.default}") DisplayPurpose display,
@@ -170,6 +181,7 @@ public class SizeBoundsConfiguration {
         display, enumSet(accessPurposes, AccessPurpose.class), payment, printer);
   }
 
+  /** Формирует функциональную конфигурацию LBC по умолчанию. */
   @Bean("lbcDefaultFunctionalConfiguration")
   public FunctionalConfiguration lbcDefaultFunctionalConfiguration(
       @Value("${lbc.display-purpose.default}") DisplayPurpose display,
@@ -180,6 +192,7 @@ public class SizeBoundsConfiguration {
         display, enumSet(accessPurposes, AccessPurpose.class), payment, printer);
   }
 
+  /** Объединяет значения по умолчанию для LB, LC, LBC и ALS. */
   @Bean
   public SizeBounds.Defaults sizeBoundsDefaults(
       @Value("${lb.color.body.default}") Colors lbDefaultBodyColor,
@@ -216,6 +229,7 @@ public class SizeBoundsConfiguration {
         alsDefaultControlPosition);
   }
 
+  /** Создаёт итоговую конфигурацию геометрических ограничений приложения. */
   @Bean
   public SizeBounds sizeBounds(
       SizeBounds.GeneralBounds general,
@@ -226,6 +240,12 @@ public class SizeBoundsConfiguration {
     return new SizeBounds(general, lcGeometry, lbcGeometry, typeGeometry, defaults);
   }
 
+  /** Преобразует строковый список имён в неизменяемое множество значений enum.
+   * @param values разделённые запятыми имена значений
+   * @param type класс перечисления
+   * @param <E> тип перечисления
+   * @return множество найденных значений
+   */
   private static <E extends Enum<E>> Set<E> enumSet(String values, Class<E> type) {
     Set<E> result = EnumSet.noneOf(type);
     Arrays.stream(values.split(","))
