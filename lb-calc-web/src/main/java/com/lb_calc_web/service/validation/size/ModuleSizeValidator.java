@@ -21,6 +21,9 @@ public class ModuleSizeValidator {
 
   private final SizeBounds bounds;
 
+  /** Создаёт валидатор модулей с централизованными геометрическими ограничениями.
+   * @param bounds общие размерные ограничения
+   */
   public ModuleSizeValidator(SizeBounds bounds) {
     this.bounds = bounds;
   }
@@ -236,6 +239,41 @@ public class ModuleSizeValidator {
         module.getShelfThickness());
   }
 
+
+  private void validateLBCellCount(
+      ValidationResult result,
+      int height,
+      int upperFrame,
+      int bottomFrame,
+      int countCells,
+      int shelfThickness) {
+    logger.debug(
+        "Выполнение validateLBCellCount: resultId={}, height={}, upperFrame={}, bottomFrame={},"
+            + " countCells={}, shelfThickness={}",
+        result == null ? null : result.getObjectId(),
+        height,
+        upperFrame,
+        bottomFrame,
+        countCells,
+        shelfThickness);
+
+    long usableHeight = (long) height - upperFrame - bottomFrame;
+    if (usableHeight <= 0) {
+      return;
+    }
+
+    long denominator = (long) bounds.getHeightCellMin() + shelfThickness;
+    if (denominator <= 0) {
+      return;
+    }
+
+    long calculatedMax = (usableHeight + shelfThickness) / denominator;
+    int max = (int) Math.min(calculatedMax, bounds.getCountCellsMax());
+
+    validateRange(
+        result, "countCells", countCells, bounds.getCountCellsMin(), max, "Количество ячеек");
+  }
+
   /**
    * Проверяет геометрию доменного модуля хранения.
    *
@@ -346,40 +384,6 @@ public class ModuleSizeValidator {
 
     logValidationResult(result);
     return result;
-  }
-
-  private void validateLBCellCount(
-      ValidationResult result,
-      int height,
-      int upperFrame,
-      int bottomFrame,
-      int countCells,
-      int shelfThickness) {
-    logger.debug(
-        "Выполнение validateLBCellCount: resultId={}, height={}, upperFrame={}, bottomFrame={},"
-            + " countCells={}, shelfThickness={}",
-        result == null ? null : result.getObjectId(),
-        height,
-        upperFrame,
-        bottomFrame,
-        countCells,
-        shelfThickness);
-
-    long usableHeight = (long) height - upperFrame - bottomFrame;
-    if (usableHeight <= 0) {
-      return;
-    }
-
-    long denominator = (long) bounds.getHeightCellMin() + shelfThickness;
-    if (denominator <= 0) {
-      return;
-    }
-
-    long calculatedMax = (usableHeight + shelfThickness) / denominator;
-    int max = (int) Math.min(calculatedMax, bounds.getCountCellsMax());
-
-    validateRange(
-        result, "countCells", countCells, bounds.getCountCellsMin(), max, "Количество ячеек");
   }
 
   private void validateStorageCellDimensions(
