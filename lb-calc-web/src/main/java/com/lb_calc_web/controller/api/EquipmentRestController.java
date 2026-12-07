@@ -23,7 +23,7 @@ import java.util.List;
 @Validated
 @RequestMapping("/api/v1/equipment")
 @PreAuthorize("hasAuthority('ROLE_ADMIN')")
-@Tag(name = "Equipment", description = "Управление каталогом физических моделей оборудования")
+@Tag(name = "Оборудование", description = "Управление каталогом физических моделей оборудования")
 @SecurityRequirement(name = "bearerAuth")
 @io.swagger.v3.oas.annotations.responses.ApiResponse(
         responseCode = "400",
