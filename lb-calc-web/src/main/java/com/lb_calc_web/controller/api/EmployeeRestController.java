@@ -147,7 +147,7 @@ public class EmployeeRestController {
     ) {
 
             EmployeeDTO employee =
-                    EmployeeDtoMapper.toDto(employeeService.findById((long) id));
+                    EmployeeDtoMapper.toDto(employeeService.findById(id));
 
             return ResponseEntity.ok(
                     ApiResponse.success(employee)
@@ -272,11 +272,11 @@ public class EmployeeRestController {
     @GetMapping("/profiles/{id}")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ApiResponse<ProfileDTO>> getProfileById(
-            @PathVariable @Positive int id
+            @PathVariable @Positive Long id
     ) {
 
             return ResponseEntity.ok(
-                    ApiResponse.success(EmployeeDtoMapper.toProfileDto(employeeService.findById((long) id)))
+                    ApiResponse.success(EmployeeDtoMapper.toProfileDto(employeeService.findById(id)))
             );
 
     }
