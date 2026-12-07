@@ -15,6 +15,7 @@ public class KafkaTopicConfig {
   private final int userEventsTopicPartitions;
 
   /** Создаёт конфигурацию топика событий пользователей.
+   *
    * @param userEventsTopic имя Kafka-топика
    * @param userEventsTopicPartitions количество разделов топика
    */
