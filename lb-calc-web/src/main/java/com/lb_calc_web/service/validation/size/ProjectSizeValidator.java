@@ -18,6 +18,9 @@ public class ProjectSizeValidator {
 
   private final ALSSizeValidator alsValidator;
 
+  /** Создаёт валидатор проектов с делегированием проверки конфигураций ALS.
+   * @param alsValidator валидатор ALS
+   */
   public ProjectSizeValidator(ALSSizeValidator alsValidator) {
     this.alsValidator = alsValidator;
   }
