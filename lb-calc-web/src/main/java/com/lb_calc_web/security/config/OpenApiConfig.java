@@ -99,6 +99,7 @@ public class OpenApiConfig {
                             operation.getResponses().remove(status);
                         }
                         addRequestExample(path, method.name(), operation);
+                        documentOperationDescription(path, method.name(), operation);
                         documentPathParameters(operation);
                         operation.getResponses().forEach((status, response) -> {
                             if (status.startsWith("2") && (response.getDescription() == null
@@ -454,6 +455,91 @@ public class OpenApiConfig {
             case "415" -> "UnsupportedMediaType";
             case "500" -> "InternalServerError";
             default -> throw new IllegalArgumentException("Неизвестный HTTP-статус: " + status);
+        };
+    }
+
+
+    /** Заполняет назначение каждой операции, если оно не задано непосредственно в контроллере. */
+    private static void documentOperationDescription(
+            String path,
+            String method,
+            io.swagger.v3.oas.models.Operation operation
+    ) {
+        if (operation.getDescription() != null && !operation.getDescription().isBlank()) {
+            return;
+        }
+        String description = operationDescription(method, path);
+        if (description != null) {
+            operation.setDescription(description);
+        }
+    }
+
+    private static String operationDescription(String method, String path) {
+        return switch (method + " " + path) {
+            case "GET /api/v1/projects" -> "Возвращает список доступных проектов с их конфигурациями ALS.";
+            case "POST /api/v1/projects" -> "Создаёт проект из названия, компании и переданного состава ALS. Сотрудник определяется по JWT.";
+            case "GET /api/v1/projects/create" -> "Возвращает шаблон проекта с начальными значениями для заполнения.";
+            case "GET /api/v1/projects/{id}" -> "Возвращает проект и его конфигурации ALS по идентификатору.";
+            case "PUT /api/v1/projects/{id}" -> "Обновляет данные проекта и его состав по идентификатору.";
+            case "DELETE /api/v1/projects/{id}" -> "Удаляет проект по идентификатору.";
+            case "GET /api/v1/projects/{projectId}/als/{alsId}" -> "Возвращает конфигурацию ALS, принадлежащую указанному проекту.";
+            case "POST /api/v1/projects/{projectId}/als" -> "Добавляет новую конфигурацию ALS в проект.";
+            case "PUT /api/v1/projects/{projectId}/als/{alsId}" -> "Обновляет конфигурацию ALS в составе указанного проекта.";
+            case "DELETE /api/v1/projects/{projectId}/als/{alsId}" -> "Удаляет конфигурацию ALS из проекта.";
+            case "GET /api/v1/projects/{projectId}/als/{alsId}/lc/{lcId}" -> "Возвращает управляющий модуль LC указанной конфигурации ALS.";
+            case "PUT /api/v1/projects/{projectId}/als/{alsId}/lc/{lcId}" -> "Обновляет управляющий модуль LC в составе ALS проекта.";
+            case "POST /api/v1/projects/{projectId}/als/{alsId}/replace-lbc" -> "Заменяет управляющий модуль ALS на новый комбинированный модуль LBC.";
+            case "GET /api/v1/projects/{projectId}/als/{alsId}/lbc/{lbcId}" -> "Возвращает комбинированный модуль LBC указанной конфигурации ALS.";
+            case "PUT /api/v1/projects/{projectId}/als/{alsId}/lbc/{lbcId}" -> "Обновляет комбинированный модуль LBC в составе ALS проекта.";
+            case "GET /api/v1/projects/{projectId}/als/{alsId}/lb/{lbId}" -> "Возвращает модуль хранения LB указанной конфигурации ALS.";
+            case "PUT /api/v1/projects/{projectId}/als/{alsId}/lb/{lbId}" -> "Обновляет модуль хранения LB в составе ALS проекта.";
+            case "POST /api/v1/projects/{projectId}/als/{alsId}/lb" -> "Добавляет модуль хранения LB в конфигурацию ALS проекта.";
+            case "DELETE /api/v1/projects/{projectId}/als/{alsId}/lb/{lbId}" -> "Удаляет модуль хранения LB из конфигурации ALS проекта.";
+            case "GET /api/v1/projects/{id}/export" -> "Формирует Excel-файл проекта в формате XLSX и возвращает его как бинарное содержимое.";
+            case "GET /api/v1/alss" -> "Возвращает список сохранённых конфигураций ALS.";
+            case "POST /api/v1/alss" -> "Создаёт и сохраняет конфигурацию автоматизированной камеры хранения ALS.";
+            case "GET /api/v1/alss/create" -> "Возвращает шаблон новой конфигурации ALS с начальными значениями.";
+            case "GET /api/v1/alss/{id}" -> "Возвращает сохранённую конфигурацию ALS по идентификатору.";
+            case "PUT /api/v1/alss/{id}" -> "Обновляет сохранённую конфигурацию ALS.";
+            case "DELETE /api/v1/alss/{id}" -> "Удаляет конфигурацию ALS по идентификатору.";
+            case "GET /api/v1/alss/{alsId}/lbc/{lbcId}" -> "Возвращает модуль LBC, входящий в указанную конфигурацию ALS.";
+            case "PUT /api/v1/alss/{alsId}/lbc/{lbcId}" -> "Обновляет модуль LBC внутри указанной конфигурации ALS.";
+            case "POST /api/v1/alss/{alsId}/replace-lbc" -> "Заменяет управляющий модуль ALS на новый модуль LBC.";
+            case "POST /api/v1/alss/{alsId}/lb" -> "Добавляет модуль хранения LB в конфигурацию ALS.";
+            case "DELETE /api/v1/alss/{alsId}/lb/{lbId}" -> "Удаляет модуль хранения LB из конфигурации ALS.";
+            case "GET /api/v1/lbs" -> "Возвращает список сохранённых конфигураций модулей хранения LB.";
+            case "POST /api/v1/lbs" -> "Сохраняет конфигурацию модуля хранения LB в каталоге.";
+            case "GET /api/v1/lbs/create" -> "Возвращает шаблон новой конфигурации LB с начальными значениями.";
+            case "GET /api/v1/lbs/{id}" -> "Возвращает конфигурацию LB по идентификатору.";
+            case "DELETE /api/v1/lbs/{id}" -> "Удаляет конфигурацию LB по идентификатору.";
+            case "GET /api/v1/lcs" -> "Возвращает список сохранённых конфигураций управляющих модулей LC.";
+            case "POST /api/v1/lcs" -> "Сохраняет конфигурацию управляющего модуля LC в каталоге.";
+            case "GET /api/v1/lcs/create" -> "Возвращает шаблон новой конфигурации LC с начальными значениями.";
+            case "GET /api/v1/lcs/{id}" -> "Возвращает конфигурацию LC по идентификатору.";
+            case "DELETE /api/v1/lcs/{id}" -> "Удаляет конфигурацию LC по идентификатору.";
+            case "GET /api/v1/lbcs" -> "Возвращает список сохранённых конфигураций комбинированных модулей LBC.";
+            case "POST /api/v1/lbcs" -> "Сохраняет конфигурацию комбинированного модуля LBC в каталоге.";
+            case "GET /api/v1/lbcs/create" -> "Возвращает шаблон новой конфигурации LBC с начальными значениями.";
+            case "GET /api/v1/lbcs/{id}" -> "Возвращает конфигурацию LBC по идентификатору.";
+            case "DELETE /api/v1/lbcs/{id}" -> "Удаляет конфигурацию LBC по идентификатору.";
+            case "GET /api/v1/equipment" -> "Возвращает каталог физических моделей оборудования.";
+            case "POST /api/v1/equipment" -> "Добавляет новую физическую модель оборудования в каталог.";
+            case "GET /api/v1/equipment/{id}" -> "Возвращает модель оборудования по идентификатору.";
+            case "PUT /api/v1/equipment/{id}" -> "Обновляет физическую модель оборудования по идентификатору.";
+            case "DELETE /api/v1/equipment/{id}" -> "Удаляет модель оборудования из каталога.";
+            case "GET /api/v1/employees" -> "Возвращает список учётных записей сотрудников.";
+            case "POST /api/v1/employees" -> "Создаёт учётную запись сотрудника с указанной ролью.";
+            case "GET /api/v1/employees/statuses" -> "Возвращает допустимые статусы учётных записей сотрудников.";
+            case "GET /api/v1/employees/{id}" -> "Возвращает учётную запись сотрудника по идентификатору.";
+            case "PUT /api/v1/employees/{id}" -> "Обновляет данные учётной записи сотрудника.";
+            case "POST /api/v1/employees/{id}/activate" -> "Активирует учётную запись сотрудника.";
+            case "DELETE /api/v1/employees/{id}" -> "Деактивирует учётную запись сотрудника.";
+            case "GET /api/v1/employees/me" -> "Возвращает профиль аутентифицированного сотрудника.";
+            case "GET /api/v1/employees/profiles" -> "Возвращает список профилей сотрудников.";
+            case "GET /api/v1/employees/profiles/{id}" -> "Возвращает профиль сотрудника по идентификатору.";
+            case "PUT /api/v1/employees/me/password" -> "Изменяет пароль аутентифицированного сотрудника.";
+            case "PUT /api/v1/employees/{id}/password" -> "Изменяет пароль сотрудника по идентификатору.";
+            default -> null;
         };
     }
 
