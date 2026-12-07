@@ -100,6 +100,16 @@ class BusinessRestControllerContractTest {
   }
 
   @Test
+  void lb_shouldReturn400ForNullRequestBody() throws Exception {
+    assertInvalid("/api/v1/lbs", "null");
+  }
+
+  @Test
+  void lc_shouldReturn400ForNullRequestBody() throws Exception {
+    assertInvalid("/api/v1/lcs", "null");
+  }
+
+  @Test
   void als_shouldReturn400ForInvalidModuleOrderReferences() throws Exception {
     assertInvalid(
         "/api/v1/alss",

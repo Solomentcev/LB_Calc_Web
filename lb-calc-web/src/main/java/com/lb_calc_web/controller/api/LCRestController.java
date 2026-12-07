@@ -95,11 +95,15 @@ public class LCRestController {
       summary = "Создать LC",
       description = "Проверяет и создаёт конфигурацию модуля управления LC")
   public ResponseEntity<ApiResponse<LCDTO>> saveLC(@RequestBody @Valid LCDTO dto) {
+    if (dto == null) {
+      throw new IllegalArgumentException("Тело запроса LC обязательно");
+    }
+
     logger.debug(
         "POST /api/v1/lcs: display={}",
-        dto != null && dto.getFunctionalConfiguration() != null
-            ? dto.getFunctionalConfiguration().getDisplay()
-            : null);
+        dto.getFunctionalConfiguration() == null
+            ? null
+            : dto.getFunctionalConfiguration().getDisplay());
     dto.setId(0L);
     LC domain = LCDtoMapper.toDomain(dto, sizeBounds);
     LCDTO saved = LCDtoMapper.toDto(lcService.saveLC(domain));
@@ -112,6 +116,9 @@ public class LCRestController {
   @Operation(summary = "Обновить LC")
   public ResponseEntity<ApiResponse<LCDTO>> updateLC(
       @PathVariable @Positive Long id, @RequestBody @Valid LCDTO dto) {
+    if (dto == null) {
+      throw new IllegalArgumentException("Тело запроса LC обязательно");
+    }
 
     dto.setId(id);
     LCDTO saved = LCDtoMapper.toDto(lcService.saveLC(LCDtoMapper.toDomain(dto, sizeBounds)));

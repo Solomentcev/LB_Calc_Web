@@ -1,2 +1,83 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<FindBugsFilter/>
+<FindBugsFilter>
+  <!-- DTO намеренно хранит и возвращает изменяемые вложенные DTO и коллекции для JSON-binding. -->
+  <Match>
+    <Or>
+      <Class name="com.lb_calc_web.dto.ALSDTO"/>
+      <Class name="com.lb_calc_web.dto.LBCDTO"/>
+      <Class name="com.lb_calc_web.dto.LCDTO"/>
+      <Class name="com.lb_calc_web.dto.ProjectDTO"/>
+    </Or>
+    <Or>
+      <Bug pattern="EI_EXPOSE_REP"/>
+      <Bug pattern="EI_EXPOSE_REP2"/>
+    </Or>
+  </Match>
+
+  <!-- Связи JPA-сущностей намеренно доступны Hibernate как изменяемые ссылки. -->
+  <Match>
+    <Or>
+      <Class name="com.lb_calc_web.entity.ALSModuleEntity"/>
+      <Class name="com.lb_calc_web.entity.EquipmentQuantityEmbeddable"/>
+      <Class name="com.lb_calc_web.entity.ProjectALSEntity"/>
+      <Class name="com.lb_calc_web.entity.ProjectEntity"/>
+    </Or>
+    <Or>
+      <Bug pattern="EI_EXPOSE_REP"/>
+      <Bug pattern="EI_EXPOSE_REP2"/>
+    </Or>
+  </Match>
+
+  <!-- Spring-компоненты хранят ссылки на внедрённые контейнером зависимости; копирование недопустимо. -->
+  <Match>
+    <Or>
+      <Class name="com.lb_calc_web.controller.ALSController"/>
+      <Class name="com.lb_calc_web.controller.AuthController"/>
+      <Class name="com.lb_calc_web.controller.EquipmentController"/>
+      <Class name="com.lb_calc_web.controller.LBCController"/>
+      <Class name="com.lb_calc_web.controller.LBCalcWebController"/>
+      <Class name="com.lb_calc_web.controller.LBController"/>
+      <Class name="com.lb_calc_web.controller.LCController"/>
+      <Class name="com.lb_calc_web.controller.ProjectController"/>
+      <Class name="com.lb_calc_web.controller.api.ALSRestController"/>
+      <Class name="com.lb_calc_web.controller.api.AuthRestController"/>
+      <Class name="com.lb_calc_web.controller.api.EquipmentRestController"/>
+      <Class name="com.lb_calc_web.controller.api.LBCRestController"/>
+      <Class name="com.lb_calc_web.controller.api.LBRestController"/>
+      <Class name="com.lb_calc_web.controller.api.LCRestController"/>
+      <Class name="com.lb_calc_web.controller.api.ProjectRestController"/>
+      <Class name="com.lb_calc_web.security.config.SecurityConfiguration"/>
+      <Class name="com.lb_calc_web.security.jwt.JwtAuthentificationFilter"/>
+      <Class name="com.lb_calc_web.service.ALSService"/>
+      <Class name="com.lb_calc_web.service.AuthService"/>
+      <Class name="com.lb_calc_web.service.LBCService"/>
+      <Class name="com.lb_calc_web.service.LCService"/>
+      <Class name="com.lb_calc_web.service.ProjectService"/>
+    </Or>
+    <Bug pattern="EI_EXPOSE_REP2"/>
+  </Match>
+
+  <!-- Конструкторы проверяют доменные инварианты или обязательные зависимости до публикации объекта. -->
+  <Match>
+    <Or>
+      <Class name="com.lb_calc_web.domain.configuration.SizeBounds"/>
+      <Class name="com.lb_calc_web.domain.model.ALS"/>
+      <Class name="com.lb_calc_web.domain.model.ControlConfiguration"/>
+      <Class name="com.lb_calc_web.domain.model.Employee"/>
+      <Class name="com.lb_calc_web.domain.model.LBC"/>
+      <Class name="com.lb_calc_web.domain.model.LC"/>
+      <Class name="com.lb_calc_web.domain.model.Project"/>
+      <Class name="com.lb_calc_web.domain.model.StorageModule"/>
+      <Class name="com.lb_calc_web.entity.EquipmentQuantityEmbeddable"/>
+      <Class name="com.lb_calc_web.security.EmployeeUserDetailsService"/>
+      <Class name="com.lb_calc_web.service.ALSService"/>
+      <Class name="com.lb_calc_web.service.EquipmentService"/>
+      <Class name="com.lb_calc_web.service.FindOrCreateLockService"/>
+      <Class name="com.lb_calc_web.service.LBCService"/>
+      <Class name="com.lb_calc_web.service.LBService"/>
+      <Class name="com.lb_calc_web.service.LCService"/>
+      <Class name="com.lb_calc_web.service.validation.ValidationSizeException"/>
+    </Or>
+    <Bug pattern="CT_CONSTRUCTOR_THROW"/>
+  </Match>
+</FindBugsFilter>

@@ -104,8 +104,11 @@ public class LBRestController {
       summary = "Создать LB",
       description = "Проверяет и создаёт конфигурацию модуля хранения LB")
   public ResponseEntity<ApiResponse<LBDTO>> saveLB(@RequestBody @Valid LBDTO dto) {
+    if (dto == null) {
+      throw new IllegalArgumentException("Тело запроса LB обязательно");
+    }
 
-    logger.debug("POST /api/v1/lbs: type={}", dto != null ? dto.getType() : null);
+    logger.debug("POST /api/v1/lbs: type={}", dto.getType());
 
     dto.setId(0L);
     LBDTO saved = LBDtoMapper.toDto(lbService.saveLB(LBDtoMapper.toDomain(dto, sizeBounds)), null);
@@ -119,6 +122,9 @@ public class LBRestController {
   @Operation(summary = "Обновить LB")
   public ResponseEntity<ApiResponse<LBDTO>> updateLB(
       @PathVariable @Positive Long id, @RequestBody @Valid LBDTO dto) {
+    if (dto == null) {
+      throw new IllegalArgumentException("Тело запроса LB обязательно");
+    }
 
     dto.setId(id);
     LBDTO saved = LBDtoMapper.toDto(lbService.saveLB(LBDtoMapper.toDomain(dto, sizeBounds)), null);
