@@ -39,7 +39,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Validated
 @RequestMapping("/api/v1/alss")
 @PreAuthorize("isAuthenticated()")
-@Tag(name = "ALS", description = "API автоматизированных систем хранения")
+@Tag(name = "ALS", description = "Управление конфигурациями автоматизированных камер хранения")
 @SecurityRequirement(name = "bearerAuth")
 public class ALSRestController {
 
