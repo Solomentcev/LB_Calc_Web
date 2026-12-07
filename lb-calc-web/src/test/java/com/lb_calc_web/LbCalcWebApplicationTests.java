@@ -60,6 +60,10 @@ class LbCalcWebApplicationTests {
                 .andExpect(jsonPath("$.paths['/api/v1/login'].post.requestBody.required").value(true))
                 .andExpect(jsonPath("$.paths['/api/v1/login'].post.requestBody.content['application/json'].schema.$ref")
                         .value("#/components/schemas/LoginRequest"))
+                .andExpect(jsonPath("$.paths['/api/v1/login'].post.requestBody.content['application/json'].examples.example.value.email")
+                        .value("user@example.com"))
+                .andExpect(jsonPath("$.paths['/api/v1/equipment'].post.requestBody.content['application/json'].examples.example.value.category")
+                        .value("BAR_READER"))
                 .andExpect(jsonPath("$.paths['/api/v1/employees'].get.security[0].bearerAuth").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/equipment'].get.security[0].bearerAuth").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/login'].post.security").doesNotExist());
