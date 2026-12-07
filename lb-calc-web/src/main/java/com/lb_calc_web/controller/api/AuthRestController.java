@@ -7,6 +7,7 @@ import com.lb_calc_web.dto.LoginRequest;
 import com.lb_calc_web.dto.RegistrationDTO;
 import com.lb_calc_web.mapper.dto.EmployeeDtoMapper;
 import com.lb_calc_web.security.jwt.AuthTokens;
+import com.lb_calc_web.security.jwt.JwtService;
 import com.lb_calc_web.service.AuthService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -28,13 +29,15 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Аутентификация", description = "Вход, регистрация, обновление токенов и выход")
 public class AuthRestController {
   private final AuthService authService;
+  private final JwtService jwtService;
 
   /** Создаёт REST-контроллер аутентификации.
    *
    * @param authService сервис регистрации, входа и обновления токенов
    */
-  public AuthRestController(AuthService authService) {
+  public AuthRestController(AuthService authService, JwtService jwtService) {
     this.authService = authService;
+    this.jwtService = jwtService;
   }
 
   /** Выполняет вход по учётным данным и возвращает пару JWT-токенов. */
@@ -98,8 +101,7 @@ public class AuthRestController {
   @Operation(summary = "Выйти из системы", description = "Очищает клиентские cookie с токенами.")
   @PostMapping("/logout")
   public ResponseEntity<ApiResponse<Void>> logout(HttpServletResponse response) {
-    response.addHeader("Set-Cookie", "jwtAccess=; Max-Age=0; Path=/; HttpOnly");
-    response.addHeader("Set-Cookie", "jwtRefresh=; Max-Age=0; Path=/; HttpOnly");
+    jwtService.clearTokenCookies(response);
     ApiResponse<Void> responseBody = ApiResponse.success("Logout successful");
 
     return ResponseEntity.ok(responseBody);
