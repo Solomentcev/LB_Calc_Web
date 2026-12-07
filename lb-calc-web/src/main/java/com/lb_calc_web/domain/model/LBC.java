@@ -27,6 +27,7 @@ public class LBC extends StorageModule implements ControlModule {
   private int displayTop = -1;
 
   /** Создаёт комбинированный модуль хранения и управления LBC.
+   *
    * @param height высота корпуса, мм
    * @param width ширина корпуса, мм
    * @param depth глубина корпуса, мм
