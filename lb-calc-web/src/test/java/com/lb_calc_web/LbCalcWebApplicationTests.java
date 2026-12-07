@@ -84,7 +84,11 @@ class LbCalcWebApplicationTests {
                 .value(org.hamcrest.Matchers.containsString("требуется аутентификация")))
         .andExpect(
             jsonPath("$.paths['/api/v1/projects'].get.description")
-                .value(org.hamcrest.Matchers.containsString("требуется аутентификация")));
+                .value(org.hamcrest.Matchers.containsString("требуется аутентификация")))
+        .andExpect(
+            jsonPath("$.paths['/api/v1/projects'].get.responses['403']").doesNotExist())
+        .andExpect(
+            jsonPath("$.paths['/api/v1/employees/profiles'].get.responses['403']").doesNotExist());
   }
 
   @Test
