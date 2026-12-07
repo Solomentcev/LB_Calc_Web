@@ -115,7 +115,7 @@ class EmployeeServiceTest {
 
   @Test
   void updateProfile_shouldLoadEmployeeOnceAndPreserveRegistrationDateAndActivity() {
-    java.time.LocalDate registrationDate = java.time.LocalDate.of(2024, 5, 10);
+    final java.time.LocalDate registrationDate = java.time.LocalDate.of(2024, 5, 10);
     EmployeeEntity existing = org.mockito.Mockito.spy(employee);
     org.mockito.Mockito.doReturn(15L).when(existing).getId();
     existing.setFirstName("Иван");
