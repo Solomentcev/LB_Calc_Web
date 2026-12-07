@@ -11,8 +11,8 @@ public class NotificationService {
   private static final Logger logger = LoggerFactory.getLogger(NotificationService.class);
   private final EmailNotificationService emailNotificationService;
 
-  /** Создаёт сервис обработки событий. */
   public NotificationService(EmailNotificationService emailNotificationService) {
+
     this.emailNotificationService = emailNotificationService;
   }
 
@@ -59,10 +59,6 @@ public class NotificationService {
             "Изменение данных",
             "Данные вашей учетной записи сотрудника были изменены.");
       }
-
-      default ->
-          throw new IllegalArgumentException(
-              "Неподдерживаемый тип события пользователя: " + event.getType());
     }
   }
 }
