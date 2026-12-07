@@ -28,6 +28,7 @@ public class SizeValidator {
   private final ProjectSizeValidator projectValidator;
 
   /** Создаёт фасад геометрической валидации модулей, ALS и проектов.
+   *
    * @param moduleValidator валидатор отдельных модулей
    * @param alsValidator валидатор агрегата ALS
    * @param projectValidator валидатор проекта
