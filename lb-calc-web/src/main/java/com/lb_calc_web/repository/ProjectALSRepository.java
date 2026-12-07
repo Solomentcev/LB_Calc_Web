@@ -9,6 +9,6 @@ import org.springframework.stereotype.Repository;
 public interface ProjectALSRepository extends JpaRepository<ProjectALSEntity, Long> {
 
   /** Проверяет, используется ли конфигурация ALS хотя бы в одном проекте. */
-  @SuppressWarnings("PMD.MethodNamingConventions")
+  @SuppressWarnings({"PMD.MethodNamingConventions", "checkstyle:MethodName"})
   boolean existsByAls_Id(Long alsId);
 }
