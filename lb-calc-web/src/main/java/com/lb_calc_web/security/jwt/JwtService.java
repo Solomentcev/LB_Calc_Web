@@ -12,6 +12,7 @@ import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
 import io.jsonwebtoken.security.SignatureException;
 import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletResponse;
 import java.security.Key;
 import java.util.Date;
 import java.util.UUID;
@@ -39,6 +40,9 @@ public class JwtService {
 
   @Value("${jwt.expiration.refresh}")
   private long refreshExpiration;
+
+  @Value("${jwt.cookie.secure:${server.ssl.enabled:false}}")
+  private boolean secureCookies;
 
   /** Извлекает адрес электронной почты из subject токена. */
   public String extractEmail(String token) {
@@ -161,27 +165,29 @@ public class JwtService {
 
   /** Создаёт защищённую cookie для access token. */
   public Cookie generateAccessTokenCookie(String token) {
-
-    Cookie cookie = new Cookie("jwtAccess", token);
-
-    cookie.setHttpOnly(true);
-    cookie.setPath("/");
-
-    cookie.setMaxAge((int) TimeUnit.MILLISECONDS.toSeconds(accessExpiration));
-
-    return cookie;
+    return createTokenCookie(
+        "jwtAccess", token, (int) TimeUnit.MILLISECONDS.toSeconds(accessExpiration));
   }
 
   /** Создаёт защищённую cookie для refresh token. */
   public Cookie generateRefreshTokenCookie(String token) {
+    return createTokenCookie(
+        "jwtRefresh", token, (int) TimeUnit.MILLISECONDS.toSeconds(refreshExpiration));
+  }
 
-    Cookie cookie = new Cookie("jwtRefresh", token);
+  /** Удаляет access- и refresh-cookie с теми же атрибутами, с которыми они создаются. */
+  public void clearTokenCookies(HttpServletResponse response) {
+    response.addCookie(createTokenCookie("jwtAccess", "", 0));
+    response.addCookie(createTokenCookie("jwtRefresh", "", 0));
+  }
 
+  private Cookie createTokenCookie(String name, String value, int maxAge) {
+    Cookie cookie = new Cookie(name, value);
     cookie.setHttpOnly(true);
+    cookie.setSecure(secureCookies);
     cookie.setPath("/");
-
-    cookie.setMaxAge((int) TimeUnit.MILLISECONDS.toSeconds(refreshExpiration));
-
+    cookie.setAttribute("SameSite", "Lax");
+    cookie.setMaxAge(maxAge);
     return cookie;
   }
 
