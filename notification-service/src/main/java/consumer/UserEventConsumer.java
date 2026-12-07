@@ -15,6 +15,9 @@ public class UserEventConsumer {
 
   private final NotificationService notificationService;
 
+  /** Создаёт потребитель событий пользователей.
+   * @param notificationService сервис обработки событий
+   */
   public UserEventConsumer(NotificationService notificationService) {
     this.notificationService = notificationService;
   }
