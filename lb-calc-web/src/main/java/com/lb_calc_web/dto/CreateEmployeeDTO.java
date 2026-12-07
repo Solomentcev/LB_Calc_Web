@@ -26,7 +26,7 @@ public class CreateEmployeeDTO {
     @Schema(description = "Уникальный адрес электронной почты.", example = "employee@example.com", requiredMode = Schema.RequiredMode.REQUIRED)
     private String email;
 
-    @NotNull
+    @NotNull(message = "Укажите роль сотрудника")
     @Schema(description = "Роль сотрудника в системе.", requiredMode = Schema.RequiredMode.REQUIRED)
     private Role role;
 
@@ -40,32 +40,32 @@ public class CreateEmployeeDTO {
     @Schema(description = "Повтор пароля. Должен совпадать с password.", example = "StrongPassword123", requiredMode = Schema.RequiredMode.REQUIRED, accessMode = Schema.AccessMode.WRITE_ONLY)
     private String confirmPassword;
 
-    public @NotBlank String getFirstName() {
+    public String getFirstName() {
         return firstName;
     }
 
     public void setFirstName(
-            @NotBlank String firstName
+            String firstName
     ) {
         this.firstName = firstName;
     }
 
-    public @NotBlank @Size(max = 20) String getLastName() {
+    public String getLastName() {
         return lastName;
     }
 
     public void setLastName(
-            @NotBlank @Size(max = 20) String lastName
+            String lastName
     ) {
         this.lastName = lastName;
     }
 
-    public @NotBlank @Size(max = 50) @Email String getEmail() {
+    public String getEmail() {
         return email;
     }
 
     public void setEmail(
-            @NotBlank @Size(max = 50) @Email String email
+            String email
     ) {
         this.email = email;
     }
@@ -78,22 +78,22 @@ public class CreateEmployeeDTO {
         this.role = role;
     }
 
-    public @NotBlank @Size(max = 120) String getPassword() {
+    public String getPassword() {
         return password;
     }
 
     public void setPassword(
-            @NotBlank @Size(max = 120) String password
+            String password
     ) {
         this.password = password;
     }
 
-    public @NotBlank @Size(max = 120) String getConfirmPassword() {
+    public String getConfirmPassword() {
         return confirmPassword;
     }
 
     public void setConfirmPassword(
-            @NotBlank @Size(max = 120) String confirmPassword
+            String confirmPassword
     ) {
         this.confirmPassword = confirmPassword;
     }
