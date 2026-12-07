@@ -390,10 +390,7 @@ public class ProjectController
         ALS domainALS = domain.findALSById(alsId);
         ProjectDTO project = ProjectDtoMapper.toDto(domain, null);
         ALSDTO als = ALSDtoMapper.toDto(domainALS, null);
-        LC lcDomain = domainALS.getLC();
-        if (lcDomain == null || !lcId.equals(lcDomain.getId())) {
-            throw new NoSuchElementException("LC с id " + lcId + " не найден в ALS " + alsId);
-        }
+        LC lcDomain = alsService.findModuleInALS(domainALS, lcId, LC.class);
 
         model.addAttribute("project", project);
         model.addAttribute("als", als);
@@ -519,10 +516,7 @@ public class ProjectController
         ALS domainALS = domain.findALSById(alsId);
         ProjectDTO project = ProjectDtoMapper.toDto(domain, null);
         ALSDTO als = ALSDtoMapper.toDto(domainALS, null);
-        LBC lbcDomain = domainALS.getLBC();
-        if (lbcDomain == null || !lbcId.equals(lbcDomain.getId())) {
-            throw new NoSuchElementException("LBC с id " + lbcId + " не найден в ALS " + alsId);
-        }
+        LBC lbcDomain = alsService.findModuleInALS(domainALS, lbcId, LBC.class);
 
         model.addAttribute("project", project);
         model.addAttribute("als", als);
