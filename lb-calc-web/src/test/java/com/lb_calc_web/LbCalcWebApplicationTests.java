@@ -72,7 +72,19 @@ class LbCalcWebApplicationTests {
         .andExpect(
             jsonPath(
                     "$.paths['/api/v1/employees'].get.responses['200'].headers.Refresh-Token")
-                .exists());
+                .exists())
+        .andExpect(
+            jsonPath("$.paths['/api/v1/equipment'].get.description")
+                .value(org.hamcrest.Matchers.containsString("ROLE_ADMIN")))
+        .andExpect(
+            jsonPath("$.paths['/api/v1/employees'].get.description")
+                .value(org.hamcrest.Matchers.containsString("ROLE_ADMIN")))
+        .andExpect(
+            jsonPath("$.paths['/api/v1/employees/profiles'].get.description")
+                .value(org.hamcrest.Matchers.containsString("требуется аутентификация")))
+        .andExpect(
+            jsonPath("$.paths['/api/v1/projects'].get.description")
+                .value(org.hamcrest.Matchers.containsString("требуется аутентификация")));
   }
 
   @Test
