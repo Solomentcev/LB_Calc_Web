@@ -31,7 +31,9 @@ public class LBCDTO {
       allowableValues = {"TYPE1", "TYPE2", "TYPE3", "TYPE4"},
       example = "TYPE1")
   @NotBlank(message = "Укажите тип модуля")
-  @Pattern(regexp = "TYPE1|TYPE2|TYPE3|TYPE4", message = "Укажите допустимый тип модуля")
+  @Pattern(
+      regexp = "TYPE1|TYPE2|TYPE3|TYPE4",
+      message = "Укажите допустимый тип модуля")
   private String type;
 
   @Schema(description = "Высота модуля LBC, мм.")
@@ -81,7 +83,9 @@ public class LBCDTO {
       allowableValues = {"LEFT", "RIGHT"},
       example = "LEFT")
   @NotBlank(message = "Укажите направление открывания двери")
-  @Pattern(regexp = "LEFT|RIGHT", message = "Допустимые направления: LEFT, RIGHT")
+  @Pattern(
+      regexp = "LEFT|RIGHT",
+      message = "Допустимые направления: LEFT, RIGHT")
   private String directionDoorOpening;
 
   @Schema(
@@ -102,7 +106,9 @@ public class LBCDTO {
         "Yellow"
       })
   @NotBlank(message = "Укажите допустимый цвет")
-  @Pattern(regexp = "Black|Blue|Cyan|DarkGray|Gray|Green|LightGray|Magenta|Orange|Pink|Red|White|Yellow", message = "Укажите цвет из списка допустимых значений")
+  @Pattern(
+      regexp = "Black|Blue|Cyan|DarkGray|Gray|Green|LightGray|Magenta|Orange|Pink|Red|White|Yellow",
+      message = "Укажите цвет из списка допустимых значений")
   private String colorDoor;
 
   @Schema(
@@ -123,7 +129,9 @@ public class LBCDTO {
         "Yellow"
       })
   @NotBlank(message = "Укажите допустимый цвет")
-  @Pattern(regexp = "Black|Blue|Cyan|DarkGray|Gray|Green|LightGray|Magenta|Orange|Pink|Red|White|Yellow", message = "Укажите цвет из списка допустимых значений")
+  @Pattern(
+      regexp = "Black|Blue|Cyan|DarkGray|Gray|Green|LightGray|Magenta|Orange|Pink|Red|White|Yellow",
+      message = "Укажите цвет из списка допустимых значений")
   private String colorBody;
 
   @Valid
