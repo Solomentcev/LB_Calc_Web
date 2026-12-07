@@ -104,6 +104,26 @@ class RestDtoValidationTest {
     }
 
     @Test
+    void project_shouldRequireNameAndCompany() {
+        ProjectDTO dto = new ProjectDTO();
+
+        assertTrue(validator.validate(dto).stream()
+                .anyMatch(error -> error.getPropertyPath().toString().equals("name")));
+        assertTrue(validator.validate(dto).stream()
+                .anyMatch(error -> error.getPropertyPath().toString().equals("company")));
+    }
+
+    @Test
+    void alsModuleOrder_shouldRejectUnknownModuleTypeAndNegativeIndex() {
+        ALSModuleOrderDTO order = new ALSModuleOrderDTO("UNKNOWN", -1);
+
+        assertTrue(validator.validate(order).stream()
+                .anyMatch(error -> error.getPropertyPath().toString().equals("type")));
+        assertTrue(validator.validate(order).stream()
+                .anyMatch(error -> error.getPropertyPath().toString().equals("index")));
+    }
+
+    @Test
     void project_shouldCascadeGeometryValidationToStorageModules() {
         LBDTO lb = new LBDTO();
         lb.setWidth(0);
