@@ -147,7 +147,7 @@ public class EmployeeController {
     @GetMapping("/employees/{id}/changepassword")
     @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     public String changeEmployeePasswordForm(
-            @PathVariable int id,
+            @PathVariable Long id,
             Model model
     ) {
 
@@ -174,7 +174,7 @@ public class EmployeeController {
     @PostMapping("/employees/{id}/changepassword")
     @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     public String changeEmployeePassword(
-            @PathVariable int id,
+            @PathVariable Long id,
             @ModelAttribute("changePassword")
             @Valid
             ChangePasswordDTO changePasswordDTO,
@@ -202,7 +202,7 @@ public class EmployeeController {
         try {
 
             authService.changePassword(
-                    (long) id,
+                    id,
                     changePasswordDTO.getPassword()
             );
 
@@ -252,11 +252,11 @@ public class EmployeeController {
     /** Отображает профиль выбранного сотрудника. */
     @GetMapping("/profiles/{id}")
     public String getProfile(
-            @PathVariable int id,
+            @PathVariable Long id,
             Model model
     ) {
 
-        ProfileDTO user = EmployeeDtoMapper.toProfileDto(employeeService.findById((long) id));
+        ProfileDTO user = EmployeeDtoMapper.toProfileDto(employeeService.findById(id));
 
         model.addAttribute(
                 "employee",
@@ -410,11 +410,11 @@ public class EmployeeController {
     @GetMapping("/employees/{id}")
     @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     public String editEmployee(
-            @PathVariable int id,
+            @PathVariable Long id,
             Model model
     ) {
 
-        Employee employee = employeeService.findById((long) id);
+        Employee employee = employeeService.findById(id);
         EmployeeDTO user = EmployeeDtoMapper.toDto(employee);
 
         model.addAttribute(
@@ -456,7 +456,7 @@ public class EmployeeController {
                 employeeUpd.getId()
         );
         if (bindingResult.hasErrors()) {
-            model.addAttribute("active", employeeService.isActive((long) id));
+            model.addAttribute("active", employeeService.isActive(id));
             return "employees/employee";
         }
 
@@ -472,7 +472,7 @@ public class EmployeeController {
         } catch (IllegalStateException exception) {
             bindingResult.addError(new FieldError(
                     "employee", "email", exception.getMessage()));
-            model.addAttribute("active", employeeService.isActive((long) id));
+            model.addAttribute("active", employeeService.isActive(id));
             return "employees/employee";
         }
     }
