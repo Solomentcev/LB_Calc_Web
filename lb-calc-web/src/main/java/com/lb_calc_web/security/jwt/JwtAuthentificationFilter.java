@@ -217,23 +217,7 @@ public class JwtAuthentificationFilter extends OncePerRequestFilter {
 
   /** Очищает SecurityContext и удаляет токены из cookie. */
   private void clearAuthentication(HttpServletResponse response) {
-
     SecurityContextHolder.clearContext();
-
-    Cookie accessCookie = new Cookie("jwtAccess", null);
-
-    accessCookie.setMaxAge(0);
-    accessCookie.setPath("/");
-    accessCookie.setHttpOnly(true);
-
-    response.addCookie(accessCookie);
-
-    Cookie refreshCookie = new Cookie("jwtRefresh", null);
-
-    refreshCookie.setMaxAge(0);
-    refreshCookie.setPath("/");
-    refreshCookie.setHttpOnly(true);
-
-    response.addCookie(refreshCookie);
+    jwtService.clearTokenCookies(response);
   }
 }
