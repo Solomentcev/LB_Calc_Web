@@ -201,6 +201,11 @@ public class SizeBounds {
   }
 
   /** Проверяет согласованность всех централизованных размерных ограничений. */
+  /** Возвращает геометрию заданного типа из текущей конфигурации. */
+  private TypeGeometry requiredType(TypeLb type) {
+    return requiredType(typeGeometry, type);
+  }
+
   private void validateBounds() {
     validateRange("верхняя рама", upperFrameMin, upperFrameMax);
     validateRange("нижняя рама", bottomFrameMin, bottomFrameMax);
@@ -293,10 +298,6 @@ public class SizeBounds {
   /** Возвращает ширину сервисной зоны для конструктивного типа LB/LBC, мм. */
   public int getTypeServiceZoneWidth(TypeLb type) {
     return requiredType(type).serviceZoneWidth();
-  }
-
-  private TypeGeometry requiredType(TypeLb type) {
-    return requiredType(typeGeometry, type);
   }
 
   public int getLcMinimumWidth() {
