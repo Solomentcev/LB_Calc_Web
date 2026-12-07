@@ -2,6 +2,7 @@ package com.lb_calc_web.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 
@@ -22,7 +23,8 @@ public class ALSModuleOrderDTO {
     private String type;
     @Schema(description = "Индекс модуля в соответствующем списке DTO, начиная с нуля.", minimum = "0", example = "0", requiredMode = Schema.RequiredMode.REQUIRED)
     @Min(value = 0, message = "Индекс модуля не может быть отрицательным")
-    private int index;
+    @NotNull(message = "Укажите индекс модуля")
+    private Integer index;
 
     public ALSModuleOrderDTO() {
     }
@@ -40,11 +42,11 @@ public class ALSModuleOrderDTO {
         this.type = type;
     }
 
-    public int getIndex() {
+    public Integer getIndex() {
         return index;
     }
 
-    public void setIndex(int index) {
+    public void setIndex(Integer index) {
         this.index = index;
     }
 
@@ -57,7 +59,7 @@ public class ALSModuleOrderDTO {
             return false;
         }
         ALSModuleOrderDTO that = (ALSModuleOrderDTO) object;
-        return index == that.index && Objects.equals(type, that.type);
+        return Objects.equals(index, that.index) && Objects.equals(type, that.type);
     }
 
     @Override
