@@ -387,7 +387,7 @@ public class ALSService {
                 ));
     }
 
-    /** Заменяет модуль управления ALS, проверяя его тип и идентификатор. */
+    /** Заменяет модуль управления ALS, проверяя тип, идентификатор и геометрию агрегата. */
     public ALS replaceControlModule(ALS als, ControlModule replacement) {
         logger.debug("Замена модуля управления АКХ: alsId={}, replacementType={}", als.getId(), replacement == null ? null : replacement.getClass().getSimpleName());
 
