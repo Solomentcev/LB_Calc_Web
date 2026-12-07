@@ -32,6 +32,11 @@ public class LCController extends BaseCatalogController {
   private final EquipmentService equipmentService;
   private final SizeBounds sizeBounds;
 
+  /** Создаёт контроллер каталога модулей LC.
+   * @param lcService сервис управления модулями LC
+   * @param equipmentService сервис оборудования
+   * @param sizeBounds геометрические ограничения модулей
+   */
   public LCController(
       LCService lcService, EquipmentService equipmentService, SizeBounds sizeBounds) {
     this.lcService = lcService;
