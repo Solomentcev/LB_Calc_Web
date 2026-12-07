@@ -3,7 +3,8 @@ package com.lb_calc_web.dto;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -37,7 +38,8 @@ public class ProjectDTO {
       description = "Название проекта.",
       example = "Камера хранения для бизнес-центра",
       requiredMode = Schema.RequiredMode.REQUIRED)
-  @NotNull(message = "Название проекта обязательно")
+  @NotBlank(message = "Название проекта обязательно")
+  @Size(max = 255, message = "Название проекта не должно превышать 255 символов")
   private String name;
 
   /**
@@ -55,7 +57,8 @@ public class ProjectDTO {
       description = "Заказчик или компания, для которой создаётся проект.",
       example = "ООО Ромашка",
       requiredMode = Schema.RequiredMode.REQUIRED)
-  @NotNull(message = "Компания проекта обязательна")
+  @NotBlank(message = "Компания проекта обязательна")
+  @Size(max = 255, message = "Название компании не должно превышать 255 символов")
   private String company;
 
   /** Сотрудник, создавший проект. */
