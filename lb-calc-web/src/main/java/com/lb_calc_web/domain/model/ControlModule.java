@@ -22,11 +22,24 @@ public interface ControlModule {
     return ModuleTextFormatter.controlDetailsDescription(this);
   }
 
+  /** Возвращает состав оборудования управляющего модуля.
+   * @return оборудование и его количество
+   */
   Map<Equipment, Integer> getEquipment();
 
+  /** Добавляет оборудование в управляющий модуль.
+   * @param equipment добавляемое оборудование
+   * @param quantity количество единиц оборудования
+   */
   void addEquipment(Equipment equipment, int quantity);
 
+  /** Удаляет указанное оборудование из управляющего модуля.
+   * @param equipment удаляемое оборудование
+   */
   void removeEquipment(Equipment equipment);
 
+  /** Рассчитывает высоту, занимаемую установленным оборудованием.
+   * @return высота оборудования в миллиметрах
+   */
   int getEquipmentHeight();
 }
