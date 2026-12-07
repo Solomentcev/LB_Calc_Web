@@ -91,6 +91,7 @@ public abstract class StorageModuleEntity extends ModuleEntity {
   }
 
   /** Устанавливает неотрицательное количество ячеек модуля хранения.
+   *
    * @param countCells количество ячеек
    */
   public void setCountCells(int countCells) {
