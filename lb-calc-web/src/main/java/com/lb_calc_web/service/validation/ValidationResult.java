@@ -40,10 +40,6 @@ public class ValidationResult {
     errors.add(new ValidationError(objectType, objectId, field, message, actual, min, max));
   }
 
-  /** Добавляет ошибки из другого результата проверки.
-   *
-   * @param validationResult результат, ошибки которого нужно скопировать
-   */
   /** Добавляет независимую копию указанной ошибки.
    *
    * @param error ошибка, которую нужно добавить
@@ -52,6 +48,10 @@ public class ValidationResult {
     errors.add(error.copy());
   }
 
+  /** Добавляет ошибки из другого результата проверки.
+   *
+   * @param validationResult результат, ошибки которого нужно скопировать
+   */
   public void addErrors(ValidationResult validationResult) {
     validationResult.getErrors().forEach(this::addError);
   }
