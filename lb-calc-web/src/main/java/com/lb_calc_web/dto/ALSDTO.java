@@ -15,8 +15,11 @@ import java.util.Objects;
 @Schema(description = "Конфигурация автоматизированной камеры хранения: геометрия, состав модулей и их физический порядок.")
 public class ALSDTO {
 
+    @Schema(description = "Идентификатор сохранённой конфигурации ALS.", accessMode = Schema.AccessMode.READ_ONLY)
     private Long id;
+    @Schema(description = "Название конфигурации ALS.", accessMode = Schema.AccessMode.READ_ONLY)
     private String name;
+    @Schema(description = "Сформированное сервером описание конфигурации.", accessMode = Schema.AccessMode.READ_ONLY)
     private String description;
 
     @Schema(description = "Высота ALS, мм.")
@@ -25,8 +28,7 @@ public class ALSDTO {
     @Schema(description = "Глубина ALS, мм.")
     @Positive(message = "depth должен быть больше нуля")
     private int depth;
-    @Schema(description = "Ширина ALS, мм.")
-    @Positive(message = "width должен быть больше нуля")
+    @Schema(description = "Расчётная ширина ALS, мм. Определяется составом и порядком модулей.", accessMode = Schema.AccessMode.READ_ONLY)
     private int width;
 
     @Schema(description = "Высота верхней рамы, мм.")
@@ -36,18 +38,21 @@ public class ALSDTO {
     @Positive(message = "bottomFrame должен быть больше нуля")
     private int bottomFrame;
 
-    @Schema(description = "Глубина ячейки хранения, мм.")
+    @Schema(description = "Расчётная глубина ячейки хранения, мм.", accessMode = Schema.AccessMode.READ_ONLY)
     private int depthCell;
-    @Positive(message = "countCells должен быть больше нуля")
+    @Schema(description = "Расчётное количество ячеек хранения без учёта технической ячейки.", accessMode = Schema.AccessMode.READ_ONLY)
     private int countCells;
 
+    @Schema(description = "Цвет дверей ALS.", allowableValues = {"Black","Blue","Cyan","DarkGray","Gray","Green","LightGray","Magenta","Orange","Pink","Red","White","Yellow"})
     private String colorDoor;
+    @Schema(description = "Цвет корпуса ALS.", allowableValues = {"Black","Blue","Cyan","DarkGray","Gray","Green","LightGray","Magenta","Orange","Pink","Red","White","Yellow"})
     private String colorBody;
 
     /**
      * Обычный модуль управления.
      */
     @Valid
+    @Schema(description = "Управляющий модуль LC. Используется, если конфигурация не содержит LBC.")
     private LCDTO lc;
 
     /**
@@ -55,6 +60,7 @@ public class ALSDTO {
      * LBC одновременно является storage- и control-модулем.
      */
     @Valid
+    @Schema(description = "Комбинированный модуль LBC. Используется вместо отдельного LC.")
     private LBCDTO lbc;
 
     /** Функциональные возможности ALS, синхронизированные с управляющим модулем. */
@@ -67,6 +73,7 @@ public class ALSDTO {
      * <p>Название обобщено, поскольку control-модулем может быть
      * как LC, так и LBC.</p>
      */
+    @Schema(description = "Положение управляющего модуля в ALS.", allowableValues = {"LEFT", "CENTER", "RIGHT"})
     @JsonProperty("positionControlModule")
     private String positionControlModule;
 
@@ -77,6 +84,7 @@ public class ALSDTO {
      * он также входит в storage-модули ALS.</p>
      */
     @Valid
+    @Schema(description = "Список обычных модулей хранения LB.")
     private List<LBDTO> lbList = new ArrayList<>();
 
     /**
@@ -86,6 +94,7 @@ public class ALSDTO {
      * по прежнему контракту из lbList и positionControlModule.</p>
      */
     @Valid
+    @Schema(description = "Физический порядок модулей слева направо. При отсутствии сервер восстанавливает прежний порядок из lbList и positionControlModule.")
     private List<ALSModuleOrderDTO> moduleOrder;
 
     @JsonIgnore
