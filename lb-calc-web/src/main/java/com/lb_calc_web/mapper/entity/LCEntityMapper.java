@@ -1,7 +1,7 @@
 package com.lb_calc_web.mapper.entity;
 
 import com.lb_calc_web.domain.configuration.SizeBounds;
-
+import com.lb_calc_web.domain.equipment.Equipment;
 import com.lb_calc_web.domain.model.ControlConfiguration;
 import com.lb_calc_web.domain.model.FunctionalConfiguration;
 import com.lb_calc_web.domain.model.LC;
