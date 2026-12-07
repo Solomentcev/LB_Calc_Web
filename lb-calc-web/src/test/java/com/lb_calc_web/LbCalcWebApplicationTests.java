@@ -161,6 +161,33 @@ class LbCalcWebApplicationTests {
     }
   }
 
+  @Test
+  void openApi_shouldDescribeMapValuesAndDtoValidationConstraints() throws Exception {
+    mockMvc
+        .perform(get("/v3/api-docs"))
+        .andExpect(status().isOk())
+        .andExpect(
+            jsonPath(
+                    "$.paths['/api/v1/employees/statuses'].get.responses['200']"
+                        + ".content['*/*'].schema.properties.data.additionalProperties.type")
+                .value("boolean"))
+        .andExpect(
+            jsonPath(
+                    "$.paths['/api/v1/employees/statuses'].get.responses['200']"
+                        + ".content['*/*'].examples.success.value.data['1']")
+                .value(true))
+        .andExpect(jsonPath("$.components.schemas.LBDTO.properties.type.pattern").exists())
+        .andExpect(
+            jsonPath("$.components.schemas.LBDTO.properties.directionDoorOpening.pattern")
+                .exists())
+        .andExpect(jsonPath("$.components.schemas.LCDTO.properties.colorBody.pattern").exists())
+        .andExpect(jsonPath("$.components.schemas.ALSDTO.properties.positionControlModule.pattern")
+            .exists())
+        .andExpect(jsonPath("$.components.schemas.ProjectDTO.properties.name.maxLength").value(255))
+        .andExpect(
+            jsonPath("$.components.schemas.ProjectDTO.properties.company.maxLength").value(255));
+  }
+
   private void assertReferencesResolve(JsonNode node, JsonNode specification, String context) {
     if (node.isObject()) {
       JsonNode reference = node.get("$ref");
