@@ -261,6 +261,20 @@ public class ProjectRestController {
         ApiResponse.success("LBC added to ALS successfully", ALSDtoMapper.toDto(saved)));
   }
 
+  /** Преобразовать LBC в LC в выбранной конфигурации ALS проекта. */
+  @PostMapping("/{projectId}/als/{alsId}/replace-lc")
+  @Operation(summary = "Преобразовать LBC в LC в ALS проекта")
+  public ResponseEntity<ApiResponse<ALSDTO>> replaceLC(
+      @PathVariable @Positive Long projectId,
+      @PathVariable @Positive Long alsId,
+      @AuthenticationPrincipal EmployeePrincipal principal) {
+
+    ALS saved = projectService.replaceWithNewLCAtProject(projectId, alsId, principal.getId());
+
+    return ResponseEntity.ok(
+        ApiResponse.success("LBC replaced with LC successfully", ALSDtoMapper.toDto(saved)));
+  }
+
   /** Получить LBC проекта. */
   @GetMapping("/{projectId}/als/{alsId}/lbc/{lbcId}")
   @Operation(summary = "Получить LBC ALS проекта")
