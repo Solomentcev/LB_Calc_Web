@@ -1,6 +1,7 @@
 package com.lb_calc_web.security;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.lb_calc_web.domain.attributes.Role;
 import org.junit.jupiter.api.Test;
