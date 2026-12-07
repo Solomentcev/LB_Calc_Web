@@ -205,6 +205,7 @@ public class ALSService {
       }
       case CENTER ->
           throw new IllegalStateException("Положение CENTER недопустимо для ALS с одним LB");
+      default -> throw new IllegalStateException("Неизвестное положение управляющего модуля");
     }
 
     ALS als = new ALS(height, depth, upperFrame, bottomFrame, colorBody, colorDoor, modules);
@@ -586,6 +587,28 @@ public class ALSService {
     return prepareConfiguration(existing, restored, null);
   }
 
+  private ALS prepareConfiguration(ALS existing, ALS restored, Collection<Equipment> catalog) {
+    Objects.requireNonNull(restored, "Восстановленная ALS не должна быть null");
+    logger.debug(
+        "Подготовка ALS с каталогом: existingId={}, restoredId={}, catalogLoaded={}",
+        existing == null ? null : existing.getId(),
+        restored.getId(),
+        catalog != null);
+    ControlConfiguration fallback =
+        existing == null ? null : existing.getControlModule().getControlConfiguration();
+    ControlConfiguration configuration = restored.getControlModule().getControlConfiguration();
+    if (canReuseFallback(existing, restored)) {
+      restored.setControlConfiguration(fallback.copy());
+    } else {
+      Collection<Equipment> availableEquipment =
+          catalog == null ? equipmentService.findAll() : catalog;
+      configuration.prepareFunctionalEquipment(fallback, availableEquipment);
+      restored.setControlConfiguration(configuration);
+    }
+    return preserveExistingModules(existing, restored);
+  }
+
+
   /**
    * Пакетно подготавливает конфигурации ALS, используя один снимок каталога оборудования. Порядок
    * результатов соответствует порядку входных списков.
@@ -625,27 +648,6 @@ public class ALSService {
               existingConfigurations.get(index), restoredConfigurations.get(index), catalog));
     }
     return List.copyOf(prepared);
-  }
-
-  private ALS prepareConfiguration(ALS existing, ALS restored, Collection<Equipment> catalog) {
-    Objects.requireNonNull(restored, "Восстановленная ALS не должна быть null");
-    logger.debug(
-        "Подготовка ALS с каталогом: existingId={}, restoredId={}, catalogLoaded={}",
-        existing == null ? null : existing.getId(),
-        restored.getId(),
-        catalog != null);
-    ControlConfiguration fallback =
-        existing == null ? null : existing.getControlModule().getControlConfiguration();
-    ControlConfiguration configuration = restored.getControlModule().getControlConfiguration();
-    if (canReuseFallback(existing, restored)) {
-      restored.setControlConfiguration(fallback.copy());
-    } else {
-      Collection<Equipment> availableEquipment =
-          catalog == null ? equipmentService.findAll() : catalog;
-      configuration.prepareFunctionalEquipment(fallback, availableEquipment);
-      restored.setControlConfiguration(configuration);
-    }
-    return preserveExistingModules(existing, restored);
   }
 
   private boolean canReuseFallback(ALS existing, ALS restored) {
