@@ -22,20 +22,20 @@ public class LCDTO {
     private String description;
 
     @Schema(description = "Высота модуля LC, мм.")
-    @Positive(message = "height должен быть больше нуля")
+    @Positive(message = "Высота должна быть больше нуля")
     private int height;
     @Schema(description = "Ширина модуля LC, мм.")
-    @Positive(message = "width должен быть больше нуля")
+    @Positive(message = "Ширина должна быть больше нуля")
     private int width;
     @Schema(description = "Глубина модуля LC, мм.")
-    @Positive(message = "depth должен быть больше нуля")
+    @Positive(message = "Глубина должна быть больше нуля")
     private int depth;
 
     @Schema(description = "Высота верхней рамы, мм.")
-    @Positive(message = "upperFrame должен быть больше нуля")
+    @Positive(message = "Высота верхней рамы должна быть больше нуля")
     private int upperFrame;
     @Schema(description = "Высота нижней рамы, мм.")
-    @Positive(message = "bottomFrame должен быть больше нуля")
+    @Positive(message = "Высота нижней рамы должна быть больше нуля")
     private int bottomFrame;
 
     @Schema(description = "Цвет корпуса.", allowableValues = {"Black","Blue","Cyan","DarkGray","Gray","Green","LightGray","Magenta","Orange","Pink","Red","White","Yellow"})
