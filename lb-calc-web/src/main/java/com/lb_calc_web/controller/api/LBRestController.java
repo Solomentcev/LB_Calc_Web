@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -104,10 +105,22 @@ public class LBRestController {
 
     logger.debug("POST /api/v1/lbs: type={}", dto != null ? dto.getType() : null);
 
+    dto.setId(0L);
     LBDTO saved = LBDtoMapper.toDto(lbService.saveLB(LBDtoMapper.toDomain(dto, sizeBounds)), null);
 
     return ResponseEntity.status(HttpStatus.CREATED)
         .body(ApiResponse.success("LB успешно сохранён", saved));
+  }
+
+  /** Обновляет существующую конфигурацию LB. */
+  @PutMapping("/{id}")
+  @Operation(summary = "Обновить LB")
+  public ResponseEntity<ApiResponse<LBDTO>> updateLB(
+      @PathVariable @Positive Long id, @RequestBody @Valid LBDTO dto) {
+
+    dto.setId(id);
+    LBDTO saved = LBDtoMapper.toDto(lbService.saveLB(LBDtoMapper.toDomain(dto, sizeBounds)), null);
+    return ResponseEntity.ok(ApiResponse.success("LB успешно обновлён", saved));
   }
 
   /** Удаляет LB из каталога, если он не используется в ALS. */
