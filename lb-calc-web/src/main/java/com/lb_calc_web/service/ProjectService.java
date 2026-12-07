@@ -172,7 +172,7 @@ public class ProjectService {
   public Project saveProject(Project requested, Long employeeId) {
     logger.debug(
         "Сохранение проекта: id={}, alsCount={}",
-        requested == null ? null : requested.getId(),
+        requested.getId(),
         requested == null ? 0 : requested.getQuantityALS().size());
 
     Objects.requireNonNull(requested, "Проект не должен быть null");
@@ -231,7 +231,7 @@ public class ProjectService {
     Project domain =
         Project.restore(
             name, company, createdAt, createdBy, today, currentEmployee, savedConfigurations);
-    domain.setId(existing == null ? null : existing.getId());
+    domain.setId(existing.getId());
 
     persistProjectEntity(domain, existing);
     return domain;
@@ -247,7 +247,7 @@ public class ProjectService {
     logger.debug(
         "Выполнение resolveProjectConfigurations: requested={}, alreadyLoadedProjectId={}",
         requested,
-        alreadyLoadedProject == null ? null : alreadyLoadedProject.getId());
+        alreadyLoadedProject.getId());
 
     Objects.requireNonNull(requested, "Состав проекта не должен быть null");
 
@@ -590,9 +590,9 @@ public class ProjectService {
     Objects.requireNonNull(replacement, "Новая ALS не должна быть null");
     logger.debug(
         "Выполнение replaceProjectConfiguration: projectId={}, currentId={}, replacementId={}",
-        project == null ? null : project.getId(),
-        current == null ? null : current.getId(),
-        replacement == null ? null : replacement.getId());
+        project.getId(),
+        current.getId(),
+        replacement.getId());
 
     replacement.setId(null);
     replacement.clearModuleInstanceIds();
@@ -612,7 +612,7 @@ public class ProjectService {
   public Project previewProject(Project requested, Long employeeId) {
     logger.debug(
         "Проверка проекта без сохранения: projectId={}",
-        requested == null ? null : requested.getId());
+        requested.getId());
 
     Objects.requireNonNull(requested, "Проект не должен быть null");
 
@@ -697,7 +697,7 @@ public class ProjectService {
             today,
             currentEmployee,
             configurations);
-    restored.setId(existing == null ? null : existing.getId());
+    restored.setId(existing.getId());
     validateProject(restored);
     return restored;
   }
@@ -766,8 +766,8 @@ public class ProjectService {
     Objects.requireNonNull(replacement, "Новая ALS не должна быть null");
     logger.debug(
         "Подготовка замены ALS: currentId={}, replacementId={}",
-        current == null ? null : current.getId(),
-        replacement == null ? null : replacement.getId());
+        current.getId(),
+        replacement.getId());
     ControlModule controlModule = current.getControlModule();
     controlModule.setFunctionalConfiguration(replacement.getFunctionalConfiguration());
     replacement.replaceControlModule(controlModule);
@@ -785,8 +785,8 @@ public class ProjectService {
     Objects.requireNonNull(configuration, "Конфигурация ALS не должна быть null");
     logger.debug(
         "Поиск ALS по конфигурации: projectId={}, configurationId={}",
-        project == null ? null : project.getId(),
-        configuration == null ? null : configuration.getId());
+        project.getId(),
+        configuration.getId());
 
     return project.getQuantityALS().keySet().stream()
         .filter(als -> als.equals(configuration))
@@ -800,7 +800,7 @@ public class ProjectService {
   private Project saveDomainProject(Project domain, Long employeeId) {
     Objects.requireNonNull(domain, "Проект не должен быть null");
     logger.debug(
-        "Выполнение saveDomainProject: domainId={}", domain == null ? null : domain.getId());
+        "Выполнение saveDomainProject: domainId={}", domain.getId());
 
     ProjectEntity existing =
         projectRepository
@@ -826,7 +826,7 @@ public class ProjectService {
     Objects.requireNonNull(domain, "Проект не должен быть null");
     logger.debug(
         "Сохранение проекта в хранилище: projectId={}, existing={}",
-        domain == null ? null : domain.getId(),
+        domain.getId(),
         existing != null);
     /*
      * Project агрегирует одинаковые ALS, поэтому каждая уникальная
@@ -874,7 +874,7 @@ public class ProjectService {
         "Проверка прав изменения проекта: projectExists={}, ownerId={}, currentEmployeeId={}",
         projectExists,
         ownerId,
-        currentEmployee == null ? null : currentEmployee.getId());
+        currentEmployee.getId());
 
     if (!projectExists) {
       return;
@@ -945,7 +945,7 @@ public class ProjectService {
 
   private void validateProject(Project domain) {
     Objects.requireNonNull(domain, "Проект не должен быть null");
-    logger.debug("Выполнение validateProject: domainId={}", domain == null ? null : domain.getId());
+    logger.debug("Выполнение validateProject: domainId={}", domain.getId());
 
     List<ValidationResult> results = sizeValidator.validateProject(domain);
 

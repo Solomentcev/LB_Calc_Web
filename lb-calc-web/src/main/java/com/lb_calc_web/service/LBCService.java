@@ -193,7 +193,7 @@ public class LBCService {
   /** Проверяет комплектацию и геометрию LBC перед сохранением в каталоге или составе ALS. */
   @Transactional(readOnly = true)
   public void validateForSave(LBC domain) {
-    logger.debug("Проверка LBC перед сохранением: id={}", domain == null ? null : domain.getId());
+    logger.debug("Проверка LBC перед сохранением: id={}", domain.getId());
     Objects.requireNonNull(domain, "LBC не должен быть null");
     prepareForSave(domain);
     validatePreparedForSave(domain);
@@ -201,7 +201,7 @@ public class LBCService {
 
   /** Подготавливает комплектацию модуля с учётом ранее сохранённой конфигурации. */
   private void prepareForSave(LBC domain) {
-    logger.debug("Подготовка LBC перед сохранением: id={}", domain == null ? null : domain.getId());
+    logger.debug("Подготовка LBC перед сохранением: id={}", domain.getId());
     Objects.requireNonNull(domain, "LBC не должен быть null");
     LBC existing = domain.getId() == null ? null : findById(domain.getId());
     ControlConfiguration configuration = domain.getControlConfiguration();
@@ -217,7 +217,7 @@ public class LBCService {
   /** Проверяет геометрию и уже подготовленную комплектацию без повторной загрузки каталога. */
   private void validatePreparedForSave(LBC domain) {
     Objects.requireNonNull(domain, "LBC не должен быть null");
-    logger.debug("Проверка подготовленного LBC: id={}", domain == null ? null : domain.getId());
+    logger.debug("Проверка подготовленного LBC: id={}", domain.getId());
     try {
       domain.getControlConfiguration().validateEquipmentRequirements();
     } catch (IllegalStateException exception) {
@@ -236,7 +236,7 @@ public class LBCService {
   /** Проверяет и сохраняет доменную конфигурацию LBC. */
   @Transactional
   public LBC saveLBC(LBC domain) {
-    logger.debug("Сохранение LBC с блокировкой: id={}", domain == null ? null : domain.getId());
+    logger.debug("Сохранение LBC с блокировкой: id={}", domain.getId());
     Objects.requireNonNull(domain, "LBC не должен быть null");
     findOrCreateLockService.acquire();
     prepareForSave(domain);

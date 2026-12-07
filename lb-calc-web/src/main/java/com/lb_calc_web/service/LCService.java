@@ -176,7 +176,7 @@ public class LCService {
   /** Проверяет комплектацию и геометрию LC перед сохранением в каталоге или составе ALS. */
   @Transactional(readOnly = true)
   public void validateForSave(LC domain) {
-    logger.debug("Проверка LC перед сохранением: id={}", domain == null ? null : domain.getId());
+    logger.debug("Проверка LC перед сохранением: id={}", domain.getId());
     Objects.requireNonNull(domain, "LC не должен быть null");
     prepareForSave(domain);
     validatePreparedForSave(domain);
@@ -184,7 +184,7 @@ public class LCService {
 
   /** Подготавливает комплектацию модуля с учётом ранее сохранённой конфигурации. */
   private void prepareForSave(LC domain) {
-    logger.debug("Подготовка LC перед сохранением: id={}", domain == null ? null : domain.getId());
+    logger.debug("Подготовка LC перед сохранением: id={}", domain.getId());
     Objects.requireNonNull(domain, "LC не должен быть null");
     LC existing = domain.getId() == null ? null : findById(domain.getId());
     ControlConfiguration configuration = domain.getControlConfiguration();
@@ -200,7 +200,7 @@ public class LCService {
   /** Проверяет геометрию и уже подготовленную комплектацию без повторной загрузки каталога. */
   private void validatePreparedForSave(LC domain) {
     Objects.requireNonNull(domain, "LC не должен быть null");
-    logger.debug("Проверка подготовленного LC: id={}", domain == null ? null : domain.getId());
+    logger.debug("Проверка подготовленного LC: id={}", domain.getId());
     try {
       domain.getControlConfiguration().validateEquipmentRequirements();
     } catch (IllegalStateException exception) {
@@ -219,7 +219,7 @@ public class LCService {
   /** Проверяет и сохраняет доменную конфигурацию LC. */
   @Transactional
   public LC saveLC(LC domain) {
-    logger.debug("Сохранение LC с блокировкой: id={}", domain == null ? null : domain.getId());
+    logger.debug("Сохранение LC с блокировкой: id={}", domain.getId());
     Objects.requireNonNull(domain, "LC не должен быть null");
     findOrCreateLockService.acquire();
     prepareForSave(domain);

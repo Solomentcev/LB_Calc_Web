@@ -153,7 +153,7 @@ public class EmployeeService {
     Objects.requireNonNull(entity, "Сущность сотрудника не должна быть null");
     logger.debug(
         "Применение изменений профиля сотрудника: id={}",
-        employee == null ? null : employee.getId());
+        employee.getId());
     if (!entity.getEmail().equals(employee.getEmail())
         && employeeRepository.existsByEmail(employee.getEmail())) {
       throw new IllegalStateException("Пользователь с таким email уже существует");

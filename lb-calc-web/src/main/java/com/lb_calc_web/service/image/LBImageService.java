@@ -23,7 +23,7 @@ public final class LBImageService {
 
   static Image createLBImage(LB lb) {
     Objects.requireNonNull(lb, "LB для изображения не должен быть null");
-    logger.debug("Выполнение createLBImage: lbId={}", lb == null ? null : lb.getId());
+    logger.debug("Выполнение createLBImage: lbId={}", lb.getId());
 
     BufferedImage img =
         new BufferedImage(
@@ -73,7 +73,7 @@ public final class LBImageService {
   static void drawLB(Image img, LB lb, int x) {
     Objects.requireNonNull(img, "Изображение не должно быть null");
     Objects.requireNonNull(lb, "LB не должен быть null");
-    logger.debug("Выполнение drawLB: lbId={}, x={}", lb == null ? null : lb.getId(), x);
+    logger.debug("Выполнение drawLB: lbId={}, x={}", lb.getId(), x);
 
     Graphics2D g2d = (Graphics2D) img.getGraphics();
 
@@ -236,7 +236,8 @@ public final class LBImageService {
 
   /** Создаёт PNG-файл изображения модуля хранения LB. */
   public static byte[] getBytesArrayLBImage(LB lb) {
-    logger.debug("Выполнение getBytesArrayLBImage: lbId={}", lb == null ? null : lb.getId());
+    Objects.requireNonNull(lb, "LB для изображения не должен быть null");
+    logger.debug("Выполнение getBytesArrayLBImage: lbId={}", lb.getId());
 
     BufferedImage img = (BufferedImage) createLBImage(lb);
 
@@ -256,7 +257,7 @@ public final class LBImageService {
 
   /** Возвращает изображение LB в кодировке Base64. */
   public static String getStringLBImage(LB lb) {
-    logger.debug("Выполнение getStringLBImage: lbId={}", lb == null ? null : lb.getId());
+    logger.debug("Выполнение getStringLBImage: lbId={}", lb.getId());
 
     return Base64.getEncoder().encodeToString(getBytesArrayLBImage(lb));
   }

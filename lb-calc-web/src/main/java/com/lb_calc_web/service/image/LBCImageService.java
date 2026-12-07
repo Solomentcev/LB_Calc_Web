@@ -27,7 +27,7 @@ public final class LBCImageService {
 
   static BufferedImage createLBCImage(LBC lbc) {
     Objects.requireNonNull(lbc, "LBC для изображения не должен быть null");
-    logger.debug("Выполнение createLBCImage: lbcId={}", lbc == null ? null : lbc.getId());
+    logger.debug("Выполнение createLBCImage: lbcId={}", lbc.getId());
 
     BufferedImage image =
         new BufferedImage(
@@ -94,7 +94,7 @@ public final class LBCImageService {
   static void drawLBC(BufferedImage image, LBC lbc, int x) {
     Objects.requireNonNull(image, "Изображение не должно быть null");
     Objects.requireNonNull(lbc, "LBC не должен быть null");
-    logger.debug("Выполнение drawLBC: lbcId={}, x={}", lbc == null ? null : lbc.getId(), x);
+    logger.debug("Выполнение drawLBC: lbcId={}, x={}", lbc.getId(), x);
 
     Graphics2D graphics = (Graphics2D) image.getGraphics();
     graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
@@ -212,7 +212,8 @@ public final class LBCImageService {
 
   /** Создаёт PNG-файл изображения LBC. */
   public static byte[] getBytesArrayLBCImage(LBC lbc) {
-    logger.debug("Выполнение getBytesArrayLBCImage: lbcId={}", lbc == null ? null : lbc.getId());
+    Objects.requireNonNull(lbc, "LBC для изображения не должен быть null");
+    logger.debug("Выполнение getBytesArrayLBCImage: lbcId={}", lbc.getId());
 
     BufferedImage image = createLBCImage(lbc);
     ByteArrayOutputStream output = new ByteArrayOutputStream();
@@ -226,7 +227,7 @@ public final class LBCImageService {
 
   /** Возвращает изображение LBC в кодировке Base64. */
   public static String getStringLBCImage(LBC lbc) {
-    logger.debug("Выполнение getStringLBCImage: lbcId={}", lbc == null ? null : lbc.getId());
+    logger.debug("Выполнение getStringLBCImage: lbcId={}", lbc.getId());
 
     return Base64.getEncoder().encodeToString(getBytesArrayLBCImage(lbc));
   }

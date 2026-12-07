@@ -83,7 +83,7 @@ public class ProjectExcelExportService {
     Objects.requireNonNull(project, "Проект не должен быть null");
     logger.debug(
         "Выполнение addProjectTitle: projectId={}, rowIndex={}",
-        project == null ? null : project.getId(),
+        project.getId(),
         rowIndex);
 
     Row row = sheet.createRow(rowIndex);
@@ -98,7 +98,7 @@ public class ProjectExcelExportService {
     Objects.requireNonNull(project, "Проект не должен быть null");
     logger.debug(
         "Выполнение addProjectInformation: projectId={}, rowIndex={}",
-        project == null ? null : project.getId(),
+        project.getId(),
         rowIndex);
 
     rowIndex = addSection(sheet, "ОБЩАЯ ИНФОРМАЦИЯ", styles, rowIndex);
@@ -126,7 +126,7 @@ public class ProjectExcelExportService {
     Objects.requireNonNull(als, "ALS не должен быть null");
     logger.debug(
         "Выполнение addAlsBlock: alsId={}, quantity={}, index={}, rowIndex={}",
-        als == null ? null : als.getId(),
+        als.getId(),
         quantity,
         index,
         rowIndex);
@@ -144,7 +144,7 @@ public class ProjectExcelExportService {
     Objects.requireNonNull(als, "ALS не должен быть null");
     logger.debug(
         "Выполнение addAlsInformation: alsId={}, quantity={}, rowIndex={}",
-        als == null ? null : als.getId(),
+        als.getId(),
         quantity,
         rowIndex);
 
@@ -185,7 +185,7 @@ public class ProjectExcelExportService {
     Objects.requireNonNull(als, "ALS не должен быть null");
     logger.debug(
         "Выполнение addModuleTable: alsId={}, rowIndex={}",
-        als == null ? null : als.getId(),
+        als.getId(),
         rowIndex);
 
     Row header = sheet.createRow(rowIndex);
@@ -250,7 +250,7 @@ public class ProjectExcelExportService {
 
   private int addImage(Sheet sheet, Workbook workbook, XSSFDrawing drawing, ALS als, int rowIndex) {
     logger.debug(
-        "Выполнение addImage: alsId={}, rowIndex={}", als == null ? null : als.getId(), rowIndex);
+        "Выполнение addImage: alsId={}, rowIndex={}", als.getId(), rowIndex);
 
     byte[] image = ALSImageService.getBytesArrayALSImage(als, sizeBounds);
     int pictureIndex = workbook.addPicture(image, Workbook.PICTURE_TYPE_PNG);
@@ -326,7 +326,7 @@ public class ProjectExcelExportService {
 
   private static String employeeName(com.lb_calc_web.domain.model.Employee employee) {
     logger.debug(
-        "Выполнение employeeName: employeeId={}", employee == null ? null : employee.getId());
+        "Выполнение employeeName: employeeId={}", employee.getId());
 
     if (employee == null) {
       return "";

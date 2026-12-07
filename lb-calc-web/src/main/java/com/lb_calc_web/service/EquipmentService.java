@@ -96,7 +96,7 @@ public class EquipmentService {
   @Transactional
   public Equipment save(Equipment equipment) {
     logger.debug(
-        "Сохранение модели оборудования: id={}", equipment == null ? null : equipment.getId());
+        "Сохранение модели оборудования: id={}", equipment.getId());
     Objects.requireNonNull(equipment, "Модель оборудования не должна быть null");
 
     EquipmentEntity entity;
@@ -188,7 +188,7 @@ public class EquipmentService {
     Objects.requireNonNull(equipment, "Модель оборудования не должна быть null");
     Objects.requireNonNull(entity, "Сущность оборудования не должна быть null");
     logger.debug(
-        "Выполнение hasChanged: equipmentId={}", equipment == null ? null : equipment.getId());
+        "Выполнение hasChanged: equipmentId={}", equipment.getId());
 
     return equipment.getFunctionalType() != entity.getFunctionalType()
         || !equipment.getPurpose().toString().equals(entity.getPurpose())

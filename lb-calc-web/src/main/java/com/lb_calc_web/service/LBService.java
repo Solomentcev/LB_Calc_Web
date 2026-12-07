@@ -151,7 +151,7 @@ public class LBService {
   @Transactional
   public LB saveLB(LB domain) {
     Objects.requireNonNull(domain, "LB не должен быть null");
-    logger.debug("Сохранение LB с блокировкой: id={}", domain == null ? null : domain.getId());
+    logger.debug("Сохранение LB с блокировкой: id={}", domain.getId());
     validateForSave(domain);
     findOrCreateLockService.acquire();
     return saveLBWithinLockedTransaction(domain);
@@ -159,7 +159,7 @@ public class LBService {
 
   /** Проверяет геометрию LB до получения блокировки Find-or-Create. */
   public void validateForSave(LB domain) {
-    logger.debug("Проверка LB перед сохранением: id={}", domain == null ? null : domain.getId());
+    logger.debug("Проверка LB перед сохранением: id={}", domain.getId());
     Objects.requireNonNull(domain, "LB не должен быть null");
     ValidationResult validationResult = sizeValidator.validateLB(domain);
     validationResult.setObjectId(domain.getId());

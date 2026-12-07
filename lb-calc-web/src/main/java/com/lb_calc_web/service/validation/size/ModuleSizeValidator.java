@@ -59,7 +59,7 @@ public class ModuleSizeValidator {
 
   /** Проверяет геометрию доменной модели LB. */
   public ValidationResult validateLB(LB lb) {
-    logger.debug("Выполнение validateLB: lbId={}", lb == null ? null : lb.getId());
+    logger.debug("Выполнение validateLB: lbId={}", lb.getId());
 
     if (lb == null) {
       return invalidResult("LB", "module", "Модуль LB не задан");
@@ -79,7 +79,7 @@ public class ModuleSizeValidator {
     logger.debug(
         "Выполнение validateLB: lbId={}, height={}, depth={}, upperFrame={}, bottomFrame={},"
             + " validateCommonDimensions={}",
-        lb == null ? null : lb.getId(),
+        lb.getId(),
         height,
         depth,
         upperFrame,
@@ -96,7 +96,7 @@ public class ModuleSizeValidator {
 
   /** Проверяет геометрию доменной модели LBC. */
   public ValidationResult validateLBC(LBC lbc) {
-    logger.debug("Выполнение validateLBC: lbcId={}", lbc == null ? null : lbc.getId());
+    logger.debug("Выполнение validateLBC: lbcId={}", lbc.getId());
 
     if (lbc == null) {
       return invalidResult("LBC", "module", "Модуль LBC не задан");
@@ -116,7 +116,7 @@ public class ModuleSizeValidator {
     logger.debug(
         "Выполнение validateLBC: lbcId={}, height={}, depth={}, upperFrame={}, bottomFrame={},"
             + " validateCommonDimensions={}",
-        lbc == null ? null : lbc.getId(),
+        lbc.getId(),
         height,
         depth,
         upperFrame,
@@ -133,7 +133,7 @@ public class ModuleSizeValidator {
 
   /** Проверяет геометрию доменной модели LC. */
   public ValidationResult validateLC(LC lc) {
-    logger.debug("Выполнение validateLC: lcId={}", lc == null ? null : lc.getId());
+    logger.debug("Выполнение validateLC: lcId={}", lc.getId());
 
     if (lc == null) {
       return invalidResult("LC", "module", "Модуль LC не задан");
@@ -222,7 +222,7 @@ public class ModuleSizeValidator {
     logger.debug(
         "Выполнение validateLBCellCount: resultId={}, moduleId={}",
         result == null ? null : result.getObjectId(),
-        module == null ? null : module.getId());
+        module.getId());
 
     if (module == null) {
       result.addError("module", "Модуль хранения не задан", null, null, null);
@@ -451,7 +451,7 @@ public class ModuleSizeValidator {
 
   private long requiredLBCControlWidth(LBC lbc) {
     Objects.requireNonNull(lbc, "LBC не должен быть null");
-    logger.debug("Выполнение requiredLBCControlWidth: lbcId={}", lbc == null ? null : lbc.getId());
+    logger.debug("Выполнение requiredLBCControlWidth: lbcId={}", lbc.getId());
 
     return lbc.getTechnicalCellWidth();
   }
@@ -465,7 +465,7 @@ public class ModuleSizeValidator {
         "Выполнение validateLBCGeometry: resultId={}, lbcId={}, height={}, depth={}, upperFrame={},"
             + " bottomFrame={}",
         result == null ? null : result.getObjectId(),
-        lbc == null ? null : lbc.getId(),
+        lbc.getId(),
         height,
         depth,
         upperFrame,

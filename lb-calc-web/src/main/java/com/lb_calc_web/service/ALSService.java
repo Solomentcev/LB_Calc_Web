@@ -201,7 +201,7 @@ public class ALSService {
   /** Сохраняет доменную конфигурацию ALS, подготавливая её перед записью. */
   @Transactional
   public ALS saveALS(ALS domain) {
-    logger.debug("Сохранение ALS: id={}", domain == null ? null : domain.getId());
+    logger.debug("Сохранение ALS: id={}", domain.getId());
     Objects.requireNonNull(domain, "ALS не должен быть null");
     findOrCreateLockService.acquire();
     Optional<ALSEntity> existing =
@@ -252,7 +252,7 @@ public class ALSService {
   /** Сохраняет одну подготовленную ALS при уже полученной блокировке Find-or-Create. */
   private ALS savePreparedALSWithinLockedTransaction(
       ALS domain, List<Module> resolvedDomains, List<ModuleEntity> resolvedEntities) {
-    logger.debug("Сохранение подготовленной ALS: id={}", domain == null ? null : domain.getId());
+    logger.debug("Сохранение подготовленной ALS: id={}", domain.getId());
     Objects.requireNonNull(domain, "ALS не должен быть null");
     validatePreparedForSave(domain);
     Optional<ALSEntity> existing =
@@ -277,9 +277,9 @@ public class ALSService {
     Objects.requireNonNull(resolvedEntities, "Кэш JPA-модулей не должен быть null");
     logger.debug(
         "Сохранение ALS в хранилище: requestedId={}, domainId={}, existing={}",
-        requested == null ? null : requested.getId(),
-        domain == null ? null : domain.getId(),
-        existing != null && existing.isPresent());
+        requested.getId(),
+        domain.getId(),
+        existing.isPresent());
     Optional<ALSEntity> duplicate = findDuplicate(domain);
     if (duplicate.isPresent()) {
       domain.setId(duplicate.get().getId());
@@ -340,7 +340,7 @@ public class ALSService {
 
   /** Добавляет в ALS новый модуль хранения LB. */
   public ALS addNewLB(ALS als) {
-    logger.debug("Добавление LB в АКХ: alsId={}", als == null ? null : als.getId());
+    logger.debug("Добавление LB в АКХ: alsId={}", als.getId());
 
     Objects.requireNonNull(als, "ALS не должен быть null");
     als.addStorageModule(
@@ -358,7 +358,7 @@ public class ALSService {
   public ALS deleteLB(ALS als, Long lbInstanceId) {
     logger.debug(
         "Удаление LB из АКХ: alsId={}, instanceId={}",
-        als == null ? null : als.getId(),
+        als.getId(),
         lbInstanceId);
     Objects.requireNonNull(als, "ALS не должен быть null");
     als.removeModuleAt(als.findLBIndexByInstanceId(lbInstanceId));
@@ -369,9 +369,9 @@ public class ALSService {
   public ALS replaceLB(ALS als, Long lbInstanceId, LB replacement) {
     logger.debug(
         "Замена LB в АКХ: alsId={}, instanceId={}, replacementId={}",
-        als == null ? null : als.getId(),
+        als.getId(),
         lbInstanceId,
-        replacement == null ? null : replacement.getId());
+        replacement.getId());
     Objects.requireNonNull(als, "ALS не должен быть null");
     Objects.requireNonNull(replacement, "Новый LB не должен быть null");
     als.replaceModuleAt(als.findLBIndexByInstanceId(lbInstanceId), replacement);
@@ -382,7 +382,7 @@ public class ALSService {
   public <T extends Module> T findModuleInALS(ALS als, Long moduleId, Class<T> moduleType) {
     logger.debug(
         "Поиск модуля в АКХ: alsId={}, moduleId={}, type={}",
-        als == null ? null : als.getId(),
+        als.getId(),
         moduleId,
         moduleType == null ? null : moduleType.getSimpleName());
 
@@ -438,7 +438,7 @@ public class ALSService {
 
   /** Заменяет LBC модулем LC. Встроенная часть хранения LBC удаляется. */
   public ALS replaceWithNewLC(ALS als) {
-    logger.debug("Преобразование LBC в LC: alsId={}", als == null ? null : als.getId());
+    logger.debug("Преобразование LBC в LC: alsId={}", als.getId());
 
     Objects.requireNonNull(als, "ALS не должен быть null");
     LBC current = als.getLBC();
@@ -472,7 +472,7 @@ public class ALSService {
 
   /** Заменяет управляющий модуль ALS новым модулем LBC. */
   public ALS replaceWithNewLBC(ALS als) {
-    logger.debug("Замена модуля управления на LBC: alsId={}", als == null ? null : als.getId());
+    logger.debug("Замена модуля управления на LBC: alsId={}", als.getId());
 
     Objects.requireNonNull(als, "ALS не должен быть null");
     LBC replacement =
@@ -567,8 +567,8 @@ public class ALSService {
   public ALS prepareConfiguration(ALS existing, ALS restored) {
     logger.debug(
         "Подготовка конфигурации АКХ: existingId={}, restoredId={}",
-        existing == null ? null : existing.getId(),
-        restored == null ? null : restored.getId());
+        existing.getId(),
+        restored.getId());
     return prepareConfiguration(existing, restored, null);
   }
 
@@ -616,8 +616,8 @@ public class ALSService {
   private ALS prepareConfiguration(ALS existing, ALS restored, Collection<Equipment> catalog) {
     logger.debug(
         "Подготовка ALS с каталогом: existingId={}, restoredId={}, catalogLoaded={}",
-        existing == null ? null : existing.getId(),
-        restored == null ? null : restored.getId(),
+        existing.getId(),
+        restored.getId(),
         catalog != null);
     Objects.requireNonNull(restored, "Восстановленная ALS не должна быть null");
     ControlConfiguration fallback =
@@ -637,8 +637,8 @@ public class ALSService {
   private boolean canReuseFallback(ALS existing, ALS restored) {
     logger.debug(
         "Проверка возможности повторного использования комплектации: existingId={}, restoredId={}",
-        existing == null ? null : existing.getId(),
-        restored == null ? null : restored.getId());
+        existing.getId(),
+        restored.getId());
     if (existing == null) {
       return false;
     }
@@ -654,7 +654,7 @@ public class ALSService {
   private void prepareForReplacement(ALS existing, ControlModule domain) {
     logger.debug(
         "Подготовка замены модуля управления: alsId={}, replacementType={}",
-        existing == null ? null : existing.getId(),
+        existing.getId(),
         domain == null ? null : domain.getClass().getSimpleName());
 
     Objects.requireNonNull(existing, "Исходная ALS не должна быть null");
@@ -688,8 +688,8 @@ public class ALSService {
   private ALS preserveExistingModules(ALS existingALS, ALS restored) {
     logger.debug(
         "Выполнение preserveExistingModules: existingALSId={}, restoredId={}",
-        existingALS == null ? null : existingALS.getId(),
-        restored == null ? null : restored.getId());
+        existingALS.getId(),
+        restored.getId());
 
     Objects.requireNonNull(restored, "Восстановленная ALS не должна быть null");
     if (existingALS == null) {
@@ -794,7 +794,7 @@ public class ALSService {
    */
   private ModuleEntity resolveModule(
       Module domain, List<Module> resolvedDomains, List<ModuleEntity> resolvedEntities) {
-    logger.debug("Выполнение resolveModule: domainId={}", domain == null ? null : domain.getId());
+    logger.debug("Выполнение resolveModule: domainId={}", domain.getId());
 
     Objects.requireNonNull(domain, "Доменный модуль не должен быть null");
     Objects.requireNonNull(resolvedDomains, "Кэш доменных модулей не должен быть null");
@@ -861,7 +861,7 @@ public class ALSService {
 
   /** Проверяет геометрию уже подготовленной конфигурации без повторного разрешения оборудования. */
   public void validatePreparedForSave(ALS prepared) {
-    logger.debug("Проверка подготовленной ALS: id={}", prepared == null ? null : prepared.getId());
+    logger.debug("Проверка подготовленной ALS: id={}", prepared.getId());
     Objects.requireNonNull(prepared, "Подготовленная ALS не должна быть null");
     var errors =
         sizeValidator.deepValidateALS(prepared).stream()

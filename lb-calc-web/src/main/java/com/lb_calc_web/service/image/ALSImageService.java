@@ -37,7 +37,7 @@ public final class ALSImageService {
   static Image createALSImage(ALS als, SizeBounds bounds) {
     Objects.requireNonNull(als, "ALS для изображения не должна быть null");
     Objects.requireNonNull(bounds, "Границы размеров не должны быть null");
-    logger.debug("Выполнение createALSImage: alsId={}", als == null ? null : als.getId());
+    logger.debug("Выполнение createALSImage: alsId={}", als.getId());
 
     BufferedImage image =
         new BufferedImage(
@@ -88,7 +88,7 @@ public final class ALSImageService {
     Objects.requireNonNull(bounds, "Границы размеров не должны быть null");
     logger.debug(
         "Выполнение drawALS: alsId={}, leftOffset={}",
-        als == null ? null : als.getId(),
+        als.getId(),
         leftOffset);
 
     int x = leftOffset;
@@ -121,7 +121,7 @@ public final class ALSImageService {
     Objects.requireNonNull(als, "ALS не должна быть null");
     logger.debug(
         "Выполнение drawCellNumbers: alsId={}, leftOffset={}",
-        als == null ? null : als.getId(),
+        als.getId(),
         leftOffset);
 
     Graphics2D graphics = image.createGraphics();
@@ -147,7 +147,7 @@ public final class ALSImageService {
     Objects.requireNonNull(module, "Модуль хранения не должен быть null");
     logger.debug(
         "Выполнение drawStorageModuleCellNumbers: moduleId={}, moduleX={}",
-        module == null ? null : module.getId(),
+        module.getId(),
         moduleX);
 
     List<StorageCell> cells = module.getCells();
@@ -206,7 +206,7 @@ public final class ALSImageService {
     logger.debug(
         "Выполнение drawLbcCellNumbers: lbcId={}, textX={}, numberOnRight={}, cellHeight={},"
             + " shelfThickness={}",
-        lbc == null ? null : lbc.getId(),
+        lbc.getId(),
         textX,
         numberOnRight,
         cellHeight,
@@ -281,7 +281,9 @@ public final class ALSImageService {
 
   /** Создаёт PNG-файл изображения ALS. */
   public static byte[] getBytesArrayALSImage(ALS als, SizeBounds bounds) {
-    logger.debug("Выполнение getBytesArrayALSImage: alsId={}", als == null ? null : als.getId());
+    Objects.requireNonNull(als, "ALS для изображения не должна быть null");
+    Objects.requireNonNull(bounds, "Границы размеров не должны быть null");
+    logger.debug("Выполнение getBytesArrayALSImage: alsId={}", als.getId());
 
     BufferedImage image = (BufferedImage) createALSImage(als, bounds);
     ByteArrayOutputStream output = new ByteArrayOutputStream();
@@ -295,7 +297,7 @@ public final class ALSImageService {
 
   /** Возвращает изображение ALS в кодировке Base64. */
   public static String getStringALSImage(ALS als, SizeBounds bounds) {
-    logger.debug("Выполнение getStringALSImage: alsId={}", als == null ? null : als.getId());
+    logger.debug("Выполнение getStringALSImage: alsId={}", als.getId());
 
     return Base64.getEncoder().encodeToString(getBytesArrayALSImage(als, bounds));
   }

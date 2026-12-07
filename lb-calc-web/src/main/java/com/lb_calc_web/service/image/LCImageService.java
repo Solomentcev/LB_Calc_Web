@@ -29,7 +29,7 @@ public final class LCImageService {
   static Image createLCImage(LC lc, SizeBounds bounds) {
     Objects.requireNonNull(lc, "LC для изображения не должен быть null");
     Objects.requireNonNull(bounds, "Границы размеров не должны быть null");
-    logger.debug("Выполнение createLCImage: lcId={}", lc == null ? null : lc.getId());
+    logger.debug("Выполнение createLCImage: lcId={}", lc.getId());
 
     BufferedImage image =
         new BufferedImage(
@@ -73,7 +73,7 @@ public final class LCImageService {
     Objects.requireNonNull(image, "Изображение не должно быть null");
     Objects.requireNonNull(lc, "LC не должен быть null");
     Objects.requireNonNull(bounds, "Границы размеров не должны быть null");
-    logger.debug("Выполнение drawLC: lcId={}, x={}", lc == null ? null : lc.getId(), x);
+    logger.debug("Выполнение drawLC: lcId={}, x={}", lc.getId(), x);
 
     Graphics2D graphics = (Graphics2D) image.getGraphics();
     try {
@@ -113,7 +113,7 @@ public final class LCImageService {
     Objects.requireNonNull(graphics, "Графический контекст не должен быть null");
     Objects.requireNonNull(lc, "LC не должен быть null");
     Objects.requireNonNull(bounds, "Границы размеров не должны быть null");
-    logger.debug("Выполнение drawDisplay: lcId={}, x={}", lc == null ? null : lc.getId(), x);
+    logger.debug("Выполнение drawDisplay: lcId={}, x={}", lc.getId(), x);
 
     Equipment display = lc.getDisplay();
     if (display == null || display.getWidth() <= 0 || display.getHeight() <= 0) {
@@ -149,7 +149,9 @@ public final class LCImageService {
 
   /** Создаёт PNG-файл изображения управляющего модуля LC. */
   public static byte[] getBytesArrayLCImage(LC lc, SizeBounds bounds) {
-    logger.debug("Выполнение getBytesArrayLCImage: lcId={}", lc == null ? null : lc.getId());
+    Objects.requireNonNull(lc, "LC для изображения не должен быть null");
+    Objects.requireNonNull(bounds, "Границы размеров не должны быть null");
+    logger.debug("Выполнение getBytesArrayLCImage: lcId={}", lc.getId());
 
     BufferedImage image = (BufferedImage) createLCImage(lc, bounds);
     ByteArrayOutputStream output = new ByteArrayOutputStream();
@@ -164,7 +166,7 @@ public final class LCImageService {
 
   /** Возвращает изображение LC в кодировке Base64. */
   public static String getStringLCImage(LC lc, SizeBounds bounds) {
-    logger.debug("Выполнение getStringLCImage: lcId={}", lc == null ? null : lc.getId());
+    logger.debug("Выполнение getStringLCImage: lcId={}", lc.getId());
 
     return Base64.getEncoder().encodeToString(getBytesArrayLCImage(lc, bounds));
   }
