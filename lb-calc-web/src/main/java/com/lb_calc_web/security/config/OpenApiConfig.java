@@ -4,22 +4,179 @@ import io.swagger.v3.oas.annotations.OpenAPIDefinition;
 import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
 import io.swagger.v3.oas.annotations.info.Info;
 import io.swagger.v3.oas.annotations.security.SecurityScheme;
+import io.swagger.v3.oas.models.examples.Example;
+import io.swagger.v3.oas.models.media.ArraySchema;
+import io.swagger.v3.oas.models.media.Content;
+import io.swagger.v3.oas.models.media.MediaType;
+import io.swagger.v3.oas.models.media.Schema;
+import io.swagger.v3.oas.models.media.StringSchema;
+import io.swagger.v3.oas.models.responses.ApiResponse;
+import org.springdoc.core.customizers.OpenApiCustomizer;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-/** Конфигурация OpenAPI и Swagger UI для REST API приложения. */
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/** Единая конфигурация OpenAPI и общих контрактов ошибок REST API. */
 @Configuration
 @OpenAPIDefinition(
         info = @Info(
                 title = "LB Calc Web API",
                 version = "v1",
-                description = "REST API приложения LB Calc Web"
+                description = """
+                        REST API приложения LB Calc Web для работы с проектами,
+                        конфигурациями автоматизированных камер хранения, модулями
+                        и оборудованием, а также для управления учётными записями.
+
+                        Защищённые операции требуют JWT access token в заголовке
+                        Authorization: Bearer <token>. Операции входа, регистрации,
+                        обновления токена и выхода доступны без access token.
+
+                        Геометрические размеры передаются в миллиметрах. Обязательность
+                        и ограничения полей указаны в схемах DTO.
+                        """
         )
 )
 @SecurityScheme(
         name = "bearerAuth",
         type = SecuritySchemeType.HTTP,
         scheme = "bearer",
-        bearerFormat = "JWT"
+        bearerFormat = "JWT",
+        description = "JWT access token. Передавать в заголовке Authorization: Bearer <token>."
 )
 public class OpenApiConfig {
+
+    private static final String ERROR_SCHEMA = "ApiErrorResponse";
+
+    /** Добавляет к каждой операции общие ошибки, применимые к её HTTP-контракту. */
+    @Bean
+    public OpenApiCustomizer restApiErrorResponses() {
+        return openApi -> {
+            if (openApi.getComponents() == null) {
+                openApi.setComponents(new io.swagger.v3.oas.models.Components());
+            }
+            openApi.getComponents().addSchemas(ERROR_SCHEMA, errorSchema());
+            openApi.getComponents().addResponses("BadRequest", errorResponse(
+                    "Некорректный запрос или ошибка проверки входных данных."));
+            openApi.getComponents().addResponses("Unauthorized", errorResponse(
+                    "Отсутствует действительная аутентификация или токен недействителен."));
+            openApi.getComponents().addResponses("Forbidden", errorResponse(
+                    "Недостаточно прав для выполнения операции."));
+            openApi.getComponents().addResponses("NotFound", errorResponse(
+                    "Запрашиваемый объект или вложенный ресурс не найден."));
+            openApi.getComponents().addResponses("MethodNotAllowed", errorResponse(
+                    "HTTP-метод не поддерживается для указанного ресурса."));
+            openApi.getComponents().addResponses("Conflict", errorResponse(
+                    "Операция конфликтует с текущим состоянием данных."));
+            openApi.getComponents().addResponses("UnsupportedMediaType", errorResponse(
+                    "Формат содержимого запроса не поддерживается."));
+            openApi.getComponents().addResponses("InternalServerError", errorResponse(
+                    "При обработке запроса произошла внутренняя ошибка сервера."));
+
+            if (openApi.getPaths() == null) {
+                return;
+            }
+            openApi.getPaths().forEach((path, pathItem) ->
+                    pathItem.readOperationsMap().forEach((method, operation) -> {
+                        for (String status : applicableErrors(path, method.name(),
+                                operation.getRequestBody() != null)) {
+                            operation.getResponses().addApiResponse(status,
+                                    new ApiResponse().$ref(
+                                            "#/components/responses/" + responseName(status)));
+                        }
+                    }));
+        };
+    }
+
+    private static List<String> applicableErrors(
+            String path,
+            String method,
+            boolean hasRequestBody
+    ) {
+        List<String> errors = new java.util.ArrayList<>();
+        boolean authenticationEndpoint = path.equals("/api/v1/login")
+                || path.equals("/api/v1/registration")
+                || path.equals("/api/v1/refresh")
+                || path.equals("/api/v1/logout");
+
+        if (authenticationEndpoint) {
+            switch (path) {
+                case "/api/v1/login" -> errors.addAll(List.of("400", "401"));
+                case "/api/v1/registration" -> errors.addAll(List.of("400", "409"));
+                case "/api/v1/refresh" -> errors.addAll(List.of("400", "401"));
+                default -> {
+                    // Выход не требует access token и не содержит ошибок аутентификации.
+                }
+            }
+        } else {
+            errors.addAll(List.of("401", "403"));
+            if (hasRequestBody || path.contains("{")) {
+                errors.add("400");
+            }
+            if (path.contains("{")) {
+                errors.add("404");
+            }
+            if (List.of("POST", "PUT", "PATCH", "DELETE").contains(method)) {
+                errors.add("409");
+            }
+            if (hasRequestBody) {
+                errors.add("415");
+            }
+        }
+
+        errors.addAll(List.of("405", "500"));
+        return errors;
+    }
+
+    private static String responseName(String status) {
+        return switch (status) {
+            case "400" -> "BadRequest";
+            case "401" -> "Unauthorized";
+            case "403" -> "Forbidden";
+            case "404" -> "NotFound";
+            case "405" -> "MethodNotAllowed";
+            case "409" -> "Conflict";
+            case "415" -> "UnsupportedMediaType";
+            case "500" -> "InternalServerError";
+            default -> throw new IllegalArgumentException("Неизвестный HTTP-статус: " + status);
+        };
+    }
+
+    private static ApiResponse errorResponse(String description) {
+        Map<String, Object> example = new LinkedHashMap<>();
+        example.put("status", "error");
+        example.put("message", description);
+        example.put("errors", List.of("Поле запроса: причина ошибки"));
+        example.put("timestamp", "2026-12-07");
+
+        MediaType json = new MediaType()
+                .schema(new Schema<>().$ref("#/components/schemas/" + ERROR_SCHEMA))
+                .addExamples("example", new Example()
+                        .summary("Пример ответа с ошибкой")
+                        .value(example));
+        return new ApiResponse()
+                .description(description)
+                .content(new Content().addMediaType("application/json", json));
+    }
+
+    private static Schema<?> errorSchema() {
+        return new Schema<>()
+                .type("object")
+                .description("Единый формат ответа REST API при ошибке.")
+                .addProperty("status", new StringSchema()
+                        .description("Статус обработки запроса.")
+                        ._enum(List.of("error"))
+                        .example("error"))
+                .addProperty("message", new StringSchema()
+                        .description("Краткое описание ошибки.")
+                        .example("Некорректный запрос"))
+                .addProperty("errors", new ArraySchema().items(new StringSchema())
+                        .description("Подробности ошибок проверки входных данных."))
+                .addProperty("timestamp", new StringSchema()
+                        .format("date")
+                        .description("Дата формирования ответа.")
+                        .example("2026-12-07"));
+    }
 }
