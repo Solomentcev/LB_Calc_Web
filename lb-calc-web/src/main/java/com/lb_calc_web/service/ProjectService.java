@@ -471,11 +471,7 @@ return projectRepository.findAllWithUsers()
          * Новая конфигурация получает отдельную идентичность, чтобы не менять
          * ALS, которая может использоваться в других проектах.
          */
-        // Физическая модель управления берётся из сохранённой ALS, функции — из входной конфигурации.
-        ControlModule controlModule = oldConfiguration.getControlModule();
-        controlModule.setFunctionalConfiguration(replacement.getFunctionalConfiguration());
-        replacement.replaceControlModule(controlModule);
-        replacement = alsService.prepareConfiguration(oldConfiguration, replacement);
+        replacement = prepareALSReplacement(oldConfiguration, replacement);
         replacement = replaceProjectConfiguration(domain, oldConfiguration, replacement);
 
         Project savedProject = saveDomainProject(domain, employeeId);
@@ -789,15 +785,24 @@ return projectRepository.findAllWithUsers()
         Objects.requireNonNull(replacement, "Новая ALS не должна быть null");
         Project project = findById(projectId);
         ALS current = project.findALSById(alsId);
-        // Физическая модель управляющего модуля берётся из агрегата, а функции — из формы ALS.
-        ControlModule controlModule = current.getControlModule();
-        controlModule.setFunctionalConfiguration(replacement.getFunctionalConfiguration());
-        replacement.replaceControlModule(controlModule);
-        replacement = alsService.prepareConfiguration(current, replacement);
+        replacement = prepareALSReplacement(current, replacement);
         replacement.setId(alsId);
         project.replaceALS(current, replacement);
         validateProject(project);
         return project;
+    }
+
+    /**
+     * Подготавливает замену ALS, сохраняя физическую модель управляющего модуля.
+     */
+    private ALS prepareALSReplacement(ALS current, ALS replacement) {
+        logger.debug("Подготовка замены ALS: currentId={}, replacementId={}",
+                current == null ? null : current.getId(),
+                replacement == null ? null : replacement.getId());
+        ControlModule controlModule = current.getControlModule();
+        controlModule.setFunctionalConfiguration(replacement.getFunctionalConfiguration());
+        replacement.replaceControlModule(controlModule);
+        return alsService.prepareConfiguration(current, replacement);
     }
 
     /**
