@@ -12,6 +12,7 @@ import jakarta.security.auth.message.AuthException;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -66,7 +67,12 @@ public class AuthRestController {
     /** Обновляет пару JWT-токенов по refresh token из заголовка запроса. */
     @Operation(summary = "Обновить токены", description = "Выдаёт новую пару токенов по обязательному заголовку Refresh-Token.")
     @PostMapping("/refresh")
-    public ResponseEntity<ApiResponse<JwtResponse>> refresh(@RequestHeader(value = "Refresh-Token") String refreshToken) {
+    public ResponseEntity<ApiResponse<JwtResponse>> refresh(@Parameter(
+                name = "Refresh-Token",
+                description = "Действующий refresh token, полученный при входе или предыдущем обновлении.",
+                required = true
+        )
+        @RequestHeader(value = "Refresh-Token") String refreshToken) {
         if (refreshToken.isBlank()) {
             throw new IllegalArgumentException("Refresh token is missing");
         }
