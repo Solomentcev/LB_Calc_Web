@@ -2,6 +2,7 @@ package com.lb_calc_web.security.config;
 
 import io.swagger.v3.oas.annotations.OpenAPIDefinition;
 import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
+import io.swagger.v3.oas.annotations.enums.SecuritySchemeIn;
 import io.swagger.v3.oas.annotations.info.Info;
 import io.swagger.v3.oas.annotations.security.SecurityScheme;
 import io.swagger.v3.oas.models.examples.Example;
@@ -13,6 +14,8 @@ import io.swagger.v3.oas.models.media.MediaType;
 import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.media.StringSchema;
 import io.swagger.v3.oas.models.responses.ApiResponse;
+import io.swagger.v3.oas.models.headers.Header;
+import io.swagger.v3.oas.models.security.SecurityRequirement;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
 import java.lang.reflect.WildcardType;
@@ -39,8 +42,17 @@ import org.springframework.web.method.HandlerMethod;
                 конфигурациями автоматизированных камер хранения, модулями
                 и оборудованием, а также для управления учётными записями.
 
-                Защищённые операции требуют JWT access token в заголовке
-                Authorization: Bearer <token>. Операции входа, регистрации,
+                Защищённые операции принимают JWT access token в заголовке
+                Authorization: Bearer <token> или в cookie jwtAccess.
+                При истёкшем access token фильтр может автоматически обновить
+                пару токенов, если передан refresh token в заголовке Refresh-Token
+                или cookie jwtRefresh. Для REST-ответа новые токены возвращаются
+                в заголовках Authorization и Refresh-Token. Явная операция
+                /api/v1/refresh принимает refresh token только в заголовке
+                Refresh-Token и возвращает пару токенов в JSON.
+
+                REST-вход и обновление токенов возвращают токены в теле ответа;
+                MVC-вход использует HttpOnly cookie. Операции входа, регистрации,
                 обновления токена и выхода доступны без access token.
 
                 Геометрические размеры передаются в миллиметрах. Обязательность
@@ -51,7 +63,13 @@ import org.springframework.web.method.HandlerMethod;
     type = SecuritySchemeType.HTTP,
     scheme = "bearer",
     bearerFormat = "JWT",
-    description = "JWT access token. Передавать в заголовке Authorization: Bearer <token>.")
+    description = "JWT access token. Передавать в заголовке Authorization: Bearer <token>.") 
+@SecurityScheme(
+    name = "jwtAccessCookie",
+    type = SecuritySchemeType.APIKEY,
+    in = SecuritySchemeIn.COOKIE,
+    paramName = "jwtAccess",
+    description = "Альтернативная аутентификация через HttpOnly cookie jwtAccess.")
 public class OpenApiConfig {
 
   private static final String ERROR_SCHEMA = "ApiErrorResponse";
@@ -160,6 +178,31 @@ public class OpenApiConfig {
                             addRequestExample(path, method.name(), operation);
                             documentOperationDescription(path, method.name(), operation);
                             documentPathParameters(operation);
+                            if (!isPublicAuthenticationEndpoint(path)) {
+                              operation.addSecurityItem(
+                                  new SecurityRequirement().addList("jwtAccessCookie"));
+                              operation
+                                  .getResponses()
+                                  .forEach(
+                                      (status, response) -> {
+                                        if (status.startsWith("2")) {
+                                          response.addHeaderObject(
+                                              "Authorization",
+                                              new Header()
+                                                  .description(
+                                                      "Новый access token при автоматическом"
+                                                          + " обновлении JWT.")
+                                                  .schema(new StringSchema()));
+                                          response.addHeaderObject(
+                                              "Refresh-Token",
+                                              new Header()
+                                                  .description(
+                                                      "Новый refresh token при автоматическом"
+                                                          + " обновлении JWT.")
+                                                  .schema(new StringSchema()));
+                                        }
+                                      });
+                            }
                             operation
                                 .getResponses()
                                 .forEach(
@@ -614,6 +657,15 @@ public class OpenApiConfig {
         Map.entry(
             "moduleOrder",
             List.of(Map.of("type", "LB", "index", 0), Map.of("type", "LC", "index", 0))));
+  }
+
+  private static boolean isPublicAuthenticationEndpoint(String path) {
+    return List.of(
+            "/api/v1/login",
+            "/api/v1/registration",
+            "/api/v1/refresh",
+            "/api/v1/logout")
+        .contains(path);
   }
 
   private static List<String> applicableErrors(String path, String method, boolean hasRequestBody) {
