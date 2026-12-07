@@ -132,6 +132,6 @@ public class LBRestController {
       description = "Удаляет LB, не связанный ни с одной конфигурацией ALS")
   public ResponseEntity<ApiResponse<Void>> deleteLB(@PathVariable @Positive Long id) {
     lbService.deleteLB(id);
-    return ResponseEntity.ok(ApiResponse.success("LB deleted successfully"));
+    return ResponseEntity.ok(ApiResponse.success("LB удалён"));
   }
 }
