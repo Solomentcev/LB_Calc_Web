@@ -101,7 +101,7 @@ class EmployeeServiceTest {
 
         assertEquals("new-encoded-password", employee.getEncryptedPassword());
         assertEquals("ivan@example.com", result.getEmail());
-        verify(employeeRepository).save(existing);
+        verify(employeeRepository).save(employee);
     }
 
     @Test
@@ -135,7 +135,7 @@ class EmployeeServiceTest {
         assertFalse(updated.isActive());
         assertEquals(com.lb_calc_web.domain.attributes.Role.ROLE_ADMIN, updated.getRole());
         verify(employeeRepository, times(1)).findEntityById(15L);
-        verify(employeeRepository).save(employee);
+        verify(employeeRepository).save(existing);
     }
 
     @Test
