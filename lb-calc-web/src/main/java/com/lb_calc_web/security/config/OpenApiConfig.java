@@ -138,12 +138,133 @@ public class OpenApiConfig {
                 operation.getResponses().forEach((status, response) -> {
                     if (status.startsWith("2") && response.getContent() != null) {
                         response.getContent().values()
-                                .forEach(mediaType -> mediaType.setSchema(responseSchema));
+                                .forEach(mediaType -> {
+                                    mediaType.setSchema(responseSchema);
+                                    mediaType.addExamples("success", new Example()
+                                            .summary("Пример успешного ответа")
+                                            .value(successResponseExample(payloadType)));
+                                });
                     }
                 });
             }
             return operation;
         };
+    }
+
+
+    /** Создаёт пример обёртки успешного ответа с данными того же типа, что возвращает метод. */
+    private static Map<String, Object> successResponseExample(Type payloadType) {
+        Map<String, Object> example = new LinkedHashMap<>();
+        example.put("status", "success");
+        if (!isVoid(payloadType)) {
+            example.put("data", payloadExample(payloadType));
+        }
+        example.put("timestamp", "2026-12-07");
+        return example;
+    }
+
+    private static Object payloadExample(Type payloadType) {
+        if (payloadType instanceof ParameterizedType parameterizedType) {
+            Type rawType = parameterizedType.getRawType();
+            if (rawType instanceof Class<?> rawClass
+                    && Collection.class.isAssignableFrom(rawClass)) {
+                Type itemType = parameterizedType.getActualTypeArguments().length == 0
+                        ? Object.class : parameterizedType.getActualTypeArguments()[0];
+                return List.of(payloadExample(itemType));
+            }
+            if (rawType instanceof Class<?> rawClass && java.util.Map.class.isAssignableFrom(rawClass)) {
+                return Map.of();
+            }
+            return payloadExample(rawType);
+        }
+        if (!(payloadType instanceof Class<?> typeClass)) {
+            return Map.of();
+        }
+        return switch (typeClass.getSimpleName()) {
+            case "JwtResponse" -> Map.of(
+                    "accessToken", "eyJhbGciOiJIUzI1NiJ9.access-token",
+                    "refreshToken", "eyJhbGciOiJIUzI1NiJ9.refresh-token");
+            case "EmployeeDTO", "ProfileDTO" -> employeeExample();
+            case "ProjectDTO" -> Map.of(
+                    "id", 15,
+                    "name", "Камера хранения для бизнес-центра",
+                    "company", "ООО Ромашка",
+                    "createdAt", "2026-12-07",
+                    "updatedAt", "2026-12-07",
+                    "alsList", List.of());
+            case "ALSDTO" -> alsResponseExample();
+            case "LCDTO" -> lcResponseExample();
+            case "LBDTO" -> lbResponseExample();
+            case "LBCDTO" -> lbcResponseExample();
+            case "EquipmentDTO" -> equipmentResponseExample();
+            case "String" -> "ACTIVE";
+            case "Long", "Integer", "int", "long" -> 1;
+            case "Boolean", "boolean" -> true;
+            default -> typeClass.isEnum()
+                    ? typeClass.getEnumConstants()[0].toString()
+                    : Map.of();
+        };
+    }
+
+    private static Map<String, Object> employeeExample() {
+        return Map.of(
+                "id", 42,
+                "firstName", "Иван",
+                "lastName", "Иванов",
+                "email", "employee@example.com",
+                "registrationDate", "2026-12-07",
+                "role", "ROLE_MANAGER");
+    }
+
+    private static Map<String, Object> alsResponseExample() {
+        return Map.ofEntries(
+                Map.entry("id", 10),
+                Map.entry("height", 1940),
+                Map.entry("depth", 500),
+                Map.entry("width", 350),
+                Map.entry("upperFrame", 50),
+                Map.entry("bottomFrame", 50),
+                Map.entry("depthCell", 500),
+                Map.entry("countCells", 0),
+                Map.entry("colorBody", "Gray"),
+                Map.entry("colorDoor", "White"),
+                Map.entry("lc", lcResponseExample()),
+                Map.entry("lbList", List.of()),
+                Map.entry("moduleOrder", List.of(Map.of("type", "LC", "index", 0))));
+    }
+
+    private static Map<String, Object> lcResponseExample() {
+        Map<String, Object> example = new LinkedHashMap<>(lcExample());
+        example.put("id", 11);
+        example.put("name", "LC");
+        return example;
+    }
+
+    private static Map<String, Object> lbResponseExample() {
+        Map<String, Object> example = new LinkedHashMap<>(lbExample());
+        example.put("id", 12);
+        example.put("name", "LB");
+        example.put("heightCell", 550);
+        example.put("widthCell", 450);
+        example.put("depthCell", 500);
+        return example;
+    }
+
+    private static Map<String, Object> lbcResponseExample() {
+        Map<String, Object> example = new LinkedHashMap<>(lbcExample());
+        example.put("id", 13);
+        example.put("name", "LBC");
+        example.put("heightCell", 550);
+        example.put("widthCell", 450);
+        example.put("depthCell", 500);
+        return example;
+    }
+
+    private static Map<String, Object> equipmentResponseExample() {
+        Map<String, Object> example = new LinkedHashMap<>(equipmentExample());
+        example.put("id", 21);
+        example.put("quantity", 1);
+        return example;
     }
 
     private static Type apiResponsePayload(HandlerMethod handlerMethod) {
