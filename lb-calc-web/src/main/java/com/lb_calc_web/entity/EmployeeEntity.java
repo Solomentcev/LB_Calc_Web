@@ -62,6 +62,7 @@ public class EmployeeEntity {
   private boolean active = true;
 
   /** Конструктор для JPA. */
+  @SuppressWarnings("PMD.UnnecessaryConstructor")
   public EmployeeEntity() {
     // Конструктор необходим JPA для создания сущности.
   }
