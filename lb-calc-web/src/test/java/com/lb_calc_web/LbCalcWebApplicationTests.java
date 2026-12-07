@@ -79,6 +79,7 @@ class LbCalcWebApplicationTests {
         .andExpect(jsonPath("$.paths['/api/v1/equipment'].post.responses['403']").exists())
         .andExpect(jsonPath("$.paths['/api/v1/equipment'].post.responses['404']").doesNotExist())
         .andExpect(jsonPath("$.paths['/api/v1/equipment'].post.responses['405']").exists())
+        .andExpect(jsonPath("$.paths['/api/v1/equipment'].post.responses['406']").exists())
         .andExpect(jsonPath("$.paths['/api/v1/equipment'].post.responses['409']").exists())
         .andExpect(jsonPath("$.paths['/api/v1/equipment'].post.responses['415']").exists())
         .andExpect(jsonPath("$.paths['/api/v1/equipment'].post.responses['500']").exists())
