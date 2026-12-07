@@ -49,13 +49,13 @@ public final class FunctionalConfigurationResolver {
         boolean printerChanged = hasChanged(
                 EquipmentFunctionalType.PRINTER, previousEquipment, updatedEquipment);
 
-        return new FunctionalConfiguration(
+        return normalize(new FunctionalConfiguration(
                 displayChanged ? resolveDisplay(updatedEquipment) : current.getDisplay(),
                 accessChanged ? resolveAccess(updatedEquipment, current.getAccess().contains(AccessPurpose.PIN))
                         : current.getAccess(),
                 paymentChanged ? resolvePayment(updatedEquipment) : current.getPayment(),
                 printerChanged ? resolvePrinter(updatedEquipment) : current.getPrinter()
-        );
+        ));
     }
 
     /**
