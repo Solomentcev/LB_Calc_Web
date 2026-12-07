@@ -1,11 +1,17 @@
 package com.lb_calc_web;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.util.Iterator;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -17,6 +23,9 @@ class LbCalcWebApplicationTests {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private ObjectMapper objectMapper;
 
     @Test
     void contextLoads() {
@@ -40,6 +49,39 @@ class LbCalcWebApplicationTests {
                 .andExpect(jsonPath("$.paths['/api/v1/equipment'].post.responses['415']").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/equipment'].post.responses['500']").exists())
                 .andExpect(jsonPath("$['paths']['/api/v1/equipment/{id}'].get.responses['404']").exists());
+    }
+
+    @Test
+    void openApi_shouldDescribeEveryOperationAndProvideExamplesForEveryRequestBody() throws Exception {
+        String response = mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        JsonNode paths = objectMapper.readTree(response).path("paths");
+
+        Iterator<Map.Entry<String, JsonNode>> pathIterator = paths.fields();
+        while (pathIterator.hasNext()) {
+            Map.Entry<String, JsonNode> pathEntry = pathIterator.next();
+            Iterator<Map.Entry<String, JsonNode>> operationIterator = pathEntry.getValue().fields();
+            while (operationIterator.hasNext()) {
+                Map.Entry<String, JsonNode> operationEntry = operationIterator.next();
+                JsonNode operation = operationEntry.getValue();
+                if (!operation.has("operationId")) {
+                    continue;
+                }
+
+                String endpoint = operationEntry.getKey().toUpperCase() + " " + pathEntry.getKey();
+                assertTrue(operation.hasNonNull("summary"), endpoint + ": отсутствует краткое описание");
+                assertTrue(operation.hasNonNull("description"), endpoint + ": отсутствует назначение операции");
+
+                if (operation.has("requestBody")) {
+                    JsonNode jsonContent = operation.path("requestBody").path("content").path("application/json");
+                    assertTrue(jsonContent.path("examples").has("example"),
+                            endpoint + ": отсутствует пример JSON-запроса");
+                }
+            }
+        }
     }
 
     @Test
