@@ -189,7 +189,7 @@ sudo ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
 docker exec -u root -it jenkins bash
 mkdir -p /var/jenkins_home/.ssh
 chmod 700 /var/jenkins_home/.ssh
-ssh-keyscan -t ed25519 192.168.88.183 >> /var/jenkins_home/.ssh/known_hosts
+ssh-keyscan -t ed25519 <TEST_HOST> >> /var/jenkins_home/.ssh/known_hosts
 chown -R jenkins:jenkins /var/jenkins_home/.ssh
 chmod 600 /var/jenkins_home/.ssh/known_hosts
 ssh-keygen -lf /var/jenkins_home/.ssh/known_hosts
@@ -258,7 +258,7 @@ DEV pipeline не создаёт release tags.
 
 ### 7.1. Подготовка TEST-хоста
 
-TEST-хост: `<TEST_HOSTNAME>`, IP `192.168.88.183`, пользователь `<SSH_USER>`.
+TEST-хост: `<TEST_HOSTNAME>`, IP `<TEST_HOST>`, пользователь `<SSH_USER>`.
 
 Jenkins не клонирует репозиторий на TEST-хост. Он передаёт необходимые файлы через SSH Pipeline Steps (SFTP). Рабочий каталог создаётся автоматически:
 
@@ -334,7 +334,7 @@ Jenkins отвечает за развёртывание:
 ```bash
 docker ps --filter name=jenkins
 docker logs --tail=200 jenkins
-docker exec -u jenkins jenkins sh -lc 'echo "$HOME"; ls -la "$HOME/.ssh"; ssh-keygen -F 192.168.88.183 -f "$HOME/.ssh/known_hosts"'
+docker exec -u jenkins jenkins sh -lc 'echo "$HOME"; ls -la "$HOME/.ssh"; ssh-keygen -F <TEST_HOST> -f "$HOME/.ssh/known_hosts"'
 ```
 
 ### DEV
@@ -347,7 +347,7 @@ docker volume ls | grep -E 'dev_mysql_data|dev_kafka_data'
 ### TEST
 
 ```bash
-ssh <SSH_USER>@192.168.88.183
+ssh <SSH_USER>@<TEST_HOST>
 docker ps --filter name=lb-calc-test
 docker volume ls | grep -E 'test_mysql_data|test_kafka_data'
 ```
@@ -383,7 +383,7 @@ SonarQube разворачивается отдельным Compose-стеком
 Используется зафиксированный образ `sonarqube:26.12.0.136340-community`. Веб-интерфейс после запуска доступен по внутреннему адресу DEV-хоста. Фактический адрес не публикуется:
 
 ```text
-http://192.168.88.210:9000
+http://<DEV_HOST>:9000
 ```
 
 Порт 9000 публикуется только на LAN-адресе DEV-хоста. Не открывать его в Интернет; доступ ограничить доверенной локальной сетью и правилами firewall. При необходимости локального доступа поменять `SONARQUBE_BIND_ADDRESS` на `127.0.0.1` и использовать SSH-туннель.
@@ -483,7 +483,7 @@ docker compose --env-file environments/.secrets/sonarqube.env \
 После запуска создать в SonarQube отдельный технический токен для CI (не использовать пароль администратора). Токен сохранить в Jenkins Credentials как Secret text, например с ID `sonarqube-token`. Внутренний адрес сервера для Jenkins-контейнера задаётся в конфигурации Jenkins и не публикуется:
 
 ```text
-http://192.168.88.210:9000
+http://<DEV_HOST>:9000
 ```
 
 До настройки токена и интеграции в Jenkins/GitHub Actions Quality Gate не считается подключённым и не может блокировать сборки. Настройка Maven Scanner, Quality Gate и проверка доступности из Jenkins выполняются отдельным этапом после подтверждения запуска сервера.
