@@ -75,7 +75,11 @@ public class LBController extends BaseCatalogController {
     public String refreshLB(@ModelAttribute("lb") LBDTO lb, Model model) {
         model.addAttribute("pageContext", "CATALOG");
         try {
-            lb = LBDtoMapper.toDto(LBDtoMapper.toDomain(lb, sizeBounds), sizeBounds);
+            LB domain = LBDtoMapper.toDomain(lb, sizeBounds);
+            lbService.validateForSave(domain);
+            lb = LBDtoMapper.toDto(domain, sizeBounds);
+        } catch (ValidationSizeException exception) {
+            model.addAttribute("errors", ValidationErrorFormatter.format(exception.getValidationResult()));
         } catch (IllegalArgumentException exception) {
             model.addAttribute("errors", List.of("Проверьте введённые параметры модуля."));
         }
