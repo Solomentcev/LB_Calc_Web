@@ -28,6 +28,7 @@ public class LBController extends BaseCatalogController {
   private final SizeBounds sizeBounds;
 
   /** Создаёт контроллер каталога модулей LB.
+   *
    * @param lbService сервис управления модулями LB
    * @param sizeBounds геометрические ограничения модулей
    */
