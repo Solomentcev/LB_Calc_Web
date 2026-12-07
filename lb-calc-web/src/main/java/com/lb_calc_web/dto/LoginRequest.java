@@ -28,6 +28,10 @@ public class LoginRequest {
     // Конструктор необходим для создания DTO при десериализации JSON.
   }
 
+  /** Создаёт запрос аутентификации с указанными учётными данными.
+   * @param email адрес электронной почты
+   * @param password пароль пользователя
+   */
   public LoginRequest(String email, String password) {
     this.email = email;
     this.password = password;
