@@ -16,6 +16,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
@@ -37,7 +38,7 @@ public class JwtAuthentificationFilter
     public JwtAuthentificationFilter(
             JwtService jwtService,
             EmployeeUserDetailsService employeeUserDetailsService,
-            AuthService authService
+            @Lazy AuthService authService
     ) {
         this.jwtService = jwtService;
         this.employeeUserDetailsService = employeeUserDetailsService;
