@@ -49,6 +49,7 @@ public class ProjectExcelExportService {
   private final SizeBounds sizeBounds;
 
   /** Создаёт сервис формирования Excel-представления проекта.
+   *
    * @param sizeBounds геометрические ограничения модулей
    */
   public ProjectExcelExportService(SizeBounds sizeBounds) {
