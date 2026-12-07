@@ -297,7 +297,8 @@ public class OpenApiConfig {
             if (path.contains("{")) {
                 errors.add("404");
             }
-            if (List.of("POST", "PUT", "PATCH", "DELETE").contains(method)) {
+            if (List.of("POST", "PUT", "PATCH", "DELETE").contains(method)
+                    && !path.endsWith("/export")) {
                 errors.add("409");
             }
             if (hasRequestBody) {
