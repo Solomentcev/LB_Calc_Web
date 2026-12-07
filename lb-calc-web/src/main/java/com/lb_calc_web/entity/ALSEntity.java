@@ -260,6 +260,7 @@ public class ALSEntity {
   }
 
   /** Восстанавливает набор назначений доступа ALS из хранимых флагов.
+   *
    * @return неизменяемый набор назначений доступа
    */
   public Set<AccessPurpose> getAccessPurposes() {
@@ -280,6 +281,7 @@ public class ALSEntity {
   }
 
   /** Сохраняет назначения доступа ALS в соответствующих флагах сущности.
+   *
    * @param accessPurposes набор назначений доступа
    */
   public void setAccessPurposes(Set<AccessPurpose> accessPurposes) {
