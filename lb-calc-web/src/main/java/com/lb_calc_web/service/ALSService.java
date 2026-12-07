@@ -674,8 +674,8 @@ public class ALSService {
     } catch (IllegalStateException exception) {
       ValidationResult result =
           new ValidationResult(
-              domain instanceof LC ? "LC" : "LBC",
-              domain.getId());
+              domain instanceof LC lc ? "LC" : "LBC",
+              domain instanceof LC lc ? lc.getId() : ((LBC) domain).getId());
       result.addError("domainModel", exception.getMessage(), null, null, null);
       throw new ValidationSizeException(result, exception);
     }

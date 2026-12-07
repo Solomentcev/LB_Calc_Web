@@ -27,11 +27,11 @@ public class ValidationResult {
   }
 
   public void addErrors(ValidationResult validationResult) {
-    errors.addAll(validationResult.getErrors());
+    validationResult.getErrors().forEach(this::addError);
   }
 
   public void addError(ValidationError error) {
-    errors.add(error);
+    errors.add(error.copy());
   }
 
   public boolean isValid() {
@@ -63,11 +63,14 @@ public class ValidationResult {
   }
 
   public List<ValidationError> getErrors() {
-    return errors;
+    return List.copyOf(errors);
   }
 
   public void setErrors(List<ValidationError> errors) {
-    this.errors = errors;
+    this.errors =
+        errors == null
+            ? new ArrayList<>()
+            : new ArrayList<>(errors.stream().map(ValidationError::copy).toList());
   }
 
   public LocalDate getTimestamp() {
@@ -76,6 +79,14 @@ public class ValidationResult {
 
   public void setTimestamp(LocalDate timestamp) {
     this.timestamp = timestamp;
+  }
+
+  /** Создаёт независимую копию результата проверки. */
+  public ValidationResult copy() {
+    ValidationResult copy = new ValidationResult(objectType, objectId);
+    copy.setTimestamp(timestamp);
+    copy.setErrors(errors);
+    return copy;
   }
 
   public int getErrorCount() {
