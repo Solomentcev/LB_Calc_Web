@@ -41,6 +41,7 @@ public class LBRestController {
   private final SizeBounds sizeBounds;
 
   /** Создаёт REST-контроллер модулей LB.
+   *
    * @param lbService сервис управления модулями LB
    * @param sizeBounds геометрические ограничения модулей
    */
