@@ -51,7 +51,7 @@ public class LC extends Module implements ControlModule {
     recalculate();
   }
 
-  /**
+  /** Возвращает независимую копию конфигурации управления LC.
    * @return независимая копия конфигурации управления LC
    */
   @Override
@@ -79,7 +79,7 @@ public class LC extends Module implements ControlModule {
     recalculate();
   }
 
-  /**
+  /** Возвращает состав оборудования управляющего модуля LC.
    * @return позиции оборудования LC
    */
   @Override
@@ -111,7 +111,7 @@ public class LC extends Module implements ControlModule {
     recalculate();
   }
 
-  /**
+  /** Возвращает максимальную высоту установленного оборудования LC.
    * @return максимальная высота установленного оборудования, мм
    */
   @Override
@@ -173,7 +173,7 @@ public class LC extends Module implements ControlModule {
     setDescription(ModuleTextFormatter.controlDescription(this, this));
   }
 
-  /**
+  /** Создаёт независимую копию модуля LC.
    * @return независимая копия LC
    */
   @Override
