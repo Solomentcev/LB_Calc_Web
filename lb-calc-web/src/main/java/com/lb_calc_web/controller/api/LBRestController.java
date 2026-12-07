@@ -40,6 +40,10 @@ public class LBRestController {
   private final LBService lbService;
   private final SizeBounds sizeBounds;
 
+  /** Создаёт REST-контроллер модулей LB.
+   * @param lbService сервис управления модулями LB
+   * @param sizeBounds геометрические ограничения модулей
+   */
   public LBRestController(LBService lbService, SizeBounds sizeBounds) {
     this.lbService = lbService;
     this.sizeBounds = sizeBounds;
