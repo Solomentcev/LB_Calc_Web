@@ -154,6 +154,14 @@ public class OpenApiConfig {
       openApi
           .getComponents()
           .addResponses(
+              "NotAcceptable",
+              errorResponse(
+                  "Формат ответа не поддерживается.",
+                  false,
+                  "Формат ответа не поддерживается"));
+      openApi
+          .getComponents()
+          .addResponses(
               "InternalServerError",
               errorResponse(
                   "При обработке запроса произошла внутренняя ошибка сервера.",
@@ -172,7 +180,7 @@ public class OpenApiConfig {
                       .forEach(
                           (method, operation) -> {
                             for (String status :
-                                List.of("400", "401", "403", "404", "405", "409", "415", "500")) {
+                                List.of("400", "401", "403", "404", "405", "406", "409", "415", "500")) {
                               operation.getResponses().remove(status);
                             }
                             addRequestExample(path, method.name(), operation);
@@ -737,7 +745,7 @@ public class OpenApiConfig {
       }
     }
 
-    errors.addAll(List.of("405", "500"));
+    errors.addAll(List.of("405", "406", "500"));
     return errors;
   }
 
@@ -754,6 +762,7 @@ public class OpenApiConfig {
       case "403" -> "Forbidden";
       case "404" -> "NotFound";
       case "405" -> "MethodNotAllowed";
+      case "406" -> "NotAcceptable";
       case "409" -> "Conflict";
       case "415" -> "UnsupportedMediaType";
       case "500" -> "InternalServerError";
