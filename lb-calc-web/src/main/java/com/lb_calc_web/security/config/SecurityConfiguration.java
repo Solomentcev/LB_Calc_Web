@@ -29,6 +29,10 @@ public class SecurityConfiguration {
   private final JwtAuthentificationFilter jwtAuthentificationFilter;
   private final ObjectMapper objectMapper;
 
+  /** Создаёт конфигурацию безопасности приложения.
+   * @param jwtAuthentificationFilter фильтр проверки JWT
+   * @param objectMapper сериализатор REST-ответов
+   */
   public SecurityConfiguration(
       JwtAuthentificationFilter jwtAuthentificationFilter, ObjectMapper objectMapper) {
     this.jwtAuthentificationFilter = jwtAuthentificationFilter;
