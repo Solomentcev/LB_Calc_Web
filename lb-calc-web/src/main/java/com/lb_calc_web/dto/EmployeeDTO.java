@@ -1,6 +1,7 @@
 package com.lb_calc_web.dto;
 
 import com.lb_calc_web.domain.attributes.Role;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -9,24 +10,31 @@ import java.time.LocalDate;
 import java.util.Objects;
 
 /** Представление учётной записи сотрудника для передачи между слоями приложения и клиентом. */
+@Schema(description = "Данные учётной записи сотрудника, возвращаемые REST API.")
 public class EmployeeDTO {
 
+    @Schema(description = "Идентификатор сотрудника.", accessMode = Schema.AccessMode.READ_ONLY)
     private Long id;
 
+    @Schema(description = "Имя сотрудника.", example = "Иван", requiredMode = Schema.RequiredMode.REQUIRED)
     @NotBlank
     private String firstName;
 
+    @Schema(description = "Фамилия сотрудника, не более 20 символов.", example = "Иванов", requiredMode = Schema.RequiredMode.REQUIRED)
     @NotBlank
     @Size(max = 20)
     private String lastName;
 
+    @Schema(description = "Адрес электронной почты сотрудника.", example = "employee@example.com", requiredMode = Schema.RequiredMode.REQUIRED)
     @NotBlank
     @Size(max = 50)
     @Email
     private String email;
 
+    @Schema(description = "Дата регистрации учётной записи.", format = "date", accessMode = Schema.AccessMode.READ_ONLY)
     private LocalDate registrationDate;
 
+    @Schema(description = "Роль сотрудника.", accessMode = Schema.AccessMode.READ_ONLY)
     private Role role;
 
     public EmployeeDTO() {
