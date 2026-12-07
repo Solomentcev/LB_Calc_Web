@@ -40,6 +40,10 @@ public class ALSRestController {
   private final ALSService alsService;
   private final SizeBounds sizeBounds;
 
+  /** Создаёт REST-контроллер автоматизированных камер хранения.
+   * @param alsService сервис управления АКХ
+   * @param sizeBounds геометрические ограничения модулей
+   */
   public ALSRestController(ALSService alsService, SizeBounds sizeBounds) {
     this.alsService = alsService;
     this.sizeBounds = sizeBounds;
