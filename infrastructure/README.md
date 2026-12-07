@@ -1,6 +1,6 @@
 # Инфраструктура и руководство по эксплуатации
 
-Документ описывает фактическую конфигурацию DEV/TEST, Docker Compose и Jenkins для LB_Calc_Web. Он дополняет конфигурационные файлы: при расхождении сначала проверяется реализация в Compose/Jenkinsfile, затем актуализируется документация.
+Документ описывает общий порядок настройки DEV/TEST, Docker Compose и Jenkins для LB_Calc_Web. Конкретные адреса, имена машин, SSH fingerprints, персональные пути и внутренние реквизиты намеренно вынесены из публичного репозитория. Для выполнения операций используйте значения из внутреннего защищённого реестра инфраструктуры. При расхождении сначала проверяется реализация в Compose/Jenkinsfile, затем актуализируется документация.
 
 > Секреты, приватные ключи, пароли и содержимое `.env` в репозиторий не добавляются. В документации указаны только расположение файлов и идентификаторы Jenkins Credentials.
 
@@ -10,8 +10,8 @@
 
 | Назначение | Хост | Адрес | ОС / пользователь | Рабочий каталог |
 |---|---|---|---|---|
-| DEV + Jenkins | `Denis-Asus-Ubuntu` | `192.168.88.210` | Ubuntu; пользователь `denis` | `~/JAVA_PROJECTS/LB_Calc_Web` |
-| TEST | `DENIS-ACER-UBUNTU` | `192.168.88.183` | Ubuntu 24.04.5; пользователь `denis` | `~/lb-calc-test` |
+| DEV + Jenkins | `<DEV_HOSTNAME>` | `192.168.88.210` | Ubuntu; пользователь `<SSH_USER>` | `<DEV_PROJECT_DIR>` |
+| TEST | `<TEST_HOSTNAME>` | `192.168.88.183` | Ubuntu 24.04.5; пользователь `<SSH_USER>` | `<TEST_PROJECT_DIR>` |
 | Jenkins | Docker-контейнер `jenkins` на DEV | `http://localhost:8080` на DEV | контейнер `jenkins-jenkins` | `/var/jenkins_home` |
 
 Jenkins доступен с DEV-хоста по адресу `http://localhost:8080`; при доступе из локальной сети — `http://192.168.88.210:8080`. Порт `50000` опубликован для inbound agents.
@@ -78,13 +78,13 @@ Compose-конфигурация Jenkins:
 - порт inbound agents: `50000:50000`;
 - постоянный named volume: `jenkins_home:/var/jenkins_home`;
 - Docker socket хоста: `/var/run/docker.sock:/var/run/docker.sock`;
-- bind mount локального DEV env-файла, оставшийся в Jenkins Compose: `/home/denis/JAVA_PROJECTS/LB_Calc_Web/environments/dev/.env:/var/jenkins_env/dev/.env:ro`. Jenkinsfile не читает этот mount: оба pipeline получают DEV/TEST env-файлы через Credentials типа Secret file.
+- bind mount локального DEV env-файла, оставшийся в Jenkins Compose: `<DEV_PROJECT_DIR>/environments/dev/.env:/var/jenkins_env/dev/.env:ro`. Jenkinsfile не читает этот mount: оба pipeline получают DEV/TEST env-файлы через Credentials типа Secret file.
 
 В Compose задан пользователь контейнера `root`; Docker socket даёт Jenkins широкие полномочия на Docker-хосте. Доступ к Jenkins и его Credentials необходимо ограничивать.
 
 ### 3.2. Запуск и обслуживание
 
-Команды выполняются на DEV-хосте из корня репозитория `~/JAVA_PROJECTS/LB_Calc_Web`.
+Команды выполняются на DEV-хосте из корня репозитория `<DEV_PROJECT_DIR>`.
 
 Собрать образ и запустить Jenkins:
 
@@ -171,11 +171,11 @@ TEST pipeline запускается по изменениям `master` и до�
 
 ### 4.3. Глобальные настройки Jenkins
 
-В **Manage Jenkins → System → Global properties → Environment variables** задано:
+В **Manage Jenkins → System → Global properties → Environment variables** задаются внутренние адреса стендов. Их фактические значения хранятся в настройках Jenkins и не публикуются в документации:
 
 | Переменная | Значение / назначение |
 |---|---|
-| `TEST_HOST` | `192.168.88.183` — адрес TEST-хоста |
+| `TEST_HOST` | `<TEST_HOST>` — адрес TEST-хоста |
 
 В Jenkinsfile также задан путь к Maven settings:
 
@@ -195,10 +195,10 @@ Jenkins использует Credential `test-host-ssh` (SSH Username with priva
 
 ### 5.2. Проверка host key
 
-Host key TEST-сервера проверен по ED25519 fingerprint непосредственно на TEST-хосте:
+Host key TEST-сервера должен быть проверен по ED25519 fingerprint непосредственно на TEST-хосте. Фактический fingerprint хранится только во внутреннем защищённом реестре, в публичной документации он не приводится:
 
 ```text
-SHA256:EaNYTXsBdsEwgVmIz5MvdIOR40lSjdyUZ/rTmueFTak
+<ПРОВЕРЕННЫЙ_SSH_HOST_KEY_FINGERPRINT>
 ```
 
 На DEV-хосте ключ сервера добавлен в файл Jenkins:
@@ -288,12 +288,12 @@ DEV pipeline не создаёт release tags.
 
 ### 7.1. Подготовка TEST-хоста
 
-TEST-хост: `DENIS-ACER-UBUNTU`, IP `192.168.88.183`, пользователь `denis`.
+TEST-хост: `<TEST_HOSTNAME>`, IP `192.168.88.183`, пользователь `<SSH_USER>`.
 
 Jenkins не клонирует репозиторий на TEST-хост. Он передаёт необходимые файлы через SSH Pipeline Steps (SFTP). Рабочий каталог создаётся автоматически:
 
 ```text
-/home/denis/lb-calc-test
+<TEST_PROJECT_DIR>
 ```
 
 Внутри каталога pipeline размещает:
@@ -310,7 +310,7 @@ Jenkins не клонирует репозиторий на TEST-хост. Он 
 Команды выполняются на TEST-хосте:
 
 ```bash
-cd ~/lb-calc-test
+cd <TEST_PROJECT_DIR>
 
 docker compose --env-file environments/test/.env \
   -f environments/test/docker-compose.yml ps
@@ -410,7 +410,7 @@ SonarQube разворачивается отдельным Compose-стеком
 | SonarQube Community Build | `lb-calc-dev-sonarqube` | Анализ качества и безопасности кода |
 | PostgreSQL 17 | `lb-calc-dev-sonarqube-db` | Постоянное хранилище данных SonarQube |
 
-Используется зафиксированный образ `sonarqube:26.12.0.136340-community`. Веб-интерфейс после запуска доступен в локальной сети по адресу:
+Используется зафиксированный образ `sonarqube:26.12.0.136340-community`. Веб-интерфейс после запуска доступен по внутреннему адресу DEV-хоста. Фактический адрес не публикуется:
 
 ```text
 http://192.168.88.210:9000
@@ -510,7 +510,7 @@ docker compose --env-file environments/.secrets/sonarqube.env \
 
 ### 11.5. Подключение CI/CD
 
-После запуска создать в SonarQube отдельный технический токен для CI (не использовать пароль администратора). Токен сохранить в Jenkins Credentials как Secret text, например с ID `sonarqube-token`. Адрес сервера для Jenkins-контейнера:
+После запуска создать в SonarQube отдельный технический токен для CI (не использовать пароль администратора). Токен сохранить в Jenkins Credentials как Secret text, например с ID `sonarqube-token`. Внутренний адрес сервера для Jenkins-контейнера задаётся в конфигурации Jenkins и не публикуется:
 
 ```text
 http://192.168.88.210:9000
