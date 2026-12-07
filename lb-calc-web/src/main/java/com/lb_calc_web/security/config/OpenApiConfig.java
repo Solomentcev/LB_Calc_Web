@@ -177,6 +177,7 @@ public class OpenApiConfig {
                             }
                             addRequestExample(path, method.name(), operation);
                             documentOperationDescription(path, method.name(), operation);
+                            documentAuthorizationDescription(path, operation);
                             documentPathParameters(operation);
                             if (!isPublicAuthenticationEndpoint(path)) {
                               operation.addSecurityItem(
@@ -657,6 +658,32 @@ public class OpenApiConfig {
         Map.entry(
             "moduleOrder",
             List.of(Map.of("type", "LB", "index", 0), Map.of("type", "LC", "index", 0))));
+  }
+
+  private static void documentAuthorizationDescription(
+      String path, io.swagger.v3.oas.models.Operation operation) {
+    if (isPublicAuthenticationEndpoint(path)) {
+      return;
+    }
+
+    String accessDescription;
+    if (path.startsWith("/api/v1/equipment")
+        || (path.startsWith("/api/v1/employees")
+            && !List.of(
+                    "/api/v1/employees/me",
+                    "/api/v1/employees/profiles",
+                    "/api/v1/employees/profiles/{id}",
+                    "/api/v1/employees/me/password")
+                .contains(path))) {
+      accessDescription = "Доступ: требуется роль ROLE_ADMIN.";
+    } else {
+      accessDescription = "Доступ: требуется аутентификация; отдельная роль не ограничена.";
+    }
+
+    String description = operation.getDescription();
+    operation.setDescription(
+        (description == null || description.isBlank() ? "" : description + "\n\n")
+            + accessDescription);
   }
 
   private static boolean isPublicAuthenticationEndpoint(String path) {
