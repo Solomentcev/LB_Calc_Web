@@ -57,6 +57,16 @@ public class ProjectService {
   private final SizeBounds sizeBounds;
   private final String projectDefaultCompany;
 
+  /** Создаёт сервис управления проектами и их составом.
+   * @param projectRepository репозиторий проектов
+   * @param alsRepository репозиторий АКХ
+   * @param employeeRepository репозиторий сотрудников
+   * @param alsService сервис управления АКХ
+   * @param employeeService сервис сотрудников
+   * @param sizeValidator валидатор размеров проекта
+   * @param sizeBounds общие геометрические ограничения
+   * @param projectDefaultCompany компания по умолчанию для нового проекта
+   */
   public ProjectService(
       ProjectRepository projectRepository,
       ALSRepository alsRepository,
