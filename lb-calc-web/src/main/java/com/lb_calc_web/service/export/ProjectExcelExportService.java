@@ -73,7 +73,7 @@ public class ProjectExcelExportService {
       initColumns(sheet);
 
       Styles styles = new Styles(workbook);
-      XSSFDrawing drawing = (XSSFDrawing) sheet.createDrawingPatriarch();
+      final XSSFDrawing drawing = (XSSFDrawing) sheet.createDrawingPatriarch();
 
       int row = 0;
       row = addProjectTitle(sheet, project, styles, row);
@@ -165,7 +165,7 @@ public class ProjectExcelExportService {
         quantity,
         rowIndex);
 
-    List<Module> modules = als.getModules();
+    final List<Module> modules = als.getModules();
 
     Row identityRow = sheet.createRow(rowIndex);
     rowIndex++;
@@ -212,7 +212,7 @@ public class ProjectExcelExportService {
     createCell(header, 2, "Описание", styles.tableHeader);
     merge(sheet, header.getRowNum(), 2, COLUMN_COUNT - 1);
 
-    List<Module> modules = als.getModules();
+    final List<Module> modules = als.getModules();
 
     for (Module module : modules) {
       if (module instanceof LC) {
@@ -270,7 +270,7 @@ public class ProjectExcelExportService {
         "Выполнение addImage: alsId={}, rowIndex={}", als.getId(), rowIndex);
 
     byte[] image = ALSImageService.getBytesArrayALSImage(als, sizeBounds);
-    int pictureIndex = workbook.addPicture(image, Workbook.PICTURE_TYPE_PNG);
+    final int pictureIndex = workbook.addPicture(image, Workbook.PICTURE_TYPE_PNG);
 
     Row imageRow = sheet.createRow(rowIndex);
     imageRow.setHeightInPoints(20);
