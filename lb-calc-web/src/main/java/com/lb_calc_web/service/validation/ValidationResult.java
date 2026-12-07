@@ -18,6 +18,7 @@ public class ValidationResult {
   }
 
   /** Создаёт результат проверки для указанного объекта.
+   *
    * @param objectType тип проверяемого объекта
    * @param objectId идентификатор проверяемого объекта
    */
@@ -28,6 +29,7 @@ public class ValidationResult {
   }
 
   /** Добавляет ошибку проверки с фактическим значением и допустимыми границами.
+   *
    * @param field проверяемое поле
    * @param message описание ошибки
    * @param actual фактическое значение
@@ -39,9 +41,11 @@ public class ValidationResult {
   }
 
   /** Добавляет ошибки из другого результата проверки.
+   *
    * @param validationResult результат, ошибки которого нужно скопировать
    */
   /** Добавляет независимую копию указанной ошибки.
+   *
    * @param error ошибка, которую нужно добавить
    */
   public void addError(ValidationError error) {
@@ -53,6 +57,7 @@ public class ValidationResult {
   }
 
   /** Проверяет, содержит ли результат ошибки.
+   *
    * @return true, если ошибок нет
    */
   public boolean isValid() {
