@@ -180,7 +180,8 @@ public class OpenApiConfig {
                       .forEach(
                           (method, operation) -> {
                             for (String status :
-                                List.of("400", "401", "403", "404", "405", "406", "409", "415", "500")) {
+                                List.of(
+                                    "400", "401", "403", "404", "405", "406", "409", "415", "500")) {
                               operation.getResponses().remove(status);
                             }
                             addRequestExample(path, method.name(), operation);
