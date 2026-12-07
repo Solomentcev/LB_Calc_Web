@@ -60,6 +60,7 @@ public class ALSService {
   private final SizeBounds sizeBounds;
 
   /** Создаёт сервис управления агрегатами АКХ и их вложенными модулями.
+   *
    * @param alsRepository репозиторий АКХ
    * @param lbRepository репозиторий модулей LB
    * @param lcRepository репозиторий модулей LC
