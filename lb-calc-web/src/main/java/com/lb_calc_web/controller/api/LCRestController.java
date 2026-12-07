@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -97,10 +98,22 @@ public class LCRestController {
         dto != null && dto.getFunctionalConfiguration() != null
             ? dto.getFunctionalConfiguration().getDisplay()
             : null);
+    dto.setId(0L);
     LC domain = LCDtoMapper.toDomain(dto, sizeBounds);
     LCDTO saved = LCDtoMapper.toDto(lcService.saveLC(domain));
     return ResponseEntity.status(HttpStatus.CREATED)
         .body(ApiResponse.success("LC успешно сохранён", saved));
+  }
+
+  /** Обновляет существующую конфигурацию LC. */
+  @PutMapping("/{id}")
+  @Operation(summary = "Обновить LC")
+  public ResponseEntity<ApiResponse<LCDTO>> updateLC(
+      @PathVariable @Positive Long id, @RequestBody @Valid LCDTO dto) {
+
+    dto.setId(id);
+    LCDTO saved = LCDtoMapper.toDto(lcService.saveLC(LCDtoMapper.toDomain(dto, sizeBounds)));
+    return ResponseEntity.ok(ApiResponse.success("LC успешно обновлён", saved));
   }
 
   /** Удаляет LC из каталога, если он не используется в ALS. */
