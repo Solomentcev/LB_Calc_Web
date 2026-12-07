@@ -85,7 +85,9 @@ public class ProjectEntity {
   private List<ProjectALSEntity> alsEntries = new ArrayList<>();
 
   /** Конструктор для JPA. */
-  public ProjectEntity() {}
+  public ProjectEntity() {
+    // Конструктор необходим JPA для создания сущности.
+  }
 
   /**
    * Возвращает идентификатор проекта.

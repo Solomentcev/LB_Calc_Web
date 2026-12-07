@@ -145,7 +145,9 @@ public class ALSEntity {
   private List<ALSModuleEntity> modules = new ArrayList<>();
 
   /** Конструктор для JPA. */
-  public ALSEntity() {}
+  public ALSEntity() {
+    // Конструктор необходим JPA для создания сущности.
+  }
 
   public Long getId() {
     return id;

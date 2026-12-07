@@ -63,7 +63,9 @@ public class LCEntity extends ModuleEntity {
   private PrinterPurpose printerPurpose = PrinterPurpose.ABSENT;
 
   /** Конструктор без аргументов для создания экземпляра средствами фреймворка. */
-  protected LCEntity() {}
+  protected LCEntity() {
+    // Конструктор необходим JPA для создания сущности.
+  }
 
   /** Создаёт новую JPA-сущность LC для заполнения маппером. */
   public static LCEntity create() {

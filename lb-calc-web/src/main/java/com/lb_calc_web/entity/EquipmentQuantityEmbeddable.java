@@ -15,7 +15,9 @@ public class EquipmentQuantityEmbeddable {
   private int quantity;
 
   /** Конструктор без аргументов для создания экземпляра средствами фреймворка. */
-  protected EquipmentQuantityEmbeddable() {}
+  protected EquipmentQuantityEmbeddable() {
+    // Конструктор необходим JPA для создания сущности.
+  }
 
   public EquipmentQuantityEmbeddable(EquipmentEntity equipment, int quantity) {
     this.equipment = Objects.requireNonNull(equipment, "Модель оборудования не должна быть null");

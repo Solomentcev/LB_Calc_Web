@@ -98,7 +98,9 @@ public class LCDTO {
   @JsonIgnore private String stringLCImage;
 
   /** Конструктор без аргументов для создания экземпляра средствами фреймворка. */
-  public LCDTO() {}
+  public LCDTO() {
+    // Конструктор необходим для создания DTO при десериализации JSON.
+  }
 
   public Long getId() {
     return id;

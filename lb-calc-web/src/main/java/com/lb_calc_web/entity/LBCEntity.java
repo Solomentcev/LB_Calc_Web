@@ -63,7 +63,9 @@ public class LBCEntity extends StorageModuleEntity {
   private PrinterPurpose printerPurpose = PrinterPurpose.ABSENT;
 
   /** Конструктор без аргументов для создания экземпляра средствами фреймворка. */
-  protected LBCEntity() {}
+  protected LBCEntity() {
+    // Конструктор необходим JPA для создания сущности.
+  }
 
   /** Создаёт новую JPA-сущность LBC для заполнения маппером. */
   public static LBCEntity create() {

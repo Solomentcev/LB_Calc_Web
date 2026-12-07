@@ -61,8 +61,9 @@ public class ProjectALSEntity {
   private int quantity;
 
   /** Конструктор для JPA. */
-  /** Конструктор без аргументов для создания экземпляра средствами фреймворка. */
-  public ProjectALSEntity() {}
+  public ProjectALSEntity() {
+    // Конструктор необходим JPA для создания сущности.
+  }
 
   /**
    * Возвращает идентификатор связи.

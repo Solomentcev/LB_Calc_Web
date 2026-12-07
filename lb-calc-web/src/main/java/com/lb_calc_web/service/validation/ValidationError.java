@@ -11,7 +11,9 @@ public class ValidationError {
   private Object maxValue;
 
   /** Конструктор без аргументов для создания экземпляра средствами фреймворка. */
-  public ValidationError() {}
+  public ValidationError() {
+    // Конструктор используется при формировании ответа валидации.
+  }
 
   public ValidationError(
       String field, String message, Object actualValue, Object minValue, Object maxValue) {

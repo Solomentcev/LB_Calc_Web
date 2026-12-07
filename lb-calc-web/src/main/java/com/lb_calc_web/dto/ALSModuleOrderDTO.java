@@ -35,7 +35,9 @@ public class ALSModuleOrderDTO {
   private Integer index;
 
   /** Конструктор без аргументов для создания экземпляра средствами фреймворка. */
-  public ALSModuleOrderDTO() {}
+  public ALSModuleOrderDTO() {
+    // Конструктор необходим для создания DTO при десериализации JSON.
+  }
 
   public ALSModuleOrderDTO(String type, int index) {
     this.type = type;

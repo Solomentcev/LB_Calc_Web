@@ -59,8 +59,9 @@ public class ALSModuleEntity {
   private int moduleOrder;
 
   /** Конструктор для JPA. */
-  /** Конструктор без аргументов для создания экземпляра средствами фреймворка. */
-  public ALSModuleEntity() {}
+  public ALSModuleEntity() {
+    // Конструктор необходим JPA для создания сущности.
+  }
 
   public Long getId() {
     return id;

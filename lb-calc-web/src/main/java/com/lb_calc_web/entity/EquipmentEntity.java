@@ -50,7 +50,9 @@ public class EquipmentEntity {
   private int depth;
 
   /** Конструктор без аргументов для создания экземпляра средствами фреймворка. */
-  protected EquipmentEntity() {}
+  protected EquipmentEntity() {
+    // Конструктор необходим JPA для создания сущности.
+  }
 
   /** Создаёт новую сущность каталога оборудования для заполнения маппером. */
   public static EquipmentEntity create() {

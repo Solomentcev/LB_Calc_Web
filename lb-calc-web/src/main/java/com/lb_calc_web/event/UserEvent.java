@@ -8,7 +8,9 @@ public class UserEvent {
   private String email;
 
   /** Конструктор без аргументов для создания экземпляра средствами фреймворка. */
-  public UserEvent() {}
+  public UserEvent() {
+    // Конструктор необходим для десериализации события.
+  }
 
   public UserEvent(UserEventType type, Long userId, String email) {
     this.type = type;

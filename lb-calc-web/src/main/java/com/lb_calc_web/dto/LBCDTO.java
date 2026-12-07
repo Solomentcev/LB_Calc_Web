@@ -128,7 +128,9 @@ public class LBCDTO {
   @JsonIgnore private String stringLBCImage;
 
   /** Конструктор без аргументов для создания экземпляра средствами фреймворка. */
-  public LBCDTO() {}
+  public LBCDTO() {
+    // Конструктор необходим для создания DTO при десериализации JSON.
+  }
 
   public Long getId() {
     return id;

@@ -24,7 +24,9 @@ public class LoginRequest {
   private String password;
 
   /** Конструктор без аргументов для создания экземпляра средствами фреймворка. */
-  public LoginRequest() {}
+  public LoginRequest() {
+    // Конструктор необходим для создания DTO при десериализации JSON.
+  }
 
   public LoginRequest(String email, String password) {
     this.email = email;

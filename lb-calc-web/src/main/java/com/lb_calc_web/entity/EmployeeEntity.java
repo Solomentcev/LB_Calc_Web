@@ -62,8 +62,9 @@ public class EmployeeEntity {
   private boolean active = true;
 
   /** Конструктор для JPA. */
-  /** Конструктор без аргументов для создания экземпляра средствами фреймворка. */
-  public EmployeeEntity() {}
+  public EmployeeEntity() {
+    // Конструктор необходим JPA для создания сущности.
+  }
 
   public Long getId() {
     return id;

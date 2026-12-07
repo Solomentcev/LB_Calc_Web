@@ -49,7 +49,9 @@ public class EmployeeDTO {
   private Role role;
 
   /** Конструктор без аргументов для создания экземпляра средствами фреймворка. */
-  public EmployeeDTO() {}
+  public EmployeeDTO() {
+    // Конструктор необходим для создания DTO при десериализации JSON.
+  }
 
   public Long getId() {
     return id;

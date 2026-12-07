@@ -407,7 +407,7 @@ public class OpenApiConfig {
                 : parameterizedType.getActualTypeArguments()[0];
         return new ArraySchema().items(dataSchema(itemType));
       }
-      if (rawType instanceof Class<?> rawClass && java.util.Map.class.isAssignableFrom(rawClass)) {
+      if (rawType instanceof Class<?> rawClass && Map.class.isAssignableFrom(rawClass)) {
         return new Schema<>().type("object");
       }
       return dataSchema(rawType);

@@ -70,11 +70,11 @@ public class ALSRestController {
         ApiResponse.success(ALSDtoMapper.toDto(alsService.createALS(), sizeBounds)));
   }
 
+  /** Создаёт конфигурацию ALS из переданных данных. */
   @PostMapping
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "201",
       description = "ALS создана")
-  /** Создаёт конфигурацию ALS из переданных данных. */
   @Operation(summary = "Создать ALS")
   public ResponseEntity<ApiResponse<ALSDTO>> createALS(@RequestBody @Valid ALSDTO dto) {
 
