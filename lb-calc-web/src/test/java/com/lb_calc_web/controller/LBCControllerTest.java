@@ -51,8 +51,8 @@ class LBCControllerTest {
         );
         LBC configured = createLbc(Map.of(display, 1));
 
-        when(lbcService.createLBC()).thenReturn(configured);
         when(equipmentService.findAll()).thenReturn(List.of(display));
+        when(lbcService.createLBC(List.of(display))).thenReturn(configured);
 
         LBCController controller = new LBCController(lbcService, equipmentService,
                 TestDataFactory.createSizeBounds());
