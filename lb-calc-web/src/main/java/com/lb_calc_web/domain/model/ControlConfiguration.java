@@ -17,6 +17,11 @@ public class ControlConfiguration {
   private FunctionalConfiguration functionalConfiguration;
   private final Map<Equipment, Integer> equipment;
 
+  /** Создаёт конфигурацию управления и проверяет состав оборудования.
+   *
+   * @param functionalConfiguration функциональные возможности модуля
+   * @param equipment выбранные модели оборудования и их количество
+   */
   public ControlConfiguration(
       FunctionalConfiguration functionalConfiguration, Map<Equipment, Integer> equipment) {
     this.functionalConfiguration =
