@@ -68,7 +68,7 @@ public final class CatalogSpecifications {
       return null;
     }
     String field =
-    switch (value) {
+        switch (value) {
       case PIN -> "accessPin";
       case RFID -> "accessRfid";
       case BAR_CODE -> "accessBarCode";
