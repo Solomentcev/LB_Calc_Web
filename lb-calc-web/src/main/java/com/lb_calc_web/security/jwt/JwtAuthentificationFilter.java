@@ -48,7 +48,10 @@ public class JwtAuthentificationFilter extends OncePerRequestFilter {
   @Override
   protected boolean shouldNotFilter(HttpServletRequest request) {
     String uri = request.getRequestURI();
-    return "/api/v1/refresh".equals(uri) || "/api/v1/logout".equals(uri);
+    return "/api/v1/login".equals(uri)
+        || "/api/v1/registration".equals(uri)
+        || "/api/v1/refresh".equals(uri)
+        || "/api/v1/logout".equals(uri);
   }
 
   /** Извлекает токен запроса, восстанавливает аутентификацию и продолжает цепочку фильтров. */
@@ -170,7 +173,7 @@ public class JwtAuthentificationFilter extends OncePerRequestFilter {
 
     String header = request.getHeader("Authorization");
 
-    if (header != null && header.startsWith("Bearer ")) {
+    if (header != null && header.regionMatches(true, 0, "Bearer ", 0, 7)) {
 
       String value = header.substring(7).trim();
 
