@@ -57,6 +57,7 @@ public abstract class ModuleEntity {
   private Colors colorDoor;
 
   /** Конструктор для JPA. */
+  /** Конструктор без аргументов для создания экземпляра средствами фреймворка. */
   protected ModuleEntity() {}
 
   public Long getId() {

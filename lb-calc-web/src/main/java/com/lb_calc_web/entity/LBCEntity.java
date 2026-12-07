@@ -62,6 +62,7 @@ public class LBCEntity extends StorageModuleEntity {
   @Column(name = "printer_purpose", nullable = false, length = 50)
   private PrinterPurpose printerPurpose = PrinterPurpose.ABSENT;
 
+  /** Конструктор без аргументов для создания экземпляра средствами фреймворка. */
   protected LBCEntity() {}
 
   /** Создаёт новую JPA-сущность LBC для заполнения маппером. */

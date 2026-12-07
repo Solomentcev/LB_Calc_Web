@@ -10,6 +10,7 @@ public class ValidationError {
   private Object minValue;
   private Object maxValue;
 
+  /** Конструктор без аргументов для создания экземпляра средствами фреймворка. */
   public ValidationError() {}
 
   public ValidationError(

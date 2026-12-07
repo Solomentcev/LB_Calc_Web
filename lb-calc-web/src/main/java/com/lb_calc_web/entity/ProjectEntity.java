@@ -246,6 +246,7 @@ public class ProjectEntity {
    * @param als сохраняемая конфигурация ALS
    * @param quantity количество экземпляров
    */
+  @SuppressWarnings("PMD.CompareObjectsWithEquals")
   public void addAlsEntry(ALSEntity als, int quantity) {
     ALSEntity target = Objects.requireNonNull(als, "ALS не должна быть null");
 

@@ -56,6 +56,7 @@ public abstract class StorageModuleEntity extends ModuleEntity {
   private int depthCell;
 
   /** Конструктор для JPA. */
+  /** Конструктор без аргументов для создания экземпляра средствами фреймворка. */
   protected StorageModuleEntity() {}
 
   public TypeLb getType() {

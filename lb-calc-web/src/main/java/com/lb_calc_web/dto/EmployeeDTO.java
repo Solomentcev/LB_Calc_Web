@@ -48,6 +48,7 @@ public class EmployeeDTO {
   @Schema(description = "Роль сотрудника.", accessMode = Schema.AccessMode.READ_ONLY)
   private Role role;
 
+  /** Конструктор без аргументов для создания экземпляра средствами фреймворка. */
   public EmployeeDTO() {}
 
   public Long getId() {

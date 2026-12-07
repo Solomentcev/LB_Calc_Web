@@ -263,6 +263,7 @@ public class ALSService {
   }
 
   /** Выполняет persistence-сценарий для уже проверенной доменной конфигурации. */
+  @SuppressWarnings("PMD.CompareObjectsWithEquals")
   private ALS persistALS(
       ALS requested,
       ALS domain,

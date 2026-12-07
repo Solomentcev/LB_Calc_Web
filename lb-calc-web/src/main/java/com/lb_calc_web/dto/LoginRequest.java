@@ -23,6 +23,7 @@ public class LoginRequest {
       accessMode = Schema.AccessMode.WRITE_ONLY)
   private String password;
 
+  /** Конструктор без аргументов для создания экземпляра средствами фреймворка. */
   public LoginRequest() {}
 
   public LoginRequest(String email, String password) {

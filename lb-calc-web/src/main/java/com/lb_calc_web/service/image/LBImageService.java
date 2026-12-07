@@ -230,7 +230,6 @@ public final class LBImageService {
     g2d.dispose();
   }
 
-  /** Формирует изображение LB для представления. */
   /** Создаёт PNG-файл изображения модуля хранения LB. */
   public static byte[] getBytesArrayLBImage(LB lb) {
     logger.debug("Выполнение getBytesArrayLBImage: lbId={}", lb == null ? null : lb.getId());

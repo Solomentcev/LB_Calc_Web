@@ -34,6 +34,7 @@ public class ALSModuleOrderDTO {
   @NotNull(message = "Укажите индекс модуля")
   private Integer index;
 
+  /** Конструктор без аргументов для создания экземпляра средствами фреймворка. */
   public ALSModuleOrderDTO() {}
 
   public ALSModuleOrderDTO(String type, int index) {

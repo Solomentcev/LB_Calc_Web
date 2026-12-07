@@ -7,6 +7,7 @@ public class UserEvent {
   private Long userId;
   private String email;
 
+  /** Конструктор без аргументов для создания экземпляра средствами фреймворка. */
   public UserEvent() {}
 
   public UserEvent(UserEventType type, Long userId, String email) {

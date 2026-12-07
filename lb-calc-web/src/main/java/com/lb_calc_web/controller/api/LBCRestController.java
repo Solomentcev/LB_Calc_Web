@@ -19,13 +19,13 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
+/** REST-контроллер операций с комбинированными модулями LBC. */
 @RestController
 @Validated
 @RequestMapping("/api/v1/lbcs")
 @PreAuthorize("isAuthenticated()")
 @Tag(name = "LBC", description = "REST API комбинированных модулей LBC")
 @SecurityRequirement(name = "bearerAuth")
-/** REST-контроллер операций с комбинированными модулями LBC. */
 public class LBCRestController {
 
   private final LBCService lbcService;

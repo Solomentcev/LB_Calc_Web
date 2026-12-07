@@ -64,6 +64,7 @@ public class AuthService {
    *
    * <p>Главный объект здесь — EmployeePrincipal.
    */
+  @SuppressWarnings("PMD.PreserveStackTrace")
   public AuthTokens login(String email, String password) throws AuthException {
 
     EmployeePrincipal principal;

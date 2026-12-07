@@ -7,7 +7,7 @@ import com.lb_calc_web.domain.equipment.PaymentPurpose;
 import com.lb_calc_web.domain.equipment.PrinterPurpose;
 import jakarta.persistence.*;
 import java.util.ArrayList;
-import java.util.Collections;
+import Collections;
 import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
@@ -402,6 +402,7 @@ public class ALSEntity {
    * Сравнивает идентичность модулей с учётом того, что ID теперь уникален только внутри таблицы
    * конкретного типа.
    */
+  @SuppressWarnings("PMD.CompareObjectsWithEquals")
   private boolean isSameModuleIdentity(ModuleEntity current, ModuleEntity desired) {
     if (current == desired) {
       return true;

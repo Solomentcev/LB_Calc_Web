@@ -38,9 +38,9 @@ public class ALSRestController {
     this.sizeBounds = sizeBounds;
   }
 
+  /** Возвращает список конфигураций ALS. */
   @GetMapping
   @Operation(summary = "Получить список ALS")
-  /** Возвращает список конфигураций ALS. */
   public ResponseEntity<ApiResponse<List<ALSDTO>>> getAllALS() {
 
     List<ALSDTO> alsList =
@@ -51,9 +51,9 @@ public class ALSRestController {
     return ResponseEntity.ok(ApiResponse.success("ALS list fetched successfully", alsList));
   }
 
+  /** Возвращает конфигурацию ALS по идентификатору. */
   @GetMapping("/{id}")
   @Operation(summary = "Получить ALS по ID")
-  /** Возвращает конфигурацию ALS по идентификатору. */
   public ResponseEntity<ApiResponse<ALSDTO>> getALSById(@PathVariable @Positive Long id) {
 
     ALSDTO als = ALSDtoMapper.toDto(alsService.findById(id), sizeBounds);
@@ -61,9 +61,9 @@ public class ALSRestController {
     return ResponseEntity.ok(ApiResponse.success(als));
   }
 
+  /** Возвращает шаблон новой конфигурации ALS. */
   @GetMapping("/create")
   @Operation(summary = "Получить шаблон ALS")
-  /** Создаёт конфигурацию ALS из переданных данных. */
   public ResponseEntity<ApiResponse<ALSDTO>> createALS() {
 
     return ResponseEntity.ok(
@@ -74,8 +74,8 @@ public class ALSRestController {
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "201",
       description = "ALS создана")
-  @Operation(summary = "Создать ALS")
   /** Создаёт конфигурацию ALS из переданных данных. */
+  @Operation(summary = "Создать ALS")
   public ResponseEntity<ApiResponse<ALSDTO>> createALS(@RequestBody @Valid ALSDTO dto) {
 
     dto.setId(0L);
@@ -87,9 +87,9 @@ public class ALSRestController {
     return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success(saved));
   }
 
+  /** Обновляет сохранённую конфигурацию ALS. */
   @PutMapping("/{id}")
   @Operation(summary = "Обновить ALS")
-  /** Обновляет сохранённую конфигурацию ALS. */
   public ResponseEntity<ApiResponse<ALSDTO>> updateALS(
       @PathVariable @Positive Long id, @RequestBody @Valid ALSDTO dto) {
 
@@ -102,9 +102,9 @@ public class ALSRestController {
     return ResponseEntity.ok(ApiResponse.success(saved));
   }
 
+  /** Удаляет конфигурацию ALS по идентификатору. */
   @DeleteMapping("/{id}")
   @Operation(summary = "Удалить ALS")
-  /** Удаляет конфигурацию ALS по идентификатору. */
   public ResponseEntity<ApiResponse<Void>> deleteALS(@PathVariable @Positive Long id) {
 
     alsService.deleteALS(id);

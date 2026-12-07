@@ -61,6 +61,7 @@ public class ProjectALSEntity {
   private int quantity;
 
   /** Конструктор для JPA. */
+  /** Конструктор без аргументов для создания экземпляра средствами фреймворка. */
   public ProjectALSEntity() {}
 
   /**

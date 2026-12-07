@@ -14,6 +14,7 @@ public class EquipmentQuantityEmbeddable {
   @Column(nullable = false)
   private int quantity;
 
+  /** Конструктор без аргументов для создания экземпляра средствами фреймворка. */
   protected EquipmentQuantityEmbeddable() {}
 
   public EquipmentQuantityEmbeddable(EquipmentEntity equipment, int quantity) {

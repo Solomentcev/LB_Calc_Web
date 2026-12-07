@@ -49,6 +49,7 @@ public class EquipmentEntity {
   @Column(nullable = false)
   private int depth;
 
+  /** Конструктор без аргументов для создания экземпляра средствами фреймворка. */
   protected EquipmentEntity() {}
 
   /** Создаёт новую сущность каталога оборудования для заполнения маппером. */

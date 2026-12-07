@@ -144,7 +144,8 @@ public class ProjectExcelExportService {
 
     List<Module> modules = als.getModules();
 
-    Row identityRow = sheet.createRow(rowIndex++);
+    Row identityRow = sheet.createRow(rowIndex);
+    rowIndex++;
     createCell(identityRow, 0, "ID АКХ", styles.label);
     createCell(identityRow, 1, value(als.getId()), styles.cell);
     createCell(identityRow, 2, "Количество", styles.label);
@@ -154,7 +155,8 @@ public class ProjectExcelExportService {
     createCell(identityRow, 6, "Модулей", styles.label);
     createCell(identityRow, 7, value(modules.size()), styles.cell);
 
-    Row dimensionsRow = sheet.createRow(rowIndex++);
+    Row dimensionsRow = sheet.createRow(rowIndex);
+    rowIndex++;
     createCell(dimensionsRow, 0, "Габариты", styles.label);
     createCell(
         dimensionsRow,
@@ -179,7 +181,8 @@ public class ProjectExcelExportService {
         als == null ? null : als.getId(),
         rowIndex);
 
-    Row header = sheet.createRow(rowIndex++);
+    Row header = sheet.createRow(rowIndex);
+    rowIndex++;
     createCell(header, 0, "Модуль", styles.tableHeader);
     merge(sheet, header.getRowNum(), 0, 1);
     createCell(header, 2, "Описание", styles.tableHeader);
@@ -228,7 +231,8 @@ public class ProjectExcelExportService {
         description,
         rowIndex);
 
-    Row row = sheet.createRow(rowIndex++);
+    Row row = sheet.createRow(rowIndex);
+    rowIndex++;
     row.setHeightInPoints(42);
     createCell(row, 0, moduleName, styles.wrap);
     merge(sheet, row.getRowNum(), 0, 1);
@@ -261,7 +265,8 @@ public class ProjectExcelExportService {
   private int addSection(Sheet sheet, String title, Styles styles, int rowIndex) {
     logger.debug("Выполнение addSection: title={}, rowIndex={}", title, rowIndex);
 
-    Row row = sheet.createRow(rowIndex++);
+    Row row = sheet.createRow(rowIndex);
+    rowIndex++;
     createCell(row, 0, title, styles.section);
     merge(sheet, row.getRowNum(), 0, COLUMN_COUNT - 1);
     row.setHeightInPoints(22);
@@ -271,7 +276,8 @@ public class ProjectExcelExportService {
   private int addInfo(Sheet sheet, String label, String value, Styles styles, int rowIndex) {
     logger.debug("Выполнение addInfo: label={}, value={}, rowIndex={}", label, value, rowIndex);
 
-    Row row = sheet.createRow(rowIndex++);
+    Row row = sheet.createRow(rowIndex);
+    rowIndex++;
     createCell(row, 0, label, styles.label);
     merge(sheet, row.getRowNum(), 0, 1);
     createCell(row, 2, value, styles.wrap);

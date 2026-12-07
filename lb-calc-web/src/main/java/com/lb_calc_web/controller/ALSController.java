@@ -334,7 +334,6 @@ public class ALSController extends BaseCatalogController {
     return "lbcs/lbc";
   }
 
-  /** Заменяет текущий control-модуль на новый LBC. */
   /** Преобразует LBC в LC и отдельный LB в каталожной конфигурации ALS. */
   @PostMapping("/{alsId}/replaceLC")
   public String replaceLBCWithLC(@PathVariable Long alsId) {

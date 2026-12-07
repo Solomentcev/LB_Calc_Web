@@ -147,6 +147,7 @@ public class ALSDTO {
 
   @JsonIgnore private String stringALSImage;
 
+  /** Конструктор без аргументов для создания экземпляра средствами фреймворка. */
   public ALSDTO() {}
 
   public Long getId() {
