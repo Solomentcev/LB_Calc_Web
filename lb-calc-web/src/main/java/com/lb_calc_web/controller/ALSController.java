@@ -153,8 +153,9 @@ public class ALSController extends BaseCatalogController {
         lb.setInstanceId(lbId);
         try {
             LB replacement = LBDtoMapper.toDomain(lb, sizeBounds);
-            als = alsService.replaceLB(als.copy(), lbId, replacement);
-            alsService.validatePreparedForSave(als);
+            ALS candidate = alsService.replaceLB(als.copy(), lbId, replacement);
+            alsService.validatePreparedForSave(candidate);
+            als = candidate;
             lb = LBDtoMapper.toDto(replacement, sizeBounds);
         } catch (ValidationSizeException exception) {
             model.addAttribute("errors", ValidationErrorFormatter.format(exception.getValidationResult()));
@@ -257,8 +258,10 @@ public class ALSController extends BaseCatalogController {
         lc.setId(lcId);
         try {
             LC replacement = LCDtoMapper.toDomain(lc, sizeBounds);
-            source = alsService.replaceControlModule(source.copy(), replacement);
-            alsService.validatePreparedForSave(source);
+            com.lb_calc_web.domain.model.ALS candidate =
+                    alsService.replaceControlModule(source.copy(), replacement);
+            alsService.validatePreparedForSave(candidate);
+            source = candidate;
             lc = LCDtoMapper.toDto(replacement, sizeBounds);
         } catch (ValidationSizeException exception) {
             model.addAttribute("errors", ValidationErrorFormatter.format(exception.getValidationResult()));
@@ -333,8 +336,10 @@ public class ALSController extends BaseCatalogController {
         lbc.setId(lbcId);
         try {
             LBC replacement = LBCDtoMapper.toDomain(lbc, sizeBounds);
-            source = alsService.replaceControlModule(source.copy(), replacement);
-            alsService.validatePreparedForSave(source);
+            com.lb_calc_web.domain.model.ALS candidate =
+                    alsService.replaceControlModule(source.copy(), replacement);
+            alsService.validatePreparedForSave(candidate);
+            source = candidate;
             lbc = LBCDtoMapper.toDto(replacement, sizeBounds);
         } catch (ValidationSizeException exception) {
             model.addAttribute("errors", ValidationErrorFormatter.format(exception.getValidationResult()));
