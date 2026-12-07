@@ -26,6 +26,21 @@ public class LBC extends StorageModule implements ControlModule {
   private int storageCellsBelow;
   private int displayTop = -1;
 
+  /** Создаёт комбинированный модуль хранения и управления LBC.
+   * @param height высота корпуса, мм
+   * @param width ширина корпуса, мм
+   * @param depth глубина корпуса, мм
+   * @param upperFrame высота верхней рамы, мм
+   * @param bottomFrame высота нижней рамы, мм
+   * @param colorBody цвет корпуса
+   * @param colorDoor цвет дверей
+   * @param typeLb конструктивный тип LB/LBC
+   * @param countCells количество складских ячеек
+   * @param directionDoorOpening направление открытия дверей
+   * @param doorThickness толщина дверей, мм
+   * @param controlConfiguration функциональные назначения и оборудование
+   * @param bounds общие геометрические ограничения
+   */
   public LBC(
       int height,
       int width,
@@ -155,12 +170,12 @@ public class LBC extends StorageModule implements ControlModule {
     int count = getCountCells();
     long usableHeight = (long) getHeight() - getUpperFrame() - getBottomFrame();
     long shelfTotal = (long) count * getShelfThickness();
-    long compartmentHeight = usableHeight - shelfTotal;
+    final long compartmentHeight = usableHeight - shelfTotal;
 
     Equipment display = getDisplay();
     long equipmentWidth =
         getEquipment().keySet().stream().mapToLong(Equipment::getWidth).max().orElse(0);
-    long equipmentHeight =
+    final long equipmentHeight =
         getEquipment().keySet().stream().mapToLong(Equipment::getHeight).max().orElse(0);
 
     technicalCellWidth =
