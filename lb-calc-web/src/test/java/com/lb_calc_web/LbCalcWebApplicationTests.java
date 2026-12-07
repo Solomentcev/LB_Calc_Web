@@ -77,6 +77,12 @@ class LbCalcWebApplicationTests {
                 .andExpect(jsonPath("$.components.schemas.ALSDTO.properties.width.readOnly").value(true))
                 .andExpect(jsonPath("$.components.schemas.ALSDTO.properties.countCells.readOnly").value(true))
                 .andExpect(jsonPath("$.components.schemas.ProjectDTO.required").value(
-                        org.hamcrest.Matchers.hasItems("name", "company")));
+                        org.hamcrest.Matchers.hasItems("name", "company")))
+                .andExpect(jsonPath("$.paths['/api/v1/projects/{id}'].get.parameters[0].schema.minimum")
+                        .value(1))
+                .andExpect(jsonPath("$.paths['/api/v1/projects/{id}/export'].post.responses['200'].content['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'].schema.format")
+                        .value("binary"))
+                .andExpect(jsonPath("$.paths['/api/v1/projects/{id}/export'].post.responses['409']")
+                        .doesNotExist());
     }
 }
