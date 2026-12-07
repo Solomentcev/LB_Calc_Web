@@ -3,7 +3,6 @@ package com.lb_calc_web.service.image;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import com.lb_calc_web.domain.attributes.Colors;
 import com.lb_calc_web.domain.attributes.DirectionDoorOpening;
 import com.lb_calc_web.domain.model.LB;
 

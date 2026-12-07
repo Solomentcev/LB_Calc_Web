@@ -22,7 +22,6 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import org.springframework.test.web.servlet.MockMvc;
 

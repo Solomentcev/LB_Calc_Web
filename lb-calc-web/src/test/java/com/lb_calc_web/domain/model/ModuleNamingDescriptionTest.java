@@ -1,7 +1,6 @@
 package com.lb_calc_web.domain.model;
 
 import com.lb_calc_web.TestDataFactory;
-import com.lb_calc_web.mapper.dto.ALSDtoMapper;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
