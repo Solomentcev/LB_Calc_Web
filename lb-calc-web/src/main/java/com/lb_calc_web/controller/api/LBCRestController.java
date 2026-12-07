@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -92,10 +93,23 @@ public class LBCRestController {
    * @return REST-ответ с сохранённым модулем
    */
   public ResponseEntity<ApiResponse<LBCDTO>> saveLBC(@RequestBody @Valid LBCDTO dto) {
+    dto.setId(0L);
     LBC domain = LBCDtoMapper.toDomain(dto, sizeBounds);
     LBCDTO saved = LBCDtoMapper.toDto(lbcService.saveLBC(domain), null);
     return ResponseEntity.status(HttpStatus.CREATED)
         .body(ApiResponse.success("LBC успешно сохранён", saved));
+  }
+
+  /** Обновляет существующую конфигурацию LBC. */
+  @PutMapping("/{id}")
+  @Operation(summary = "Обновить LBC")
+  public ResponseEntity<ApiResponse<LBCDTO>> updateLBC(
+      @PathVariable @Positive Long id, @RequestBody @Valid LBCDTO dto) {
+
+    dto.setId(id);
+    LBC domain = LBCDtoMapper.toDomain(dto, sizeBounds);
+    LBCDTO saved = LBCDtoMapper.toDto(lbcService.saveLBC(domain), null);
+    return ResponseEntity.ok(ApiResponse.success("LBC успешно обновлён", saved));
   }
 
   /** Удаляет LBC из каталога, если он не используется в ALS. */
