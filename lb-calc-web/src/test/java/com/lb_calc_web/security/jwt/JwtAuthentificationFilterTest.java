@@ -3,6 +3,7 @@ package com.lb_calc_web.security.jwt;
 import com.lb_calc_web.domain.attributes.Role;
 import com.lb_calc_web.security.EmployeePrincipal;
 import com.lb_calc_web.security.EmployeeUserDetailsService;
+import com.lb_calc_web.service.AuthService;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.impl.DefaultClaims;
@@ -24,6 +25,7 @@ class JwtAuthentificationFilterTest {
 
     private JwtService jwtService;
     private EmployeeUserDetailsService employeeUserDetailsService;
+    private AuthService authService;
     private JwtAuthentificationFilter filter;
     private FilterChain chain;
 
@@ -31,11 +33,12 @@ class JwtAuthentificationFilterTest {
     void setUp() {
         jwtService = mock(JwtService.class);
         employeeUserDetailsService = mock(EmployeeUserDetailsService.class);
-        filter =
-                new JwtAuthentificationFilter(
-                        jwtService,
-                        employeeUserDetailsService
-                );
+        authService = mock(AuthService.class);
+        filter = new JwtAuthentificationFilter(
+                jwtService,
+                employeeUserDetailsService,
+                authService
+        );
         chain = mock(FilterChain.class);
         SecurityContextHolder.clearContext();
     }
@@ -156,35 +159,18 @@ class JwtAuthentificationFilterTest {
                 "refresh-ok"
         );
 
-        Claims refreshClaims =
-                claims(
-                        "rest@test.local",
-                        "refresh",
-                        new Date(
-                                System.currentTimeMillis()
-                                        + 60_000
-                        )
-                );
-
-        EmployeePrincipal principal =
-                principal("rest@test.local");
+        EmployeePrincipal principal = principal("rest@test.local");
+        when(authService.refresh("refresh-ok")).thenAnswer(invocation -> {
+            SecurityContextHolder.getContext().setAuthentication(
+                    new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(
+                            principal, null, principal.getAuthorities()));
+            return new AuthTokens("new-access", "new-refresh");
+        });
 
         when(jwtService.getAccessClaims("access-expired"))
                 .thenThrow(
                         new JwtException("expired")
                 );
-        when(jwtService.getRefreshClaims("refresh-ok"))
-                .thenReturn(refreshClaims);
-        when(jwtService.isRefresh(refreshClaims))
-                .thenReturn(true);
-        when(jwtService.isExpired(refreshClaims))
-                .thenReturn(false);
-        when(employeeUserDetailsService.loadUserByUsername("rest@test.local"))
-                .thenReturn(principal);
-        when(jwtService.generateAccessToken(principal))
-                .thenReturn("new-access");
-        when(jwtService.generateRefreshToken(principal))
-                .thenReturn("new-refresh");
 
         filter.doFilter(request, response, chain);
 
@@ -223,35 +209,18 @@ class JwtAuthentificationFilterTest {
                 new Cookie("jwtRefresh", "refresh-ok")
         );
 
-        Claims refreshClaims =
-                claims(
-                        "web@test.local",
-                        "refresh",
-                        new Date(
-                                System.currentTimeMillis()
-                                        + 60_000
-                        )
-                );
-
-        EmployeePrincipal principal =
-                principal("web@test.local");
+        EmployeePrincipal principal = principal("web@test.local");
+        when(authService.refresh("refresh-ok")).thenAnswer(invocation -> {
+            SecurityContextHolder.getContext().setAuthentication(
+                    new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(
+                            principal, null, principal.getAuthorities()));
+            return new AuthTokens("new-access", "new-refresh");
+        });
 
         when(jwtService.getAccessClaims("access-expired"))
                 .thenThrow(
                         new JwtException("expired")
                 );
-        when(jwtService.getRefreshClaims("refresh-ok"))
-                .thenReturn(refreshClaims);
-        when(jwtService.isRefresh(refreshClaims))
-                .thenReturn(true);
-        when(jwtService.isExpired(refreshClaims))
-                .thenReturn(false);
-        when(employeeUserDetailsService.loadUserByUsername("web@test.local"))
-                .thenReturn(principal);
-        when(jwtService.generateAccessToken(principal))
-                .thenReturn("new-access");
-        when(jwtService.generateRefreshToken(principal))
-                .thenReturn("new-refresh");
         when(jwtService.generateAccessTokenCookie("new-access"))
                 .thenReturn(
                         new Cookie(
@@ -353,14 +322,10 @@ class JwtAuthentificationFilterTest {
                 .thenReturn(true);
         when(jwtService.isExpired(accessClaims))
                 .thenReturn(false);
-        when(jwtService.getRefreshClaims("refresh-ok"))
-                .thenReturn(refreshClaims);
-        when(jwtService.isRefresh(refreshClaims))
-                .thenReturn(true);
-        when(jwtService.isExpired(refreshClaims))
-                .thenReturn(false);
         when(employeeUserDetailsService.loadUserByUsername("disabled@test.local"))
                 .thenReturn(inactivePrincipal);
+        when(authService.refresh("refresh-ok"))
+                .thenThrow(new JwtException("Учётная запись деактивирована"));
 
         filter.doFilter(request, response, chain);
 
@@ -376,8 +341,7 @@ class JwtAuthentificationFilterTest {
                                         || "jwtRefresh".equals(cookie.getName()))
                         .allMatch(cookie -> cookie.getMaxAge() == 0)
         );
-        verify(jwtService, never()).generateAccessToken(inactivePrincipal);
-        verify(jwtService, never()).generateRefreshToken(inactivePrincipal);
+        verify(authService).refresh("refresh-ok");
         verify(chain).doFilter(request, response);
     }
 
@@ -400,7 +364,7 @@ class JwtAuthentificationFilterTest {
 
         when(jwtService.getAccessClaims("bad-access"))
                 .thenThrow(new JwtException("invalid"));
-        when(jwtService.getRefreshClaims("bad-refresh"))
+        when(authService.refresh("bad-refresh"))
                 .thenThrow(new JwtException("invalid"));
 
         filter.doFilter(request, response, chain);
