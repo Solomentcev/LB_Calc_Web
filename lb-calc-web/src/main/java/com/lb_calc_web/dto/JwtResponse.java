@@ -25,6 +25,10 @@ public class JwtResponse {
     return refreshToken;
   }
 
+  /** Создаёт DTO пары access и refresh токенов.
+   * @param accessToken токен доступа
+   * @param refreshToken токен обновления
+   */
   public JwtResponse(String accessToken, String refreshToken) {
     this.accessToken = accessToken;
     this.refreshToken = refreshToken;
