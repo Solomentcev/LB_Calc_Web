@@ -212,7 +212,8 @@ public class JwtService {
                 return false;
             }
 
-            return !isExpired(claims);
+            // parseClaimsStrict уже отклоняет просроченные токены.
+            return true;
 
         } catch (JwtException e) {
 
