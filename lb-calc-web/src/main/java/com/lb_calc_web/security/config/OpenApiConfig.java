@@ -63,7 +63,7 @@ import org.springframework.web.method.HandlerMethod;
     type = SecuritySchemeType.HTTP,
     scheme = "bearer",
     bearerFormat = "JWT",
-    description = "JWT access token. Передавать в заголовке Authorization: Bearer <token>.") 
+    description = "JWT access token. Передавать в заголовке Authorization: Bearer <token>.")
 @SecurityScheme(
     name = "jwtAccessCookie",
     type = SecuritySchemeType.APIKEY,
