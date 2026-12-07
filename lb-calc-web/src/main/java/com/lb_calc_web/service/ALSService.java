@@ -686,12 +686,11 @@ public class ALSService {
    * из представленной конфигурации.
    */
   private ALS preserveExistingModules(ALS existingALS, ALS restored) {
+    Objects.requireNonNull(restored, "Восстановленная ALS не должна быть null");
     logger.debug(
         "Выполнение preserveExistingModules: existingALSId={}, restoredId={}",
-        existingALS.getId(),
+        existingALS == null ? null : existingALS.getId(),
         restored.getId());
-
-    Objects.requireNonNull(restored, "Восстановленная ALS не должна быть null");
     if (existingALS == null) {
       return restored;
     }
