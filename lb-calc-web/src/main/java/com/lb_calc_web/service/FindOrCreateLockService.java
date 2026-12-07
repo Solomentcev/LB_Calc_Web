@@ -24,6 +24,9 @@ public class FindOrCreateLockService {
 
   private final EntityManager entityManager;
 
+  /** Создаёт сервис координации операций Find-or-Create через блокировку БД.
+   * @param entityManager менеджер JPA для получения блокировки
+   */
   public FindOrCreateLockService(EntityManager entityManager) {
     this.entityManager = Objects.requireNonNull(entityManager, "EntityManager не должен быть null");
   }
