@@ -4,15 +4,7 @@
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://pmd.sourceforge.net/ruleset/2.0.0 https://pmd.github.io/schema/ruleset_2_0_0.xsd">
     <description>
-        Стандартный набор PMD quickstart с точечными исключениями для особенностей проекта.
-        Параметризованные вызовы SLF4J не требуют предварительной проверки уровня логирования:
-        форматирование аргументов выполняется только при включённом уровне.
-        UnnecessaryConstructor исключено, поскольку пустые конструкторы DTO и JPA-сущностей
-        являются контрактом Jackson и JPA; их назначение документировано непосредственно в коде.
-        Проверки остальных правил quickstart остаются включёнными.
+        Стандартный набор правил PMD quickstart без исключений.
     </description>
-    <rule ref="rulesets/java/quickstart.xml">
-        <exclude name="GuardLogStatement"/>
-        <exclude name="UnnecessaryConstructor"/>
-    </rule>
+    <rule ref="rulesets/java/quickstart.xml"/>
 </ruleset>
