@@ -7,6 +7,7 @@ import java.util.Map;
 public interface ControlModule {
 
   /** Возвращает независимую копию конфигурации управляющего модуля.
+   *
    * @return независимая копия конфигурации управления
    */
   ControlConfiguration getControlConfiguration();
@@ -23,22 +24,26 @@ public interface ControlModule {
   }
 
   /** Возвращает состав оборудования управляющего модуля.
+   *
    * @return оборудование и его количество
    */
   Map<Equipment, Integer> getEquipment();
 
   /** Добавляет оборудование в управляющий модуль.
+   *
    * @param equipment добавляемое оборудование
    * @param quantity количество единиц оборудования
    */
   void addEquipment(Equipment equipment, int quantity);
 
   /** Удаляет указанное оборудование из управляющего модуля.
+   *
    * @param equipment удаляемое оборудование
    */
   void removeEquipment(Equipment equipment);
 
   /** Рассчитывает высоту, занимаемую установленным оборудованием.
+   *
    * @return высота оборудования в миллиметрах
    */
   int getEquipmentHeight();
