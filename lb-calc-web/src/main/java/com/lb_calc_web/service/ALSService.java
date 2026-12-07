@@ -601,9 +601,7 @@ public class ALSService {
         }
         ControlConfiguration fallback = existing.getControlModule().getControlConfiguration();
         ControlConfiguration configuration = restored.getControlModule().getControlConfiguration();
-        return configuration.equals(fallback)
-                || (configuration.getEquipment().isEmpty()
-                && configuration.getFunctionalConfiguration().equals(fallback.getFunctionalConfiguration()));
+        return configuration.canReuseEquipmentFrom(fallback);
     }
 
     /**
