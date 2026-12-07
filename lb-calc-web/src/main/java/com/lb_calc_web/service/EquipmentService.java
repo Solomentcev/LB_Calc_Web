@@ -100,9 +100,6 @@ public class EquipmentService {
         boolean wasDefault = false;
         if (equipment.getId() == null) {
             entity = EquipmentEntity.create();
-            entity.setDefaultModel(!equipmentRepository
-                    .existsByFunctionalTypeAndPurposeAndDefaultModelTrue(
-                            equipment.getFunctionalType(), equipment.getPurpose().toString()));
         } else {
             entity = equipmentRepository.findEntityById(equipment.getId());
             if (equipmentRepository.countModuleReferencesByEquipmentId(equipment.getId()) > 0
@@ -123,12 +120,7 @@ public class EquipmentService {
         EquipmentEntityMapper.updateEntity(equipment, entity);
         if (wasDefault && (previousType != entity.getFunctionalType()
                 || !previousPurpose.equals(entity.getPurpose()))) {
-            equipmentRepository.findFirstByFunctionalTypeAndPurposeOrderByIdAsc(
-                    previousType, previousPurpose
-            ).ifPresent(replacement -> {
-                replacement.setDefaultModel(true);
-                equipmentRepository.saveAndFlush(replacement);
-            });
+            promoteDefaultModel(previousType, previousPurpose);
         }
         if (!entity.isDefaultModel()
                 && !equipmentRepository.existsByFunctionalTypeAndPurposeAndDefaultModelTrue(
@@ -160,15 +152,20 @@ public class EquipmentService {
         equipmentRepository.flush();
 
         if (wasDefault) {
-            equipmentRepository.findFirstByFunctionalTypeAndPurposeOrderByIdAsc(
-                    functionalType, purpose
-            ).ifPresent(replacement -> {
-                replacement.setDefaultModel(true);
-                equipmentRepository.saveAndFlush(replacement);
-            });
+            promoteDefaultModel(functionalType, purpose);
         }
         logger.info("Модель оборудования удалена: id={}, functionalType={}, purpose={}",
                 id, functionalType, purpose);
+    }
+
+    /** Назначает первой доступной модели прежнего назначения статус модели по умолчанию. */
+    private void promoteDefaultModel(EquipmentFunctionalType functionalType, String purpose) {
+        logger.debug("Назначение модели по умолчанию: functionalType={}, purpose={}", functionalType, purpose);
+        equipmentRepository.findFirstByFunctionalTypeAndPurposeOrderByIdAsc(functionalType, purpose)
+                .ifPresent(replacement -> {
+                    replacement.setDefaultModel(true);
+                    equipmentRepository.saveAndFlush(replacement);
+                });
     }
 
     /** Проверяет, изменились ли характеристики модели, используемой в модулях. */
