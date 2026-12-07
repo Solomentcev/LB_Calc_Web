@@ -56,6 +56,11 @@ public class ProjectRestController {
   private final ProjectExcelExportService projectExcelExportService;
   private final SizeBounds sizeBounds;
 
+  /** Создаёт REST-контроллер проектов и экспорта их состава.
+   * @param projectService сервис управления проектами
+   * @param projectExcelExportService сервис экспорта проекта в Excel
+   * @param sizeBounds геометрические ограничения модулей
+   */
   public ProjectRestController(
       ProjectService projectService,
       ProjectExcelExportService projectExcelExportService,
