@@ -52,8 +52,11 @@ import org.springframework.web.method.HandlerMethod;
                 Refresh-Token и возвращает пару токенов в JSON.
 
                 REST-вход и обновление токенов возвращают токены в теле ответа;
-                MVC-вход использует HttpOnly cookie. Операции входа, регистрации,
-                обновления токена и выхода доступны без access token.
+                MVC-вход использует HttpOnly cookie. Cookie jwtAccess и jwtRefresh
+                имеют атрибуты HttpOnly, SameSite=Lax и Path=/. Флаг Secure задаётся
+                параметром jwt.cookie.secure; если он не задан, используется значение
+                server.ssl.enabled. Операции входа, регистрации, обновления токена и
+                выхода доступны без access token.
 
                 Геометрические размеры передаются в миллиметрах. Обязательность
                 и ограничения полей указаны в схемах DTO.
@@ -69,7 +72,9 @@ import org.springframework.web.method.HandlerMethod;
     type = SecuritySchemeType.APIKEY,
     in = SecuritySchemeIn.COOKIE,
     paramName = "jwtAccess",
-    description = "Альтернативная аутентификация через HttpOnly cookie jwtAccess.")
+    description =
+        "HttpOnly cookie jwtAccess; SameSite=Lax; Path=/; Secure определяется "
+            + "параметром jwt.cookie.secure и по умолчанию следует server.ssl.enabled.")
 public class OpenApiConfig {
 
   private static final String ERROR_SCHEMA = "ApiErrorResponse";

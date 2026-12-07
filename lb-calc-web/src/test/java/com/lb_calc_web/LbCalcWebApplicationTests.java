@@ -102,6 +102,15 @@ class LbCalcWebApplicationTests {
         .andExpect(
             jsonPath("$.components.securitySchemes.jwtAccessCookie.name").value("jwtAccess"))
         .andExpect(
+            jsonPath("$.components.securitySchemes.jwtAccessCookie.description")
+                .value(org.hamcrest.Matchers.containsString("HttpOnly")))
+        .andExpect(
+            jsonPath("$.components.securitySchemes.jwtAccessCookie.description")
+                .value(org.hamcrest.Matchers.containsString("SameSite=Lax")))
+        .andExpect(
+            jsonPath("$.components.securitySchemes.jwtAccessCookie.description")
+                .value(org.hamcrest.Matchers.containsString("jwt.cookie.secure")))
+        .andExpect(
             jsonPath("$.paths['/api/v1/employees'].get.security[1].jwtAccessCookie").exists())
         .andExpect(
             jsonPath(
@@ -221,7 +230,8 @@ class LbCalcWebApplicationTests {
             .andReturn()
             .getResponse()
             .getContentAsString();
-    JsonNode paths = objectMapper.readTree(response).path("paths");
+    JsonNode specification = objectMapper.readTree(response);
+    JsonNode paths = specification.path("paths");
 
     Iterator<Map.Entry<String, JsonNode>> pathIterator = paths.fields();
     while (pathIterator.hasNext()) {
@@ -261,6 +271,14 @@ class LbCalcWebApplicationTests {
                     || dataSchema.has("additionalProperties"),
                 context + ": поле data не имеет типизированной схемы");
           }
+          JsonNode successExample = jsonContent.path("examples").path("success").path("value");
+          if (!successExample.isMissingNode()) {
+            assertExampleMatchesSchema(
+                successExample,
+                jsonContent.path("schema"),
+                specification,
+                context + " success example");
+          }
         }
       }
     }
@@ -280,6 +298,9 @@ class LbCalcWebApplicationTests {
     assertReferencesResolve(specification, specification, "OpenAPI");
 
     JsonNode schemas = specification.path("components").path("schemas");
+    assertTrue(
+        !schemas.path("ALSDTO").path("properties").has("controlModuleSpecifiedExactlyOnce"),
+        "Внутренний валидатор управляющего модуля не должен попадать в схему ALSDTO");
     Iterator<Map.Entry<String, JsonNode>> schemaIterator = schemas.fields();
     while (schemaIterator.hasNext()) {
       Map.Entry<String, JsonNode> schemaEntry = schemaIterator.next();
@@ -357,14 +378,15 @@ class LbCalcWebApplicationTests {
       Iterator<Map.Entry<String, JsonNode>> fields = example.fields();
       while (fields.hasNext()) {
         Map.Entry<String, JsonNode> field = fields.next();
+        JsonNode fieldSchema = properties.path(field.getKey());
+        if (fieldSchema.isMissingNode()) {
+          fieldSchema = effectiveSchema.path("additionalProperties");
+        }
         assertTrue(
-            properties.has(field.getKey()),
+            !fieldSchema.isMissingNode(),
             context + ": поле " + field.getKey() + " отсутствует в схеме DTO");
         assertExampleMatchesSchema(
-            field.getValue(),
-            properties.path(field.getKey()),
-            specification,
-            context + "." + field.getKey());
+            field.getValue(), fieldSchema, specification, context + "." + field.getKey());
       }
 
       JsonNode required = effectiveSchema.path("required");
