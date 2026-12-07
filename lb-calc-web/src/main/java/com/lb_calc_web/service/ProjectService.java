@@ -58,6 +58,7 @@ public class ProjectService {
   private final String projectDefaultCompany;
 
   /** Создаёт сервис управления проектами и их составом.
+   *
    * @param projectRepository репозиторий проектов
    * @param alsRepository репозиторий АКХ
    * @param employeeRepository репозиторий сотрудников
