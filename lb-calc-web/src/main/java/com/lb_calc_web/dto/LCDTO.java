@@ -14,8 +14,11 @@ import java.util.Objects;
 @Schema(description = "Конфигурация управляющего модуля LC, его функциональные назначения и выбранное физическое оборудование.")
 public class LCDTO {
 
+    @Schema(description = "Идентификатор каталожной конфигурации LC.")
     private Long id;
+    @Schema(description = "Название управляющего модуля LC.", accessMode = Schema.AccessMode.READ_ONLY)
     private String name;
+    @Schema(description = "Описание управляющего модуля LC.", accessMode = Schema.AccessMode.READ_ONLY)
     private String description;
 
     @Schema(description = "Высота модуля LC, мм.")
@@ -35,13 +38,17 @@ public class LCDTO {
     @Positive(message = "bottomFrame должен быть больше нуля")
     private int bottomFrame;
 
+    @Schema(description = "Цвет корпуса.", allowableValues = {"Black","Blue","Cyan","DarkGray","Gray","Green","LightGray","Magenta","Orange","Pink","Red","White","Yellow"})
     private String colorBody;
+    @Schema(description = "Цвет двери.", allowableValues = {"Black","Blue","Cyan","DarkGray","Gray","Green","LightGray","Magenta","Orange","Pink","Red","White","Yellow"})
     private String colorDoor;
 
     @Valid
+    @Schema(description = "Функциональные назначения управляющего модуля.")
     private FunctionalConfigurationDTO functionalConfiguration;
     /** Выбранные модели с названиями и характеристиками для отображения в форме. */
     @Valid
+    @Schema(description = "Выбранные модели физического оборудования и их количество.")
     private List<EquipmentDTO> selectedEquipment = new ArrayList<>();
 @JsonIgnore
     private String stringLCImage;
