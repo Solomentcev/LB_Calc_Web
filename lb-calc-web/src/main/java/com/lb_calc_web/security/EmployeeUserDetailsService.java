@@ -24,6 +24,7 @@ public class EmployeeUserDetailsService implements UserDetailsService {
   private final EmployeeRepository employeeRepository;
 
   /** Создаёт адаптер загрузки учётных записей сотрудников для Spring Security.
+   *
    * @param employeeRepository репозиторий сотрудников
    */
   public EmployeeUserDetailsService(EmployeeRepository employeeRepository) {
