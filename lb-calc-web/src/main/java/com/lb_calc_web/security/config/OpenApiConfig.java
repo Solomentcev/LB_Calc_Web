@@ -667,14 +667,7 @@ public class OpenApiConfig {
     }
 
     String accessDescription;
-    if (path.startsWith("/api/v1/equipment")
-        || (path.startsWith("/api/v1/employees")
-            && !List.of(
-                    "/api/v1/employees/me",
-                    "/api/v1/employees/profiles",
-                    "/api/v1/employees/profiles/{id}",
-                    "/api/v1/employees/me/password")
-                .contains(path))) {
+    if (isAdminOnlyEndpoint(path)) {
       accessDescription = "Доступ: требуется роль ROLE_ADMIN.";
     } else {
       accessDescription = "Доступ: требуется аутентификация; отдельная роль не ограничена.";
@@ -684,6 +677,19 @@ public class OpenApiConfig {
     operation.setDescription(
         (description == null || description.isBlank() ? "" : description + "\n\n")
             + accessDescription);
+  }
+
+  private static boolean isAdminOnlyEndpoint(String path) {
+    if (path.startsWith("/api/v1/equipment")) {
+      return true;
+    }
+    return path.startsWith("/api/v1/employees")
+        && !List.of(
+                "/api/v1/employees/me",
+                "/api/v1/employees/profiles",
+                "/api/v1/employees/profiles/{id}",
+                "/api/v1/employees/me/password")
+            .contains(path);
   }
 
   private static boolean isPublicAuthenticationEndpoint(String path) {
@@ -713,7 +719,10 @@ public class OpenApiConfig {
         }
       }
     } else {
-      errors.addAll(List.of("401", "403"));
+      errors.add("401");
+      if (isAdminOnlyEndpoint(path)) {
+        errors.add("403");
+      }
       if (hasRequestBody || path.contains("{")) {
         errors.add("400");
       }
