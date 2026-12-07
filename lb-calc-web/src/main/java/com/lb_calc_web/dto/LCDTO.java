@@ -206,8 +206,12 @@ public class LCDTO {
 
   @Override
   public boolean equals(Object object) {
-    if (this == object) return true;
-    if (!(object instanceof LCDTO other)) return false;
+    if (this == object) {
+      return true;
+    }
+    if (!(object instanceof LCDTO other)) {
+      return false;
+    }
     return height == other.height
         && width == other.width
         && depth == other.depth

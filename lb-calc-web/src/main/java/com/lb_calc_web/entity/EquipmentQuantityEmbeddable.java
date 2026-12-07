@@ -38,8 +38,12 @@ public class EquipmentQuantityEmbeddable {
 
   @Override
   public boolean equals(Object object) {
-    if (this == object) return true;
-    if (!(object instanceof EquipmentQuantityEmbeddable other)) return false;
+    if (this == object) {
+      return true;
+    }
+    if (!(object instanceof EquipmentQuantityEmbeddable other)) {
+      return false;
+    }
     return quantity == other.quantity && Objects.equals(equipment, other.equipment);
   }
 

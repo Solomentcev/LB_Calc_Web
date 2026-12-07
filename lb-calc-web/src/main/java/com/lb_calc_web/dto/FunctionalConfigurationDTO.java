@@ -74,8 +74,12 @@ public class FunctionalConfigurationDTO {
 
   @Override
   public boolean equals(Object object) {
-    if (this == object) return true;
-    if (!(object instanceof FunctionalConfigurationDTO other)) return false;
+    if (this == object) {
+      return true;
+    }
+    if (!(object instanceof FunctionalConfigurationDTO other)) {
+      return false;
+    }
     return display == other.display
         && Objects.equals(access, other.access)
         && payment == other.payment

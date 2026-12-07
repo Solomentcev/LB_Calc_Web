@@ -247,10 +247,18 @@ public class ALSEntity {
 
   public Set<AccessPurpose> getAccessPurposes() {
     Set<AccessPurpose> purposes = EnumSet.noneOf(AccessPurpose.class);
-    if (accessPin) purposes.add(AccessPurpose.PIN);
-    if (accessRfid) purposes.add(AccessPurpose.RFID);
-    if (accessBarCode) purposes.add(AccessPurpose.BAR_CODE);
-    if (accessQrCode) purposes.add(AccessPurpose.QR_CODE);
+    if (accessPin) {
+      purposes.add(AccessPurpose.PIN);
+    }
+    if (accessRfid) {
+      purposes.add(AccessPurpose.RFID);
+    }
+    if (accessBarCode) {
+      purposes.add(AccessPurpose.BAR_CODE);
+    }
+    if (accessQrCode) {
+      purposes.add(AccessPurpose.QR_CODE);
+    }
     return Set.copyOf(purposes);
   }
 

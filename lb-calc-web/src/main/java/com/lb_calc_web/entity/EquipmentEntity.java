@@ -149,8 +149,12 @@ public class EquipmentEntity {
 
   @Override
   public boolean equals(Object object) {
-    if (this == object) return true;
-    if (!(object instanceof EquipmentEntity other)) return false;
+    if (this == object) {
+      return true;
+    }
+    if (!(object instanceof EquipmentEntity other)) {
+      return false;
+    }
     return id != null && id.equals(other.id);
   }
 

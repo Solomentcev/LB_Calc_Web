@@ -306,8 +306,12 @@ public class LBC extends StorageModule implements ControlModule {
 
   @Override
   public boolean equals(Object object) {
-    if (this == object) return true;
-    if (object == null || getClass() != object.getClass()) return false;
+    if (this == object) {
+      return true;
+    }
+    if (object == null || getClass() != object.getClass()) {
+      return false;
+    }
     LBC other = (LBC) object;
     return getHeight() == other.getHeight()
         && getWidth() == other.getWidth()

@@ -15,7 +15,9 @@ public final class CatalogSpecifications {
 
   /** Создаёт спецификацию поиска подстроки без учёта регистра. */
   public static <T> Specification<T> containsIgnoreCase(String field, String value) {
-    if (value == null || value.isBlank()) return null;
+    if (value == null || value.isBlank()) {
+      return null;
+    }
     String pattern = "%" + value.trim().toLowerCase(java.util.Locale.ROOT) + "%";
     return (root, query, builder) -> {
       int separator = field.indexOf('.');
@@ -46,10 +48,14 @@ public final class CatalogSpecifications {
   /** Создаёт спецификацию проверки числового значения по одной или двум границам. */
   public static <T, V extends Comparable<? super V>> Specification<T> range(
       String field, V minimum, V maximum) {
-    if (minimum == null && maximum == null) return null;
+    if (minimum == null && maximum == null) {
+      return null;
+    }
     return (root, query, builder) -> {
       var path = root.<V>get(field);
-      if (minimum != null && maximum != null) return builder.between(path, minimum, maximum);
+      if (minimum != null && maximum != null) {
+        return builder.between(path, minimum, maximum);
+      }
       return minimum != null
           ? builder.greaterThanOrEqualTo(path, minimum)
           : builder.lessThanOrEqualTo(path, maximum);
@@ -58,7 +64,9 @@ public final class CatalogSpecifications {
 
   /** Создаёт спецификацию проверки выбранного назначения доступа по булевому полю сущности. */
   public static <T> Specification<T> accessPurpose(AccessPurpose value) {
-    if (value == null) return null;
+    if (value == null) {
+      return null;
+    }
     String field =
         switch (value) {
           case PIN -> "accessPin";

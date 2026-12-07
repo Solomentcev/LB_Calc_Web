@@ -221,14 +221,22 @@ public final class FunctionalConfigurationResolver {
     boolean cards = false;
     boolean cash = false;
     for (Equipment item : equipment.keySet()) {
-      if (item.getFunctionalType() != EquipmentFunctionalType.PAYMENT) continue;
+      if (item.getFunctionalType() != EquipmentFunctionalType.PAYMENT) {
+        continue;
+      }
       PaymentPurpose purpose = (PaymentPurpose) item.getPurpose();
       cards |= purpose == PaymentPurpose.CARDS || purpose == PaymentPurpose.CARDS_AND_CASH;
       cash |= purpose == PaymentPurpose.CASH || purpose == PaymentPurpose.CARDS_AND_CASH;
     }
-    if (cards && cash) return PaymentPurpose.CARDS_AND_CASH;
-    if (cards) return PaymentPurpose.CARDS;
-    if (cash) return PaymentPurpose.CASH;
+    if (cards && cash) {
+      return PaymentPurpose.CARDS_AND_CASH;
+    }
+    if (cards) {
+      return PaymentPurpose.CARDS;
+    }
+    if (cash) {
+      return PaymentPurpose.CASH;
+    }
     return PaymentPurpose.NONE;
   }
 
@@ -237,11 +245,15 @@ public final class FunctionalConfigurationResolver {
     boolean present = false;
     boolean other = false;
     for (Equipment item : equipment.keySet()) {
-      if (item.getFunctionalType() != EquipmentFunctionalType.PRINTER) continue;
+      if (item.getFunctionalType() != EquipmentFunctionalType.PRINTER) {
+        continue;
+      }
       present = true;
       other |= item.getPurpose() == PrinterPurpose.OTHER;
     }
-    if (!present) return PrinterPurpose.ABSENT;
+    if (!present) {
+      return PrinterPurpose.ABSENT;
+    }
     return other ? PrinterPurpose.OTHER : PrinterPurpose.PRESENT;
   }
 }

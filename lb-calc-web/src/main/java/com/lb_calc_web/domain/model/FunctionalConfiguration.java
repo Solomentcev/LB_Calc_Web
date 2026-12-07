@@ -58,8 +58,12 @@ public final class FunctionalConfiguration {
 
   @Override
   public boolean equals(Object object) {
-    if (this == object) return true;
-    if (!(object instanceof FunctionalConfiguration other)) return false;
+    if (this == object) {
+      return true;
+    }
+    if (!(object instanceof FunctionalConfiguration other)) {
+      return false;
+    }
     return display == other.display
         && access.equals(other.access)
         && payment == other.payment

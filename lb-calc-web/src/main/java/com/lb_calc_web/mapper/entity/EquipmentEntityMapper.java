@@ -20,7 +20,9 @@ public final class EquipmentEntityMapper {
 
   /** Восстанавливает доменную модель оборудования из JPA-сущности. */
   public static Equipment toDomain(EquipmentEntity entity) {
-    if (entity == null) return null;
+    if (entity == null) {
+      return null;
+    }
 
     EquipmentFunctionalType functionalType =
         Objects.requireNonNull(
@@ -108,7 +110,9 @@ public final class EquipmentEntityMapper {
 
   /** Создаёт JPA-сущность оборудования из доменной модели. */
   public static EquipmentEntity toEntity(Equipment domain) {
-    if (domain == null) return null;
+    if (domain == null) {
+      return null;
+    }
 
     EquipmentEntity entity = EquipmentEntity.create();
     updateEntity(domain, entity);
