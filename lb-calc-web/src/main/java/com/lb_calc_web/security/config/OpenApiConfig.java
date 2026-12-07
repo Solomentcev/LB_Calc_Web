@@ -59,21 +59,21 @@ public class OpenApiConfig {
             }
             openApi.getComponents().addSchemas(ERROR_SCHEMA, errorSchema());
             openApi.getComponents().addResponses("BadRequest", errorResponse(
-                    "Некорректный запрос или ошибка проверки входных данных."));
+                    "Некорректный запрос или ошибка проверки входных данных.", true));
             openApi.getComponents().addResponses("Unauthorized", errorResponse(
-                    "Отсутствует действительная аутентификация или токен недействителен."));
+                    "Отсутствует действительная аутентификация или токен недействителен.", false));
             openApi.getComponents().addResponses("Forbidden", errorResponse(
-                    "Недостаточно прав для выполнения операции."));
+                    "Недостаточно прав для выполнения операции.", false));
             openApi.getComponents().addResponses("NotFound", errorResponse(
-                    "Запрашиваемый объект или вложенный ресурс не найден."));
+                    "Запрашиваемый объект или вложенный ресурс не найден.", false));
             openApi.getComponents().addResponses("MethodNotAllowed", errorResponse(
-                    "HTTP-метод не поддерживается для указанного ресурса."));
+                    "HTTP-метод не поддерживается для указанного ресурса.", false));
             openApi.getComponents().addResponses("Conflict", errorResponse(
-                    "Операция конфликтует с текущим состоянием данных."));
+                    "Операция конфликтует с текущим состоянием данных.", false));
             openApi.getComponents().addResponses("UnsupportedMediaType", errorResponse(
-                    "Формат содержимого запроса не поддерживается."));
+                    "Формат содержимого запроса не поддерживается.", false));
             openApi.getComponents().addResponses("InternalServerError", errorResponse(
-                    "При обработке запроса произошла внутренняя ошибка сервера."));
+                    "При обработке запроса произошла внутренняя ошибка сервера.", false));
 
             if (openApi.getPaths() == null) {
                 return;
@@ -84,6 +84,13 @@ public class OpenApiConfig {
                             operation.getResponses().remove(status);
                         }
                         addRequestExample(path, method.name(), operation);
+                        documentPathParameters(operation);
+                        operation.getResponses().forEach((status, response) -> {
+                            if (status.startsWith("2") && (response.getDescription() == null
+                                    || response.getDescription().isBlank())) {
+                                response.setDescription("Успешный ответ. Поле data содержит типизированный результат операции.");
+                            }
+                        });
                         for (String status : applicableErrors(path, method.name(),
                                 operation.getRequestBody() != null)) {
                             operation.getResponses().addApiResponse(status,
@@ -268,8 +275,8 @@ public class OpenApiConfig {
 
         if (authenticationEndpoint) {
             switch (path) {
-                case "/api/v1/login" -> errors.addAll(List.of("400", "401"));
-                case "/api/v1/registration" -> errors.addAll(List.of("400", "409"));
+                case "/api/v1/login" -> errors.addAll(List.of("400", "401", "415"));
+                case "/api/v1/registration" -> errors.addAll(List.of("400", "409", "415"));
                 case "/api/v1/refresh" -> errors.addAll(List.of("400", "401"));
                 default -> {
                     // Выход не требует access token и не содержит ошибок аутентификации.
@@ -309,11 +316,41 @@ public class OpenApiConfig {
         };
     }
 
-    private static ApiResponse errorResponse(String description) {
+    /** Описывает path-параметры идентификаторов с учётом @Positive на уровне контроллеров. */
+    private static void documentPathParameters(io.swagger.v3.oas.models.Operation operation) {
+        if (operation.getParameters() == null) {
+            return;
+        }
+        operation.getParameters().stream()
+                .filter(parameter -> "path".equals(parameter.getIn()))
+                .forEach(parameter -> {
+                    String name = parameter.getName();
+                    String description = switch (name) {
+                        case "projectId" -> "Положительный идентификатор проекта.";
+                        case "alsId" -> "Положительный идентификатор конфигурации ALS.";
+                        case "lbId" -> "Положительный идентификатор модуля LB.";
+                        case "lcId" -> "Положительный идентификатор модуля LC.";
+                        case "lbcId" -> "Положительный идентификатор модуля LBC.";
+                        case "id" -> "Положительный идентификатор ресурса.";
+                        default -> "Идентификатор ресурса.";
+                    };
+                    if (parameter.getDescription() == null || parameter.getDescription().isBlank()) {
+                        parameter.setDescription(description);
+                    }
+                    if (parameter.getSchema() == null) {
+                        parameter.setSchema(new Schema<>().type("integer"));
+                    }
+                    parameter.getSchema().setMinimum(new java.math.BigDecimal("1"));
+                });
+    }
+
+    private static ApiResponse errorResponse(String description, boolean includeValidationErrors) {
         Map<String, Object> example = new LinkedHashMap<>();
         example.put("status", "error");
         example.put("message", description);
-        example.put("errors", List.of("Поле запроса: причина ошибки"));
+        if (includeValidationErrors) {
+            example.put("errors", List.of("height: значение должно быть больше нуля"));
+        }
         example.put("timestamp", "2026-12-07");
 
         MediaType json = new MediaType()
