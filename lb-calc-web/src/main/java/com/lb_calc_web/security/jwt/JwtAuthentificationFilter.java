@@ -1,6 +1,8 @@
 package com.lb_calc_web.security.jwt;
 
 import com.lb_calc_web.security.EmployeePrincipal;
+import com.lb_calc_web.service.AuthService;
+import com.lb_calc_web.security.jwt.AuthTokens;
 import com.lb_calc_web.security.EmployeeUserDetailsService;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
@@ -30,13 +32,23 @@ public class JwtAuthentificationFilter
 
     private final JwtService jwtService;
     private final EmployeeUserDetailsService employeeUserDetailsService;
+    private final AuthService authService;
 
     public JwtAuthentificationFilter(
             JwtService jwtService,
-            EmployeeUserDetailsService employeeUserDetailsService
+            EmployeeUserDetailsService employeeUserDetailsService,
+            AuthService authService
     ) {
         this.jwtService = jwtService;
         this.employeeUserDetailsService = employeeUserDetailsService;
+        this.authService = authService;
+    }
+
+    /** Не запускает автоматическое обновление токенов для явных endpoint обновления и выхода. */
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        String uri = request.getRequestURI();
+        return "/api/v1/refresh".equals(uri) || "/api/v1/logout".equals(uri);
     }
 
     /** Извлекает токен запроса, восстанавливает аутентификацию и продолжает цепочку фильтров. */
@@ -91,18 +103,6 @@ public class JwtAuthentificationFilter
                 );
             }
 
-            if (jwtService.isExpired(
-                    accessClaims
-            )) {
-
-                tryRefresh(
-                        request,
-                        response
-                );
-
-                return;
-            }
-
             String email =
                     accessClaims.getSubject();
 
@@ -129,105 +129,24 @@ public class JwtAuthentificationFilter
         }
     }
 
-    /** Проверяет refresh token, выпускает новую пару токенов и обновляет данные ответа. */
+    /** Обновляет токены через единый прикладной сценарий и формирует данные ответа. */
     private void tryRefresh(
             HttpServletRequest request,
             HttpServletResponse response
     ) {
-
-        String refreshToken =
-                getRefreshToken(request);
-
-        if (refreshToken == null
-                || refreshToken.isBlank()) {
-
-            throw new JwtException(
-                    "Refresh token is missing"
-            );
+        String refreshToken = getRefreshToken(request);
+        if (refreshToken == null || refreshToken.isBlank()) {
+            throw new JwtException("Refresh token is missing");
         }
 
-        Claims refreshClaims =
-                jwtService.getRefreshClaims(
-                        refreshToken
-                );
-
-        if (!jwtService.isRefresh(
-                refreshClaims
-        )) {
-
-            throw new JwtException(
-                    "Token type is not refresh"
-            );
-        }
-
-        if (jwtService.isExpired(
-                refreshClaims
-        )) {
-
-            throw new JwtException(
-                    "Refresh token is expired"
-            );
-        }
-
-        String email =
-                refreshClaims.getSubject();
-
-        if (email == null || email.isBlank()) {
-
-            throw new JwtException(
-                    "Refresh token subject is missing"
-            );
-        }
-
-        EmployeePrincipal principal =
-                employeeUserDetailsService.loadUserByUsername(
-                        email
-                );
-
-        if (!principal.isEnabled()) {
-            throw new JwtException(
-                    "Учётная запись деактивирована"
-            );
-        }
-
-        String newAccessToken =
-                jwtService.generateAccessToken(
-                        principal
-                );
-
-        String newRefreshToken =
-                jwtService.generateRefreshToken(
-                        principal
-                );
-
+        AuthTokens tokens = authService.refresh(refreshToken);
         if (isRestRequest(request)) {
-
-            response.setHeader(
-                    "Authorization",
-                    "Bearer " + newAccessToken
-            );
-
-            response.setHeader(
-                    "Refresh-Token",
-                    newRefreshToken
-            );
-
+            response.setHeader("Authorization", "Bearer " + tokens.accessToken());
+            response.setHeader("Refresh-Token", tokens.refreshToken());
         } else {
-
-            response.addCookie(
-                    jwtService.generateAccessTokenCookie(
-                            newAccessToken
-                    )
-            );
-
-            response.addCookie(
-                    jwtService.generateRefreshTokenCookie(
-                            newRefreshToken
-                    )
-            );
+            response.addCookie(jwtService.generateAccessTokenCookie(tokens.accessToken()));
+            response.addCookie(jwtService.generateRefreshTokenCookie(tokens.refreshToken()));
         }
-
-        authenticate(email);
     }
 
     /** Загружает активную учётную запись и устанавливает аутентификацию в SecurityContext. */
