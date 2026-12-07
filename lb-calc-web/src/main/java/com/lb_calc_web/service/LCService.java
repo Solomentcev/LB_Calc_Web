@@ -199,6 +199,7 @@ public class LCService {
 
   /** Проверяет геометрию и уже подготовленную комплектацию без повторной загрузки каталога. */
   private void validatePreparedForSave(LC domain) {
+    Objects.requireNonNull(domain, "LC не должен быть null");
     logger.debug("Проверка подготовленного LC: id={}", domain == null ? null : domain.getId());
     try {
       domain.getControlConfiguration().validateEquipmentRequirements();

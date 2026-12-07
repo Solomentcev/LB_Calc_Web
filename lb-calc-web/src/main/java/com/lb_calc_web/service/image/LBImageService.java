@@ -6,6 +6,7 @@ import java.awt.*;
 import java.awt.geom.AffineTransform;
 import java.awt.image.AffineTransformOp;
 import java.awt.image.BufferedImage;
+import java.util.Objects;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.Base64;
@@ -21,6 +22,7 @@ public final class LBImageService {
   private LBImageService() {}
 
   static Image createLBImage(LB lb) {
+    Objects.requireNonNull(lb, "LB для изображения не должен быть null");
     logger.debug("Выполнение createLBImage: lbId={}", lb == null ? null : lb.getId());
 
     BufferedImage img =
@@ -69,6 +71,8 @@ public final class LBImageService {
   }
 
   static void drawLB(Image img, LB lb, int x) {
+    Objects.requireNonNull(img, "Изображение не должно быть null");
+    Objects.requireNonNull(lb, "LB не должен быть null");
     logger.debug("Выполнение drawLB: lbId={}, x={}", lb == null ? null : lb.getId(), x);
 
     Graphics2D g2d = (Graphics2D) img.getGraphics();

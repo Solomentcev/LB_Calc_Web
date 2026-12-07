@@ -301,6 +301,7 @@ public class ProjectService {
 
   /** Сохраняет только новые или изменённые, уже подготовленные конфигурации проекта. */
   private Map<ALS, Integer> persistProjectConfigurations(Map<ALS, Integer> configurations) {
+    Objects.requireNonNull(configurations, "Состав конфигураций проекта не должен быть null");
     logger.debug(
         "Сохранение конфигураций ALS проекта: count={}",
         configurations == null ? null : configurations.size());
@@ -584,6 +585,9 @@ public class ProjectService {
    * состава только одного проекта.
    */
   private ALS replaceProjectConfiguration(Project project, ALS current, ALS replacement) {
+    Objects.requireNonNull(project, "Проект не должен быть null");
+    Objects.requireNonNull(current, "Исходная ALS не должна быть null");
+    Objects.requireNonNull(replacement, "Новая ALS не должна быть null");
     logger.debug(
         "Выполнение replaceProjectConfiguration: projectId={}, currentId={}, replacementId={}",
         project == null ? null : project.getId(),
@@ -758,6 +762,8 @@ public class ProjectService {
 
   /** Подготавливает замену ALS, сохраняя физическую модель управляющего модуля. */
   private ALS prepareALSReplacement(ALS current, ALS replacement) {
+    Objects.requireNonNull(current, "Исходная ALS не должна быть null");
+    Objects.requireNonNull(replacement, "Новая ALS не должна быть null");
     logger.debug(
         "Подготовка замены ALS: currentId={}, replacementId={}",
         current == null ? null : current.getId(),
@@ -775,6 +781,8 @@ public class ProjectService {
    * копии, нельзя читать из исходного объекта.
    */
   private ALS findALSByConfiguration(Project project, ALS configuration) {
+    Objects.requireNonNull(project, "Проект не должен быть null");
+    Objects.requireNonNull(configuration, "Конфигурация ALS не должна быть null");
     logger.debug(
         "Поиск ALS по конфигурации: projectId={}, configurationId={}",
         project == null ? null : project.getId(),
@@ -790,6 +798,7 @@ public class ProjectService {
 
   /** Сохраняет уже изменённый доменный проект. */
   private Project saveDomainProject(Project domain, Long employeeId) {
+    Objects.requireNonNull(domain, "Проект не должен быть null");
     logger.debug(
         "Выполнение saveDomainProject: domainId={}", domain == null ? null : domain.getId());
 
@@ -814,6 +823,7 @@ public class ProjectService {
 
   /** Сохраняет доменный проект и все уникальные конфигурации ALS. */
   private void persistProjectEntity(Project domain, ProjectEntity existing) {
+    Objects.requireNonNull(domain, "Проект не должен быть null");
     logger.debug(
         "Сохранение проекта в хранилище: projectId={}, existing={}",
         domain == null ? null : domain.getId(),
@@ -934,6 +944,7 @@ public class ProjectService {
   }
 
   private void validateProject(Project domain) {
+    Objects.requireNonNull(domain, "Проект не должен быть null");
     logger.debug("Выполнение validateProject: domainId={}", domain == null ? null : domain.getId());
 
     List<ValidationResult> results = sizeValidator.validateProject(domain);

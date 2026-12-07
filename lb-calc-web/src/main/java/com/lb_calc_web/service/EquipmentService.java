@@ -185,6 +185,8 @@ public class EquipmentService {
 
   /** Проверяет, изменились ли характеристики модели, используемой в модулях. */
   private boolean hasChanged(Equipment equipment, EquipmentEntity entity) {
+    Objects.requireNonNull(equipment, "Модель оборудования не должна быть null");
+    Objects.requireNonNull(entity, "Сущность оборудования не должна быть null");
     logger.debug(
         "Выполнение hasChanged: equipmentId={}", equipment == null ? null : equipment.getId());
 

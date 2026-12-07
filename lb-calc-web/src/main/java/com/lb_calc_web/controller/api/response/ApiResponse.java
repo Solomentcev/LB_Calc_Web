@@ -3,6 +3,7 @@ package com.lb_calc_web.controller.api.response;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 
 /** Унифицированная обёртка успешного REST-ответа и ответа с ошибкой. */
@@ -19,18 +20,18 @@ public final class ApiResponse<T> {
       allowableValues = {"success", "error"},
       example = "success",
       requiredMode = Schema.RequiredMode.REQUIRED)
-  public String status;
+  private String status;
 
   @Schema(
       description =
           "Полезная нагрузка успешного ответа. Тип определяется контрактом конкретной операции.")
-  public T data;
+  private T data;
 
   @Schema(description = "Краткое описание результата или ошибки.")
-  public String message;
+  private String message;
 
   @Schema(description = "Список ошибок валидации входных данных.")
-  public List<String> errors;
+  private List<String> errors;
 
   @Schema(
       description = "Дата формирования ответа.",
@@ -38,9 +39,49 @@ public final class ApiResponse<T> {
       format = "date",
       example = "2026-12-07",
       requiredMode = Schema.RequiredMode.REQUIRED)
-  public LocalDate timestamp;
+  private LocalDate timestamp;
 
   private ApiResponse() {}
+
+  public String getStatus() {
+    return status;
+  }
+
+  public void setStatus(String status) {
+    this.status = status;
+  }
+
+  public T getData() {
+    return data;
+  }
+
+  public void setData(T data) {
+    this.data = data;
+  }
+
+  public String getMessage() {
+    return message;
+  }
+
+  public void setMessage(String message) {
+    this.message = message;
+  }
+
+  public List<String> getErrors() {
+    return errors == null ? null : List.copyOf(errors);
+  }
+
+  public void setErrors(List<String> errors) {
+    this.errors = errors == null ? null : new ArrayList<>(errors);
+  }
+
+  public LocalDate getTimestamp() {
+    return timestamp;
+  }
+
+  public void setTimestamp(LocalDate timestamp) {
+    this.timestamp = timestamp;
+  }
 
   private static <T> ApiResponse<T> base(String status) {
     ApiResponse<T> r = new ApiResponse<>();
@@ -82,13 +123,13 @@ public final class ApiResponse<T> {
 
   public static ApiResponse<Void> error(List<String> errors) {
     ApiResponse<Void> r = base("error");
-    r.errors = errors;
+    r.setErrors(errors);
     return r;
   }
 
   public static ApiResponse<Void> error(String message, List<String> errors) {
     ApiResponse<Void> r = error(message);
-    r.errors = errors;
+    r.setErrors(errors);
     return r;
   }
 

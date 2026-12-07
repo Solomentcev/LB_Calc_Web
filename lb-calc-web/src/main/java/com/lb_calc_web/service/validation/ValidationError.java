@@ -97,4 +97,10 @@ public class ValidationError {
   public void setObjectId(Long objectId) {
     this.objectId = objectId;
   }
+
+  /** Создаёт независимую копию ошибки валидации. */
+  ValidationError copy() {
+    return new ValidationError(
+        objectType, objectId, field, message, actualValue, minValue, maxValue);
+  }
 }

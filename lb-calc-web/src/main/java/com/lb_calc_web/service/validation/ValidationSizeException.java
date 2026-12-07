@@ -1,5 +1,7 @@
 package com.lb_calc_web.service.validation;
 
+import java.util.Objects;
+
 /**
  * Сигнализирует о нарушении ограничений при проверке доменной конфигурации.
  *
@@ -15,11 +17,11 @@ public class ValidationSizeException extends RuntimeException {
 
   /** Сохраняет исходную причину ошибки при преобразовании исключения в результат валидации. */
   public ValidationSizeException(ValidationResult validationResult, Throwable cause) {
-    super("Validation failed for " + validationResult.getObjectType(), cause);
-    this.validationResult = validationResult;
+    super("Validation failed for " + Objects.requireNonNull(validationResult, "Результат проверки не должен быть null").getObjectType(), cause);
+    this.validationResult = validationResult.copy();
   }
 
   public ValidationResult getValidationResult() {
-    return validationResult;
+    return validationResult.copy();
   }
 }

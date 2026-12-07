@@ -228,16 +228,13 @@ public class LBC extends StorageModule implements ControlModule {
       }
     }
 
-    if (selectedAbove == 0 && selectedBelow == count) {
-      if (count > 0) {
-        long cellHeight =
-            count == 0 ? 0 : Math.max(0, compartmentHeight - minimumTechnicalHeight) / count;
-        selectedHeight = saturatedInt(cellHeight);
-        selectedTechnicalHeight = compartmentHeight - (long) count * cellHeight;
-      } else {
-        selectedHeight = 0;
-        selectedTechnicalHeight = Math.max(0, compartmentHeight);
-      }
+    if (count == 0) {
+      selectedHeight = 0;
+      selectedTechnicalHeight = Math.max(0, compartmentHeight);
+    } else if (selectedAbove == 0 && selectedBelow == count) {
+      long cellHeight = Math.max(0, compartmentHeight - minimumTechnicalHeight) / count;
+      selectedHeight = saturatedInt(cellHeight);
+      selectedTechnicalHeight = compartmentHeight - (long) count * cellHeight;
     }
 
     technicalCellHeight = saturatedInt(selectedTechnicalHeight);

@@ -216,6 +216,7 @@ public class LBCService {
 
   /** Проверяет геометрию и уже подготовленную комплектацию без повторной загрузки каталога. */
   private void validatePreparedForSave(LBC domain) {
+    Objects.requireNonNull(domain, "LBC не должен быть null");
     logger.debug("Проверка подготовленного LBC: id={}", domain == null ? null : domain.getId());
     try {
       domain.getControlConfiguration().validateEquipmentRequirements();

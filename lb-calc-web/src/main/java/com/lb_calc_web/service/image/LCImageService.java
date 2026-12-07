@@ -7,6 +7,7 @@ import java.awt.*;
 import java.awt.geom.AffineTransform;
 import java.awt.image.AffineTransformOp;
 import java.awt.image.BufferedImage;
+import java.util.Objects;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.Base64;
@@ -26,6 +27,8 @@ public final class LCImageService {
 
   /** Создаёт масштабированное изображение LC. */
   static Image createLCImage(LC lc, SizeBounds bounds) {
+    Objects.requireNonNull(lc, "LC для изображения не должен быть null");
+    Objects.requireNonNull(bounds, "Границы размеров не должны быть null");
     logger.debug("Выполнение createLCImage: lcId={}", lc == null ? null : lc.getId());
 
     BufferedImage image =
@@ -67,6 +70,9 @@ public final class LCImageService {
    * отвечает только за перевод физических размеров в пиксели и графическое представление.
    */
   static void drawLC(Image image, LC lc, int x, SizeBounds bounds) {
+    Objects.requireNonNull(image, "Изображение не должно быть null");
+    Objects.requireNonNull(lc, "LC не должен быть null");
+    Objects.requireNonNull(bounds, "Границы размеров не должны быть null");
     logger.debug("Выполнение drawLC: lcId={}, x={}", lc == null ? null : lc.getId(), x);
 
     Graphics2D graphics = (Graphics2D) image.getGraphics();
@@ -104,6 +110,9 @@ public final class LCImageService {
 
   /** Размещает дисплей по рассчитанной доменом физической координате. */
   private static void drawDisplay(Graphics2D graphics, LC lc, int x, SizeBounds bounds) {
+    Objects.requireNonNull(graphics, "Графический контекст не должен быть null");
+    Objects.requireNonNull(lc, "LC не должен быть null");
+    Objects.requireNonNull(bounds, "Границы размеров не должны быть null");
     logger.debug("Выполнение drawDisplay: lcId={}, x={}", lc == null ? null : lc.getId(), x);
 
     Equipment display = lc.getDisplay();

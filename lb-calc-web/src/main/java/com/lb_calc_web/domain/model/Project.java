@@ -160,13 +160,16 @@ public class Project {
       throw new IllegalArgumentException("ALS не найден в проекте");
     }
 
+    if (oldALS.equals(newALS)) {
+      update();
+      return;
+    }
+
     /*
      * Проверяем переполнение до изменения исходного состава.
      * Это сохраняет атомарность операции замены.
      */
-    if (!oldALS.equals(newALS)) {
-      Math.addExact(getQuantity(newALS), 1);
-    }
+    int newQuantity = Math.addExact(getQuantity(newALS), 1);
 
     if (quantity > 1) {
       replaceQuantity(oldALS, quantity - 1);
@@ -174,7 +177,7 @@ public class Project {
       removeConfiguration(oldALS);
     }
 
-    quantityALS.merge(newALS.copy(), 1, Math::addExact);
+    quantityALS.put(newALS.copy(), newQuantity);
 
     update();
   }

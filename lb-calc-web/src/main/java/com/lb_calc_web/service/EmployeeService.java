@@ -149,6 +149,8 @@ public class EmployeeService {
 
   /** Применяет доменные изменения к существующей записи сотрудника. */
   private Employee updateExistingEmployee(Employee employee, EmployeeEntity entity) {
+    Objects.requireNonNull(employee, "Сотрудник не должен быть null");
+    Objects.requireNonNull(entity, "Сущность сотрудника не должна быть null");
     logger.debug(
         "Применение изменений профиля сотрудника: id={}",
         employee == null ? null : employee.getId());

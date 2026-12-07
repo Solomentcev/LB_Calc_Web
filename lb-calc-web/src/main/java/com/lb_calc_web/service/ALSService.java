@@ -270,6 +270,11 @@ public class ALSService {
       Optional<ALSEntity> existing,
       List<Module> resolvedDomains,
       List<ModuleEntity> resolvedEntities) {
+    Objects.requireNonNull(requested, "Исходная ALS не должна быть null");
+    Objects.requireNonNull(domain, "Подготовленная ALS не должна быть null");
+    Objects.requireNonNull(existing, "Состояние сохранённой ALS не должно быть null");
+    Objects.requireNonNull(resolvedDomains, "Кэш доменных модулей не должен быть null");
+    Objects.requireNonNull(resolvedEntities, "Кэш JPA-модулей не должен быть null");
     logger.debug(
         "Сохранение ALS в хранилище: requestedId={}, domainId={}, existing={}",
         requested == null ? null : requested.getId(),
@@ -670,7 +675,7 @@ public class ALSService {
       ValidationResult result =
           new ValidationResult(
               domain instanceof LC ? "LC" : "LBC",
-              domain instanceof Module module ? module.getId() : null);
+              domain.getId());
       result.addError("domainModel", exception.getMessage(), null, null, null);
       throw new ValidationSizeException(result, exception);
     }
@@ -746,7 +751,8 @@ public class ALSService {
   }
 
   private Optional<ALSEntity> findDuplicate(ALS domain) {
-    logger.debug("Выполнение findDuplicate: domainId={}", domain == null ? null : domain.getId());
+    Objects.requireNonNull(domain, "ALS для поиска дубликата не должна быть null");
+    logger.debug("Выполнение findDuplicate: domainId={}", domain.getId());
 
     return alsRepository
         .findCandidates(

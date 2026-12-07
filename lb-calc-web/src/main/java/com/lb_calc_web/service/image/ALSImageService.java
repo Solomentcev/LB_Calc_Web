@@ -16,6 +16,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.Base64;
 import java.util.List;
+import java.util.Objects;
 import javax.imageio.ImageIO;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -34,6 +35,8 @@ public final class ALSImageService {
   private ALSImageService() {}
 
   static Image createALSImage(ALS als, SizeBounds bounds) {
+    Objects.requireNonNull(als, "ALS для изображения не должна быть null");
+    Objects.requireNonNull(bounds, "Границы размеров не должны быть null");
     logger.debug("Выполнение createALSImage: alsId={}", als == null ? null : als.getId());
 
     BufferedImage image =
@@ -80,6 +83,9 @@ public final class ALSImageService {
 
   /** Рисует модули ALS в их физическом порядке. */
   static void drawALS(BufferedImage image, ALS als, SizeBounds bounds, int leftOffset) {
+    Objects.requireNonNull(image, "Изображение не должно быть null");
+    Objects.requireNonNull(als, "ALS не должна быть null");
+    Objects.requireNonNull(bounds, "Границы размеров не должны быть null");
     logger.debug(
         "Выполнение drawALS: alsId={}, leftOffset={}",
         als == null ? null : als.getId(),
@@ -111,6 +117,8 @@ public final class ALSImageService {
    * пересчитывается на уровне визуализации.
    */
   private static void drawCellNumbers(BufferedImage image, ALS als, int leftOffset) {
+    Objects.requireNonNull(image, "Изображение не должно быть null");
+    Objects.requireNonNull(als, "ALS не должна быть null");
     logger.debug(
         "Выполнение drawCellNumbers: alsId={}, leftOffset={}",
         als == null ? null : als.getId(),
@@ -136,6 +144,7 @@ public final class ALSImageService {
 
   private static void drawStorageModuleCellNumbers(
       Graphics2D graphics, FontMetrics metrics, StorageModule module, int moduleX) {
+    Objects.requireNonNull(module, "Модуль хранения не должен быть null");
     logger.debug(
         "Выполнение drawStorageModuleCellNumbers: moduleId={}, moduleX={}",
         module == null ? null : module.getId(),
@@ -192,6 +201,8 @@ public final class ALSImageService {
       boolean numberOnRight,
       int cellHeight,
       int shelfThickness) {
+    Objects.requireNonNull(lbc, "LBC не должен быть null");
+    Objects.requireNonNull(cells, "Список ячеек не должен быть null");
     logger.debug(
         "Выполнение drawLbcCellNumbers: lbcId={}, textX={}, numberOnRight={}, cellHeight={},"
             + " shelfThickness={}",

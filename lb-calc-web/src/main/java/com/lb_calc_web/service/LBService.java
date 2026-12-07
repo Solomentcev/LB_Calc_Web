@@ -150,6 +150,7 @@ public class LBService {
    */
   @Transactional
   public LB saveLB(LB domain) {
+    Objects.requireNonNull(domain, "LB не должен быть null");
     logger.debug("Сохранение LB с блокировкой: id={}", domain == null ? null : domain.getId());
     validateForSave(domain);
     findOrCreateLockService.acquire();

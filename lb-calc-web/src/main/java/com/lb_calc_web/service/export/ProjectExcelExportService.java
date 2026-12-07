@@ -13,6 +13,7 @@ import java.io.ByteArrayOutputStream;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.xssf.usermodel.*;
@@ -45,6 +46,7 @@ public class ProjectExcelExportService {
    * @return содержимое Excel-файла
    */
   public ByteArrayInputStream exportToExcel(Project project) {
+    Objects.requireNonNull(project, "Проект для экспорта не должен быть null");
     logger.info(
         "Формирование Excel-файла проекта: id={}, name={}", project.getId(), project.getName());
     try (XSSFWorkbook workbook = new XSSFWorkbook();
@@ -78,6 +80,7 @@ public class ProjectExcelExportService {
   }
 
   private int addProjectTitle(Sheet sheet, Project project, Styles styles, int rowIndex) {
+    Objects.requireNonNull(project, "Проект не должен быть null");
     logger.debug(
         "Выполнение addProjectTitle: projectId={}, rowIndex={}",
         project == null ? null : project.getId(),
@@ -92,6 +95,7 @@ public class ProjectExcelExportService {
   }
 
   private int addProjectInformation(Sheet sheet, Project project, Styles styles, int rowIndex) {
+    Objects.requireNonNull(project, "Проект не должен быть null");
     logger.debug(
         "Выполнение addProjectInformation: projectId={}, rowIndex={}",
         project == null ? null : project.getId(),
@@ -119,6 +123,7 @@ public class ProjectExcelExportService {
       int index,
       Styles styles,
       int rowIndex) {
+    Objects.requireNonNull(als, "ALS не должен быть null");
     logger.debug(
         "Выполнение addAlsBlock: alsId={}, quantity={}, index={}, rowIndex={}",
         als == null ? null : als.getId(),
@@ -136,6 +141,7 @@ public class ProjectExcelExportService {
   }
 
   private int addAlsInformation(Sheet sheet, ALS als, int quantity, Styles styles, int rowIndex) {
+    Objects.requireNonNull(als, "ALS не должен быть null");
     logger.debug(
         "Выполнение addAlsInformation: alsId={}, quantity={}, rowIndex={}",
         als == null ? null : als.getId(),
@@ -176,6 +182,7 @@ public class ProjectExcelExportService {
    * затем LB.
    */
   private int addModuleTable(Sheet sheet, ALS als, Styles styles, int rowIndex) {
+    Objects.requireNonNull(als, "ALS не должен быть null");
     logger.debug(
         "Выполнение addModuleTable: alsId={}, rowIndex={}",
         als == null ? null : als.getId(),

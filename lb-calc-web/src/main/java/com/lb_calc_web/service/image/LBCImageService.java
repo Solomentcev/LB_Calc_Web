@@ -7,6 +7,7 @@ import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
+import java.util.Objects;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.Base64;
@@ -25,6 +26,7 @@ public final class LBCImageService {
   private LBCImageService() {}
 
   static BufferedImage createLBCImage(LBC lbc) {
+    Objects.requireNonNull(lbc, "LBC для изображения не должен быть null");
     logger.debug("Выполнение createLBCImage: lbcId={}", lbc == null ? null : lbc.getId());
 
     BufferedImage image =
@@ -90,6 +92,8 @@ public final class LBCImageService {
    * противоположной открыванию двери, а полки ограничиваются шириной области хранения.
    */
   static void drawLBC(BufferedImage image, LBC lbc, int x) {
+    Objects.requireNonNull(image, "Изображение не должно быть null");
+    Objects.requireNonNull(lbc, "LBC не должен быть null");
     logger.debug("Выполнение drawLBC: lbcId={}, x={}", lbc == null ? null : lbc.getId(), x);
 
     Graphics2D graphics = (Graphics2D) image.getGraphics();

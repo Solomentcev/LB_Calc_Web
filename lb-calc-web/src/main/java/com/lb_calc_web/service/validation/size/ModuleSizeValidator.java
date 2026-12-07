@@ -8,6 +8,7 @@ import com.lb_calc_web.domain.model.LBC;
 import com.lb_calc_web.domain.model.LC;
 import com.lb_calc_web.domain.model.StorageModule;
 import com.lb_calc_web.service.validation.ValidationResult;
+import java.util.Objects;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -449,6 +450,7 @@ public class ModuleSizeValidator {
   }
 
   private long requiredLBCControlWidth(LBC lbc) {
+    Objects.requireNonNull(lbc, "LBC не должен быть null");
     logger.debug("Выполнение requiredLBCControlWidth: lbcId={}", lbc == null ? null : lbc.getId());
 
     return lbc.getTechnicalCellWidth();
@@ -457,6 +459,8 @@ public class ModuleSizeValidator {
   /** Проверяет отдельную техническую ячейку и равномерность складских ячеек LBC. */
   private void validateLBCGeometry(
       ValidationResult result, LBC lbc, int height, int depth, int upperFrame, int bottomFrame) {
+    Objects.requireNonNull(result, "Результат проверки не должен быть null");
+    Objects.requireNonNull(lbc, "LBC не должен быть null");
     logger.debug(
         "Выполнение validateLBCGeometry: resultId={}, lbcId={}, height={}, depth={}, upperFrame={},"
             + " bottomFrame={}",

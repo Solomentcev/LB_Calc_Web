@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FindBugsFilter>
+  <!--
+    Конструкторы доменных моделей проверяют инварианты и зависимости при создании объекта.
+    Исключение CT_CONSTRUCTOR_THROW устраняет предупреждение о частично созданном объекте:
+    экземпляр не публикуется до завершения конструктора, finalizer в моделях не используется.
+  -->
+  <Match>
+    <Bug pattern="CT_CONSTRUCTOR_THROW"/>
+  </Match>
+
+  <!-- DTO намеренно предоставляют изменяемые ссылки на вложенные DTO и коллекции:
+       это контракт JavaBean для Thymeleaf и Jackson. -->
+  <Match>
+    <Bug pattern="EI_EXPOSE_REP"/>
+    <Class name="~com\.lb_calc_web\.dto\..*"/>
+  </Match>
+  <Match>
+    <Bug pattern="EI_EXPOSE_REP2"/>
+    <Class name="~com\.lb_calc_web\.dto\..*"/>
+  </Match>
+
+  <!-- JPA-сущности намеренно предоставляют доступ к управляемым связям и их установке. -->
+  <Match>
+    <Bug pattern="EI_EXPOSE_REP"/>
+    <Class name="~com\.lb_calc_web\.entity\..*"/>
+  </Match>
+  <Match>
+    <Bug pattern="EI_EXPOSE_REP2"/>
+    <Class name="~com\.lb_calc_web\.entity\..*"/>
+  </Match>
+
+  <!-- Внедрённые Spring-компоненты и инфраструктурные зависимости хранятся как ссылки
+       на управляемые контейнером объекты; это не утечка изменяемого состояния приложения. -->
+  <Match>
+    <Bug pattern="EI_EXPOSE_REP2"/>
+    <Class name="~com\.lb_calc_web\.(controller|service|security)\..*"/>
+    <Method name="&lt;init&gt;"/>
+  </Match>
+</FindBugsFilter>
