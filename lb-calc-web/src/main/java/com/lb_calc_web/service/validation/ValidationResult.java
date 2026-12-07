@@ -88,6 +88,7 @@ public class ValidationResult {
     }
   }
 
+  /** Возвращает неизменяемый список ошибок проверки. */
   public List<ValidationError> getErrors() {
     return List.copyOf(errors);
   }
