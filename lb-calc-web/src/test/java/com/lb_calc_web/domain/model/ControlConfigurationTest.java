@@ -449,4 +449,27 @@ class ControlConfigurationTest {
         assertNotEquals(first, differentQuantity);
     }
 
+    @Test
+    void resolver_shouldKeepPinDisplayDependencyWhenPhysicalDisplayIsRemoved() {
+        FunctionalConfigurationResolver resolver = new FunctionalConfigurationResolver();
+        Equipment display = new Equipment(
+                91L, EquipmentFunctionalType.DISPLAY, DisplayPurpose.INCH_10,
+                EquipmentCategory.DISPLAY, "Дисплей 10", "", 300, 180, 30);
+        FunctionalConfiguration current = functionalConfiguration(
+                DisplayPurpose.INCH_10,
+                Set.of(AccessPurpose.PIN),
+                PaymentPurpose.NONE,
+                PrinterPurpose.ABSENT
+        );
+
+        FunctionalConfiguration resolved = resolver.resolve(
+                current,
+                Map.of(display, 1),
+                Map.of()
+        );
+
+        assertEquals(DisplayPurpose.INCH_10, resolved.getDisplay());
+        assertTrue(resolved.getAccess().contains(AccessPurpose.PIN));
+    }
+
 }
