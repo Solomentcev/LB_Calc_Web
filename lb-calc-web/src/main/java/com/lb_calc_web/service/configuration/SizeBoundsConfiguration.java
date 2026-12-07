@@ -205,6 +205,7 @@ public class SizeBoundsConfiguration {
     public SizeBounds.Defaults sizeBoundsDefaults(
             @Value("${lb.color.body.default}") Colors lbDefaultBodyColor,
             @Value("${lb.color.door.default}") Colors lbDefaultDoorColor,
+            @Value("${lb.type.default}") TypeLb lbDefaultType,
             @Value("${lb.direction.default}") DirectionDoorOpening lbDefaultDoorDirection,
             @Value("${lc.color.body.default}") Colors lcDefaultBodyColor,
             @Value("${lc.color.door.default}") Colors lcDefaultDoorColor,
@@ -222,6 +223,7 @@ public class SizeBoundsConfiguration {
         return new SizeBounds.Defaults(
                 lbDefaultBodyColor,
                 lbDefaultDoorColor,
+                lbDefaultType,
                 lbDefaultDoorDirection,
                 lcDefaultBodyColor,
                 lcDefaultDoorColor,
