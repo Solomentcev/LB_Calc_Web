@@ -30,7 +30,7 @@ services:
       SONAR_JDBC_USERNAME: sonarqube
       SONAR_JDBC_PASSWORD: ${SONAR_DB_PASSWORD:?Не задан SONAR_DB_PASSWORD}
     ports:
-      - "${SONARQUBE_BIND_ADDRESS:-192.168.88.210}:${SONARQUBE_PORT:-9000}:9000"
+      - "${SONARQUBE_BIND_ADDRESS:-127.0.0.1}:${SONARQUBE_PORT:-9000}:9000"
     volumes:
       - dev_sonarqube_data:/opt/sonarqube/data
       - dev_sonarqube_extensions:/opt/sonarqube/extensions
