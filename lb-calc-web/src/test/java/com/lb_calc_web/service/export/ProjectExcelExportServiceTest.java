@@ -28,8 +28,8 @@ class ProjectExcelExportServiceTest {
   private static final byte[] PNG_IMAGE =
       Base64.getDecoder()
           .decode(
-              "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8" +
-                  "/x8AAwMCAO+/pWQAAAAASUVORK5CYII=");
+              "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8"
+                  + "/x8AAwMCAO+/pWQAAAAASUVORK5CYII=");
 
   @Test
   void exportsProjectAndAlsInformationShownInHtmlTemplate() throws Exception {
