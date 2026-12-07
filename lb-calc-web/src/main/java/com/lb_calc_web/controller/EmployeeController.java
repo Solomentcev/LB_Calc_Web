@@ -38,6 +38,10 @@ public class EmployeeController {
   private final EmployeeService employeeService;
   private final AuthService authService;
 
+  /** Создаёт контроллер управления сотрудниками.
+   * @param employeeService сервис сотрудников
+   * @param authService сервис аутентификации и управления паролями
+   */
   public EmployeeController(EmployeeService employeeService, AuthService authService) {
     this.employeeService = employeeService;
     this.authService = authService;
