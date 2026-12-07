@@ -112,6 +112,25 @@ class JwtAuthentificationFilterTest {
   }
 
   @Test
+  void validAccessCookie_shouldAuthenticatePrincipal() throws Exception {
+    MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v1/projects");
+    MockHttpServletResponse response = new MockHttpServletResponse();
+    request.setCookies(new Cookie("jwtAccess", "access-ok"));
+
+    Claims accessClaims =
+        claims("cookie@test.local", "access", new Date(System.currentTimeMillis() + 60_000));
+    EmployeePrincipal principal = principal("cookie@test.local");
+    when(jwtService.getAccessClaims("access-ok")).thenReturn(accessClaims);
+    when(jwtService.isAccess(accessClaims)).thenReturn(true);
+    when(employeeUserDetailsService.loadUserByUsername("cookie@test.local")).thenReturn(principal);
+
+    filter.doFilter(request, response, chain);
+
+    assertSame(principal, SecurityContextHolder.getContext().getAuthentication().getPrincipal());
+    verify(chain).doFilter(request, response);
+  }
+
+  @Test
   void expiredAccess_withRefresh_restRequest_shouldRenewHeaders() throws Exception {
 
     MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v1/lbcs");
