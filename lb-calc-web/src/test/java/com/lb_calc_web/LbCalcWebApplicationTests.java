@@ -75,6 +75,15 @@ class LbCalcWebApplicationTests {
                 assertTrue(operation.hasNonNull("summary"), endpoint + ": отсутствует краткое описание");
                 assertTrue(operation.hasNonNull("description"), endpoint + ": отсутствует назначение операции");
 
+                boolean publicEndpoint = pathEntry.getKey().equals("/api/v1/login")
+                        || pathEntry.getKey().equals("/api/v1/registration")
+                        || pathEntry.getKey().equals("/api/v1/refresh")
+                        || pathEntry.getKey().equals("/api/v1/logout");
+                if (!publicEndpoint) {
+                    assertTrue(operation.path("security").toString().contains("bearerAuth"),
+                            endpoint + ": не задокументирована JWT-аутентификация");
+                }
+
                 if (operation.has("requestBody")) {
                     JsonNode jsonContent = operation.path("requestBody").path("content").path("application/json");
                     assertTrue(jsonContent.path("examples").has("example"),
@@ -114,6 +123,10 @@ class LbCalcWebApplicationTests {
                 .andExpect(jsonPath("$.paths['/api/v1/employees'].get.security[0].bearerAuth").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/equipment'].get.security[0].bearerAuth").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/login'].post.security").doesNotExist())
+                .andExpect(jsonPath("$.paths['/api/v1/refresh'].post.parameters[0].name")
+                        .value("Refresh-Token"))
+                .andExpect(jsonPath("$.paths['/api/v1/refresh'].post.parameters[0].required").value(true))
+                .andExpect(jsonPath("$.paths['/api/v1/refresh'].post.parameters[0].description").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/login'].post.responses['200'].content['*/*'].schema.properties.data.$ref")
                         .value("#/components/schemas/JwtResponse"))
                 .andExpect(jsonPath("$.paths['/api/v1/projects'].get.responses['200'].content['*/*'].schema.properties.data.type")
