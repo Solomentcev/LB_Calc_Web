@@ -55,6 +55,27 @@ class LbCalcWebApplicationTests {
   }
 
   @Test
+  void openApi_shouldDocumentCookieAuthenticationAndAutomaticTokenRefresh() throws Exception {
+    mockMvc
+        .perform(get("/v3/api-docs"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.components.securitySchemes.jwtAccessCookie.type").value("apiKey"))
+        .andExpect(jsonPath("$.components.securitySchemes.jwtAccessCookie.in").value("cookie"))
+        .andExpect(
+            jsonPath("$.components.securitySchemes.jwtAccessCookie.name").value("jwtAccess"))
+        .andExpect(
+            jsonPath("$.paths['/api/v1/employees'].get.security[1].jwtAccessCookie").exists())
+        .andExpect(
+            jsonPath(
+                    "$.paths['/api/v1/employees'].get.responses['200'].headers.Authorization")
+                .exists())
+        .andExpect(
+            jsonPath(
+                    "$.paths['/api/v1/employees'].get.responses['200'].headers.Refresh-Token")
+                .exists());
+  }
+
+  @Test
   void openApi_shouldDescribeEveryOperationAndProvideExamplesForEveryRequestBody()
       throws Exception {
     String response =
