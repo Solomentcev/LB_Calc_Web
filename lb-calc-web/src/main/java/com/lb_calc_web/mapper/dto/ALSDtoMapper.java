@@ -141,7 +141,7 @@ public final class ALSDtoMapper {
     List<Module> modules = new ArrayList<>();
     for (LBDTO lbDto : lbDtos) {
       if (lbDto == null) {
-        throw new IllegalStateException("Список LB содержит пустой элемент");
+        throw new IllegalArgumentException("Список LB содержит пустой элемент");
       }
       modules.add(LBDtoMapper.toDomain(lbDto, bounds));
     }
@@ -161,48 +161,48 @@ public final class ALSDtoMapper {
 
     for (ALSModuleOrderDTO item : dto.getModuleOrder()) {
       if (item == null || item.getType() == null || item.getIndex() < 0) {
-        throw new IllegalStateException("moduleOrder содержит некорректную ссылку на модуль");
+        throw new IllegalArgumentException("moduleOrder содержит некорректную ссылку на модуль");
       }
       switch (item.getType()) {
         case "LB" -> {
           int index = item.getIndex();
           if (index >= lbDtos.size() || usedLbIndexes[index]) {
-            throw new IllegalStateException(
+            throw new IllegalArgumentException(
                 "moduleOrder содержит недопустимый или повторный индекс LB");
           }
           LBDTO lbDto = lbDtos.get(index);
           if (lbDto == null) {
-            throw new IllegalStateException("Список LB содержит пустой элемент");
+            throw new IllegalArgumentException("Список LB содержит пустой элемент");
           }
           usedLbIndexes[index] = true;
           modules.add(LBDtoMapper.toDomain(lbDto, bounds));
         }
         case "LC" -> {
           if (item.getIndex() != 0 || dto.getLC() == null || controlModuleUsed) {
-            throw new IllegalStateException("moduleOrder содержит недопустимую ссылку на LC");
+            throw new IllegalArgumentException("moduleOrder содержит недопустимую ссылку на LC");
           }
           controlModuleUsed = true;
           modules.add(LCDtoMapper.toDomain(dto.getLC(), bounds));
         }
         case "LBC" -> {
           if (item.getIndex() != 0 || dto.getLBC() == null || controlModuleUsed) {
-            throw new IllegalStateException("moduleOrder содержит недопустимую ссылку на LBC");
+            throw new IllegalArgumentException("moduleOrder содержит недопустимую ссылку на LBC");
           }
           controlModuleUsed = true;
           modules.add(LBCDtoMapper.toDomain(dto.getLBC(), bounds));
         }
         default ->
-            throw new IllegalStateException(
+            throw new IllegalArgumentException(
                 "Неизвестный тип модуля в moduleOrder: " + item.getType());
       }
     }
 
     if (!controlModuleUsed) {
-      throw new IllegalStateException("moduleOrder не содержит управляющий модуль");
+      throw new IllegalArgumentException("moduleOrder не содержит управляющий модуль");
     }
     for (boolean used : usedLbIndexes) {
       if (!used) {
-        throw new IllegalStateException("moduleOrder не содержит ссылку на каждый LB из lbList");
+        throw new IllegalArgumentException("moduleOrder не содержит ссылку на каждый LB из lbList");
       }
     }
     return modules;
@@ -223,7 +223,7 @@ public final class ALSDtoMapper {
       case RIGHT -> index = modules.size();
       case CENTER -> {
         if (modules.size() == 1) {
-          throw new IllegalStateException("Положение CENTER недопустимо для ALS с одним LB");
+          throw new IllegalArgumentException("Положение CENTER недопустимо для ALS с одним LB");
         }
         index = modules.size() / 2;
       }

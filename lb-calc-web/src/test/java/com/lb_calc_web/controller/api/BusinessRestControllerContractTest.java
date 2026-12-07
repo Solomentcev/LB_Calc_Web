@@ -100,6 +100,19 @@ class BusinessRestControllerContractTest {
   }
 
   @Test
+  void als_shouldReturn400ForInvalidModuleOrderReferences() throws Exception {
+    assertInvalid(
+        "/api/v1/alss",
+        """
+        {"height":1940,"depth":500,"upperFrame":50,"bottomFrame":50,
+         "colorBody":"Gray","colorDoor":"White","lbList":[],
+         "lc":{"height":1940,"width":300,"depth":500,"upperFrame":50,"bottomFrame":50,
+         "colorBody":"Gray","colorDoor":"White"},
+         "moduleOrder":[{"type":"LB","index":0},{"type":"LC","index":0}]}
+        """);
+  }
+
+  @Test
   void als_shouldReturn404WhenReplacingMissingLbcWithLc() throws Exception {
     when(alsService.replaceWithNewLCAndSaveALS(12L))
         .thenThrow(new NoSuchElementException("В ALS отсутствует модуль LBC"));
@@ -186,7 +199,9 @@ class BusinessRestControllerContractTest {
         {"name":"Тестовый проект","company":"Заказчик",
          "alsList":[{"height":0,"width":500,"depth":500,
          "upperFrame":50,"bottomFrame":50,"countCells":3,
-         "colorBody":"Gray","colorDoor":"White","lbList":[]}]}
+         "colorBody":"Gray","colorDoor":"White","lbList":[],
+         "lc":{"height":1940,"width":300,"depth":500,"upperFrame":50,"bottomFrame":50,
+         "colorBody":"Gray","colorDoor":"White"}}]}
         """);
   }
 

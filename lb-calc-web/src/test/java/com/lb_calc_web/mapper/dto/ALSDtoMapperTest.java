@@ -137,6 +137,6 @@ class ALSDtoMapperTest {
     ALSDTO dto = TestDataFactory.validALSDTO(4L);
     dto.setModuleOrder(List.of(new ALSModuleOrderDTO("LB", 0), new ALSModuleOrderDTO("LC", 0)));
 
-    assertThrows(IllegalStateException.class, () -> TestDataFactory.restoreALS(dto));
+    assertThrows(IllegalArgumentException.class, () -> TestDataFactory.restoreALS(dto));
   }
 }

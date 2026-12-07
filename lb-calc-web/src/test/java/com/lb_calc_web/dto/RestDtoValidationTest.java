@@ -1,6 +1,7 @@
 package com.lb_calc_web.dto;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import jakarta.validation.Validation;
@@ -91,7 +92,7 @@ class RestDtoValidationTest {
     assertTrue(hasControlModuleValidationError(dto));
 
     dto.setLC(new LCDTO());
-    assertTrue(!hasControlModuleValidationError(dto));
+    assertFalse(hasControlModuleValidationError(dto));
 
     dto.setLBC(new LBCDTO());
     assertTrue(hasControlModuleValidationError(dto));

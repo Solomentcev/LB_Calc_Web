@@ -113,7 +113,7 @@ class JwtServiceTest {
 
     var cookie = jwtService.generateAccessTokenCookie("token");
 
-    assertTrue(cookie.isSecure());
+    assertTrue(cookie.getSecure());
     assertEquals("Lax", cookie.getAttribute("SameSite"));
   }
 
