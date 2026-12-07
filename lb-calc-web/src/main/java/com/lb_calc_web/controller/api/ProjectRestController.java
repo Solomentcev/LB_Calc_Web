@@ -178,7 +178,7 @@ public class ProjectRestController {
     return ResponseEntity.status(HttpStatus.CREATED)
         .body(
             ApiResponse.success(
-                "ALS added to project successfully", ProjectDtoMapper.toDto(project, null)));
+                "ALS добавлена в проект", ProjectDtoMapper.toDto(project, null)));
   }
 
   /** Обновить ALS внутри проекта. */
@@ -211,7 +211,7 @@ public class ProjectRestController {
 
     return ResponseEntity.ok(
         ApiResponse.success(
-            "ALS deleted from project successfully", ProjectDtoMapper.toDto(project, null)));
+            "ALS удалена из проекта", ProjectDtoMapper.toDto(project, null)));
   }
 
   /** Получить LC проекта. */
@@ -244,7 +244,7 @@ public class ProjectRestController {
             projectId, alsId, lcId, replacement, principal.getId());
     LCDTO saved = LCDtoMapper.toDto(savedALS.getLC());
 
-    return ResponseEntity.ok(ApiResponse.success("LC updated successfully", saved));
+    return ResponseEntity.ok(ApiResponse.success("LC обновлён", saved));
   }
 
   /** Заменить control-модуль ALS проекта новым LBC. */
