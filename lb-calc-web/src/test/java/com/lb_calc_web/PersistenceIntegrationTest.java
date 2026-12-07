@@ -175,6 +175,16 @@ class PersistenceIntegrationTest {
     }
 
     @Test
+    void databaseShouldNotDuplicateConfiguredMaximumCellCount() {
+        LBEntity entity = LBEntityMapper.toEntity(TestDataFactory.validLB(null));
+        entity.setCountCells(21);
+
+        LBEntity saved = lbRepository.saveAndFlush(entity);
+
+        assertEquals(21, saved.getCountCells());
+    }
+
+    @Test
     void findByIds_shouldLoadModulesAndEquipmentInBatches() {
         List<Long> ids = new ArrayList<>();
 
