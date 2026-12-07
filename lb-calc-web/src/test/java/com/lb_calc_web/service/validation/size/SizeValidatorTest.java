@@ -166,6 +166,40 @@ class SizeValidatorTest {
     }
 
     @Test
+    void validateLC_displayMustFitBetweenUpperAndBottomFrames() {
+        Equipment tallDisplay = new Equipment(
+                102L,
+                EquipmentFunctionalType.DISPLAY,
+                DisplayPurpose.INCH_10,
+                EquipmentCategory.DISPLAY,
+                "Высокий дисплей",
+                "",
+                300,
+                500,
+                30
+        );
+        ControlConfiguration configuration = new ControlConfiguration(
+                lc.getControlConfiguration().getFunctionalConfiguration(),
+                Map.of(tallDisplay, 1)
+        );
+        LC shortLC = new LC(
+                600,
+                400,
+                500,
+                50,
+                50,
+                lc.getColorBody(),
+                lc.getColorDoor(),
+                configuration,
+                TestDataFactory.createSizeBounds()
+        );
+
+        ValidationResult result = sizeValidator.validateLC(shortLC);
+
+        assertHasError(result, "displayHeight");
+    }
+
+    @Test
     void validateLBC_valid_shouldPass() {
         assertTrue(sizeValidator.validateLBC(lbc).isValid());
     }
