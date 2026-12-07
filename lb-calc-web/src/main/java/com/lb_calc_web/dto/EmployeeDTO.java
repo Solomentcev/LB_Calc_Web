@@ -17,18 +17,18 @@ public class EmployeeDTO {
     private Long id;
 
     @Schema(description = "Имя сотрудника.", example = "Иван", requiredMode = Schema.RequiredMode.REQUIRED)
-    @NotBlank
+    @NotBlank(message = "Укажите имя")
     private String firstName;
 
     @Schema(description = "Фамилия сотрудника, не более 20 символов.", example = "Иванов", requiredMode = Schema.RequiredMode.REQUIRED)
-    @NotBlank
-    @Size(max = 20)
+    @NotBlank(message = "Укажите фамилию")
+    @Size(max = 20, message = "Фамилия не должна превышать 20 символов")
     private String lastName;
 
     @Schema(description = "Адрес электронной почты сотрудника.", example = "employee@example.com", requiredMode = Schema.RequiredMode.REQUIRED)
-    @NotBlank
-    @Size(max = 50)
-    @Email
+    @NotBlank(message = "Укажите адрес электронной почты")
+    @Size(max = 50, message = "Адрес электронной почты не должен превышать 50 символов")
+    @Email(message = "Укажите корректный адрес электронной почты")
     private String email;
 
     @Schema(description = "Дата регистрации учётной записи.", format = "date", accessMode = Schema.AccessMode.READ_ONLY)
