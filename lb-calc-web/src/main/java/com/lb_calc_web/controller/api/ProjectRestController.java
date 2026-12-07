@@ -48,7 +48,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Validated
 @RequestMapping("/api/v1/projects")
 @PreAuthorize("isAuthenticated()")
-@Tag(name = "Проекты", description = "API проектов")
+@Tag(name = "Проекты", description = "Управление проектами и вложенными конфигурациями ALS")
 @SecurityRequirement(name = "bearerAuth")
 public class ProjectRestController {
 
