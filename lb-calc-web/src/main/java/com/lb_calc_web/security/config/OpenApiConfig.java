@@ -19,7 +19,7 @@ import java.lang.reflect.WildcardType;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
+import Map;
 import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springdoc.core.customizers.OperationCustomizer;
 import org.springframework.context.annotation.Bean;
@@ -472,10 +472,10 @@ public class OpenApiConfig {
 
   private static Object requestExample(String path, String method) {
     String key = method + " " + path;
-    if (key.equals("POST /api/v1/login")) {
+    if ("POST /api/v1/login".equals(key)) {
       return Map.of("email", "user@example.com", "password", "StrongPassword123");
     }
-    if (key.equals("POST /api/v1/registration")) {
+    if ("POST /api/v1/registration".equals(key)) {
       return Map.ofEntries(
           Map.entry("firstName", "Иван"),
           Map.entry("lastName", "Иванов"),
@@ -483,7 +483,7 @@ public class OpenApiConfig {
           Map.entry("password", "StrongPassword123"),
           Map.entry("confirmPassword", "StrongPassword123"));
     }
-    if (key.equals("POST /api/v1/employees")) {
+    if ("POST /api/v1/employees".equals(key)) {
       return Map.ofEntries(
           Map.entry("firstName", "Иван"),
           Map.entry("lastName", "Иванов"),
@@ -492,45 +492,45 @@ public class OpenApiConfig {
           Map.entry("password", "StrongPassword123"),
           Map.entry("confirmPassword", "StrongPassword123"));
     }
-    if (key.equals("PUT /api/v1/employees/{id}")
-        || key.equals("PUT /api/v1/employees/profiles/{id}")) {
+    if ("PUT /api/v1/employees/{id}".equals(key)
+        || "PUT /api/v1/employees/profiles/{id}".equals(key)) {
       return Map.of(
           "firstName", "Иван",
           "lastName", "Иванов",
           "email", "employee@example.com",
           "role", "ROLE_MANAGER");
     }
-    if (key.equals("PUT /api/v1/employees/me/password")
-        || key.equals("PUT /api/v1/employees/{id}/password")) {
+    if ("PUT /api/v1/employees/me/password".equals(key)
+        || "PUT /api/v1/employees/{id}/password".equals(key)) {
       return Map.of(
           "password", "NewStrongPassword123",
           "confirmPassword", "NewStrongPassword123");
     }
-    if (key.equals("POST /api/v1/equipment") || key.equals("PUT /api/v1/equipment/{id}")) {
+    if ("POST /api/v1/equipment".equals(key) || "PUT /api/v1/equipment/{id}".equals(key)) {
       return equipmentExample();
     }
-    if (key.equals("POST /api/v1/projects") || key.equals("PUT /api/v1/projects/{id}")) {
+    if ("POST /api/v1/projects".equals(key) || "PUT /api/v1/projects/{id}".equals(key)) {
       return Map.of(
           "name", "Камера хранения для бизнес-центра",
           "company", "ООО Ромашка",
           "alsList", List.of(alsExample()));
     }
-    if (key.equals("POST /api/v1/alss")
-        || key.equals("PUT /api/v1/alss/{id}")
-        || key.equals("PUT /api/v1/projects/{projectId}/als/{alsId}")) {
+    if ("POST /api/v1/alss".equals(key)
+        || "PUT /api/v1/alss/{id}".equals(key)
+        || "PUT /api/v1/projects/{projectId}/als/{alsId}".equals(key)) {
       return alsExample();
     }
-    if (key.equals("POST /api/v1/lbs")
-        || key.equals("PUT /api/v1/projects/{projectId}/als/{alsId}/lb/{lbId}")) {
+    if ("POST /api/v1/lbs".equals(key)
+        || "PUT /api/v1/projects/{projectId}/als/{alsId}/lb/{lbId}".equals(key)) {
       return lbExample();
     }
-    if (key.equals("POST /api/v1/lcs")
-        || key.equals("PUT /api/v1/projects/{projectId}/als/{alsId}/lc/{lcId}")) {
+    if ("POST /api/v1/lcs".equals(key)
+        || "PUT /api/v1/projects/{projectId}/als/{alsId}/lc/{lcId}".equals(key)) {
       return lcExample();
     }
-    if (key.equals("POST /api/v1/lbcs")
-        || key.equals("PUT /api/v1/alss/{alsId}/lbc/{lbcId}")
-        || key.equals("PUT /api/v1/projects/{projectId}/als/{alsId}/lbc/{lbcId}")) {
+    if ("POST /api/v1/lbcs".equals(key)
+        || "PUT /api/v1/alss/{alsId}/lbc/{lbcId}".equals(key)
+        || "PUT /api/v1/projects/{projectId}/als/{alsId}/lbc/{lbcId}".equals(key)) {
       return lbcExample();
     }
     return null;
@@ -614,10 +614,10 @@ public class OpenApiConfig {
   private static List<String> applicableErrors(String path, String method, boolean hasRequestBody) {
     List<String> errors = new java.util.ArrayList<>();
     boolean authenticationEndpoint =
-        path.equals("/api/v1/login")
-            || path.equals("/api/v1/registration")
-            || path.equals("/api/v1/refresh")
-            || path.equals("/api/v1/logout");
+        "/api/v1/login".equals(path)
+            || "/api/v1/registration".equals(path)
+            || "/api/v1/refresh".equals(path)
+            || "/api/v1/logout".equals(path);
 
     if (authenticationEndpoint) {
       switch (path) {
@@ -810,7 +810,7 @@ public class OpenApiConfig {
               if (parameter.getSchema() == null) {
                 parameter.setSchema(new Schema<>().type("integer"));
               }
-              parameter.getSchema().setMinimum(new java.math.BigDecimal("1"));
+              parameter.getSchema().setMinimum(java.math.BigDecimal.ONE);
             });
   }
 

@@ -65,7 +65,8 @@ public class ProjectExcelExportService {
       for (Map.Entry<ALS, Integer> entry : project.getQuantityALS().entrySet()) {
         row =
             addAlsBlock(
-                sheet, workbook, drawing, entry.getKey(), entry.getValue(), index++, styles, row);
+                sheet, workbook, drawing, entry.getKey(), entry.getValue(), index, styles, row);
+        index++;
       }
 
       workbook.write(output);
@@ -273,7 +274,7 @@ public class ProjectExcelExportService {
     merge(sheet, row.getRowNum(), 0, 1);
     createCell(row, 2, value, styles.wrap);
     merge(sheet, row.getRowNum(), 2, COLUMN_COUNT - 1);
-    row.setHeightInPoints(label.equals("Описание") ? 60 : 24);
+    row.setHeightInPoints("Описание".equals(label) ? 60 : 24);
     return rowIndex;
   }
 

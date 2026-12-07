@@ -1,6 +1,7 @@
 package com.lb_calc_web.controller;
 
 import java.util.Set;
+import java.util.Locale;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -64,7 +65,7 @@ public final class CatalogPageSupport {
         "direction",
         pageable.getSort().stream()
             .findFirst()
-            .map(order -> order.getDirection().name().toLowerCase())
+            .map(order -> order.getDirection().name().toLowerCase(Locale.ROOT))
             .orElse("asc"));
     model.addAttribute("size", pageable.getPageSize());
   }

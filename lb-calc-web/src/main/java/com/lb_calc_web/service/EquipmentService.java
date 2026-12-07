@@ -63,7 +63,7 @@ public class EquipmentService {
     Specification<EquipmentEntity> specification = CatalogSpecifications.all(specifications);
     return equipmentRepository
         .findAll(specification, pageable)
-        .map(entity -> EquipmentEntityMapper.toDomain(entity));
+        .map(EquipmentEntityMapper::toDomain);
   }
 
   /** Возвращает все модели оборудования из каталога. */

@@ -141,13 +141,8 @@ public class JwtService {
         return false;
       }
 
-      if ("refresh".equals(tokenKind) && !isRefresh(claims)) {
-
-        return false;
-      }
-
       // parseClaimsStrict уже отклоняет просроченные токены.
-      return true;
+      return !"refresh".equals(tokenKind) || isRefresh(claims);
 
     } catch (JwtException e) {
 

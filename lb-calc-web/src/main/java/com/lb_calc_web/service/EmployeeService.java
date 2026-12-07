@@ -265,7 +265,7 @@ public class EmployeeService {
     Specification<EmployeeEntity> specification = CatalogSpecifications.all(specifications);
     return employeeRepository
         .findAll(specification, pageable)
-        .map(entity -> EmployeeEntityMapper.toDomain(entity));
+        .map(EmployeeEntityMapper::toDomain);
   }
 
   /**

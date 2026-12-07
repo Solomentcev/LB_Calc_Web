@@ -39,8 +39,9 @@ public class ControlConfiguration {
           Equipment model = Objects.requireNonNull(item, "Оборудование не должно быть null");
           Integer count =
               Objects.requireNonNull(quantity, "Количество оборудования не должно быть null");
-          if (count < 1)
+          if (count < 1) {
             throw new IllegalArgumentException("Количество оборудования должно быть не меньше 1");
+          }
           result.merge(
               model,
               count,
@@ -342,8 +343,9 @@ public class ControlConfiguration {
   /** Добавляет оборудование и пересчитывает связанные функциональные назначения. */
   public void addEquipment(Equipment item, int quantity) {
     Equipment model = Objects.requireNonNull(item, "Оборудование не должно быть null");
-    if (quantity < 1)
+    if (quantity < 1) {
       throw new IllegalArgumentException("Количество оборудования должно быть не меньше 1");
+    }
     Map<Equipment, Integer> updated = new LinkedHashMap<>(equipment);
     try {
       updated.merge(model, quantity, Math::addExact);
@@ -357,7 +359,9 @@ public class ControlConfiguration {
   /** Удаляет модель и пересчитывает связанные назначения. */
   public boolean removeEquipment(Equipment item) {
     Equipment model = Objects.requireNonNull(item, "Оборудование не должно быть null");
-    if (!equipment.containsKey(model)) return false;
+    if (!equipment.containsKey(model)) {
+      return false;
+    }
     Map<Equipment, Integer> updated = new LinkedHashMap<>(equipment);
     updated.remove(model);
     replaceEquipment(updated);
@@ -388,8 +392,12 @@ public class ControlConfiguration {
 
   @Override
   public boolean equals(Object object) {
-    if (this == object) return true;
-    if (!(object instanceof ControlConfiguration other)) return false;
+    if (this == object) {
+      return true;
+    }
+    if (!(object instanceof ControlConfiguration other)) {
+      return false;
+    }
     return functionalConfiguration.equals(other.functionalConfiguration)
         && equipment.equals(other.equipment);
   }
