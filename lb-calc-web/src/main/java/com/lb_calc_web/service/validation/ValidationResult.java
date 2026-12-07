@@ -41,15 +41,15 @@ public class ValidationResult {
   /** Добавляет ошибки из другого результата проверки.
    * @param validationResult результат, ошибки которого нужно скопировать
    */
-  public void addErrors(ValidationResult validationResult) {
-    validationResult.getErrors().forEach(this::addError);
-  }
-
   /** Добавляет независимую копию указанной ошибки.
    * @param error ошибка, которую нужно добавить
    */
   public void addError(ValidationError error) {
     errors.add(error.copy());
+  }
+
+  public void addErrors(ValidationResult validationResult) {
+    validationResult.getErrors().forEach(this::addError);
   }
 
   /** Проверяет, содержит ли результат ошибки.
