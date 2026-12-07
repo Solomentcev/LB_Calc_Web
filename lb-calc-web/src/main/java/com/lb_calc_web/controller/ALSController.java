@@ -75,7 +75,7 @@ public class ALSController extends BaseCatalogController {
                 als.setLBC(persisted.getLBC());
             }
             ALS restored = ALSDtoMapper.toDomain(als, sizeBounds);
-            restored = alsService.validateForSave(restored);
+            restored = alsService.validateForSave(existing, restored);
             als = ALSDtoMapper.toDto(restored, sizeBounds);
         } catch (ValidationSizeException exception) {
             model.addAttribute("ALSErrors",
