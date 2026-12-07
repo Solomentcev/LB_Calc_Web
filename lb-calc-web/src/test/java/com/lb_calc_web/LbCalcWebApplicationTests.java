@@ -132,7 +132,8 @@ class LbCalcWebApplicationTests {
             .andReturn()
             .getResponse()
             .getContentAsString();
-    JsonNode paths = objectMapper.readTree(response).path("paths");
+    JsonNode specification = objectMapper.readTree(response);
+    JsonNode paths = specification.path("paths");
 
     Iterator<Map.Entry<String, JsonNode>> pathIterator = paths.fields();
     while (pathIterator.hasNext()) {
@@ -167,6 +168,11 @@ class LbCalcWebApplicationTests {
           assertTrue(
               jsonContent.path("examples").has("example"),
               endpoint + ": отсутствует пример JSON-запроса");
+          assertExampleMatchesSchema(
+              jsonContent.path("examples").path("example").path("value"),
+              jsonContent.path("schema"),
+              specification,
+              endpoint);
         }
       }
     }
@@ -254,6 +260,101 @@ class LbCalcWebApplicationTests {
         .andExpect(jsonPath("$.components.schemas.ProjectDTO.properties.name.maxLength").value(255))
         .andExpect(
             jsonPath("$.components.schemas.ProjectDTO.properties.company.maxLength").value(255));
+  }
+
+  private void assertExampleMatchesSchema(
+      JsonNode example, JsonNode schema, JsonNode specification, String context) {
+    JsonNode effectiveSchema = schema;
+    if (schema.hasNonNull("$ref")) {
+      effectiveSchema = specification.at(schema.path("$ref").asText().substring(1));
+      assertTrue(!effectiveSchema.isMissingNode(), context + ": схема примера не найдена");
+    }
+
+    JsonNode allOf = effectiveSchema.path("allOf");
+    if (allOf.isArray()) {
+      for (JsonNode part : allOf) {
+        assertExampleMatchesSchema(example, part, specification, context);
+      }
+      return;
+    }
+
+    JsonNode allowedValues = effectiveSchema.path("enum");
+    if (allowedValues.isArray()) {
+      boolean allowed =
+          java.util.stream.StreamSupport.stream(allowedValues.spliterator(), false)
+              .anyMatch(example::equals);
+      assertTrue(allowed, context + ": значение не входит в enum: " + example);
+    }
+
+    if (example.isObject()) {
+      JsonNode properties = effectiveSchema.path("properties");
+      Iterator<Map.Entry<String, JsonNode>> fields = example.fields();
+      while (fields.hasNext()) {
+        Map.Entry<String, JsonNode> field = fields.next();
+        assertTrue(
+            properties.has(field.getKey()),
+            context + ": поле " + field.getKey() + " отсутствует в схеме DTO");
+        assertExampleMatchesSchema(
+            field.getValue(),
+            properties.path(field.getKey()),
+            specification,
+            context + "." + field.getKey());
+      }
+
+      JsonNode required = effectiveSchema.path("required");
+      if (required.isArray()) {
+        for (JsonNode requiredField : required) {
+          assertTrue(
+              example.has(requiredField.asText()),
+              context + ": отсутствует обязательное поле " + requiredField.asText());
+        }
+      }
+      return;
+    }
+
+    if (example.isArray() && effectiveSchema.has("items")) {
+      for (int index = 0; index < example.size(); index++) {
+        assertExampleMatchesSchema(
+            example.get(index), effectiveSchema.path("items"), specification, context + "[" + index + "]");
+      }
+      return;
+    }
+
+    if (example.isTextual()) {
+      JsonNode pattern = effectiveSchema.get("pattern");
+      if (pattern != null && pattern.isTextual()) {
+        assertTrue(
+            java.util.regex.Pattern.matches(pattern.asText(), example.asText()),
+            context + ": значение не соответствует pattern " + pattern.asText());
+      }
+      JsonNode minLength = effectiveSchema.get("minLength");
+      if (minLength != null) {
+        assertTrue(
+            example.asText().length() >= minLength.asInt(),
+            context + ": длина меньше minLength");
+      }
+      JsonNode maxLength = effectiveSchema.get("maxLength");
+      if (maxLength != null) {
+        assertTrue(
+            example.asText().length() <= maxLength.asInt(),
+            context + ": длина превышает maxLength");
+      }
+    }
+
+    if (example.isNumber()) {
+      JsonNode minimum = effectiveSchema.get("minimum");
+      if (minimum != null) {
+        assertTrue(
+            example.doubleValue() >= minimum.doubleValue(),
+            context + ": значение меньше minimum");
+      }
+      JsonNode maximum = effectiveSchema.get("maximum");
+      if (maximum != null) {
+        assertTrue(
+            example.doubleValue() <= maximum.doubleValue(),
+            context + ": значение превышает maximum");
+      }
+    }
   }
 
   private void assertReferencesResolve(JsonNode node, JsonNode specification, String context) {
