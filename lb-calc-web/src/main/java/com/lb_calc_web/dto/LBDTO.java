@@ -119,6 +119,7 @@ public class LBDTO {
   @JsonIgnore private String stringLBImage;
 
   /** Конструктор без аргументов для создания экземпляра средствами фреймворка. */
+  @SuppressWarnings("PMD.UnnecessaryConstructor")
   public LBDTO() {
     // Конструктор необходим для создания DTO при десериализации JSON.
   }
