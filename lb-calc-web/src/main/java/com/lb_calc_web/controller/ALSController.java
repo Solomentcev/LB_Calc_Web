@@ -36,6 +36,7 @@ public class ALSController extends BaseCatalogController {
   private final SizeBounds sizeBounds;
 
   /** Создаёт контроллер автоматизированных камер хранения.
+   *
    * @param alsService сервис управления АКХ
    * @param equipmentService сервис оборудования
    * @param sizeBounds геометрические ограничения модулей
@@ -352,6 +353,7 @@ public class ALSController extends BaseCatalogController {
 
   @PostMapping("/{alsId}/replaceLBC")
   /** Заменяет комбинированный модуль LBC отдельными модулями LB и LC.
+   *
    * @param alsId идентификатор АКХ
    * @return адрес страницы редактирования АКХ
    */
