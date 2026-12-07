@@ -296,11 +296,7 @@ public class ProjectController
             ALS restored = ALSDtoMapper.toDomain(als, sizeBounds);
             replacement = restored;
             preview = projectService.previewALSReplacement(projectId, alsId, replacement);
-            replacement = preview.getQuantityALS().keySet().stream()
-                    .filter(configuration -> alsId.equals(configuration.getId()))
-                    .findFirst()
-                    .orElseThrow(() -> new IllegalStateException(
-                            "Подготовленная ALS отсутствует в предварительном просмотре проекта"));
+            replacement = preview.findALSById(alsId);
         } catch (ValidationSizeException exception) {
             model.addAttribute("ALSErrors",
                     ValidationErrorFormatter.format(exception.getValidationResult()));
@@ -430,11 +426,7 @@ public class ProjectController
             model.addAttribute("errors", List.of(exception.getMessage()));
             preview = projectService.findById(projectId);
         }
-        ALS updatedALS = preview.getQuantityALS().keySet().stream()
-                .filter(configuration -> alsId.equals(configuration.getId()))
-                .findFirst()
-                .orElseThrow(() -> new IllegalStateException(
-                        "ALS отсутствует в предварительном просмотре проекта"));
+        ALS updatedALS = preview.findALSById(alsId);
         if (replacementPreviewed && updatedALS.getLC() != null) {
             lcForm = LCDtoMapper.toDto(updatedALS.getLC(), sizeBounds);
         }
