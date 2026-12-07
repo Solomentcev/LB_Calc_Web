@@ -170,9 +170,9 @@ public class ModuleSizeValidator {
                         bounds.getHeightMax());
             }
 
-            validateLCDisplayHeight(result, lc, height, upperFrame, bottomFrame);
         }
 
+        validateLCDisplayHeight(result, lc, height, upperFrame, bottomFrame);
         logValidationResult(result);
         return result;
     }
