@@ -259,6 +259,9 @@ public class ALSEntity {
         Objects.requireNonNull(displayPurpose, "Назначение дисплея не должно быть null");
   }
 
+  /** Восстанавливает набор назначений доступа ALS из хранимых флагов.
+   * @return неизменяемый набор назначений доступа
+   */
   public Set<AccessPurpose> getAccessPurposes() {
     Set<AccessPurpose> purposes = EnumSet.noneOf(AccessPurpose.class);
     if (accessPin) {
@@ -276,6 +279,9 @@ public class ALSEntity {
     return Set.copyOf(purposes);
   }
 
+  /** Сохраняет назначения доступа ALS в соответствующих флагах сущности.
+   * @param accessPurposes набор назначений доступа
+   */
   public void setAccessPurposes(Set<AccessPurpose> accessPurposes) {
     Objects.requireNonNull(accessPurposes, "Назначения доступа не должны быть null");
     this.accessPin = accessPurposes.contains(AccessPurpose.PIN);
