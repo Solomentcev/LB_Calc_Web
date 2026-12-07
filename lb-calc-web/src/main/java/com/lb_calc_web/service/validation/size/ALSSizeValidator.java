@@ -47,8 +47,8 @@ public class ALSSizeValidator {
     List<Module> modules = als.getModules();
 
     long controlCount = modules.stream().filter(ControlModule.class::isInstance).count();
-    boolean hasControl = controlCount > 0;
-    boolean hasStorage = modules.stream().anyMatch(StorageModule.class::isInstance);
+    final boolean hasControl = controlCount > 0;
+    final boolean hasStorage = modules.stream().anyMatch(StorageModule.class::isInstance);
 
     moduleValidator.validateRange(
         result,
