@@ -91,7 +91,9 @@ public class LCRestController {
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "201",
       description = "Модуль LC создан")
-  @Operation(summary = "Создать LC", description = "Проверяет и создаёт конфигурацию модуля управления LC")
+  @Operation(
+      summary = "Создать LC",
+      description = "Проверяет и создаёт конфигурацию модуля управления LC")
   public ResponseEntity<ApiResponse<LCDTO>> saveLC(@RequestBody @Valid LCDTO dto) {
     logger.debug(
         "POST /api/v1/lcs: display={}",
