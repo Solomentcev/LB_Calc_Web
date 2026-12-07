@@ -71,7 +71,8 @@ public class AuthRestController {
                 registrationDTO.getEmail(),
                 registrationDTO.getPassword(),
                 registrationDTO.getConfirmPassword()));
-    ApiResponse<EmployeeDTO> response = ApiResponse.success("Регистрация завершена успешно", employee);
+    ApiResponse<EmployeeDTO> response =
+        ApiResponse.success("Регистрация завершена успешно", employee);
     return ResponseEntity.status(HttpStatus.CREATED).body(response);
   }
 
