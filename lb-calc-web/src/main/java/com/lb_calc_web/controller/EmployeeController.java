@@ -438,7 +438,7 @@ public class EmployeeController {
     @PostMapping("/employees/{id}/update")
     @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     public String update(
-            @PathVariable int id,
+            @PathVariable Long id,
             @ModelAttribute("employee")
             @Valid
             ProfileDTO employeeUpd,
@@ -460,22 +460,14 @@ public class EmployeeController {
             return "employees/employee";
         }
 
-        employeeUpd.setId((long) id);
-        Employee employee;
-        if (employeeUpd.getRegistrationDate() == null) {
-            employee = employeeService.findById((long) id);
-            employee.changePersonalData(
+        try {
+            Employee saved = employeeService.updateProfile(
+                    id,
                     employeeUpd.getFirstName(),
                     employeeUpd.getLastName(),
-                    employeeUpd.getEmail()
+                    employeeUpd.getEmail(),
+                    employeeUpd.getRole()
             );
-            employee.changeRole(employeeUpd.getRole());
-        } else {
-            employee = EmployeeDtoMapper.toDomain(employeeUpd);
-        }
-
-        try {
-            Employee saved = employeeService.save(employee);
             return "redirect:/employees/" + saved.getId();
         } catch (IllegalStateException exception) {
             bindingResult.addError(new FieldError(
