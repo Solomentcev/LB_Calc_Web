@@ -9,11 +9,11 @@
 
 ### Checkstyle
 
-Используется стандартная конфигурация **Google Java Style**, поставляемая вместе с Checkstyle (`google_checks.xml`). Собственная урезанная конфигурация проекта больше не используется.
+Используется проектная конфигурация `config/checkstyle.xml`, основанная на Google Java Style. Она адаптирована к именам пакетов и сокращениям предметной области (ALS, LB, LC, DTO, REST, JWT и др.); максимальная длина строки — 100 символов. Конфигурация также задаёт правила отступов, импортов, порядка объявлений и Javadoc.
 
 Версии: Maven Checkstyle Plugin 3.6.0, Checkstyle 10.21.2. Проверяются соглашения Google Java Style, включая форматирование, длину строк, импорты, модификаторы, объявления и документацию.
 
-Проверка выполняется на фазе `validate`, включая тестовые исходники. На текущем этапе Google Java Style включён в режиме формирования отчёта без блокировки сборки: первый запуск выявил 18 379 существующих нарушений в `lb-calc-web`. Это временный режим миграции, а не отключение анализа. Ошибки конфигурации и запуска Checkstyle по-прежнему завершают сборку ошибкой. После устранения накопленных нарушений проверку следует перевести в блокирующий режим (`failOnViolation=true`).
+Проверка выполняется на фазе `validate` и включает основные и тестовые исходники. Параметры `failsOnError=true` и `failOnViolation=true`: ошибки конфигурации и найденные нарушения Checkstyle блокируют Maven-сборку.
 
 ```bash
 mvn --batch-mode --no-transfer-progress validate
@@ -23,7 +23,7 @@ XML-отчёт: `target/checkstyle-result.xml` каждого модуля.
 
 ### PMD
 
-Подключён Maven PMD Plugin 3.28.0. В основе используется стандартный набор `rulesets/java/quickstart.xml`, подключённый через `config/pmd-ruleset.xml`. В конфигурации явно исключены два правила: `GuardLogStatement` (параметризованное логирование SLF4J) и `UnnecessaryConstructor` (пустые конструкторы DTO и JPA-сущностей, необходимые для Jackson/JPA). Остальные правила quickstart остаются включёнными.
+Подключён Maven PMD Plugin 3.28.0. В основе используется стандартный набор `rulesets/java/quickstart.xml`, подключённый через `config/pmd-ruleset.xml`. В конфигурации явно исключены два правила: `GuardLogStatement` (параметризованное логирование SLF4J) и `UnnecessaryConstructor` (пустые конструкторы DTO и JPA-сущностей, необходимые для Jackson/JPA). Дополнительно точечно подавляются `PMD.UseUtilityClass` для точки входа Spring Boot, `PMD.DataClass` для Kafka DTO и `PMD.UncommentedEmptyConstructor` для пустого конструктора `UserEvent`, необходимого для десериализации. Остальные правила quickstart остаются включёнными.
 
 PMD анализирует исходный Java-код и ищет распространённые проблемные конструкции: потенциальные ошибки, избыточность, неудачные практики и проблемы сопровождения.
 
@@ -39,7 +39,7 @@ mvn --batch-mode --no-transfer-progress pmd:pmd pmd:check
 
 FindBugs больше не развивается как актуальный анализатор; вместо него используется SpotBugs — его поддерживаемый преемник.
 
-Подключён SpotBugs Maven Plugin 4.10.5.0 со стандартными детекторами. Файл `config/spotbugs-exclude.xml` содержит точечные исключения: `CT_CONSTRUCTOR_THROW` для конструкторов доменных моделей; `EI_EXPOSE_REP` и `EI_EXPOSE_REP2` для DTO/JPA-сущностей; `EI_EXPOSE_REP2` в конструкторах Spring-компонентов контроллеров, сервисов и безопасности. Исключения не отключают остальные детекторы. Анализ выполняется по скомпилированному байткоду.
+Подключён SpotBugs Maven Plugin 4.10.5.0 со стандартными детекторами. Файл `config/spotbugs-exclude.xml` содержит исключения только для конкретных классов и шаблонов: `CT_CONSTRUCTOR_THROW` для конструкторов доменных моделей и сервисов, проверяющих инварианты или обязательные зависимости; `EI_EXPOSE_REP` и `EI_EXPOSE_REP2` для изменяемых DTO и связей JPA-сущностей; `EI_EXPOSE_REP2` для конструкторов конкретных Spring-компонентов, сохраняющих внедрённые зависимости. Предупреждения о возможном разыменовании null не исключаются; остальные детекторы остаются включёнными. Анализ выполняется по скомпилированному байткоду.
 
 На фазе `verify` запускаются анализ и проверка найденных дефектов.
 
@@ -48,6 +48,10 @@ mvn --batch-mode --no-transfer-progress spotbugs:spotbugs spotbugs:check
 ```
 
 Отчёт: `target/spotbugsXml.xml` и HTML-отчёт в `target/site/spotbugs.html`.
+### JaCoCo
+
+Подключён JaCoCo 0.8.13. Агент подключается к тестам, отчёт формируется на фазе `verify`. Порог покрытия и блокирующий Quality Gate в Maven не заданы: процент покрытия публикуется как диагностический показатель и не влияет на результат сборки.
+
 ### Отчёты тестирования
 
 Maven Surefire формирует XML-результаты в `target/surefire-reports/` и HTML-отчёт `target/site/surefire-report.html`.
@@ -59,8 +63,8 @@ Workflow: `.github/workflows/java-ci.yml`.
 При каждом push в любую ветку и при изменениях PR в `master` выполняются:
 
 1. Проверка конфигураций Docker Compose для DEV, TEST и SonarQube.
-2. Checkstyle по Google Java Style (пока неблокирующий отчёт для фиксации исходного уровня нарушений).
-3. PMD по quickstart ruleset с двумя явно описанными исключениями.
+2. Checkstyle по проектной конфигурации на основе Google Java Style; нарушения блокируют сборку.
+3. PMD по quickstart ruleset с двумя исключёнными правилами и точечными подавлениями.
 4. SpotBugs со стандартными детекторами и точечным exclude-файлом.
 5. Компиляция, автоматические тесты и Maven verify.
 6. Генерация отчётов JaCoCo, PMD, SpotBugs и Surefire.
@@ -69,7 +73,7 @@ Workflow: `.github/workflows/java-ci.yml`.
 
 ## Jenkins CI/CD
 
-DEV и TEST pipelines выполняют `mvn clean verify` до сборки Docker-образов и развёртывания. Поскольку Checkstyle, PMD, SpotBugs и JaCoCo подключены к Maven lifecycle в родительском POM, они запускаются и в Jenkins без дублирования конфигурации в Jenkinsfile. На этапе миграции нарушения стиля Google Java Style формируют отчёт, но не блокируют pipeline; ошибки PMD, SpotBugs и тестов должны прерывать pipeline.
+DEV и TEST pipelines выполняют `mvn clean verify` до сборки Docker-образов и развёртывания. Поскольку Checkstyle, PMD, SpotBugs и JaCoCo подключены к Maven lifecycle в родительском POM, они запускаются и в Jenkins без дублирования конфигурации в Jenkinsfile. Нарушения Checkstyle, PMD, SpotBugs и ошибки тестов блокируют pipeline.
 
 ## SonarQube
 
