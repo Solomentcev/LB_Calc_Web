@@ -60,6 +60,14 @@ public class ProjectController extends BaseCatalogController {
   private final EquipmentService equipmentService;
   private final SizeBounds sizeBounds;
 
+  /** Создаёт контроллер проектов и внедряет прикладные сервисы.
+   *
+   * @param projectService сервис проектов
+   * @param alsService сервис конфигураций ALS
+   * @param projectExcelExportService сервис экспорта проектов
+   * @param equipmentService сервис оборудования
+   * @param sizeBounds общие геометрические ограничения
+   */
   public ProjectController(
       ProjectService projectService,
       ALSService alsService,
