@@ -80,7 +80,9 @@ public class ALSDTO {
         "Yellow"
       })
   @NotBlank(message = "Укажите допустимый цвет")
-  @Pattern(regexp = "Black|Blue|Cyan|DarkGray|Gray|Green|LightGray|Magenta|Orange|Pink|Red|White|Yellow", message = "Укажите цвет из списка допустимых значений")
+  @Pattern(
+      regexp = "Black|Blue|Cyan|DarkGray|Gray|Green|LightGray|Magenta|Orange|Pink|Red|White|Yellow",
+      message = "Укажите цвет из списка допустимых значений")
   private String colorDoor;
 
   @Schema(
@@ -101,7 +103,9 @@ public class ALSDTO {
         "Yellow"
       })
   @NotBlank(message = "Укажите допустимый цвет")
-  @Pattern(regexp = "Black|Blue|Cyan|DarkGray|Gray|Green|LightGray|Magenta|Orange|Pink|Red|White|Yellow", message = "Укажите цвет из списка допустимых значений")
+  @Pattern(
+      regexp = "Black|Blue|Cyan|DarkGray|Gray|Green|LightGray|Magenta|Orange|Pink|Red|White|Yellow",
+      message = "Укажите цвет из списка допустимых значений")
   private String colorBody;
 
   /** Обычный модуль управления. */
@@ -127,7 +131,9 @@ public class ALSDTO {
       description = "Положение управляющего модуля в ALS.",
       allowableValues = {"LEFT", "CENTER", "RIGHT"})
   @JsonProperty("positionControlModule")
-  @Pattern(regexp = "LEFT|CENTER|RIGHT", message = "Допустимые положения: LEFT, CENTER, RIGHT")
+  @Pattern(
+      regexp = "LEFT|CENTER|RIGHT",
+      message = "Допустимые положения: LEFT, CENTER, RIGHT")
   private String positionControlModule;
 
   /**
