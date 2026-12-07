@@ -12,6 +12,7 @@ public class UserEvent {
   private String email;
 
   /** Создаёт пустое событие для десериализации сообщения Kafka. */
+  @SuppressWarnings("PMD.UncommentedEmptyConstructor")
   public UserEvent() {}
 
   /** Создаёт событие пользователя с типом, идентификатором и адресом.
