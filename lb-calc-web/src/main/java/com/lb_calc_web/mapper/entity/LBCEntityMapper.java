@@ -9,14 +9,10 @@ import com.lb_calc_web.domain.model.FunctionalConfiguration;
 import com.lb_calc_web.domain.model.LBC;
 import com.lb_calc_web.domain.model.Module;
 import com.lb_calc_web.entity.EquipmentEntity;
-import com.lb_calc_web.entity.EquipmentQuantityEmbeddable;
 import com.lb_calc_web.entity.LBCEntity;
 
-import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
-import java.util.stream.Collectors;
 
 /** Преобразует LBC между доменной и persistence-моделями. */
 public final class LBCEntityMapper {
@@ -33,16 +29,8 @@ public final class LBCEntityMapper {
             return null;
         }
 
-        Map<Equipment, Integer> equipment = entity.getEquipment().stream()
-                .collect(Collectors.toMap(
-                        item -> EquipmentEntityMapper.toDomain(item.getEquipment()),
-                        EquipmentQuantityEmbeddable::getQuantity,
-                        (first, second) -> {
-                            throw new IllegalStateException(
-                                    "Модель оборудования LBC сохранена в нескольких позициях");
-                        },
-                        LinkedHashMap::new
-                ));
+        Map<Equipment, Integer> equipment = EquipmentEntityMapper.toDomainQuantities(
+                entity.getEquipment());
 
         TypeLb typeLb = Objects.requireNonNull(entity.getType(),
                 "Конструктивный тип LBC не должен быть null");
@@ -125,17 +113,8 @@ public final class LBCEntityMapper {
         entity.setAccessPurposes(functional.getAccess());
         entity.setPaymentPurpose(functional.getPayment());
         entity.setPrinterPurpose(functional.getPrinter());
-        Set<EquipmentQuantityEmbeddable> equipment = configuration.getEquipment().entrySet()
-                .stream()
-                .map(entry -> new EquipmentQuantityEmbeddable(
-                        Objects.requireNonNull(
-                                equipmentEntities.get(entry.getKey().getId()),
-                                "Для модели оборудования не найдена JPA-сущность"
-                        ),
-                        entry.getValue()
-                ))
-                .collect(Collectors.toSet());
-        entity.setEquipment(equipment);
+        entity.setEquipment(EquipmentEntityMapper.toEntityQuantities(
+                configuration.getEquipment(), equipmentEntities));
     }
 
 
