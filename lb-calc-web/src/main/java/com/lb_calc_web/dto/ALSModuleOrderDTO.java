@@ -1,5 +1,10 @@
 package com.lb_calc_web.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+
 import java.util.Objects;
 
 /**
@@ -8,9 +13,15 @@ import java.util.Objects;
  * <p>Индекс указывает на элемент соответствующего списка DTO:
  * lbList для LB и индекс 0 для единственного управляющего модуля LC/LBC.</p>
  */
+@Schema(description = "Элемент физического порядка модулей ALS.")
 public class ALSModuleOrderDTO {
 
+    @Schema(description = "Тип модуля, на который ссылается элемент порядка.", allowableValues = {"LB", "LC", "LBC"}, requiredMode = Schema.RequiredMode.REQUIRED)
+    @NotBlank(message = "Тип модуля обязателен")
+    @Pattern(regexp = "LB|LC|LBC", message = "Тип модуля должен быть LB, LC или LBC")
     private String type;
+    @Schema(description = "Индекс модуля в соответствующем списке DTO, начиная с нуля.", minimum = "0", requiredMode = Schema.RequiredMode.REQUIRED)
+    @Min(value = 0, message = "Индекс модуля не может быть отрицательным")
     private int index;
 
     public ALSModuleOrderDTO() {
