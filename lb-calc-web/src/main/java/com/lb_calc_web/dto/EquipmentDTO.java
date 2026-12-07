@@ -65,6 +65,7 @@ public class EquipmentDTO {
       description =
           "Количество экземпляров оборудования в выбранной комплектации. Поле используется для"
               + " отображения и выбора оборудования.")
+  @Min(value = 1, message = "Количество оборудования должно быть не меньше 1")
   private Integer quantity;
 
   public Long getId() {
