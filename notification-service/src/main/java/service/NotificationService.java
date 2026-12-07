@@ -11,6 +11,9 @@ public class NotificationService {
   private static final Logger logger = LoggerFactory.getLogger(NotificationService.class);
   private final EmailNotificationService emailNotificationService;
 
+  /** Создаёт сервис обработки событий с отправителем электронной почты.
+   * @param emailNotificationService сервис отправки уведомлений
+   */
   public NotificationService(EmailNotificationService emailNotificationService) {
 
     this.emailNotificationService = emailNotificationService;
