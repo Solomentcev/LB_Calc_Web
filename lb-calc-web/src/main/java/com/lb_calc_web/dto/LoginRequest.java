@@ -7,11 +7,11 @@ import jakarta.validation.constraints.NotBlank;
 /** Данные запроса аутентификации пользователя. */
 @Schema(description = "Данные запроса входа в систему.")
 public class LoginRequest {
-    @NotBlank
-    @Email
+    @NotBlank(message = "Укажите адрес электронной почты")
+    @Email(message = "Укажите корректный адрес электронной почты")
     @Schema(description = "Адрес электронной почты учётной записи.", example = "user@example.com", requiredMode = Schema.RequiredMode.REQUIRED)
     private String email;
-    @NotBlank
+    @NotBlank(message = "Укажите пароль")
     @Schema(description = "Пароль учётной записи.", example = "StrongPassword123", requiredMode = Schema.RequiredMode.REQUIRED, accessMode = Schema.AccessMode.WRITE_ONLY)
     private String password;
 
