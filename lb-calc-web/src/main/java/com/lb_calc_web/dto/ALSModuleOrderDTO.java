@@ -39,6 +39,10 @@ public class ALSModuleOrderDTO {
     // Конструктор необходим для создания DTO при десериализации JSON.
   }
 
+  /** Создаёт ссылку на модуль в физическом порядке ALS.
+   * @param type тип модуля LB, LC или LBC
+   * @param index индекс модуля в соответствующем списке DTO
+   */
   public ALSModuleOrderDTO(String type, int index) {
     this.type = type;
     this.index = index;
