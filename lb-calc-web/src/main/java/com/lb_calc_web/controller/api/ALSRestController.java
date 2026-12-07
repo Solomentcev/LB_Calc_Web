@@ -165,6 +165,15 @@ public class ALSRestController {
     return ResponseEntity.ok(ApiResponse.success(ALSDtoMapper.toDto(saved, sizeBounds)));
   }
 
+  /** Преобразовать LBC в LC и отдельный LB в конфигурации ALS. */
+  @PostMapping("/{alsId}/replace-lc")
+  @Operation(summary = "Преобразовать LBC в LC в ALS")
+  public ResponseEntity<ApiResponse<ALSDTO>> replaceWithNewLC(@PathVariable @Positive Long alsId) {
+
+    ALS saved = alsService.replaceWithNewLCAndSaveALS(alsId);
+    return ResponseEntity.ok(ApiResponse.success(ALSDtoMapper.toDto(saved, sizeBounds)));
+  }
+
   /** Добавить LB в ALS. */
   @PostMapping("/{alsId}/lb")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
