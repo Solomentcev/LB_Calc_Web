@@ -107,6 +107,7 @@ public class EquipmentEntity {
   }
 
   /** Устанавливает обязательное название модели оборудования.
+   *
    * @param name название модели
    */
   public void setName(String name) {
@@ -127,6 +128,7 @@ public class EquipmentEntity {
   }
 
   /** Устанавливает назначение физической модели оборудования.
+   *
    * @param purpose имя назначения, соответствующее функциональному типу
    */
   public void setPurpose(String purpose) {
