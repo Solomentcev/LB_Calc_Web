@@ -11,7 +11,7 @@ import org.springframework.kafka.config.TopicBuilder;
 @Configuration
 public class KafkaTopicConfig {
 
-  private final String userEventsTopic;
+  private final String userEventsTopicName;
   private final int userEventsTopicPartitions;
 
   /** Создаёт конфигурацию топика событий пользователей.
@@ -22,14 +22,14 @@ public class KafkaTopicConfig {
   public KafkaTopicConfig(
       @Value("${app.kafka.topic.user-events}") String userEventsTopic,
       @Value("${app.kafka.topic.user-events.partitions}") int userEventsTopicPartitions) {
-    this.userEventsTopic = userEventsTopic;
+    this.userEventsTopicName = userEventsTopic;
     this.userEventsTopicPartitions = userEventsTopicPartitions;
   }
 
   /** Создаёт топик для событий пользователей с настроенным числом разделов. */
   @Bean
   public NewTopic userEventsTopic() {
-    return TopicBuilder.name(userEventsTopic)
+    return TopicBuilder.name(userEventsTopicName)
         .partitions(userEventsTopicPartitions)
         .replicas(1)
         .configs(Map.of("min.insync.replicas", "1"))
