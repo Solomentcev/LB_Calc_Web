@@ -116,7 +116,7 @@ class BusinessRestControllerContractTest {
         "/api/v1/lcs",
         """
         {"height":0,"width":300,"depth":500,
-         "upperFrame":50,"bottomFrame":50}
+         "upperFrame":50,"bottomFrame":50,"colorBody":"Gray","colorDoor":"White"}
         """);
   }
 
@@ -173,7 +173,8 @@ class BusinessRestControllerContractTest {
         """
         {"name":"Тестовый проект","company":"Заказчик",
          "alsList":[{"height":0,"width":500,"depth":500,
-         "upperFrame":50,"bottomFrame":50,"countCells":3,"lbList":[]}]}
+         "upperFrame":50,"bottomFrame":50,"countCells":3,
+         "colorBody":"Gray","colorDoor":"White","lbList":[]}]}
         """);
   }
 
