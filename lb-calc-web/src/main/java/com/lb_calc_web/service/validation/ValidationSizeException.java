@@ -12,6 +12,7 @@ public class ValidationSizeException extends RuntimeException {
   private final ValidationResult validationResult;
 
   /** Создаёт исключение для неуспешного результата проверки.
+   *
    * @param validationResult результат валидации с обнаруженными нарушениями
    */
   public ValidationSizeException(ValidationResult validationResult) {
