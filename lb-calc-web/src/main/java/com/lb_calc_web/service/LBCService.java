@@ -45,6 +45,7 @@ public class LBCService {
   private final EquipmentRepository equipmentRepository;
 
   /** Создаёт сервис управления доменными конфигурациями LBC.
+   *
    * @param lbcRepository репозиторий модулей LBC
    * @param findOrCreateLockService сервис синхронизации операций создания
    * @param sizeValidator валидатор геометрии и комплектации
