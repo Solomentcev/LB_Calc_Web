@@ -49,7 +49,7 @@ public final class FunctionalConfiguration {
     return printer;
   }
 
-  /**
+  /** Создаёт независимую копию функциональных назначений.
    * @return независимая копия функциональной конфигурации
    */
   public FunctionalConfiguration copy() {
