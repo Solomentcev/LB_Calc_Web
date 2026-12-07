@@ -24,6 +24,10 @@ public class ALSSizeValidator {
   private final SizeBounds bounds;
   private final ModuleSizeValidator moduleValidator;
 
+  /** Создаёт валидатор ALS с общими геометрическими ограничениями и валидатором модулей.
+   * @param bounds общие размерные ограничения
+   * @param moduleValidator валидатор LB, LC и LBC
+   */
   public ALSSizeValidator(SizeBounds bounds, ModuleSizeValidator moduleValidator) {
     this.bounds = bounds;
     this.moduleValidator = moduleValidator;
