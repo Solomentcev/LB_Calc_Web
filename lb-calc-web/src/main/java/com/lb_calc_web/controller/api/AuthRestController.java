@@ -30,6 +30,7 @@ public class AuthRestController {
   private final AuthService authService;
 
   /** Создаёт REST-контроллер аутентификации.
+   *
    * @param authService сервис регистрации, входа и обновления токенов
    */
   public AuthRestController(AuthService authService) {
