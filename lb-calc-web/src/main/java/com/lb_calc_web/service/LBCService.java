@@ -87,11 +87,32 @@ public class LBCService {
     ) {
         logger.debug("Создание LBC: height={}, depth={}, upperFrame={}, bottomFrame={}", height, depth, upperFrame, bottomFrame);
 
+        return createLBC(
+                height, depth, upperFrame, bottomFrame, colorBody, colorDoor, equipmentService.findAll());
+    }
+
+    /** Создаёт LBC, используя уже загруженный каталог оборудования. */
+    public LBC createLBC(java.util.Collection<com.lb_calc_web.domain.equipment.Equipment> catalog) {
+        Objects.requireNonNull(catalog, "Каталог оборудования не должен быть null");
+        return createLBC(
+                sizeBounds.getHeightDefault(),
+                sizeBounds.getDepthDefault(),
+                sizeBounds.getUpperFrameDefault(),
+                sizeBounds.getBottomFrameDefault(),
+                sizeBounds.getLbcDefaultBodyColor(),
+                sizeBounds.getLbcDefaultDoorColor(),
+                catalog
+        );
+    }
+
+    private LBC createLBC(
+            int height, int depth, int upperFrame, int bottomFrame, Colors colorBody, Colors colorDoor,
+            java.util.Collection<com.lb_calc_web.domain.equipment.Equipment> catalog
+    ) {
         TypeLb typeLb = TypeLb.TYPE1;
         FunctionalConfiguration functional = sizeBounds.getLbcDefaultFunctionalConfiguration();
-
         ControlConfiguration controlConfiguration = new ControlConfiguration(functional, Map.of());
-        controlConfiguration.prepareFunctionalEquipment(null, equipmentService.findAll());
+        controlConfiguration.prepareFunctionalEquipment(null, catalog);
 
         return new LBC(
                 height,
