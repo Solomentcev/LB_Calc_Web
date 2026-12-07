@@ -49,7 +49,7 @@ public class AuthRestController {
       @RequestBody @Valid LoginRequest loginRequest) throws AuthException {
     AuthTokens tokens = authService.login(loginRequest.getEmail(), loginRequest.getPassword());
     JwtResponse response = new JwtResponse(tokens.accessToken(), tokens.refreshToken());
-    return ResponseEntity.ok(ApiResponse.success("Login successful", response));
+    return ResponseEntity.ok(ApiResponse.success("Вход выполнен успешно", response));
   }
 
   /** Регистрирует пользователя с ролью по умолчанию. */
@@ -70,7 +70,7 @@ public class AuthRestController {
                 registrationDTO.getEmail(),
                 registrationDTO.getPassword(),
                 registrationDTO.getConfirmPassword()));
-    ApiResponse<EmployeeDTO> response = ApiResponse.success("Registration successful", employee);
+    ApiResponse<EmployeeDTO> response = ApiResponse.success("Регистрация завершена успешно", employee);
     return ResponseEntity.status(HttpStatus.CREATED).body(response);
   }
 
@@ -93,7 +93,7 @@ public class AuthRestController {
 
     AuthTokens tokens = authService.refresh(refreshToken);
     JwtResponse response = new JwtResponse(tokens.accessToken(), tokens.refreshToken());
-    ApiResponse<JwtResponse> body = ApiResponse.success("Token refreshed", response);
+    ApiResponse<JwtResponse> body = ApiResponse.success("Токены обновлены успешно", response);
     return ResponseEntity.ok(body);
   }
 
@@ -102,7 +102,7 @@ public class AuthRestController {
   @PostMapping("/logout")
   public ResponseEntity<ApiResponse<Void>> logout(HttpServletResponse response) {
     jwtService.clearTokenCookies(response);
-    ApiResponse<Void> responseBody = ApiResponse.success("Logout successful");
+    ApiResponse<Void> responseBody = ApiResponse.success("Выход выполнен успешно");
 
     return ResponseEntity.ok(responseBody);
   }
