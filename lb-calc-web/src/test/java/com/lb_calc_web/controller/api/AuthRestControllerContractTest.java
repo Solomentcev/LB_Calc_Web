@@ -139,7 +139,8 @@ class AuthRestControllerContractTest {
         .perform(post("/api/v1/logout"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.status").value("success"));
-    verify(jwtService).clearTokenCookies(org.mockito.ArgumentMatchers.any(HttpServletResponse.class));
+    verify(jwtService)
+        .clearTokenCookies(org.mockito.ArgumentMatchers.any(HttpServletResponse.class));
   }
 
   @Test
