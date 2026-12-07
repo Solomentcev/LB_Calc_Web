@@ -101,23 +101,24 @@ class EmployeeServiceTest {
 
         assertEquals("new-encoded-password", employee.getEncryptedPassword());
         assertEquals("ivan@example.com", result.getEmail());
-        verify(employeeRepository).save(employee);
+        verify(employeeRepository).save(existing);
     }
 
     @Test
     void updateProfile_shouldLoadEmployeeOnceAndPreserveRegistrationDateAndActivity() {
         java.time.LocalDate registrationDate = java.time.LocalDate.of(2024, 5, 10);
-        employee.setId(15L);
-        employee.setFirstName("Иван");
-        employee.setLastName("Иванов");
-        employee.setEmail("old@example.com");
-        employee.setRegistrationDate(registrationDate);
-        employee.setRole(com.lb_calc_web.domain.attributes.Role.ROLE_MANAGER);
-        employee.setActive(false);
+        EmployeeEntity existing = org.mockito.Mockito.spy(employee);
+        org.mockito.Mockito.doReturn(15L).when(existing).getId();
+        existing.setFirstName("Иван");
+        existing.setLastName("Иванов");
+        existing.setEmail("old@example.com");
+        existing.setRegistrationDate(registrationDate);
+        existing.setRole(com.lb_calc_web.domain.attributes.Role.ROLE_MANAGER);
+        existing.setActive(false);
 
-        when(employeeRepository.findEntityById(15L)).thenReturn(employee);
+        when(employeeRepository.findEntityById(15L)).thenReturn(existing);
         when(employeeRepository.existsByEmail("new@example.com")).thenReturn(false);
-        when(employeeRepository.save(employee)).thenReturn(employee);
+        when(employeeRepository.save(existing)).thenReturn(existing);
 
         Employee updated = employeeService.updateProfile(
                 15L,
