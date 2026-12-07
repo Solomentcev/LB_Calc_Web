@@ -35,6 +35,9 @@ public class EquipmentRestController {
 
   private final EquipmentService equipmentService;
 
+  /** Создаёт REST-контроллер каталога оборудования.
+   * @param equipmentService сервис управления оборудованием
+   */
   public EquipmentRestController(EquipmentService equipmentService) {
     this.equipmentService = equipmentService;
   }
