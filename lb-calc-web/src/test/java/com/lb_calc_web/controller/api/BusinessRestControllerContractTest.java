@@ -73,7 +73,7 @@ class BusinessRestControllerContractTest {
         "/api/v1/alss/1/lc/2",
         """
         {"height":0,"width":300,"depth":500,
-         "upperFrame":50,"bottomFrame":50}
+         "upperFrame":50,"bottomFrame":50,"colorBody":"Gray","colorDoor":"White"}
         """);
   }
 
@@ -83,7 +83,7 @@ class BusinessRestControllerContractTest {
         "/api/v1/alss",
         """
         {"height":0,"width":500,"depth":500,"upperFrame":50,
-         "bottomFrame":50,"countCells":3,"lbList":[]}
+         "bottomFrame":50,"countCells":3,"colorBody":"Gray","colorDoor":"White","lbList":[]}
         """);
   }
 
