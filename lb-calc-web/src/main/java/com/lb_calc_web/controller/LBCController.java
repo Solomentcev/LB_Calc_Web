@@ -2,6 +2,7 @@ package com.lb_calc_web.controller;
 
 import com.lb_calc_web.domain.model.LBC;
 import com.lb_calc_web.service.EquipmentService;
+import com.lb_calc_web.domain.equipment.Equipment;
 import com.lb_calc_web.dto.LBCDTO;
 import com.lb_calc_web.mapper.dto.LBCDtoMapper;
 import com.lb_calc_web.service.validation.ValidationSizeException;
@@ -74,10 +75,11 @@ public class LBCController extends BaseCatalogController {
         model.addAttribute("pageContext", "CATALOG");
         logger.debug("Открытие страницы создания LBC");
 
-        LBC domain = lbcService.createLBC();
+        List<Equipment> equipment = equipmentService.findAll();
+        LBC domain = lbcService.createLBC(equipment);
         LBCDTO lbc = LBCDtoMapper.toDto(domain, sizeBounds);
         model.addAttribute("lbc", lbc);
-        addEquipmentList(model, equipmentService);
+        addEquipmentList(model, equipment);
 
         return "lbcs/lbc";
     }
