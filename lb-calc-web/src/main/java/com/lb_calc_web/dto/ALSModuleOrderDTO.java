@@ -40,6 +40,7 @@ public class ALSModuleOrderDTO {
   }
 
   /** Создаёт ссылку на модуль в физическом порядке ALS.
+   *
    * @param type тип модуля LB, LC или LBC
    * @param index индекс модуля в соответствующем списке DTO
    */
