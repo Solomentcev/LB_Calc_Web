@@ -2,13 +2,12 @@ package com.lb_calc_web.controller.api.response;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.lb_calc_web.dto.JwtResponse;
 
 import java.time.LocalDate;
 import java.util.List;
 
-@JsonInclude(JsonInclude.Include.NON_NULL)
 /** Унифицированная обёртка успешного REST-ответа и ответа с ошибкой. */
+@JsonInclude(JsonInclude.Include.NON_NULL)
 @Schema(name = "ApiResponse", description = "Единый формат REST-ответа. В успешном ответе заполняется data, в ответе с ошибкой — message и при необходимости errors.")
 public class ApiResponse<T> {
 
