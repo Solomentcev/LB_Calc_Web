@@ -1,9 +1,13 @@
 package com.lb_calc_web.handler;
 
 import jakarta.validation.ConstraintViolationException;
+import io.jsonwebtoken.JwtException;
+import jakarta.security.auth.message.AuthException;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
 
 import java.util.Set;
 
@@ -14,6 +18,40 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 class RestExceptionHandlerTest {
 
     private final RestExceptionHandler handler = new RestExceptionHandler();
+
+    @Test
+    void authenticationFailure_shouldReturn401WithoutCredentialsDetails() throws Exception {
+        var response = handler.handleAuthenticationFailure(new AuthException("Пароль не должен попадать в ответ"));
+
+        assertEquals(HttpStatus.UNAUTHORIZED, response.getStatusCode());
+        assertEquals("Неверные учётные данные", response.getBody().message);
+        assertFalse(response.getBody().message.contains("Пароль"));
+    }
+
+    @Test
+    void invalidJwt_shouldReturn401() {
+        var response = handler.handleInvalidToken(new JwtException("Внутренняя причина"));
+
+        assertEquals(HttpStatus.UNAUTHORIZED, response.getStatusCode());
+        assertEquals("Недействительный или просроченный токен", response.getBody().message);
+    }
+
+    @Test
+    void accessDenied_shouldReturn403() {
+        var response = handler.handleAccessDenied(new AccessDeniedException("Внутренняя причина"));
+
+        assertEquals(HttpStatus.FORBIDDEN, response.getStatusCode());
+        assertEquals("Недостаточно прав для выполнения операции", response.getBody().message);
+    }
+
+    @Test
+    void unsupportedMediaType_shouldReturn415() {
+        var response = handler.handleUnsupportedMediaType(
+                new HttpMediaTypeNotSupportedException("text/plain"));
+
+        assertEquals(HttpStatus.UNSUPPORTED_MEDIA_TYPE, response.getStatusCode());
+        assertEquals("Формат содержимого запроса не поддерживается", response.getBody().message);
+    }
 
     @Test
     void notFound_shouldReturn404WithoutInternalDetails() {
