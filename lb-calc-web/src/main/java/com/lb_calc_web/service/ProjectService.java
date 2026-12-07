@@ -848,7 +848,7 @@ return projectRepository.findAllWithUsers()
     /**
      * Сохраняет доменный проект и все уникальные конфигурации ALS.
      */
-    private ProjectEntity persistProjectEntity(Project domain, ProjectEntity existing) {
+    private void persistProjectEntity(Project domain, ProjectEntity existing) {
         logger.debug("Сохранение проекта в хранилище: projectId={}, existing={}",
                 domain == null ? null : domain.getId(), existing != null);
         /*
@@ -877,7 +877,6 @@ return projectRepository.findAllWithUsers()
         ProjectEntity saved = projectRepository.save(entity);
         domain.setId(saved.getId());
         logger.info("Проект сохранён: id={}", saved.getId());
-        return saved;
     }
 
 
