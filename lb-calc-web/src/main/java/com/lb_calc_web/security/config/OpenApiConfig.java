@@ -83,6 +83,7 @@ public class OpenApiConfig {
                         for (String status : List.of("400", "401", "403", "404", "405", "409", "415", "500")) {
                             operation.getResponses().remove(status);
                         }
+                        addRequestExample(path, method.name(), operation);
                         for (String status : applicableErrors(path, method.name(),
                                 operation.getRequestBody() != null)) {
                             operation.getResponses().addApiResponse(status,
@@ -91,6 +92,167 @@ public class OpenApiConfig {
                         }
                     }));
         };
+    }
+
+
+    /** Добавляет исполнимый пример JSON для известных типов входных DTO. */
+    private static void addRequestExample(
+            String path,
+            String method,
+            io.swagger.v3.oas.models.Operation operation
+    ) {
+        if (operation.getRequestBody() == null
+                || operation.getRequestBody().getContent() == null) {
+            return;
+        }
+        Object example = requestExample(path, method);
+        if (example == null) {
+            return;
+        }
+
+        operation.getRequestBody().setDescription(
+                "Тело запроса в формате JSON. Ограничения и допустимые значения полей приведены в схеме DTO.");
+        operation.getRequestBody().getContent().forEach((mediaType, content) ->
+                content.addExamples("example", new Example()
+                        .summary("Пример корректного запроса")
+                        .value(example)));
+    }
+
+    private static Object requestExample(String path, String method) {
+        String key = method + " " + path;
+        if (key.equals("POST /api/v1/login")) {
+            return Map.of("email", "user@example.com", "password", "StrongPassword123");
+        }
+        if (key.equals("POST /api/v1/registration")) {
+            return Map.ofEntries(
+                    Map.entry("firstName", "Иван"),
+                    Map.entry("lastName", "Иванов"),
+                    Map.entry("email", "user@example.com"),
+                    Map.entry("password", "StrongPassword123"),
+                    Map.entry("confirmPassword", "StrongPassword123"));
+        }
+        if (key.equals("POST /api/v1/employees")) {
+            return Map.ofEntries(
+                    Map.entry("firstName", "Иван"),
+                    Map.entry("lastName", "Иванов"),
+                    Map.entry("email", "employee@example.com"),
+                    Map.entry("role", "ROLE_MANAGER"),
+                    Map.entry("password", "StrongPassword123"),
+                    Map.entry("confirmPassword", "StrongPassword123"));
+        }
+        if (key.equals("PUT /api/v1/employees/{id}")
+                || key.equals("PUT /api/v1/employees/profiles/{id}")) {
+            return Map.of(
+                    "firstName", "Иван",
+                    "lastName", "Иванов",
+                    "email", "employee@example.com",
+                    "role", "ROLE_MANAGER");
+        }
+        if (key.equals("PUT /api/v1/employees/me/password")
+                || key.equals("PUT /api/v1/employees/{id}/password")) {
+            return Map.of(
+                    "password", "NewStrongPassword123",
+                    "confirmPassword", "NewStrongPassword123");
+        }
+        if (key.equals("POST /api/v1/equipment")
+                || key.equals("PUT /api/v1/equipment/{id}")) {
+            return equipmentExample();
+        }
+        if (key.equals("POST /api/v1/projects")
+                || key.equals("PUT /api/v1/projects/{id}")) {
+            return Map.of(
+                    "name", "Камера хранения для бизнес-центра",
+                    "company", "ООО Ромашка",
+                    "alsList", List.of());
+        }
+        if (key.equals("POST /api/v1/alss")
+                || key.equals("PUT /api/v1/alss/{id}")
+                || key.equals("PUT /api/v1/projects/{projectId}/als/{alsId}")) {
+            return alsExample();
+        }
+        if (key.equals("POST /api/v1/lbs")
+                || key.equals("PUT /api/v1/projects/{projectId}/als/{alsId}/lb/{lbId}")) {
+            return lbExample();
+        }
+        if (key.equals("POST /api/v1/lcs")
+                || key.equals("PUT /api/v1/projects/{projectId}/als/{alsId}/lc/{lcId}")) {
+            return lcExample();
+        }
+        if (key.equals("POST /api/v1/lbcs")
+                || key.equals("PUT /api/v1/alss/{alsId}/lbc/{lbcId}")
+                || key.equals("PUT /api/v1/projects/{projectId}/als/{alsId}/lbc/{lbcId}")) {
+            return lbcExample();
+        }
+        return null;
+    }
+
+    private static Map<String, Object> equipmentExample() {
+        return Map.ofEntries(
+                Map.entry("functionalType", "ACCESS"),
+                Map.entry("purpose", "BAR_CODE"),
+                Map.entry("category", "BAR_READER"),
+                Map.entry("name", "Сканер штрихкода"),
+                Map.entry("description", "Считыватель штрихкодов для выдачи заказов"),
+                Map.entry("width", 80),
+                Map.entry("height", 120),
+                Map.entry("depth", 60));
+    }
+
+    private static Map<String, Object> lbExample() {
+        return Map.ofEntries(
+                Map.entry("type", "TYPE1"),
+                Map.entry("height", 1940),
+                Map.entry("width", 500),
+                Map.entry("depth", 500),
+                Map.entry("upperFrame", 50),
+                Map.entry("bottomFrame", 50),
+                Map.entry("doorThickness", 20),
+                Map.entry("countCells", 3),
+                Map.entry("directionDoorOpening", "LEFT"),
+                Map.entry("colorBody", "Blue"),
+                Map.entry("colorDoor", "White"));
+    }
+
+    private static Map<String, Object> lcExample() {
+        return Map.ofEntries(
+                Map.entry("height", 1940),
+                Map.entry("width", 350),
+                Map.entry("depth", 500),
+                Map.entry("upperFrame", 50),
+                Map.entry("bottomFrame", 50),
+                Map.entry("colorBody", "Gray"),
+                Map.entry("colorDoor", "White"),
+                Map.entry("functionalConfiguration", Map.of(
+                        "display", "INCH_10",
+                        "access", List.of("PIN"),
+                        "payment", "NONE",
+                        "printer", "ABSENT")),
+                Map.entry("selectedEquipment", List.of()));
+    }
+
+    private static Map<String, Object> lbcExample() {
+        Map<String, Object> example = new LinkedHashMap<>(lbExample());
+        example.put("functionalConfiguration", Map.of(
+                "display", "INCH_10",
+                "access", List.of("PIN"),
+                "payment", "NONE",
+                "printer", "ABSENT"));
+        example.put("selectedEquipment", List.of());
+        return example;
+    }
+
+    private static Map<String, Object> alsExample() {
+        return Map.ofEntries(
+                Map.entry("height", 1940),
+                Map.entry("depth", 500),
+                Map.entry("upperFrame", 50),
+                Map.entry("bottomFrame", 50),
+                Map.entry("colorBody", "Gray"),
+                Map.entry("colorDoor", "White"),
+                Map.entry("positionControlModule", "RIGHT"),
+                Map.entry("lc", lcExample()),
+                Map.entry("lbList", List.of()),
+                Map.entry("moduleOrder", List.of(Map.of("type", "LC", "index", 0))));
     }
 
     private static List<String> applicableErrors(
