@@ -397,6 +397,21 @@ class JwtAuthentificationFilterTest {
         verify(chain).doFilter(request, response);
     }
     @Test
+    void explicitRefreshEndpoint_shouldNotTriggerAutomaticRefresh() throws Exception {
+        MockHttpServletRequest request =
+                new MockHttpServletRequest("POST", "/api/v1/refresh");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        request.addHeader("Authorization", "Bearer expired-access");
+        request.addHeader("Refresh-Token", "refresh-token");
+
+        filter.doFilter(request, response, chain);
+
+        verifyNoInteractions(authService, jwtService, employeeUserDetailsService);
+        verify(chain).doFilter(request, response);
+        assertNull(SecurityContextHolder.getContext().getAuthentication());
+    }
+
+    @Test
     void downstreamFailure_shouldNotBeSwallowedOrExecuteChainTwice() throws Exception {
         MockHttpServletRequest request =
                 new MockHttpServletRequest("GET", "/api/v1/lbcs");
