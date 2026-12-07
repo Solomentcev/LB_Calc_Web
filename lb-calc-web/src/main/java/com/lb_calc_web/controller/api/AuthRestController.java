@@ -34,6 +34,7 @@ public class AuthRestController {
   /** Создаёт REST-контроллер аутентификации.
    *
    * @param authService сервис регистрации, входа и обновления токенов
+   * @param jwtService сервис формирования и удаления JWT-cookie
    */
   public AuthRestController(AuthService authService, JwtService jwtService) {
     this.authService = authService;
