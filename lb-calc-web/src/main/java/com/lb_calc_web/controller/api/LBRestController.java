@@ -95,12 +95,12 @@ public class LBRestController {
     return ResponseEntity.ok(ApiResponse.success(lb));
   }
 
-  /** Сохранить LB. */
+  /** Создать конфигурацию LB в каталоге. */
   @PostMapping
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "201",
       description = "Модуль LB создан")
-  @Operation(summary = "Сохранить LB", description = "Проверяет и сохраняет модуль хранения LB")
+  @Operation(summary = "Создать LB", description = "Проверяет и создаёт конфигурацию модуля хранения LB")
   public ResponseEntity<ApiResponse<LBDTO>> saveLB(@RequestBody @Valid LBDTO dto) {
 
     logger.debug("POST /api/v1/lbs: type={}", dto != null ? dto.getType() : null);
@@ -109,7 +109,7 @@ public class LBRestController {
     LBDTO saved = LBDtoMapper.toDto(lbService.saveLB(LBDtoMapper.toDomain(dto, sizeBounds)), null);
 
     return ResponseEntity.status(HttpStatus.CREATED)
-        .body(ApiResponse.success("LB успешно сохранён", saved));
+        .body(ApiResponse.success("LB успешно создан", saved));
   }
 
   /** Обновляет существующую конфигурацию LB. */
