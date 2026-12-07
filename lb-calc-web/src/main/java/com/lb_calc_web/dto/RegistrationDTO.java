@@ -9,6 +9,7 @@ import jakarta.validation.constraints.Size;
 @Schema(description = "Данные регистрации учётной записи.")
 public class RegistrationDTO {
   @NotBlank(message = "Укажите имя")
+  @Size(max = 255, message = "Имя не должно превышать 255 символов")
   @Schema(
       description = "Имя сотрудника.",
       example = "Иван",
