@@ -719,7 +719,7 @@ public class OpenApiConfig {
           "Добавляет модуль хранения LB в конфигурацию ALS проекта.";
       case "DELETE /api/v1/projects/{projectId}/als/{alsId}/lb/{lbId}" ->
           "Удаляет модуль хранения LB из конфигурации ALS проекта.";
-      case "GET /api/v1/projects/{id}/export" ->
+      case "POST /api/v1/projects/{id}/export" ->
           "Формирует Excel-файл проекта в формате XLSX и возвращает его как бинарное содержимое.";
       case "GET /api/v1/alss" -> "Возвращает список сохранённых конфигураций ALS.";
       case "POST /api/v1/alss" ->
