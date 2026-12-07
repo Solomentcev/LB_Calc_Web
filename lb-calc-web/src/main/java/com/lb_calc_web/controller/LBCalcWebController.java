@@ -31,6 +31,11 @@ public class LBCalcWebController extends BaseCatalogController {
   private final LCService lcService;
   private final LBService lbService;
 
+  /** Создаёт контроллер главной страницы и каталогов модулей.
+   * @param alsService сервис автоматизированных камер хранения
+   * @param lcService сервис модулей LC
+   * @param lbService сервис модулей LB
+   */
   public LBCalcWebController(ALSService alsService, LCService lcService, LBService lbService) {
     this.alsService = alsService;
     this.lcService = lcService;
