@@ -16,6 +16,7 @@ public class ValidationError {
   }
 
   /** Создаёт описание ошибки проверки отдельного поля.
+   *
    * @param field имя проверенного поля
    * @param message описание нарушения
    * @param actualValue фактическое значение
@@ -32,6 +33,7 @@ public class ValidationError {
   }
 
   /** Создаёт описание ошибки с привязкой к проверяемому объекту.
+   *
    * @param objectType тип проверенного объекта
    * @param objectId идентификатор объекта
    * @param field имя проверенного поля
