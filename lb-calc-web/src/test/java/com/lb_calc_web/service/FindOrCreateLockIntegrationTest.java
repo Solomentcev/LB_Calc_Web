@@ -57,7 +57,7 @@ class FindOrCreateLockIntegrationTest {
     ExecutorService executor = Executors.newFixedThreadPool(2);
 
     try {
-      Future<?> first =
+      final Future<?> first =
           executor.submit(
               () ->
                   transactionTemplate.executeWithoutResult(
@@ -69,7 +69,7 @@ class FindOrCreateLockIntegrationTest {
 
       assertTrue(firstAcquired.await(5, TimeUnit.SECONDS));
 
-      Future<?> second =
+      final Future<?> second =
           executor.submit(
               () ->
                   transactionTemplate.executeWithoutResult(
@@ -100,32 +100,32 @@ class FindOrCreateLockIntegrationTest {
   @Transactional
   void saveConfigurations_shouldReuseIdenticalNestedConfigurations() {
     ALS alsDomain = alsService.prepareConfiguration(null, TestDataFactory.validALS(null));
-    ALS als = alsService.saveALS(alsDomain);
+    final ALS als = alsService.saveALS(alsDomain);
     ALS sameAlsDomain = alsService.prepareConfiguration(null, TestDataFactory.validALS(null));
-    ALS sameAls = alsService.saveALS(sameAlsDomain);
+    final ALS sameAls = alsService.saveALS(sameAlsDomain);
 
     ALS lbcAlsDomain =
         alsService.prepareConfiguration(
             null, TestDataFactory.restoreALS(TestDataFactory.validLBCALSDTO(null)));
-    ALS lbcAls = alsService.saveALS(lbcAlsDomain);
+    final ALS lbcAls = alsService.saveALS(lbcAlsDomain);
     ALS sameLbcAlsDomain =
         alsService.prepareConfiguration(
             null, TestDataFactory.restoreALS(TestDataFactory.validLBCALSDTO(null)));
-    ALS sameLbcAls = alsService.saveALS(sameLbcAlsDomain);
+    final ALS sameLbcAls = alsService.saveALS(sameLbcAlsDomain);
 
     LC lcDomain = TestDataFactory.validLC(null);
     configureEquipment(lcDomain);
-    LC lc = lcService.saveLC(lcDomain);
+    final LC lc = lcService.saveLC(lcDomain);
     LC sameLcDomain = TestDataFactory.validLC(null);
     configureEquipment(sameLcDomain);
-    LC sameLc = lcService.saveLC(sameLcDomain);
+    final LC sameLc = lcService.saveLC(sameLcDomain);
 
     LBC lbcDomain = TestDataFactory.validLBC(null);
     configureEquipment(lbcDomain);
-    LBC lbc = lbcService.saveLBC(lbcDomain);
+    final LBC lbc = lbcService.saveLBC(lbcDomain);
     LBC sameLbcDomain = TestDataFactory.validLBC(null);
     configureEquipment(sameLbcDomain);
-    LBC sameLbc = lbcService.saveLBC(sameLbcDomain);
+    final LBC sameLbc = lbcService.saveLBC(sameLbcDomain);
 
     assertNotNull(als);
     assertNotNull(lbcAls);
@@ -183,7 +183,7 @@ class FindOrCreateLockIntegrationTest {
     ExecutorService executor = Executors.newFixedThreadPool(2);
 
     try {
-      Future<LB> first =
+      final Future<LB> first =
           executor.submit(
               () ->
                   transactionTemplate.execute(
@@ -196,7 +196,7 @@ class FindOrCreateLockIntegrationTest {
 
       assertTrue(firstLocked.await(5, TimeUnit.SECONDS));
 
-      Future<LB> second =
+      final Future<LB> second =
           executor.submit(
               () ->
                   transactionTemplate.execute(
