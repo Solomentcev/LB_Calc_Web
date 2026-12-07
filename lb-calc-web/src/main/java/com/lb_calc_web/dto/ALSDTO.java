@@ -4,6 +4,8 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import java.util.ArrayList;
 import java.util.List;
@@ -77,6 +79,8 @@ public class ALSDTO {
         "White",
         "Yellow"
       })
+  @NotBlank(message = "Укажите допустимый цвет")
+  @Pattern(regexp = "Black|Blue|Cyan|DarkGray|Gray|Green|LightGray|Magenta|Orange|Pink|Red|White|Yellow", message = "Укажите цвет из списка допустимых значений")
   private String colorDoor;
 
   @Schema(
@@ -96,6 +100,8 @@ public class ALSDTO {
         "White",
         "Yellow"
       })
+  @NotBlank(message = "Укажите допустимый цвет")
+  @Pattern(regexp = "Black|Blue|Cyan|DarkGray|Gray|Green|LightGray|Magenta|Orange|Pink|Red|White|Yellow", message = "Укажите цвет из списка допустимых значений")
   private String colorBody;
 
   /** Обычный модуль управления. */
