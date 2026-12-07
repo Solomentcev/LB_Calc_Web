@@ -45,6 +45,7 @@ public class AuthService {
   private final String userEventsTopic;
 
   /** Создаёт сервис аутентификации и управления учётными записями.
+   *
    * @param employeeService сервис управления сотрудниками
    * @param employeeUserDetailsService загрузчик учётных записей для Spring Security
    * @param passwordEncoder средство хэширования паролей
