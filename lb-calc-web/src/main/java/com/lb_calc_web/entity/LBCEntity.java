@@ -87,6 +87,7 @@ public class LBCEntity extends StorageModuleEntity {
   }
 
   /** Заменяет состав физического оборудования модуля LBC.
+   *
    * @param equipment позиции оборудования с количеством
    */
   public void setEquipment(Set<EquipmentQuantityEmbeddable> equipment) {
@@ -129,6 +130,7 @@ public class LBCEntity extends StorageModuleEntity {
   }
 
   /** Восстанавливает набор назначений доступа из хранимых флагов.
+   *
    * @return неизменяемый набор назначений доступа
    */
   public Set<AccessPurpose> getAccessPurposes() {
@@ -149,6 +151,7 @@ public class LBCEntity extends StorageModuleEntity {
   }
 
   /** Сохраняет назначения доступа в соответствующих флагах сущности.
+   *
    * @param accessPurposes набор назначений доступа
    */
   public void setAccessPurposes(Set<AccessPurpose> accessPurposes) {
