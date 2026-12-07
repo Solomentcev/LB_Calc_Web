@@ -36,6 +36,12 @@ public class LBService {
   private final SizeValidator sizeValidator;
   private final SizeBounds sizeBounds;
 
+  /** Создаёт сервис управления доменными конфигурациями LB.
+   * @param lbRepository репозиторий модулей LB
+   * @param findOrCreateLockService сервис синхронизации операций создания
+   * @param sizeValidator валидатор геометрии и комплектации
+   * @param sizeBounds общие геометрические ограничения
+   */
   public LBService(
       LBRepository lbRepository,
       FindOrCreateLockService findOrCreateLockService,
