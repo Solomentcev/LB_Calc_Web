@@ -133,6 +133,40 @@ class BusinessRestControllerContractTest {
   }
 
   @Test
+  void lbCatalogUpdate_shouldRejectInvalidGeometry() throws Exception {
+    assertInvalidUpdate(
+        "/api/v1/lbs/1",
+        """
+        {"type":"TYPE1","height":1940,"width":500,"depth":500,
+         "upperFrame":50,"bottomFrame":50,"doorThickness":0,
+         "countCells":3,"directionDoorOpening":"LEFT",
+         "colorBody":"Blue","colorDoor":"White"}
+        """);
+  }
+
+  @Test
+  void lcCatalogUpdate_shouldRejectInvalidGeometry() throws Exception {
+    assertInvalidUpdate(
+        "/api/v1/lcs/1",
+        """
+        {"height":0,"width":300,"depth":500,
+         "upperFrame":50,"bottomFrame":50}
+        """);
+  }
+
+  @Test
+  void lbcCatalogUpdate_shouldRejectInvalidGeometry() throws Exception {
+    assertInvalidUpdate(
+        "/api/v1/lbcs/1",
+        """
+        {"type":"TYPE1","height":1940,"width":500,"depth":500,
+         "upperFrame":50,"bottomFrame":50,"doorThickness":20,
+         "countCells":0,"directionDoorOpening":"LEFT",
+         "colorBody":"Blue","colorDoor":"White"}
+        """);
+  }
+
+  @Test
   void project_shouldCascadeValidationToAls() throws Exception {
     assertInvalid(
         "/api/v1/projects",
