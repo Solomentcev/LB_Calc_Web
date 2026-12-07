@@ -86,7 +86,7 @@ public class LBCRestController {
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "201",
       description = "Модуль LBC создан")
-  @Operation(summary = "Сохранить LBC")
+  @Operation(summary = "Создать LBC")
   /** Создаёт модуль LBC из переданных данных.
    *
    * @param dto данные создаваемого модуля
@@ -97,7 +97,7 @@ public class LBCRestController {
     LBC domain = LBCDtoMapper.toDomain(dto, sizeBounds);
     LBCDTO saved = LBCDtoMapper.toDto(lbcService.saveLBC(domain), null);
     return ResponseEntity.status(HttpStatus.CREATED)
-        .body(ApiResponse.success("LBC успешно сохранён", saved));
+        .body(ApiResponse.success("LBC успешно создан", saved));
   }
 
   /** Обновляет существующую конфигурацию LBC. */
