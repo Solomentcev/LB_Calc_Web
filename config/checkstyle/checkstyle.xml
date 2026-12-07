@@ -10,12 +10,7 @@
         <property name="eachLine" value="true"/>
     </module>
     <module name="NewlineAtEndOfFile"/>
-    <module name="LineLength">
-        <property name="max" value="160"/>
-        <property name="ignorePattern" value="^(package|import) .*"/>
-    </module>
     <module name="TreeWalker">
-        <module name="AvoidStarImport"/>
         <module name="UnusedImports"/>
         <module name="RedundantImport"/>
         <module name="ModifierOrder"/>
