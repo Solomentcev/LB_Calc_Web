@@ -1,15 +1,19 @@
 package com.lb_calc_web.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 /** Данные запроса на изменение пароля учётной записи. */
+@Schema(description = "Данные запроса изменения пароля.")
 public class ChangePasswordDTO {
     @NotBlank
     @Size(max = 120)
+    @Schema(description = "Новый пароль длиной не более 120 символов.", example = "NewStrongPassword123", requiredMode = Schema.RequiredMode.REQUIRED, accessMode = Schema.AccessMode.WRITE_ONLY)
     private String password;
     @NotBlank
     @Size(max = 120)
+    @Schema(description = "Повтор нового пароля. Должен совпадать с password.", example = "NewStrongPassword123", requiredMode = Schema.RequiredMode.REQUIRED, accessMode = Schema.AccessMode.WRITE_ONLY)
     private String confirmPassword;
 
     public @NotBlank @Size(max = 120) String getPassword() {
