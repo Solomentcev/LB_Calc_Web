@@ -137,6 +137,7 @@ public class ALSModuleEntity {
   }
 
   /** Устанавливает физический порядковый номер модуля внутри ALS.
+   *
    * @param moduleOrder позиция модуля, начиная с нуля
    */
   public void setModuleOrder(int moduleOrder) {
