@@ -50,7 +50,8 @@ class LBCServiceTest {
         });
         service = new LBCService(
                 repository, lockService,
-                TestDataFactory.createSizeValidator(), TestDataFactory.createSizeBounds(),
+                TestDataFactory.createSizeValidator(),
+                TestDataFactory.createSizeBounds(Map.of("lb.type.default", "TYPE2")),
                 equipmentService, equipmentRepository);
     }
 
@@ -73,7 +74,8 @@ class LBCServiceTest {
         assertEquals(Set.of(AccessPurpose.RFID), functional.getAccess());
         assertEquals(Map.of(display, 1, rfid, 1), domain.getEquipment());
         assertEquals(500, domain.getWidth());
-        
+        assertEquals(TypeLb.TYPE2, domain.getTypeLb());
+
         assertEquals(3, domain.getCountCells());
     }
 
