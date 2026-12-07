@@ -1,14 +1,18 @@
 package com.lb_calc_web.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 
 /** Данные запроса аутентификации пользователя. */
+@Schema(description = "Данные запроса входа в систему.")
 public class LoginRequest {
     @NotBlank
     @Email
+    @Schema(description = "Адрес электронной почты учётной записи.", example = "user@example.com", requiredMode = Schema.RequiredMode.REQUIRED)
     private String email;
     @NotBlank
+    @Schema(description = "Пароль учётной записи.", example = "StrongPassword123", requiredMode = Schema.RequiredMode.REQUIRED, accessMode = Schema.AccessMode.WRITE_ONLY)
     private String password;
 
     public LoginRequest() {
