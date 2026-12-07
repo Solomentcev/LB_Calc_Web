@@ -12,6 +12,7 @@ import com.lb_calc_web.service.EmployeeService;
 import com.lb_calc_web.security.EmployeePrincipal;
 import jakarta.validation.Valid;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Positive;
 import org.springframework.http.HttpStatus;
@@ -29,6 +30,7 @@ import java.util.List;
 @RequestMapping("/api/v1/employees")
 @PreAuthorize("hasAuthority('ROLE_ADMIN')")
 @Tag(name = "Сотрудники", description = "Управление учётными записями и профилями сотрудников")
+@SecurityRequirement(name = "bearerAuth")
 @io.swagger.v3.oas.annotations.responses.ApiResponse(
         responseCode = "400",
         description = "Некорректный запрос или ошибка валидации",
