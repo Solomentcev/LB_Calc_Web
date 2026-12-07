@@ -109,9 +109,9 @@ public abstract class StorageModuleEntity extends ModuleEntity {
     }
 
     public void setCountCells(int countCells) {
-        if (countCells < 0 || countCells > 20) {
+        if (countCells < 0) {
             throw new IllegalArgumentException(
-                    "Количество ячеек должно быть от 0 до 20"
+                    "Количество ячеек не может быть отрицательным"
             );
         }
         this.countCells = countCells;
