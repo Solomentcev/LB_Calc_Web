@@ -516,10 +516,12 @@ public class OpenApiConfig {
       return alsExample();
     }
     if ("POST /api/v1/lbs".equals(key) || "PUT /api/v1/lbs/{id}".equals(key)
+        || "PUT /api/v1/alss/{alsId}/lb/{lbId}".equals(key)
         || "PUT /api/v1/projects/{projectId}/als/{alsId}/lb/{lbId}".equals(key)) {
       return lbExample();
     }
     if ("POST /api/v1/lcs".equals(key) || "PUT /api/v1/lcs/{id}".equals(key)
+        || "PUT /api/v1/alss/{alsId}/lc/{lcId}".equals(key)
         || "PUT /api/v1/projects/{projectId}/als/{alsId}/lc/{lcId}".equals(key)) {
       return lcExample();
     }
