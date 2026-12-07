@@ -555,11 +555,7 @@ public class ProjectController
             model.addAttribute("errors", List.of(exception.getMessage()));
             preview = projectService.findById(projectId);
         }
-        ALS updatedALS = preview.getQuantityALS().keySet().stream()
-                .filter(configuration -> alsId.equals(configuration.getId()))
-                .findFirst()
-                .orElseThrow(() -> new IllegalStateException(
-                        "ALS отсутствует в предварительном просмотре проекта"));
+        ALS updatedALS = preview.findALSById(alsId);
         if (replacementPreviewed && updatedALS.getLBC() != null) {
             lbcForm = LBCDtoMapper.toDto(updatedALS.getLBC(), sizeBounds);
         }
@@ -678,11 +674,7 @@ public class ProjectController
             model.addAttribute("errors", ValidationErrorFormatter.format(exception.getValidationResult()));
             preview = projectService.findById(projectId);
         }
-        ALS updatedALS = preview.getQuantityALS().keySet().stream()
-                .filter(configuration -> alsId.equals(configuration.getId()))
-                .findFirst()
-                .orElseThrow(() -> new IllegalStateException(
-                        "ALS отсутствует в предварительном просмотре проекта"));
+        ALS updatedALS = preview.findALSById(alsId);
         if (replacement != null) {
             lb = LBDtoMapper.toDto(replacement, sizeBounds);
         }
