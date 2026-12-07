@@ -635,13 +635,7 @@ public class ProjectController
         ALS domainALS = domain.findALSById(alsId);
         ProjectDTO project = ProjectDtoMapper.toDto(domain, null);
         ALSDTO als = ALSDtoMapper.toDto(domainALS, null);
-        LB lbDomain = domainALS.getModules().stream()
-                .filter(LB.class::isInstance)
-                .map(LB.class::cast)
-                .filter(module -> lbId.equals(module.getInstanceId()))
-                .findFirst()
-                .orElseThrow(() -> new NoSuchElementException(
-                        "LB с id " + lbId + " не найден в ALS " + alsId));
+        LB lbDomain = alsService.findModuleInALS(domainALS, lbId, LB.class);
         LBDTO lb = LBDtoMapper.toDto(lbDomain, sizeBounds);
 
         model.addAttribute("project", project);
