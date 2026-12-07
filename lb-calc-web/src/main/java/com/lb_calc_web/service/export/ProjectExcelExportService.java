@@ -190,10 +190,6 @@ public class ProjectExcelExportService {
      * Формирует перечень модулей в том же порядке и с теми же названиями,
      * что и HTML-шаблон: LC, LBC, затем LB.
      */
-    /**
-     * Формирует перечень модулей в том же порядке и с теми же названиями,
-     * что и HTML-шаблон: LC, LBC, затем LB.
-     */
     private int addModuleTable(
             Sheet sheet,
             ALS als,
