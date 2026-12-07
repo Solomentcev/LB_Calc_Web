@@ -32,7 +32,7 @@ class ProjectExcelExportServiceTest {
 
   @Test
   void exportsProjectAndAlsInformationShownInHtmlTemplate() throws Exception {
-    SizeBounds sizeBounds = mock(SizeBounds.class);
+    final SizeBounds sizeBounds = mock(SizeBounds.class);
     Project project = mock(Project.class);
     ALS als = mock(ALS.class);
     Employee creator = mock(Employee.class);
