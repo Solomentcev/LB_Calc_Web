@@ -11,29 +11,50 @@ public class ValidationResult {
   private List<ValidationError> errors;
   private LocalDate timestamp;
 
+  /** Создаёт пустой результат проверки с текущей датой. */
   public ValidationResult() {
     this.errors = new ArrayList<>();
     this.timestamp = LocalDate.now();
   }
 
+  /** Создаёт результат проверки для указанного объекта.
+   * @param objectType тип проверяемого объекта
+   * @param objectId идентификатор проверяемого объекта
+   */
   public ValidationResult(String objectType, Long objectId) {
     this();
     this.objectType = objectType;
     this.objectId = objectId;
   }
 
+  /** Добавляет ошибку проверки с фактическим значением и допустимыми границами.
+   * @param field проверяемое поле
+   * @param message описание ошибки
+   * @param actual фактическое значение
+   * @param min минимально допустимое значение
+   * @param max максимально допустимое значение
+   */
   public void addError(String field, String message, Object actual, Object min, Object max) {
     errors.add(new ValidationError(objectType, objectId, field, message, actual, min, max));
   }
 
+  /** Добавляет ошибки из другого результата проверки.
+   * @param validationResult результат, ошибки которого нужно скопировать
+   */
   public void addErrors(ValidationResult validationResult) {
     validationResult.getErrors().forEach(this::addError);
   }
 
+  /** Добавляет независимую копию указанной ошибки.
+   * @param error ошибка, которую нужно добавить
+   */
   public void addError(ValidationError error) {
     errors.add(error.copy());
   }
 
+  /** Проверяет, содержит ли результат ошибки.
+   * @return true, если ошибок нет
+   */
   public boolean isValid() {
     return errors.isEmpty();
   }
