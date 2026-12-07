@@ -691,6 +691,15 @@ public class OpenApiConfig {
             + accessDescription);
   }
 
+  private static boolean isConflictPossible(String path, String method) {
+    if (path.startsWith("/api/v1/employees")) {
+      return ("/api/v1/employees".equals(path) && "POST".equals(method))
+          || ("/api/v1/employees/{id}".equals(path) && "PUT".equals(method));
+    }
+    return List.of("POST", "PUT", "PATCH", "DELETE").contains(method)
+        && !path.endsWith("/export");
+  }
+
   private static boolean isProjectModification(String path, String method) {
     if (!path.startsWith("/api/v1/projects") || path.endsWith("/export")) {
       return false;
@@ -749,7 +758,7 @@ public class OpenApiConfig {
       if (path.contains("{")) {
         errors.add("404");
       }
-      if (List.of("POST", "PUT", "PATCH", "DELETE").contains(method) && !path.endsWith("/export")) {
+      if (isConflictPossible(path, method)) {
         errors.add("409");
       }
       if (hasRequestBody) {
