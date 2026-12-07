@@ -12,6 +12,7 @@ import jakarta.validation.constraints.Size;
 public class CreateEmployeeDTO {
 
   @NotBlank(message = "Укажите имя")
+  @Size(max = 255, message = "Имя не должно превышать 255 символов")
   @Schema(
       description = "Имя сотрудника.",
       example = "Иван",
