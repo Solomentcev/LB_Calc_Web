@@ -31,6 +31,15 @@ public class ValidationError {
     this.maxValue = maxValue;
   }
 
+  /** Создаёт описание ошибки с привязкой к проверяемому объекту.
+   * @param objectType тип проверенного объекта
+   * @param objectId идентификатор объекта
+   * @param field имя проверенного поля
+   * @param message описание нарушения
+   * @param actualValue фактическое значение
+   * @param minValue минимально допустимое значение
+   * @param maxValue максимально допустимое значение
+   */
   public ValidationError(
       String objectType,
       Long objectId,
