@@ -35,6 +35,11 @@ public class ALSController extends BaseCatalogController {
   private final EquipmentService equipmentService;
   private final SizeBounds sizeBounds;
 
+  /** Создаёт контроллер автоматизированных камер хранения.
+   * @param alsService сервис управления АКХ
+   * @param equipmentService сервис оборудования
+   * @param sizeBounds геометрические ограничения модулей
+   */
   public ALSController(
       ALSService alsService, EquipmentService equipmentService, SizeBounds sizeBounds) {
     this.alsService = alsService;
