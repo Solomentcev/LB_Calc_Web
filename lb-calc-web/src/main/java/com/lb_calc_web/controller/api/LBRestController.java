@@ -100,7 +100,9 @@ public class LBRestController {
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "201",
       description = "Модуль LB создан")
-  @Operation(summary = "Создать LB", description = "Проверяет и создаёт конфигурацию модуля хранения LB")
+  @Operation(
+      summary = "Создать LB",
+      description = "Проверяет и создаёт конфигурацию модуля хранения LB")
   public ResponseEntity<ApiResponse<LBDTO>> saveLB(@RequestBody @Valid LBDTO dto) {
 
     logger.debug("POST /api/v1/lbs: type={}", dto != null ? dto.getType() : null);
