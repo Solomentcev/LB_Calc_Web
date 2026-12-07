@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.web.HttpMediaTypeNotAcceptableException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 
 /** Проверяет классификацию REST-ошибок и отсутствие утечки внутренних сообщений. */
@@ -42,6 +43,15 @@ class RestExceptionHandlerTest {
 
     assertEquals(HttpStatus.FORBIDDEN, response.getStatusCode());
     assertEquals("Недостаточно прав для выполнения операции", response.getBody().getMessage());
+  }
+
+  @Test
+  void notAcceptable_shouldReturn406() {
+    var response =
+        handler.handleNotAcceptable(new HttpMediaTypeNotAcceptableException("text/plain"));
+
+    assertEquals(HttpStatus.NOT_ACCEPTABLE, response.getStatusCode());
+    assertEquals("Формат ответа не поддерживается", response.getBody().getMessage());
   }
 
   @Test
