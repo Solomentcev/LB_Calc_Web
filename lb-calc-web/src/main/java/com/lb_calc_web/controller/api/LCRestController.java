@@ -125,6 +125,6 @@ public class LCRestController {
       description = "Удаляет LC, не связанный ни с одной конфигурацией ALS")
   public ResponseEntity<ApiResponse<Void>> deleteLC(@PathVariable @Positive Long id) {
     lcService.deleteLC(id);
-    return ResponseEntity.ok(ApiResponse.success("LC deleted successfully"));
+    return ResponseEntity.ok(ApiResponse.success("LC удалён"));
   }
 }
