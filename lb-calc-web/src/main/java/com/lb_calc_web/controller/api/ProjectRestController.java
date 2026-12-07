@@ -591,7 +591,16 @@ public class ProjectRestController {
      */
     @PostMapping("/{id}/export")
     @Operation(
-            summary = "Экспортировать проект в Excel"
+            summary = "Экспортировать проект в Excel",
+            description = "Формирует и возвращает Excel-файл проекта в формате XLSX."
+    )
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "200",
+            description = "Excel-файл проекта",
+            content = @io.swagger.v3.oas.annotations.media.Content(
+                    mediaType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    schema = @io.swagger.v3.oas.annotations.media.Schema(type = "string", format = "binary")
+            )
     )
     public ResponseEntity<org.springframework.core.io.InputStreamResource> exportProjectToExcel(
             @PathVariable @Positive Long id
