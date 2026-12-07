@@ -20,7 +20,11 @@ public class ValidationSizeException extends RuntimeException {
 
   /** Сохраняет исходную причину ошибки при преобразовании исключения в результат валидации. */
   public ValidationSizeException(ValidationResult validationResult, Throwable cause) {
-    super("Validation failed for " + Objects.requireNonNull(validationResult, "Результат проверки не должен быть null").getObjectType(), cause);
+    super(
+        "Validation failed for "
+            + Objects.requireNonNull(validationResult, "Результат проверки не должен быть null")
+                .getObjectType(),
+        cause);
     this.validationResult = validationResult.copy();
   }
 
