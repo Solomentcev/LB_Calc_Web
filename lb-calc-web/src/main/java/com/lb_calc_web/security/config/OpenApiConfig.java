@@ -186,7 +186,7 @@ public class OpenApiConfig {
                             }
                             addRequestExample(path, method.name(), operation);
                             documentOperationDescription(path, method.name(), operation);
-                            documentAuthorizationDescription(path, operation);
+                            documentAuthorizationDescription(path, method.name(), operation);
                             documentPathParameters(operation);
                             if (!isPublicAuthenticationEndpoint(path)) {
                               operation.addSecurityItem(
@@ -670,7 +670,7 @@ public class OpenApiConfig {
   }
 
   private static void documentAuthorizationDescription(
-      String path, io.swagger.v3.oas.models.Operation operation) {
+      String path, String method, io.swagger.v3.oas.models.Operation operation) {
     if (isPublicAuthenticationEndpoint(path)) {
       return;
     }
@@ -678,14 +678,25 @@ public class OpenApiConfig {
     String accessDescription;
     if (isAdminOnlyEndpoint(path)) {
       accessDescription = "Доступ: требуется роль ROLE_ADMIN.";
+    } else if (isProjectModification(path, method)) {
+      accessDescription =
+          "Доступ: требуется аутентификация; изменение доступно владельцу проекта или ROLE_ADMIN.";
     } else {
-      accessDescription = "Доступ: требуется аутентификация; отдельная роль не ограничена.";
+      accessDescription = "Доступ: требуется аутентификация.";
     }
 
     String description = operation.getDescription();
     operation.setDescription(
         (description == null || description.isBlank() ? "" : description + "\n\n")
             + accessDescription);
+  }
+
+  private static boolean isProjectModification(String path, String method) {
+    if (!path.startsWith("/api/v1/projects") || path.endsWith("/export")) {
+      return false;
+    }
+    return List.of("PUT", "DELETE").contains(method)
+        || ("POST".equals(method) && path.contains("/als"));
   }
 
   private static boolean isAdminOnlyEndpoint(String path) {
