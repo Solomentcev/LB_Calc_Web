@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
 /** Проверяет доступность приложения и ключевые контракты сгенерированной OpenAPI-спецификации. */
@@ -26,6 +27,36 @@ class LbCalcWebApplicationTests {
 
   @Test
   void contextLoads() {}
+
+  @Test
+  void security_shouldReturnApiErrorEnvelopeForUnauthenticatedRequest() throws Exception {
+    mockMvc
+        .perform(get("/api/v1/projects"))
+        .andExpect(status().isUnauthorized())
+        .andExpect(jsonPath("$.status").value("error"))
+        .andExpect(jsonPath("$.message").value("Требуется аутентификация"))
+        .andExpect(jsonPath("$.timestamp").exists());
+  }
+
+  @Test
+  @WithMockUser(authorities = "ROLE_MANAGER")
+  void security_shouldRestrictEquipmentCatalogToAdministrators() throws Exception {
+    mockMvc
+        .perform(get("/api/v1/equipment"))
+        .andExpect(status().isForbidden())
+        .andExpect(jsonPath("$.status").value("error"))
+        .andExpect(jsonPath("$.message").value("Недостаточно прав для выполнения операции"))
+        .andExpect(jsonPath("$.timestamp").exists());
+  }
+
+  @Test
+  @WithMockUser(authorities = "ROLE_MANAGER")
+  void security_shouldRestrictEmployeeAdministrationToAdministrators() throws Exception {
+    mockMvc
+        .perform(get("/api/v1/employees"))
+        .andExpect(status().isForbidden())
+        .andExpect(jsonPath("$.status").value("error"));
+  }
 
   @Test
   void openApi_shouldDescribeActualSuccessAndErrorResponses() throws Exception {
