@@ -366,12 +366,10 @@ class ALSServiceTest {
 
     @Test
     void validateForSave_shouldRestoreConfigurationFromPersistedALS() {
-        ALS source = TestDataFactory.validALS(17L);
-        ALSEntity entity = spy(toEntity(source));
-        doReturn(17L).when(entity).getId();
-        when(alsRepository.findEntityById(17L)).thenReturn(entity);
+        ALS existing = TestDataFactory.validALS(17L);
+        ALS requested = TestDataFactory.validALS(17L);
 
-        ALS restored = service.validateForSave(source);
+        ALS restored = service.validateForSave(existing, requested);
 
         assertNotNull(restored);
         assertEquals(17L, restored.getId());
