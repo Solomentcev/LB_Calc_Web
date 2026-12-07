@@ -72,7 +72,7 @@ class ControlConfigurationTest {
 
   @Test
   void shouldKeepFunctionalPurposesIndependentFromInstalledEquipment() {
-    FunctionalConfiguration functional =
+    final FunctionalConfiguration functional =
         functionalConfiguration(
             DisplayPurpose.INCH_10,
             Set.of(AccessPurpose.RFID, AccessPurpose.QR_CODE),
@@ -100,7 +100,7 @@ class ControlConfigurationTest {
             0,
             0,
             0);
-    FunctionalConfiguration functional =
+    final FunctionalConfiguration functional =
         functionalConfiguration(
             DisplayPurpose.NONE,
             Set.of(AccessPurpose.RFID),
@@ -463,7 +463,7 @@ class ControlConfigurationTest {
             0,
             true);
 
-    FunctionalConfiguration functional =
+    final FunctionalConfiguration functional =
         functionalConfiguration(
             DisplayPurpose.INCH_10,
             Set.of(AccessPurpose.RFID),
@@ -510,7 +510,7 @@ class ControlConfigurationTest {
 
   @Test
   void prepareFunctionalEquipment_shouldPreservePreviousAlternativeForMissingRequirement() {
-    FunctionalConfiguration functional =
+    final FunctionalConfiguration functional =
         functionalConfiguration(
             DisplayPurpose.INCH_10,
             Set.of(AccessPurpose.RFID),
@@ -653,7 +653,7 @@ class ControlConfigurationTest {
             0,
             0);
 
-    Equipment sameRfid =
+    final Equipment sameRfid =
         new Equipment(
             901L,
             EquipmentFunctionalType.ACCESS,
@@ -676,7 +676,7 @@ class ControlConfigurationTest {
             0,
             0);
 
-    FunctionalConfiguration functional =
+    final FunctionalConfiguration functional =
         functionalConfiguration(
             DisplayPurpose.NONE,
             Set.of(AccessPurpose.RFID, AccessPurpose.BAR_CODE),
