@@ -6,11 +6,24 @@ target/
 # Maven Wrapper
 .mvn/wrapper/maven-wrapper.jar
 
-# AI
-.junie
+# AI assistant tooling
+.junie/
 .clinerules
-.cline
-.agents
+.cline/
+.gigacode/
+.agents/
+.claude/
+.cursor/
+.windsurf/
+.aider*
+.continue/
+.gemini/
+.opencode/
+.roo/
+.trae/
+.kiro/
+.augment/
+.qodo/
 
 # Environment / secrets
 .env
