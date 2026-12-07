@@ -49,7 +49,7 @@ public final class LBCImageService {
     int bottomMargin = 75;
     BufferedImage result =
         ImageDimensionDrawer.addMargins(scaled, leftMargin, topMargin, 15, bottomMargin);
-    int bodyRight = leftMargin + scaled.getWidth();
+    final int bodyRight = leftMargin + scaled.getWidth();
     int bodyBottom = topMargin + scaled.getHeight();
 
     if (lbc.getCountCells() > 0) {
@@ -104,14 +104,14 @@ public final class LBCImageService {
     int height = mm(lbc.getHeight());
     int upperFrame = mm(lbc.getUpperFrame());
     int bottomFrame = mm(lbc.getBottomFrame());
-    int shelf = Math.max(1, mm(lbc.getShelfThickness()));
+    final int shelf = Math.max(1, mm(lbc.getShelfThickness()));
     int serviceZoneWidth = mm(lbc.getServiceZoneWidth());
     boolean directionLeft = lbc.getDirectionDoorOpening() == DirectionDoorOpening.LEFT;
 
     int serviceZoneX = directionLeft ? x + width - serviceZoneWidth : x;
-    int storageAreaX = directionLeft ? x : x + serviceZoneWidth;
+    final int storageAreaX = directionLeft ? x : x + serviceZoneWidth;
     // Полки доходят до границы сервисной зоны независимо от deltaWidth.
-    int storageAreaWidth = Math.max(0, width - serviceZoneWidth);
+    final int storageAreaWidth = Math.max(0, width - serviceZoneWidth);
 
     // Дверь и корпус.
     graphics.setColor(new Color(lbc.getColorDoor().getRgb()));
