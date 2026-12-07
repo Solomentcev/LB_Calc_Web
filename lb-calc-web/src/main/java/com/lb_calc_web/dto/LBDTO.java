@@ -2,6 +2,8 @@ package com.lb_calc_web.dto;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import java.util.Objects;
 
@@ -28,6 +30,8 @@ public class LBDTO {
       description = "Конструктивный тип модуля LB.",
       allowableValues = {"TYPE1", "TYPE2", "TYPE3", "TYPE4"},
       example = "TYPE1")
+  @NotBlank(message = "Укажите тип модуля")
+  @Pattern(regexp = "TYPE1|TYPE2|TYPE3|TYPE4", message = "Укажите допустимый тип модуля")
   private String type;
 
   @Schema(description = "Высота модуля LB, мм.")
@@ -76,6 +80,8 @@ public class LBDTO {
       description = "Направление открывания двери.",
       allowableValues = {"LEFT", "RIGHT"},
       example = "LEFT")
+  @NotBlank(message = "Укажите направление открывания двери")
+  @Pattern(regexp = "LEFT|RIGHT", message = "Допустимые направления: LEFT, RIGHT")
   private String directionDoorOpening;
 
   @Schema(
@@ -95,6 +101,8 @@ public class LBDTO {
         "White",
         "Yellow"
       })
+  @NotBlank(message = "Укажите допустимый цвет")
+  @Pattern(regexp = "Black|Blue|Cyan|DarkGray|Gray|Green|LightGray|Magenta|Orange|Pink|Red|White|Yellow", message = "Укажите цвет из списка допустимых значений")
   private String colorDoor;
 
   @Schema(
@@ -114,6 +122,8 @@ public class LBDTO {
         "White",
         "Yellow"
       })
+  @NotBlank(message = "Укажите допустимый цвет")
+  @Pattern(regexp = "Black|Blue|Cyan|DarkGray|Gray|Green|LightGray|Magenta|Orange|Pink|Red|White|Yellow", message = "Укажите цвет из списка допустимых значений")
   private String colorBody;
 
   @JsonIgnore private String stringLBImage;
