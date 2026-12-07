@@ -733,6 +733,10 @@ public class OpenApiConfig {
           "Возвращает модуль LBC, входящий в указанную конфигурацию ALS.";
       case "PUT /api/v1/alss/{alsId}/lbc/{lbcId}" ->
           "Обновляет модуль LBC внутри указанной конфигурации ALS.";
+      case "POST /api/v1/projects/{projectId}/als/{alsId}/replace-lc" ->
+          "Преобразует управляющий модуль LBC в LC в выбранной конфигурации ALS проекта.";
+      case "POST /api/v1/alss/{alsId}/replace-lc" ->
+          "Преобразует управляющий модуль LBC в LC в сохранённой конфигурации ALS.";
       case "POST /api/v1/alss/{alsId}/replace-lbc" ->
           "Заменяет управляющий модуль ALS на новый модуль LBC.";
       case "POST /api/v1/alss/{alsId}/lb" -> "Добавляет модуль хранения LB в конфигурацию ALS.";
