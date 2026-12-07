@@ -1,8 +1,6 @@
 package com.lb_calc_web.mapper.entity;
 
 import com.lb_calc_web.TestDataFactory;
-import com.lb_calc_web.domain.equipment.Equipment;
-import com.lb_calc_web.entity.EquipmentEntity;
 import com.lb_calc_web.entity.LBEntity;
 import com.lb_calc_web.entity.LBCEntity;
 import com.lb_calc_web.entity.LCEntity;

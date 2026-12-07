@@ -6,7 +6,6 @@ import com.lb_calc_web.domain.model.ALS;
 import com.lb_calc_web.domain.model.LB;
 import com.lb_calc_web.domain.model.LBC;
 import com.lb_calc_web.domain.model.LC;
-import com.lb_calc_web.mapper.dto.LBDtoMapper;
 import com.lb_calc_web.repository.LBRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
