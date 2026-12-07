@@ -271,10 +271,11 @@ public abstract class StorageModule extends Module {
   /**
    * Устанавливает рассчитанные размеры ячейки.
    *
+   * <p>Допустимость рассчитанных размеров проверяется валидатором.
+   *
    * @param cellHeight высота ячейки, мм
    * @param cellWidth ширина ячейки, мм
    * @param cellDepth глубина ячейки, мм
-   *     <p>Допустимость рассчитанных размеров проверяется валидатором.
    */
   protected void setCellDimensions(int cellHeight, int cellWidth, int cellDepth) {
     this.cellHeight = cellHeight;
