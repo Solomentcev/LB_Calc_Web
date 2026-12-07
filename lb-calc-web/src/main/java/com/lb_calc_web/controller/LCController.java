@@ -1,156 +1,128 @@
 package com.lb_calc_web.controller;
 
-import com.lb_calc_web.service.EquipmentService;
+import com.lb_calc_web.domain.configuration.SizeBounds;
 import com.lb_calc_web.domain.equipment.Equipment;
 import com.lb_calc_web.domain.model.LC;
 import com.lb_calc_web.dto.LCDTO;
 import com.lb_calc_web.mapper.dto.LCDtoMapper;
-import com.lb_calc_web.service.validation.ValidationSizeException;
+import com.lb_calc_web.service.EquipmentService;
 import com.lb_calc_web.service.LCService;
+import com.lb_calc_web.service.validation.ValidationSizeException;
+import java.util.List;
+import java.util.NoSuchElementException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import com.lb_calc_web.domain.configuration.SizeBounds;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
-import java.util.NoSuchElementException;
 
 /** MVC-контроллер каталога и редактирования управляющих модулей LC. */
 @Controller
 @RequestMapping("/lcs")
 public class LCController extends BaseCatalogController {
 
-    private static final Logger logger =
-            LoggerFactory.getLogger(LCController.class);
+  private static final Logger logger = LoggerFactory.getLogger(LCController.class);
 
-    private final LCService lcService;
+  private final LCService lcService;
 
-    private final EquipmentService equipmentService;
-    private final SizeBounds sizeBounds;
+  private final EquipmentService equipmentService;
+  private final SizeBounds sizeBounds;
 
-    public LCController(
-            LCService lcService,
-            EquipmentService equipmentService,
-            SizeBounds sizeBounds
-    ) {
-        this.lcService = lcService;
-        this.equipmentService = equipmentService;
-        this.sizeBounds = sizeBounds;
+  public LCController(
+      LCService lcService, EquipmentService equipmentService, SizeBounds sizeBounds) {
+    this.lcService = lcService;
+    this.equipmentService = equipmentService;
+    this.sizeBounds = sizeBounds;
+  }
+
+  /** Создание нового LC. */
+  @GetMapping("/create")
+  public String createLC(Model model) {
+    model.addAttribute("pageContext", "CATALOG");
+
+    logger.debug("Открытие страницы создания LC");
+
+    List<Equipment> equipment = equipmentService.findAll();
+    LC domain = lcService.createLC(equipment);
+    LCDTO lc = LCDtoMapper.toDto(domain, sizeBounds);
+    lc.setId(0L);
+
+    model.addAttribute("lc", lc);
+    addEquipmentList(model, equipment);
+
+    return "lcs/lc";
+  }
+
+  /** Редактирование существующего LC. */
+  @GetMapping("/{id}")
+  public String editLC(@PathVariable Long id, Model model) {
+    model.addAttribute("pageContext", "CATALOG");
+
+    logger.debug("Открытие страницы редактирования LC id={}", id);
+
+    LCDTO lc = LCDtoMapper.toDto(lcService.findById(id), sizeBounds);
+
+    model.addAttribute("lc", lc);
+    addEquipmentList(model, equipmentService);
+
+    return "lcs/lc";
+  }
+
+  /** Обновляет комплектацию LC без сохранения модуля. */
+  @PostMapping("/refresh")
+  public String refreshLC(@ModelAttribute("lc") LCDTO lc, Model model) {
+    model.addAttribute("pageContext", "CATALOG");
+    try {
+      LC domain = LCDtoMapper.toDomain(lc, sizeBounds);
+      lcService.validateForSave(domain);
+      lc = LCDtoMapper.toDto(domain, sizeBounds);
+    } catch (ValidationSizeException exception) {
+      model.addAttribute(
+          "errors", ValidationErrorFormatter.format(exception.getValidationResult()));
+    } catch (IllegalArgumentException | NoSuchElementException exception) {
+      model.addAttribute("errors", List.of("Проверьте введённые параметры модуля."));
     }
+    model.addAttribute("lc", lc);
+    addEquipmentList(model, equipmentService);
+    return "lcs/lc";
+  }
 
-    /**
-     * Создание нового LC.
-     */
-    @GetMapping("/create")
-    public String createLC(Model model) {
-        model.addAttribute("pageContext", "CATALOG");
+  /** Сохранение LC. */
+  @PostMapping("/save")
+  public String saveLC(@ModelAttribute("lc") LCDTO lc, Model model) {
+    model.addAttribute("pageContext", "CATALOG");
 
-        logger.debug("Открытие страницы создания LC");
+    logger.debug("Сохранение LC id={}, display={}", lc.getId(), lc.getFunctionalConfiguration());
 
-        List<Equipment> equipment = equipmentService.findAll();
-        LC domain = lcService.createLC(equipment);
-        LCDTO lc = LCDtoMapper.toDto(domain, sizeBounds);
-        lc.setId(0L);
+    try {
+      LC domain = LCDtoMapper.toDomain(lc, sizeBounds);
+      LC savedLC = lcService.saveLC(domain);
 
-        model.addAttribute("lc", lc);
-        addEquipmentList(model, equipment);
+      return "redirect:/lcs/" + savedLC.getId();
 
-        return "lcs/lc";
+    } catch (ValidationSizeException e) {
+
+      logger.debug(
+          "LC не прошёл валидацию: {}", ValidationErrorFormatter.format(e.getValidationResult()));
+
+      model.addAttribute("errors", ValidationErrorFormatter.format(e.getValidationResult()));
+
+      model.addAttribute("lc", lc);
+      addEquipmentList(model, equipmentService);
+
+      return "lcs/lc";
+    } catch (IllegalArgumentException | NoSuchElementException e) {
+      model.addAttribute("errors", List.of(e.getMessage()));
+      model.addAttribute("lc", lc);
+      addEquipmentList(model, equipmentService);
+      return "lcs/lc";
     }
+  }
 
-    /**
-     * Редактирование существующего LC.
-     */
-    @GetMapping("/{id}")
-    public String editLC(
-            @PathVariable Long id,
-            Model model
-    ) {
-        model.addAttribute("pageContext", "CATALOG");
-
-        logger.debug(
-                "Открытие страницы редактирования LC id={}",
-                id
-        );
-
-        LCDTO lc = LCDtoMapper.toDto(lcService.findById(id), sizeBounds);
-
-        model.addAttribute("lc", lc);
-        addEquipmentList(model, equipmentService);
-
-        return "lcs/lc";
-    }
-
-    /** Обновляет комплектацию LC без сохранения модуля. */
-    @PostMapping("/refresh")
-    public String refreshLC(@ModelAttribute("lc") LCDTO lc, Model model) {
-        model.addAttribute("pageContext", "CATALOG");
-        try {
-            LC domain = LCDtoMapper.toDomain(lc, sizeBounds);
-            lcService.validateForSave(domain);
-            lc = LCDtoMapper.toDto(domain, sizeBounds);
-        } catch (ValidationSizeException exception) {
-            model.addAttribute("errors", ValidationErrorFormatter.format(exception.getValidationResult()));
-        } catch (IllegalArgumentException | NoSuchElementException exception) {
-            model.addAttribute("errors", List.of("Проверьте введённые параметры модуля."));
-        }
-        model.addAttribute("lc", lc);
-        addEquipmentList(model, equipmentService);
-        return "lcs/lc";
-    }
-
-    /**
-     * Сохранение LC.
-     */
-    @PostMapping("/save")
-    public String saveLC(
-            @ModelAttribute("lc") LCDTO lc,
-            Model model
-    ) {
-        model.addAttribute("pageContext", "CATALOG");
-
-        logger.debug(
-                "Сохранение LC id={}, display={}",
-                lc.getId(),
-                lc.getFunctionalConfiguration()
-        );
-
-        try {
-            LC domain = LCDtoMapper.toDomain(lc, sizeBounds);
-            LC savedLC = lcService.saveLC(domain);
-
-            return "redirect:/lcs/" + savedLC.getId();
-
-        } catch (ValidationSizeException e) {
-
-            logger.debug(
-                    "LC не прошёл валидацию: {}",
-                    ValidationErrorFormatter.format(e.getValidationResult())
-            );
-
-            model.addAttribute(
-                    "errors",
-                    ValidationErrorFormatter.format(e.getValidationResult())
-            );
-
-            model.addAttribute("lc", lc);
-        addEquipmentList(model, equipmentService);
-
-            return "lcs/lc";
-        } catch (IllegalArgumentException | NoSuchElementException e) {
-            model.addAttribute("errors", List.of(e.getMessage()));
-            model.addAttribute("lc", lc);
-        addEquipmentList(model, equipmentService);
-            return "lcs/lc";
-        }
-    }
-
-    /** Удаляет LC из каталога, если он не используется в ALS. */
-    @PostMapping("/{id}/delete")
-    public String deleteLC(@PathVariable Long id) {
-        lcService.deleteLC(id);
-        return "redirect:/lcs";
-    }
+  /** Удаляет LC из каталога, если он не используется в ALS. */
+  @PostMapping("/{id}/delete")
+  public String deleteLC(@PathVariable Long id) {
+    lcService.deleteLC(id);
+    return "redirect:/lcs";
+  }
 }

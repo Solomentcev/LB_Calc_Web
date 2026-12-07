@@ -5,14 +5,13 @@ import com.lb_calc_web.domain.equipment.DisplayPurpose;
 import com.lb_calc_web.domain.equipment.PaymentPurpose;
 import com.lb_calc_web.domain.equipment.PrinterPurpose;
 import jakarta.persistence.*;
-import org.hibernate.annotations.BatchSize;
-
 import java.util.EnumSet;
-import java.util.HashSet;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
-import java.util.Set;
 import java.util.Objects;
+import java.util.Set;
+import org.hibernate.annotations.BatchSize;
 
 /** JPA-сущность модуля управления LC. */
 @Entity
@@ -20,147 +19,152 @@ import java.util.Objects;
 @Table(name = "lc")
 public class LCEntity extends ModuleEntity {
 
-    @BatchSize(size = 50)
-    @ElementCollection(fetch = FetchType.LAZY)
-    @CollectionTable(
-            name = "lc_equipment",
-            joinColumns = @JoinColumn(name = "lc_id", nullable = false),
-            uniqueConstraints = @UniqueConstraint(
-                    name = "uk_lc_equipment",
-                    columnNames = {"lc_id", "equipment_id"}
-            )
-    )
-    private Set<EquipmentQuantityEmbeddable> equipment = new HashSet<>();
+  @BatchSize(size = 50)
+  @ElementCollection(fetch = FetchType.LAZY)
+  @CollectionTable(
+      name = "lc_equipment",
+      joinColumns = @JoinColumn(name = "lc_id", nullable = false),
+      uniqueConstraints =
+          @UniqueConstraint(
+              name = "uk_lc_equipment",
+              columnNames = {"lc_id", "equipment_id"}))
+  private Set<EquipmentQuantityEmbeddable> equipment = new HashSet<>();
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "display_purpose", nullable = false, length = 50)
-    private DisplayPurpose displayPurpose = DisplayPurpose.NONE;
+  @Enumerated(EnumType.STRING)
+  @Column(name = "display_purpose", nullable = false, length = 50)
+  private DisplayPurpose displayPurpose = DisplayPurpose.NONE;
 
+  @Column(name = "access_pin", nullable = false)
+  private boolean accessPin;
 
+  @Column(name = "access_rfid", nullable = false)
+  private boolean accessRfid;
 
-    @Column(name = "access_pin", nullable = false)
-    private boolean accessPin;
+  @Column(name = "access_bar_code", nullable = false)
+  private boolean accessBarCode;
 
-    @Column(name = "access_rfid", nullable = false)
-    private boolean accessRfid;
+  @Column(name = "access_qr_code", nullable = false)
+  private boolean accessQrCode;
 
-    @Column(name = "access_bar_code", nullable = false)
-    private boolean accessBarCode;
+  /** Стабильное строковое представление набора Access для сортировки каталога. */
+  @org.hibernate.annotations.Formula(
+      "(concat_ws(', ', if(access_pin = 1, 'PIN', null), "
+          + "if(access_rfid = 1, 'RFID', null), "
+          + "if(access_bar_code = 1, 'BAR_CODE', null), "
+          + "if(access_qr_code = 1, 'QR_CODE', null)))")
+  private String accessSort;
 
-    @Column(name = "access_qr_code", nullable = false)
-    private boolean accessQrCode;
+  @Enumerated(EnumType.STRING)
+  @Column(name = "payment_purpose", nullable = false, length = 50)
+  private PaymentPurpose paymentPurpose = PaymentPurpose.NONE;
 
-    /** Стабильное строковое представление набора Access для сортировки каталога. */
-    @org.hibernate.annotations.Formula(
-            "(concat_ws(', ', if(access_pin = 1, 'PIN', null), "
-                    + "if(access_rfid = 1, 'RFID', null), "
-                    + "if(access_bar_code = 1, 'BAR_CODE', null), "
-                    + "if(access_qr_code = 1, 'QR_CODE', null)))"
-    )
-    private String accessSort;
+  @Enumerated(EnumType.STRING)
+  @Column(name = "printer_purpose", nullable = false, length = 50)
+  private PrinterPurpose printerPurpose = PrinterPurpose.ABSENT;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "payment_purpose", nullable = false, length = 50)
-    private PaymentPurpose paymentPurpose = PaymentPurpose.NONE;
+  protected LCEntity() {}
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "printer_purpose", nullable = false, length = 50)
-    private PrinterPurpose printerPurpose = PrinterPurpose.ABSENT;
+  /** Создаёт новую JPA-сущность LC для заполнения маппером. */
+  public static LCEntity create() {
+    return new LCEntity();
+  }
 
-    protected LCEntity() {
+  public Set<EquipmentQuantityEmbeddable> getEquipment() {
+    return Set.copyOf(equipment);
+  }
+
+  public void setEquipment(Set<EquipmentQuantityEmbeddable> equipment) {
+    Objects.requireNonNull(equipment, "Состав оборудования LC не должен быть null");
+    Map<Long, Integer> requestedQuantities = new HashMap<>();
+    for (EquipmentQuantityEmbeddable item : equipment) {
+      Objects.requireNonNull(item, "Позиция оборудования LC не должна быть null");
+      Long id =
+          Objects.requireNonNull(
+              item.getEquipment().getId(),
+              "Физическая модель оборудования должна быть сохранена до привязки к LC");
+      if (requestedQuantities.putIfAbsent(id, item.getQuantity()) != null) {
+        throw new IllegalArgumentException(
+            "Модель оборудования LC не может быть указана несколько раз: " + id);
+      }
     }
 
-    /** Создаёт новую JPA-сущность LC для заполнения маппером. */
-    public static LCEntity create() {
-        return new LCEntity();
+    Map<Long, Integer> currentQuantities = new HashMap<>();
+    for (EquipmentQuantityEmbeddable item : this.equipment) {
+      currentQuantities.put(item.getEquipment().getId(), item.getQuantity());
     }
+    if (currentQuantities.equals(requestedQuantities)) {
+      return;
+    }
+    this.equipment.clear();
+    this.equipment.addAll(equipment);
+  }
 
-    public Set<EquipmentQuantityEmbeddable> getEquipment() {
-        return Set.copyOf(equipment);
-    }
+  public String getAccessSort() {
+    return accessSort;
+  }
 
-    public void setEquipment(Set<EquipmentQuantityEmbeddable> equipment) {
-        Objects.requireNonNull(equipment, "Состав оборудования LC не должен быть null");
-        Map<Long, Integer> requestedQuantities = new HashMap<>();
-        for (EquipmentQuantityEmbeddable item : equipment) {
-            Objects.requireNonNull(item, "Позиция оборудования LC не должна быть null");
-            Long id = Objects.requireNonNull(
-                    item.getEquipment().getId(),
-                    "Физическая модель оборудования должна быть сохранена до привязки к LC");
-            if (requestedQuantities.putIfAbsent(id, item.getQuantity()) != null) {
-                throw new IllegalArgumentException(
-                        "Модель оборудования LC не может быть указана несколько раз: " + id);
-            }
-        }
+  public DisplayPurpose getDisplayPurpose() {
+    return displayPurpose;
+  }
 
-        Map<Long, Integer> currentQuantities = new HashMap<>();
-        for (EquipmentQuantityEmbeddable item : this.equipment) {
-            currentQuantities.put(item.getEquipment().getId(), item.getQuantity());
-        }
-        if (currentQuantities.equals(requestedQuantities)) {
-            return;
-        }
-        this.equipment.clear();
-        this.equipment.addAll(equipment);
-    }
+  public void setDisplayPurpose(DisplayPurpose displayPurpose) {
+    this.displayPurpose =
+        Objects.requireNonNull(displayPurpose, "Назначение дисплея не должно быть null");
+  }
 
-    public String getAccessSort() {
-        return accessSort;
-    }
+  public Set<AccessPurpose> getAccessPurposes() {
+    Set<AccessPurpose> purposes = EnumSet.noneOf(AccessPurpose.class);
+    if (accessPin) purposes.add(AccessPurpose.PIN);
+    if (accessRfid) purposes.add(AccessPurpose.RFID);
+    if (accessBarCode) purposes.add(AccessPurpose.BAR_CODE);
+    if (accessQrCode) purposes.add(AccessPurpose.QR_CODE);
+    return Set.copyOf(purposes);
+  }
 
-    public DisplayPurpose getDisplayPurpose() {
-        return displayPurpose;
-    }
+  public void setAccessPurposes(Set<AccessPurpose> accessPurposes) {
+    Objects.requireNonNull(accessPurposes, "Назначения доступа не должны быть null");
+    this.accessPin = accessPurposes.contains(AccessPurpose.PIN);
+    this.accessRfid = accessPurposes.contains(AccessPurpose.RFID);
+    this.accessBarCode = accessPurposes.contains(AccessPurpose.BAR_CODE);
+    this.accessQrCode = accessPurposes.contains(AccessPurpose.QR_CODE);
+  }
 
-    public void setDisplayPurpose(DisplayPurpose displayPurpose) {
-        this.displayPurpose = Objects.requireNonNull(displayPurpose,
-                "Назначение дисплея не должно быть null");
-    }
+  public PaymentPurpose getPaymentPurpose() {
+    return paymentPurpose;
+  }
 
-    public Set<AccessPurpose> getAccessPurposes() {
-        Set<AccessPurpose> purposes = EnumSet.noneOf(AccessPurpose.class);
-        if (accessPin) purposes.add(AccessPurpose.PIN);
-        if (accessRfid) purposes.add(AccessPurpose.RFID);
-        if (accessBarCode) purposes.add(AccessPurpose.BAR_CODE);
-        if (accessQrCode) purposes.add(AccessPurpose.QR_CODE);
-        return Set.copyOf(purposes);
-    }
+  public void setPaymentPurpose(PaymentPurpose paymentPurpose) {
+    this.paymentPurpose =
+        Objects.requireNonNull(paymentPurpose, "Назначение оплаты не должно быть null");
+  }
 
-    public void setAccessPurposes(Set<AccessPurpose> accessPurposes) {
-        Objects.requireNonNull(accessPurposes, "Назначения доступа не должны быть null");
-        this.accessPin = accessPurposes.contains(AccessPurpose.PIN);
-        this.accessRfid = accessPurposes.contains(AccessPurpose.RFID);
-        this.accessBarCode = accessPurposes.contains(AccessPurpose.BAR_CODE);
-        this.accessQrCode = accessPurposes.contains(AccessPurpose.QR_CODE);
-    }
-    public PaymentPurpose getPaymentPurpose() {
-        return paymentPurpose;
-    }
+  public PrinterPurpose getPrinterPurpose() {
+    return printerPurpose;
+  }
 
-    public void setPaymentPurpose(PaymentPurpose paymentPurpose) {
-        this.paymentPurpose = Objects.requireNonNull(paymentPurpose,
-                "Назначение оплаты не должно быть null");
-    }
+  public void setPrinterPurpose(PrinterPurpose printerPurpose) {
+    this.printerPurpose =
+        Objects.requireNonNull(printerPurpose, "Назначение принтера не должно быть null");
+  }
 
-    public PrinterPurpose getPrinterPurpose() {
-        return printerPurpose;
-    }
-
-    public void setPrinterPurpose(PrinterPurpose printerPurpose) {
-        this.printerPurpose = Objects.requireNonNull(printerPurpose,
-                "Назначение принтера не должно быть null");
-    }
-
-    @Override
-    public String toString() {
-        return "LCEntity{" +
-                "id=" + getId() +
-                ", name='" + getName() + '\'' +
-                ", displayPurpose=" + displayPurpose +
-                ", accessPurposes=" + getAccessPurposes() +
-                ", paymentPurpose=" + paymentPurpose +
-                ", printerPurpose=" + printerPurpose +
-                ", equipment=" + equipment +
-                '}';
-    }
+  @Override
+  public String toString() {
+    return "LCEntity{"
+        + "id="
+        + getId()
+        + ", name='"
+        + getName()
+        + '\''
+        + ", displayPurpose="
+        + displayPurpose
+        + ", accessPurposes="
+        + getAccessPurposes()
+        + ", paymentPurpose="
+        + paymentPurpose
+        + ", printerPurpose="
+        + printerPurpose
+        + ", equipment="
+        + equipment
+        + '}';
+  }
 }

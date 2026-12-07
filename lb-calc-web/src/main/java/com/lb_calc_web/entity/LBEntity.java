@@ -8,36 +8,35 @@ import org.hibernate.annotations.BatchSize;
 /**
  * JPA-сущность модуля хранения LB.
  *
- * <p>Все общие параметры модуля хранения наследуются
- * от {@link StorageModuleEntity}.</p>
+ * <p>Все общие параметры модуля хранения наследуются от {@link StorageModuleEntity}.
  *
- * <p>Бизнес-логика расчёта размеров, ячеек и описания
- * находится в domain-модели {@code LB}.</p>
+ * <p>Бизнес-логика расчёта размеров, ячеек и описания находится в domain-модели {@code LB}.
  *
- * <p>Связь LB с ALS не хранится непосредственно в этой сущности.
- * Для связи с конкретной позицией внутри ALS используется
- * {@code ALSModuleEntity}.</p>
+ * <p>Связь LB с ALS не хранится непосредственно в этой сущности. Для связи с конкретной позицией
+ * внутри ALS используется {@code ALSModuleEntity}.
  */
 @Entity
 @BatchSize(size = 50)
 @Table(
-        name = "lb",
-        uniqueConstraints = @UniqueConstraint(
-                name = "uk_lb_configuration",
-                columnNames = {
-                        "height", "width", "depth",
-                        "upper_frame", "bottom_frame",
-                        "color_body", "color_door",
-                        "type", "door_thickness",
-                        "direction_door_opening", "count_cells"
-                }
-        )
-)
+    name = "lb",
+    uniqueConstraints =
+        @UniqueConstraint(
+            name = "uk_lb_configuration",
+            columnNames = {
+              "height",
+              "width",
+              "depth",
+              "upper_frame",
+              "bottom_frame",
+              "color_body",
+              "color_door",
+              "type",
+              "door_thickness",
+              "direction_door_opening",
+              "count_cells"
+            }))
 public class LBEntity extends StorageModuleEntity {
 
-    /**
-     * Конструктор для JPA.
-     */
-    public LBEntity() {
-    }
+  /** Конструктор для JPA. */
+  public LBEntity() {}
 }

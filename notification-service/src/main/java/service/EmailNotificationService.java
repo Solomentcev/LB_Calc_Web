@@ -7,13 +7,11 @@ import org.springframework.stereotype.Service;
 /** Сервис отправки электронных уведомлений по событиям пользователей. */
 @Service
 public class EmailNotificationService {
-    private static final Logger logger = LoggerFactory.getLogger(EmailNotificationService.class);
-    /** Формирует и отправляет уведомление на указанный адрес получателя. */
-    public void send(
-            String email,
-            String subject,
-            String message) {
+  private static final Logger logger = LoggerFactory.getLogger(EmailNotificationService.class);
 
-        logger.info("Подготовлено email-уведомление: subject={}", subject);
-    }
+  /** Формирует и отправляет уведомление на указанный адрес получателя. */
+  public void send(String email, String subject, String message) {
+
+    logger.info("Подготовлено email-уведомление: subject={}", subject);
+  }
 }

@@ -7,35 +7,42 @@ import jakarta.validation.constraints.NotBlank;
 /** Данные запроса аутентификации пользователя. */
 @Schema(description = "Данные запроса входа в систему.")
 public class LoginRequest {
-    @NotBlank(message = "Укажите адрес электронной почты")
-    @Email(message = "Укажите корректный адрес электронной почты")
-    @Schema(description = "Адрес электронной почты учётной записи.", example = "user@example.com", requiredMode = Schema.RequiredMode.REQUIRED)
-    private String email;
-    @NotBlank(message = "Укажите пароль")
-    @Schema(description = "Пароль учётной записи.", example = "StrongPassword123", requiredMode = Schema.RequiredMode.REQUIRED, accessMode = Schema.AccessMode.WRITE_ONLY)
-    private String password;
+  @NotBlank(message = "Укажите адрес электронной почты")
+  @Email(message = "Укажите корректный адрес электронной почты")
+  @Schema(
+      description = "Адрес электронной почты учётной записи.",
+      example = "user@example.com",
+      requiredMode = Schema.RequiredMode.REQUIRED)
+  private String email;
 
-    public LoginRequest() {
-    }
+  @NotBlank(message = "Укажите пароль")
+  @Schema(
+      description = "Пароль учётной записи.",
+      example = "StrongPassword123",
+      requiredMode = Schema.RequiredMode.REQUIRED,
+      accessMode = Schema.AccessMode.WRITE_ONLY)
+  private String password;
 
-    public LoginRequest(String email, String password) {
-        this.email = email;
-        this.password = password;
-    }
+  public LoginRequest() {}
 
-    public String getPassword() {
-        return password;
-    }
+  public LoginRequest(String email, String password) {
+    this.email = email;
+    this.password = password;
+  }
 
-    public void setPassword(String password) {
-        this.password = password;
-    }
+  public String getPassword() {
+    return password;
+  }
 
-    public String getEmail() {
-        return email;
-    }
+  public void setPassword(String password) {
+    this.password = password;
+  }
 
-    public void setEmail(String email) {
-        this.email = email;
-    }
+  public String getEmail() {
+    return email;
+  }
+
+  public void setEmail(String email) {
+    this.email = email;
+  }
 }

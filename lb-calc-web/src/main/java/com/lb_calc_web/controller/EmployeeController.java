@@ -1,495 +1,373 @@
 package com.lb_calc_web.controller;
 
+import com.lb_calc_web.domain.attributes.Role;
+import com.lb_calc_web.domain.model.Employee;
 import com.lb_calc_web.dto.ChangePasswordDTO;
 import com.lb_calc_web.dto.CreateEmployeeDTO;
 import com.lb_calc_web.dto.EmployeeDTO;
 import com.lb_calc_web.dto.ProfileDTO;
-import com.lb_calc_web.domain.attributes.Role;
-import com.lb_calc_web.domain.model.Employee;
 import com.lb_calc_web.mapper.dto.EmployeeDtoMapper;
+import com.lb_calc_web.security.EmployeePrincipal;
 import com.lb_calc_web.service.AuthService;
 import com.lb_calc_web.service.EmployeeCatalogFilter;
 import com.lb_calc_web.service.EmployeeService;
-import com.lb_calc_web.security.EmployeePrincipal;
 import jakarta.validation.Valid;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
-import org.springframework.data.domain.Pageable;
-
-import java.util.Set;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import java.time.LocalDate;
-import java.util.List;
-import java.util.Objects;
-
 /** MVC-контроллер управления учётными записями сотрудников. */
 @Controller
 public class EmployeeController {
 
-    private final List<Role> roles;
-    private final EmployeeService employeeService;
-    private final AuthService authService;
+  private final List<Role> roles;
+  private final EmployeeService employeeService;
+  private final AuthService authService;
 
-    public EmployeeController(
-            EmployeeService employeeService,
-            AuthService authService
-    ) {
-        this.employeeService = employeeService;
-        this.authService = authService;
-        this.roles = List.of(Role.values());
+  public EmployeeController(EmployeeService employeeService, AuthService authService) {
+    this.employeeService = employeeService;
+    this.authService = authService;
+    this.roles = List.of(Role.values());
+  }
+
+  /** Подготавливает список ролей для форм управления сотрудниками. */
+  @ModelAttribute
+  public void addRoles(Model model) {
+    model.addAttribute("roles", roles);
+  }
+
+  /** Отображает профиль текущего аутентифицированного сотрудника. */
+  @GetMapping("/myprofile")
+  public String myProfile(@AuthenticationPrincipal EmployeePrincipal principal, Model model) {
+
+    EmployeeDTO employee = EmployeeDtoMapper.toDto(employeeService.findById(principal.getId()));
+
+    model.addAttribute("employee", employee);
+
+    return "myprofile";
+  }
+
+  /** Отображает форму смены пароля текущего сотрудника. */
+  @GetMapping("/myprofile/changepassword")
+  public String changePasswordForm(Model model) {
+
+    model.addAttribute("changePassword", new ChangePasswordDTO());
+
+    model.addAttribute("action", "myprofile/changepassword");
+
+    return "change_password";
+  }
+
+  /** Проверяет данные и изменяет пароль текущего сотрудника. */
+  @PostMapping("/myprofile/changepassword")
+  public String changePassword(
+      @ModelAttribute("changePassword") @Valid ChangePasswordDTO changePasswordDTO,
+      BindingResult bindingResult,
+      RedirectAttributes redirectAttributes,
+      Model model,
+      @AuthenticationPrincipal EmployeePrincipal principal) {
+
+    model.addAttribute("changePassword", changePasswordDTO);
+
+    model.addAttribute("action", "myprofile/changepassword");
+
+    validatePasswordConfirmation(
+        changePasswordDTO.getPassword(),
+        changePasswordDTO.getConfirmPassword(),
+        "changePassword",
+        bindingResult);
+
+    if (bindingResult.hasErrors()) {
+      return "change_password";
     }
 
-    /** Подготавливает список ролей для форм управления сотрудниками. */
-    @ModelAttribute
-    public void addRoles(Model model) {
-        model.addAttribute("roles", roles);
+    try {
+
+      authService.changePassword(principal.getId(), changePasswordDTO.getPassword());
+
+      redirectAttributes.addFlashAttribute("successMessage", "Пароль успешно заменен");
+
+      return "redirect:/myprofile";
+
+    } catch (IllegalArgumentException exception) {
+      model.addAttribute("error", "Проверьте введённый пароль.");
+      return "change_password";
+    }
+  }
+
+  /** Отображает форму изменения пароля выбранного сотрудника. */
+  @GetMapping("/employees/{id}/changepassword")
+  @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+  public String changeEmployeePasswordForm(@PathVariable Long id, Model model) {
+
+    model.addAttribute("changePassword", new ChangePasswordDTO());
+
+    model.addAttribute("id", id);
+
+    model.addAttribute("action", "/employees/" + id + "/changepassword");
+
+    return "change_passwordEmployee";
+  }
+
+  /** Изменяет пароль выбранного сотрудника. */
+  @PostMapping("/employees/{id}/changepassword")
+  @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+  public String changeEmployeePassword(
+      @PathVariable Long id,
+      @ModelAttribute("changePassword") @Valid ChangePasswordDTO changePasswordDTO,
+      BindingResult bindingResult,
+      RedirectAttributes redirectAttributes,
+      Model model) {
+
+    model.addAttribute("changePassword", changePasswordDTO);
+
+    validatePasswordConfirmation(
+        changePasswordDTO.getPassword(),
+        changePasswordDTO.getConfirmPassword(),
+        "changePassword",
+        bindingResult);
+
+    if (bindingResult.hasErrors()) {
+      return "change_passwordEmployee";
     }
 
-    /** Отображает профиль текущего аутентифицированного сотрудника. */
-    @GetMapping("/myprofile")
-    public String myProfile(
-            @AuthenticationPrincipal EmployeePrincipal principal,
-            Model model
-    ) {
+    try {
 
-        EmployeeDTO employee = EmployeeDtoMapper.toDto(employeeService.findById(principal.getId()));
+      authService.changePassword(id, changePasswordDTO.getPassword());
 
-        model.addAttribute(
-                "employee",
-                employee
-        );
+      redirectAttributes.addFlashAttribute("successMessage", "Пароль успешно заменен");
 
-        return "myprofile";
+      return "redirect:/employees/" + id;
+
+    } catch (IllegalArgumentException exception) {
+      model.addAttribute("error", "Проверьте введённый пароль.");
+      return "change_passwordEmployee";
+    }
+  }
+
+  /** Отображает страницу профилей сотрудников с фильтрацией и пагинацией. */
+  @GetMapping("/profiles")
+  public String profiles(
+      @RequestParam(defaultValue = "0") int page,
+      @RequestParam(defaultValue = "20") int size,
+      @RequestParam(defaultValue = "id") String sort,
+      @RequestParam(defaultValue = "asc") String direction,
+      @RequestParam(required = false) Long id,
+      @RequestParam(required = false) String firstName,
+      @RequestParam(required = false) String lastName,
+      @RequestParam(required = false) String email,
+      @RequestParam(required = false) LocalDate registrationDateFrom,
+      @RequestParam(required = false) LocalDate registrationDateTo,
+      Model model) {
+    Pageable pageable =
+        CatalogPageSupport.pageable(
+            page,
+            size,
+            sort,
+            direction,
+            "id",
+            Set.of("id", "firstName", "lastName", "email", "registrationDate"));
+    EmployeeCatalogFilter filter =
+        new EmployeeCatalogFilter(
+            id, firstName, lastName, email, null, null, registrationDateFrom, registrationDateTo);
+    var result =
+        employeeService.findProfilesPage(filter, pageable).map(EmployeeDtoMapper::toProfileDto);
+    model.addAttribute("employees", result.getContent());
+    model.addAttribute("filters", filter);
+    CatalogPageSupport.addModelAttributes(model, result, pageable);
+    return "profiles/profiles";
+  }
+
+  /** Отображает профиль выбранного сотрудника. */
+  @GetMapping("/profiles/{id}")
+  public String getProfile(@PathVariable Long id, Model model) {
+
+    ProfileDTO user = EmployeeDtoMapper.toProfileDto(employeeService.findById(id));
+
+    model.addAttribute("employee", user);
+
+    model.addAttribute("id", user.getId());
+
+    return "profiles/profile";
+  }
+
+  /** Отображает список сотрудников с фильтрацией и пагинацией. */
+  @GetMapping("/employees")
+  @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+  public String employees(
+      @RequestParam(defaultValue = "0") int page,
+      @RequestParam(defaultValue = "20") int size,
+      @RequestParam(defaultValue = "id") String sort,
+      @RequestParam(defaultValue = "asc") String direction,
+      @RequestParam(required = false) Long id,
+      @RequestParam(required = false) String firstName,
+      @RequestParam(required = false) String lastName,
+      @RequestParam(required = false) String email,
+      @RequestParam(required = false) Role role,
+      @RequestParam(required = false) Boolean active,
+      @RequestParam(required = false) LocalDate registrationDateFrom,
+      @RequestParam(required = false) LocalDate registrationDateTo,
+      Model model) {
+    Pageable pageable =
+        CatalogPageSupport.pageable(
+            page,
+            size,
+            sort,
+            direction,
+            "id",
+            Set.of("id", "firstName", "lastName", "email", "role", "active", "registrationDate"));
+    EmployeeCatalogFilter filter =
+        new EmployeeCatalogFilter(
+            id, firstName, lastName, email, role, active, registrationDateFrom, registrationDateTo);
+    var domainPage = employeeService.findProfilesPage(filter, pageable);
+    var result = domainPage.map(EmployeeDtoMapper::toDto);
+    model.addAttribute("employees", result.getContent());
+    model.addAttribute("filters", filter);
+    model.addAttribute(
+        "employeeStatuses",
+        domainPage.getContent().stream()
+            .collect(java.util.stream.Collectors.toMap(Employee::getId, Employee::isActive)));
+    CatalogPageSupport.addModelAttributes(model, result, pageable);
+    return "employees/employees";
+  }
+
+  /** Открывает форму создания учётной записи сотрудника. */
+  @GetMapping("/employees/create")
+  @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+  public String registration(Model model) {
+
+    model.addAttribute("employee", new CreateEmployeeDTO());
+
+    return "employees/create_employee";
+  }
+
+  /** Сохраняет новую или изменённую учётную запись сотрудника. */
+  @PostMapping("/employees/save")
+  @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+  public String save(
+      @ModelAttribute("employee") @Valid CreateEmployeeDTO createEmployeeDTO,
+      BindingResult bindingResult,
+      RedirectAttributes redirectAttributes,
+      Model model) {
+
+    model.addAttribute("employee", createEmployeeDTO);
+
+    validatePasswordConfirmation(
+        createEmployeeDTO.getPassword(),
+        createEmployeeDTO.getConfirmPassword(),
+        "employee",
+        bindingResult);
+
+    if (bindingResult.hasErrors()) {
+      return "employees/create_employee";
     }
 
-    /** Отображает форму смены пароля текущего сотрудника. */
-    @GetMapping("/myprofile/changepassword")
-    public String changePasswordForm(
-            Model model
-    ) {
+    try {
 
-        model.addAttribute(
-                "changePassword",
-                new ChangePasswordDTO()
-        );
+      Employee employee =
+          authService.createEmployee(
+              createEmployeeDTO.getFirstName(),
+              createEmployeeDTO.getLastName(),
+              createEmployeeDTO.getEmail(),
+              createEmployeeDTO.getRole(),
+              createEmployeeDTO.getPassword(),
+              createEmployeeDTO.getConfirmPassword());
 
-        model.addAttribute(
-                "action",
-                "myprofile/changepassword"
-        );
+      redirectAttributes.addFlashAttribute("successMessage", "Пользователь успешно создан");
 
-        return "change_password";
+      return "redirect:/employees/" + employee.getId();
+
+    } catch (IllegalStateException exception) {
+      bindingResult.addError(new FieldError("employee", "email", exception.getMessage()));
+      return "employees/create_employee";
+    } catch (IllegalArgumentException exception) {
+      model.addAttribute(
+          "errorMessage", "Не удалось создать сотрудника: " + exception.getMessage());
+      return "employees/create_employee";
+    }
+  }
+
+  /** Деактивирует учётную запись выбранного сотрудника. */
+  @PostMapping("/employees/{id}/deactivate")
+  @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+  public String deactivateEmployee(@PathVariable Long id, RedirectAttributes redirectAttributes) {
+    employeeService.deactivateById(id);
+    redirectAttributes.addFlashAttribute("successMessage", "Учётная запись деактивирована");
+    return "redirect:/employees/" + id;
+  }
+
+  /** Активирует учётную запись выбранного сотрудника. */
+  @PostMapping("/employees/{id}/activate")
+  @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+  public String activateEmployee(@PathVariable Long id, RedirectAttributes redirectAttributes) {
+    employeeService.activateById(id);
+    redirectAttributes.addFlashAttribute("successMessage", "Учётная запись активирована");
+    return "redirect:/employees/" + id;
+  }
+
+  /** Открывает форму редактирования учётной записи сотрудника. */
+  @GetMapping("/employees/{id}")
+  @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+  public String editEmployee(@PathVariable Long id, Model model) {
+
+    Employee employee = employeeService.findById(id);
+    EmployeeDTO user = EmployeeDtoMapper.toDto(employee);
+
+    model.addAttribute("employee", user);
+
+    model.addAttribute("id", user.getId());
+    model.addAttribute("active", employee.isActive());
+
+    return "employees/employee";
+  }
+
+  /** Сохраняет изменения учётной записи сотрудника. */
+  @PostMapping("/employees/{id}/update")
+  @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+  public String update(
+      @PathVariable Long id,
+      @ModelAttribute("employee") @Valid ProfileDTO employeeUpd,
+      BindingResult bindingResult,
+      Model model) {
+
+    model.addAttribute("employee", employeeUpd);
+
+    model.addAttribute("id", employeeUpd.getId());
+    if (bindingResult.hasErrors()) {
+      model.addAttribute("active", employeeService.isActive(id));
+      return "employees/employee";
     }
 
-    /** Проверяет данные и изменяет пароль текущего сотрудника. */
-    @PostMapping("/myprofile/changepassword")
-    public String changePassword(
-            @ModelAttribute("changePassword")
-            @Valid
-            ChangePasswordDTO changePasswordDTO,
-            BindingResult bindingResult,
-            RedirectAttributes redirectAttributes,
-            Model model,
-            @AuthenticationPrincipal EmployeePrincipal principal
-    ) {
-
-        model.addAttribute(
-                "changePassword",
-                changePasswordDTO
-        );
-
-        model.addAttribute(
-                "action",
-                "myprofile/changepassword"
-        );
-
-        validatePasswordConfirmation(
-                changePasswordDTO.getPassword(),
-                changePasswordDTO.getConfirmPassword(),
-                "changePassword",
-                bindingResult
-        );
-
-        if (bindingResult.hasErrors()) {
-            return "change_password";
-        }
-
-        try {
-
-            authService.changePassword(
-                    principal.getId(),
-                    changePasswordDTO.getPassword()
-            );
-
-            redirectAttributes.addFlashAttribute(
-                    "successMessage",
-                    "Пароль успешно заменен"
-            );
-
-            return "redirect:/myprofile";
-
-        } catch (IllegalArgumentException exception) {
-            model.addAttribute(
-                    "error",
-                    "Проверьте введённый пароль."
-            );
-            return "change_password";
-        }
+    try {
+      Employee saved =
+          employeeService.updateProfile(
+              id,
+              employeeUpd.getFirstName(),
+              employeeUpd.getLastName(),
+              employeeUpd.getEmail(),
+              employeeUpd.getRole());
+      return "redirect:/employees/" + saved.getId();
+    } catch (IllegalStateException exception) {
+      bindingResult.addError(new FieldError("employee", "email", exception.getMessage()));
+      model.addAttribute("active", employeeService.isActive(id));
+      return "employees/employee";
     }
+  }
 
-    /** Отображает форму изменения пароля выбранного сотрудника. */
-    @GetMapping("/employees/{id}/changepassword")
-    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
-    public String changeEmployeePasswordForm(
-            @PathVariable Long id,
-            Model model
-    ) {
-
-        model.addAttribute(
-                "changePassword",
-                new ChangePasswordDTO()
-        );
-
-        model.addAttribute(
-                "id",
-                id
-        );
-
-        model.addAttribute(
-                "action",
-                "/employees/" + id +
-                        "/changepassword"
-        );
-
-        return "change_passwordEmployee";
+  private void validatePasswordConfirmation(
+      String password, String confirmPassword, String objectName, BindingResult bindingResult) {
+    if (!Objects.equals(password, confirmPassword)) {
+      bindingResult.addError(new FieldError(objectName, "confirmPassword", "Пароли не совпадают"));
     }
-
-    /** Изменяет пароль выбранного сотрудника. */
-    @PostMapping("/employees/{id}/changepassword")
-    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
-    public String changeEmployeePassword(
-            @PathVariable Long id,
-            @ModelAttribute("changePassword")
-            @Valid
-            ChangePasswordDTO changePasswordDTO,
-            BindingResult bindingResult,
-            RedirectAttributes redirectAttributes,
-            Model model
-    ) {
-
-        model.addAttribute(
-                "changePassword",
-                changePasswordDTO
-        );
-
-        validatePasswordConfirmation(
-                changePasswordDTO.getPassword(),
-                changePasswordDTO.getConfirmPassword(),
-                "changePassword",
-                bindingResult
-        );
-
-        if (bindingResult.hasErrors()) {
-            return "change_passwordEmployee";
-        }
-
-        try {
-
-            authService.changePassword(
-                    id,
-                    changePasswordDTO.getPassword()
-            );
-
-            redirectAttributes.addFlashAttribute(
-                    "successMessage",
-                    "Пароль успешно заменен"
-            );
-
-            return "redirect:/employees/" + id;
-
-        } catch (IllegalArgumentException exception) {
-            model.addAttribute(
-                    "error",
-                    "Проверьте введённый пароль."
-            );
-            return "change_passwordEmployee";
-        }
-    }
-
-    /** Отображает страницу профилей сотрудников с фильтрацией и пагинацией. */
-    @GetMapping("/profiles")
-    public String profiles(
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size,
-            @RequestParam(defaultValue = "id") String sort,
-            @RequestParam(defaultValue = "asc") String direction,
-            @RequestParam(required = false) Long id,
-            @RequestParam(required = false) String firstName,
-            @RequestParam(required = false) String lastName,
-            @RequestParam(required = false) String email,
-            @RequestParam(required = false) LocalDate registrationDateFrom,
-            @RequestParam(required = false) LocalDate registrationDateTo,
-            Model model
-    ) {
-        Pageable pageable = CatalogPageSupport.pageable(page, size, sort, direction, "id",
-                Set.of("id", "firstName", "lastName", "email", "registrationDate"));
-        EmployeeCatalogFilter filter = new EmployeeCatalogFilter(
-                id, firstName, lastName, email, null, null, registrationDateFrom, registrationDateTo);
-        var result = employeeService.findProfilesPage(filter, pageable)
-                .map(EmployeeDtoMapper::toProfileDto);
-        model.addAttribute("employees", result.getContent());
-        model.addAttribute("filters", filter);
-        CatalogPageSupport.addModelAttributes(model, result, pageable);
-        return "profiles/profiles";
-    }
-
-    /** Отображает профиль выбранного сотрудника. */
-    @GetMapping("/profiles/{id}")
-    public String getProfile(
-            @PathVariable Long id,
-            Model model
-    ) {
-
-        ProfileDTO user = EmployeeDtoMapper.toProfileDto(employeeService.findById(id));
-
-        model.addAttribute(
-                "employee",
-                user
-        );
-
-        model.addAttribute(
-                "id",
-                user.getId()
-        );
-
-        return "profiles/profile";
-    }
-
-    /** Отображает список сотрудников с фильтрацией и пагинацией. */
-    @GetMapping("/employees")
-    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
-    public String employees(
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size,
-            @RequestParam(defaultValue = "id") String sort,
-            @RequestParam(defaultValue = "asc") String direction,
-            @RequestParam(required = false) Long id,
-            @RequestParam(required = false) String firstName,
-            @RequestParam(required = false) String lastName,
-            @RequestParam(required = false) String email,
-            @RequestParam(required = false) Role role,
-            @RequestParam(required = false) Boolean active,
-            @RequestParam(required = false) LocalDate registrationDateFrom,
-            @RequestParam(required = false) LocalDate registrationDateTo,
-            Model model
-    ) {
-        Pageable pageable = CatalogPageSupport.pageable(page, size, sort, direction, "id",
-                Set.of("id", "firstName", "lastName", "email", "role", "active", "registrationDate"));
-        EmployeeCatalogFilter filter = new EmployeeCatalogFilter(
-                id, firstName, lastName, email, role, active,
-                registrationDateFrom, registrationDateTo);
-        var domainPage = employeeService.findProfilesPage(filter, pageable);
-        var result = domainPage.map(EmployeeDtoMapper::toDto);
-        model.addAttribute("employees", result.getContent());
-        model.addAttribute("filters", filter);
-        model.addAttribute("employeeStatuses", domainPage.getContent().stream()
-                .collect(java.util.stream.Collectors.toMap(Employee::getId, Employee::isActive)));
-        CatalogPageSupport.addModelAttributes(model, result, pageable);
-        return "employees/employees";
-    }
-
-    /** Открывает форму создания учётной записи сотрудника. */
-    @GetMapping("/employees/create")
-    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
-    public String registration(Model model) {
-
-        model.addAttribute(
-                "employee",
-                new CreateEmployeeDTO()
-        );
-
-        return "employees/create_employee";
-    }
-
-    /** Сохраняет новую или изменённую учётную запись сотрудника. */
-    @PostMapping("/employees/save")
-    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
-    public String save(
-            @ModelAttribute("employee")
-            @Valid
-            CreateEmployeeDTO createEmployeeDTO,
-            BindingResult bindingResult,
-            RedirectAttributes redirectAttributes,
-            Model model
-    ) {
-
-        model.addAttribute(
-                "employee",
-                createEmployeeDTO
-        );
-
-        validatePasswordConfirmation(
-                createEmployeeDTO.getPassword(),
-                createEmployeeDTO.getConfirmPassword(),
-                "employee",
-                bindingResult
-        );
-
-        if (bindingResult.hasErrors()) {
-            return "employees/create_employee";
-        }
-
-        try {
-
-            Employee employee = authService.createEmployee(
-                    createEmployeeDTO.getFirstName(),
-                    createEmployeeDTO.getLastName(),
-                    createEmployeeDTO.getEmail(),
-                    createEmployeeDTO.getRole(),
-                    createEmployeeDTO.getPassword(),
-                    createEmployeeDTO.getConfirmPassword()
-            );
-
-            redirectAttributes.addFlashAttribute(
-                    "successMessage",
-                    "Пользователь успешно создан"
-            );
-
-            return "redirect:/employees/" + employee.getId();
-
-        } catch (IllegalStateException exception) {
-            bindingResult.addError(new FieldError(
-                    "employee", "email", exception.getMessage()));
-            return "employees/create_employee";
-        } catch (IllegalArgumentException exception) {
-            model.addAttribute(
-                    "errorMessage",
-                    "Не удалось создать сотрудника: " + exception.getMessage()
-            );
-            return "employees/create_employee";
-        }
-    }
-
-    /** Деактивирует учётную запись выбранного сотрудника. */
-    @PostMapping("/employees/{id}/deactivate")
-    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
-    public String deactivateEmployee(
-            @PathVariable Long id,
-            RedirectAttributes redirectAttributes
-    ) {
-        employeeService.deactivateById(id);
-        redirectAttributes.addFlashAttribute(
-                "successMessage",
-                "Учётная запись деактивирована"
-        );
-        return "redirect:/employees/" + id;
-    }
-
-    /** Активирует учётную запись выбранного сотрудника. */
-    @PostMapping("/employees/{id}/activate")
-    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
-    public String activateEmployee(
-            @PathVariable Long id,
-            RedirectAttributes redirectAttributes
-    ) {
-        employeeService.activateById(id);
-        redirectAttributes.addFlashAttribute(
-                "successMessage",
-                "Учётная запись активирована"
-        );
-        return "redirect:/employees/" + id;
-    }
-
-    /** Открывает форму редактирования учётной записи сотрудника. */
-    @GetMapping("/employees/{id}")
-    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
-    public String editEmployee(
-            @PathVariable Long id,
-            Model model
-    ) {
-
-        Employee employee = employeeService.findById(id);
-        EmployeeDTO user = EmployeeDtoMapper.toDto(employee);
-
-        model.addAttribute(
-                "employee",
-                user
-        );
-
-        model.addAttribute(
-                "id",
-                user.getId()
-        );
-        model.addAttribute(
-                "active",
-                employee.isActive()
-        );
-
-        return "employees/employee";
-    }
-
-    /** Сохраняет изменения учётной записи сотрудника. */
-    @PostMapping("/employees/{id}/update")
-    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
-    public String update(
-            @PathVariable Long id,
-            @ModelAttribute("employee")
-            @Valid
-            ProfileDTO employeeUpd,
-            BindingResult bindingResult,
-            Model model
-    ) {
-
-        model.addAttribute(
-                "employee",
-                employeeUpd
-        );
-
-        model.addAttribute(
-                "id",
-                employeeUpd.getId()
-        );
-        if (bindingResult.hasErrors()) {
-            model.addAttribute("active", employeeService.isActive(id));
-            return "employees/employee";
-        }
-
-        try {
-            Employee saved = employeeService.updateProfile(
-                    id,
-                    employeeUpd.getFirstName(),
-                    employeeUpd.getLastName(),
-                    employeeUpd.getEmail(),
-                    employeeUpd.getRole()
-            );
-            return "redirect:/employees/" + saved.getId();
-        } catch (IllegalStateException exception) {
-            bindingResult.addError(new FieldError(
-                    "employee", "email", exception.getMessage()));
-            model.addAttribute("active", employeeService.isActive(id));
-            return "employees/employee";
-        }
-    }
-
-    private void validatePasswordConfirmation(
-            String password,
-            String confirmPassword,
-            String objectName,
-            BindingResult bindingResult
-    ) {
-        if (!Objects.equals(password, confirmPassword)) {
-            bindingResult.addError(new FieldError(
-                    objectName,
-                    "confirmPassword",
-                    "Пароли не совпадают"
-            ));
-        }
-    }
-
+  }
 }

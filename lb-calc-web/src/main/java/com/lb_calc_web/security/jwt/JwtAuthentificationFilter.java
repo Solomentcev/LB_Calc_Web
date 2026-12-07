@@ -1,8 +1,8 @@
 package com.lb_calc_web.security.jwt;
 
 import com.lb_calc_web.security.EmployeePrincipal;
-import com.lb_calc_web.service.AuthService;
 import com.lb_calc_web.security.EmployeeUserDetailsService;
+import com.lb_calc_web.service.AuthService;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
@@ -10,313 +10,224 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
-import org.springframework.context.annotation.Lazy;
 import org.springframework.web.filter.OncePerRequestFilter;
-
-import java.io.IOException;
 
 /** Фильтр проверки JWT, восстановления сессии и установки аутентификации в SecurityContext. */
 @Component
-public class JwtAuthentificationFilter
-        extends OncePerRequestFilter {
+public class JwtAuthentificationFilter extends OncePerRequestFilter {
 
-    private static final Logger logger =
-            LoggerFactory.getLogger(
-                    JwtAuthentificationFilter.class
-            );
+  private static final Logger logger = LoggerFactory.getLogger(JwtAuthentificationFilter.class);
 
-    private final JwtService jwtService;
-    private final EmployeeUserDetailsService employeeUserDetailsService;
-    private final AuthService authService;
+  private final JwtService jwtService;
+  private final EmployeeUserDetailsService employeeUserDetailsService;
+  private final AuthService authService;
 
-    public JwtAuthentificationFilter(
-            JwtService jwtService,
-            EmployeeUserDetailsService employeeUserDetailsService,
-            @Lazy AuthService authService
-    ) {
-        this.jwtService = jwtService;
-        this.employeeUserDetailsService = employeeUserDetailsService;
-        this.authService = authService;
-    }
+  public JwtAuthentificationFilter(
+      JwtService jwtService,
+      EmployeeUserDetailsService employeeUserDetailsService,
+      @Lazy AuthService authService) {
+    this.jwtService = jwtService;
+    this.employeeUserDetailsService = employeeUserDetailsService;
+    this.authService = authService;
+  }
 
-    /** Не запускает автоматическое обновление токенов для явных endpoint обновления и выхода. */
-    @Override
-    protected boolean shouldNotFilter(HttpServletRequest request) {
-        String uri = request.getRequestURI();
-        return "/api/v1/refresh".equals(uri) || "/api/v1/logout".equals(uri);
-    }
+  /** Не запускает автоматическое обновление токенов для явных endpoint обновления и выхода. */
+  @Override
+  protected boolean shouldNotFilter(HttpServletRequest request) {
+    String uri = request.getRequestURI();
+    return "/api/v1/refresh".equals(uri) || "/api/v1/logout".equals(uri);
+  }
 
-    /** Извлекает токен запроса, восстанавливает аутентификацию и продолжает цепочку фильтров. */
-    @Override
-    protected void doFilterInternal(
-            HttpServletRequest request,
-            HttpServletResponse response,
-            FilterChain filterChain
-    ) throws ServletException, IOException {
+  /** Извлекает токен запроса, восстанавливает аутентификацию и продолжает цепочку фильтров. */
+  @Override
+  protected void doFilterInternal(
+      HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
+      throws ServletException, IOException {
 
-        if (SecurityContextHolder.getContext().getAuthentication() == null) {
-            String accessToken = getAccessToken(request);
-            if (accessToken != null && !accessToken.isBlank()) {
-                try {
-                    processAccessOrRefresh(accessToken, request, response);
-                } catch (JwtException | org.springframework.security.core.userdetails.UsernameNotFoundException exception) {
-                    logger.debug("JWT отклонён: тип ошибки={}",
-                            exception.getClass().getSimpleName());
-                    clearAuthentication(response);
-                } catch (RuntimeException exception) {
-                    logger.error("Ошибка восстановления аутентификации по JWT", exception);
-                    throw exception;
-                }
-            }
-        }
-
-        // Цепочка вызывается ровно один раз. Ошибки следующих фильтров и контроллеров
-        // не должны маскироваться под ошибку JWT или приводить к повторному выполнению запроса.
-        filterChain.doFilter(request, response);
-    }
-
-    /** Проверяет access token и при необходимости инициирует обновление по refresh token. */
-    private void processAccessOrRefresh(
-            String accessToken,
-            HttpServletRequest request,
-            HttpServletResponse response
-    ) {
-
+    if (SecurityContextHolder.getContext().getAuthentication() == null) {
+      String accessToken = getAccessToken(request);
+      if (accessToken != null && !accessToken.isBlank()) {
         try {
-
-            Claims accessClaims =
-                    jwtService.getAccessClaims(
-                            accessToken
-                    );
-
-            if (!jwtService.isAccess(
-                    accessClaims
-            )) {
-
-                throw new JwtException(
-                        "Provided token is not access token"
-                );
-            }
-
-            String email =
-                    accessClaims.getSubject();
-
-            if (email == null || email.isBlank()) {
-
-                throw new JwtException(
-                        "Access token subject is missing"
-                );
-            }
-
-            authenticate(email);
-
-        } catch (JwtException e) {
-
-            logger.debug(
-                    "Access token отклонён: тип ошибки={}",
-                    e.getClass().getSimpleName()
-            );
-
-            tryRefresh(
-                    request,
-                    response
-            );
+          processAccessOrRefresh(accessToken, request, response);
+        } catch (JwtException
+            | org.springframework.security.core.userdetails.UsernameNotFoundException exception) {
+          logger.debug("JWT отклонён: тип ошибки={}", exception.getClass().getSimpleName());
+          clearAuthentication(response);
+        } catch (RuntimeException exception) {
+          logger.error("Ошибка восстановления аутентификации по JWT", exception);
+          throw exception;
         }
+      }
     }
 
-    /** Обновляет токены через единый прикладной сценарий и формирует данные ответа. */
-    private void tryRefresh(
-            HttpServletRequest request,
-            HttpServletResponse response
-    ) {
-        String refreshToken = getRefreshToken(request);
-        if (refreshToken == null || refreshToken.isBlank()) {
-            throw new JwtException("Refresh token is missing");
-        }
+    // Цепочка вызывается ровно один раз. Ошибки следующих фильтров и контроллеров
+    // не должны маскироваться под ошибку JWT или приводить к повторному выполнению запроса.
+    filterChain.doFilter(request, response);
+  }
 
-        AuthTokens tokens = authService.refresh(refreshToken);
-        if (isRestRequest(request)) {
-            response.setHeader("Authorization", "Bearer " + tokens.accessToken());
-            response.setHeader("Refresh-Token", tokens.refreshToken());
-        } else {
-            response.addCookie(jwtService.generateAccessTokenCookie(tokens.accessToken()));
-            response.addCookie(jwtService.generateRefreshTokenCookie(tokens.refreshToken()));
-        }
+  /** Проверяет access token и при необходимости инициирует обновление по refresh token. */
+  private void processAccessOrRefresh(
+      String accessToken, HttpServletRequest request, HttpServletResponse response) {
+
+    try {
+
+      Claims accessClaims = jwtService.getAccessClaims(accessToken);
+
+      if (!jwtService.isAccess(accessClaims)) {
+
+        throw new JwtException("Provided token is not access token");
+      }
+
+      String email = accessClaims.getSubject();
+
+      if (email == null || email.isBlank()) {
+
+        throw new JwtException("Access token subject is missing");
+      }
+
+      authenticate(email);
+
+    } catch (JwtException e) {
+
+      logger.debug("Access token отклонён: тип ошибки={}", e.getClass().getSimpleName());
+
+      tryRefresh(request, response);
+    }
+  }
+
+  /** Обновляет токены через единый прикладной сценарий и формирует данные ответа. */
+  private void tryRefresh(HttpServletRequest request, HttpServletResponse response) {
+    String refreshToken = getRefreshToken(request);
+    if (refreshToken == null || refreshToken.isBlank()) {
+      throw new JwtException("Refresh token is missing");
     }
 
-    /** Загружает активную учётную запись и устанавливает аутентификацию в SecurityContext. */
-    private void authenticate(
-            String email
-    ) {
+    AuthTokens tokens = authService.refresh(refreshToken);
+    if (isRestRequest(request)) {
+      response.setHeader("Authorization", "Bearer " + tokens.accessToken());
+      response.setHeader("Refresh-Token", tokens.refreshToken());
+    } else {
+      response.addCookie(jwtService.generateAccessTokenCookie(tokens.accessToken()));
+      response.addCookie(jwtService.generateRefreshTokenCookie(tokens.refreshToken()));
+    }
+  }
 
-        EmployeePrincipal principal =
-                employeeUserDetailsService.loadUserByUsername(
-                        email
-                );
+  /** Загружает активную учётную запись и устанавливает аутентификацию в SecurityContext. */
+  private void authenticate(String email) {
 
-        if (!principal.isEnabled()) {
-            throw new JwtException(
-                    "Учётная запись деактивирована"
-            );
-        }
+    EmployeePrincipal principal = employeeUserDetailsService.loadUserByUsername(email);
 
-        UsernamePasswordAuthenticationToken authentication =
-                new UsernamePasswordAuthenticationToken(
-                        principal,
-                        null,
-                        principal.getAuthorities()
-                );
-
-        SecurityContextHolder
-                .getContext()
-                .setAuthentication(authentication);
+    if (!principal.isEnabled()) {
+      throw new JwtException("Учётная запись деактивирована");
     }
 
-    /** Определяет, ожидает ли клиент REST-ответ с токенами в заголовках. */
-    private boolean isRestRequest(
-            HttpServletRequest request
-    ) {
+    UsernamePasswordAuthenticationToken authentication =
+        new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities());
 
-        String uri =
-                request.getRequestURI();
+    SecurityContextHolder.getContext().setAuthentication(authentication);
+  }
 
-        if (uri != null
-                && uri.startsWith("/api")) {
+  /** Определяет, ожидает ли клиент REST-ответ с токенами в заголовках. */
+  private boolean isRestRequest(HttpServletRequest request) {
 
-            return true;
-        }
+    String uri = request.getRequestURI();
 
-        String requestedWith =
-                request.getHeader(
-                        "X-Requested-With"
-                );
+    if (uri != null && uri.startsWith("/api")) {
 
-        if ("XMLHttpRequest".equalsIgnoreCase(
-                requestedWith
-        )) {
-
-            return true;
-        }
-
-        String accept =
-                request.getHeader("Accept");
-
-        String contentType =
-                request.getContentType();
-
-        return (accept != null
-                && accept.contains(
-                "application/json"
-        ))
-                || (contentType != null
-                && contentType.contains(
-                "application/json"
-        ));
+      return true;
     }
 
-    /** Извлекает access token из Authorization или cookie. */
-    private String getAccessToken(
-            HttpServletRequest request
-    ) {
+    String requestedWith = request.getHeader("X-Requested-With");
 
-        String header =
-                request.getHeader("Authorization");
+    if ("XMLHttpRequest".equalsIgnoreCase(requestedWith)) {
 
-        if (header != null
-                && header.startsWith("Bearer ")) {
-
-            String value =
-                    header.substring(7).trim();
-
-            return value.isEmpty()
-                    ? null
-                    : value;
-        }
-
-        return getTokenFromCookie(
-                request,
-                "jwtAccess"
-        );
+      return true;
     }
 
-    /** Извлекает refresh token из заголовка или cookie. */
-    private String getRefreshToken(
-            HttpServletRequest request
-    ) {
+    String accept = request.getHeader("Accept");
 
-        String header =
-                request.getHeader("Refresh-Token");
+    String contentType = request.getContentType();
 
-        if (header != null
-                && !header.isBlank()) {
+    return (accept != null && accept.contains("application/json"))
+        || (contentType != null && contentType.contains("application/json"));
+  }
 
-            return header.trim();
-        }
+  /** Извлекает access token из Authorization или cookie. */
+  private String getAccessToken(HttpServletRequest request) {
 
-        return getTokenFromCookie(
-                request,
-                "jwtRefresh"
-        );
+    String header = request.getHeader("Authorization");
+
+    if (header != null && header.startsWith("Bearer ")) {
+
+      String value = header.substring(7).trim();
+
+      return value.isEmpty() ? null : value;
     }
 
-    /** Находит непустое значение cookie с заданным именем. */
-    private String getTokenFromCookie(
-            HttpServletRequest request,
-            String name
-    ) {
+    return getTokenFromCookie(request, "jwtAccess");
+  }
 
-        Cookie[] cookies =
-                request.getCookies();
+  /** Извлекает refresh token из заголовка или cookie. */
+  private String getRefreshToken(HttpServletRequest request) {
 
-        if (cookies == null) {
-            return null;
-        }
+    String header = request.getHeader("Refresh-Token");
 
-        for (Cookie cookie : cookies) {
+    if (header != null && !header.isBlank()) {
 
-            if (name.equals(cookie.getName())) {
-
-                String value =
-                        cookie.getValue();
-
-                return value == null
-                        || value.isBlank()
-                        ? null
-                        : value;
-            }
-        }
-
-        return null;
+      return header.trim();
     }
 
-    /** Очищает SecurityContext и удаляет токены из cookie. */
-    private void clearAuthentication(
-            HttpServletResponse response
-    ) {
+    return getTokenFromCookie(request, "jwtRefresh");
+  }
 
-        SecurityContextHolder.clearContext();
+  /** Находит непустое значение cookie с заданным именем. */
+  private String getTokenFromCookie(HttpServletRequest request, String name) {
 
-        Cookie accessCookie =
-                new Cookie("jwtAccess", null);
+    Cookie[] cookies = request.getCookies();
 
-        accessCookie.setMaxAge(0);
-        accessCookie.setPath("/");
-        accessCookie.setHttpOnly(true);
-
-        response.addCookie(accessCookie);
-
-        Cookie refreshCookie =
-                new Cookie("jwtRefresh", null);
-
-        refreshCookie.setMaxAge(0);
-        refreshCookie.setPath("/");
-        refreshCookie.setHttpOnly(true);
-
-        response.addCookie(refreshCookie);
+    if (cookies == null) {
+      return null;
     }
+
+    for (Cookie cookie : cookies) {
+
+      if (name.equals(cookie.getName())) {
+
+        String value = cookie.getValue();
+
+        return value == null || value.isBlank() ? null : value;
+      }
+    }
+
+    return null;
+  }
+
+  /** Очищает SecurityContext и удаляет токены из cookie. */
+  private void clearAuthentication(HttpServletResponse response) {
+
+    SecurityContextHolder.clearContext();
+
+    Cookie accessCookie = new Cookie("jwtAccess", null);
+
+    accessCookie.setMaxAge(0);
+    accessCookie.setPath("/");
+    accessCookie.setHttpOnly(true);
+
+    response.addCookie(accessCookie);
+
+    Cookie refreshCookie = new Cookie("jwtRefresh", null);
+
+    refreshCookie.setMaxAge(0);
+    refreshCookie.setPath("/");
+    refreshCookie.setHttpOnly(true);
+
+    response.addCookie(refreshCookie);
+  }
 }

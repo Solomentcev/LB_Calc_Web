@@ -1,8 +1,7 @@
 package com.lb_calc_web.mapper.entity;
 
-import com.lb_calc_web.domain.configuration.SizeBounds;
-
 import com.lb_calc_web.domain.attributes.TypeLb;
+import com.lb_calc_web.domain.configuration.SizeBounds;
 import com.lb_calc_web.domain.equipment.Equipment;
 import com.lb_calc_web.domain.model.ControlConfiguration;
 import com.lb_calc_web.domain.model.FunctionalConfiguration;
@@ -10,112 +9,98 @@ import com.lb_calc_web.domain.model.LBC;
 import com.lb_calc_web.domain.model.Module;
 import com.lb_calc_web.entity.EquipmentEntity;
 import com.lb_calc_web.entity.LBCEntity;
-
 import java.util.Map;
 import java.util.Objects;
 
 /** Преобразует LBC между доменной и persistence-моделями. */
 public final class LBCEntityMapper {
 
-    private LBCEntityMapper() {
+  private LBCEntityMapper() {}
+
+  /** Восстанавливает LBC с актуальными настройками физической геометрии. */
+  public static LBC toDomain(LBCEntity entity, SizeBounds bounds) {
+    if (entity == null) {
+      return null;
     }
 
-    /** Восстанавливает LBC с актуальными настройками физической геометрии. */
-    public static LBC toDomain(
-            LBCEntity entity,
-            SizeBounds bounds
-    ) {
-        if (entity == null) {
-            return null;
-        }
+    Map<Equipment, Integer> equipment =
+        EquipmentEntityMapper.toDomainQuantities(entity.getEquipment());
 
-        Map<Equipment, Integer> equipment = EquipmentEntityMapper.toDomainQuantities(
-                entity.getEquipment());
+    TypeLb typeLb =
+        Objects.requireNonNull(entity.getType(), "Конструктивный тип LBC не должен быть null");
+    ControlConfiguration configuration =
+        new ControlConfiguration(
+            new FunctionalConfiguration(
+                entity.getDisplayPurpose(), entity.getAccessPurposes(),
+                entity.getPaymentPurpose(), entity.getPrinterPurpose()),
+            equipment);
+    LBC domain =
+        new LBC(
+            entity.getHeight(),
+            entity.getWidth(),
+            entity.getDepth(),
+            entity.getUpperFrame(),
+            entity.getBottomFrame(),
+            Objects.requireNonNull(entity.getColorBody(), "Цвет корпуса LBC не должен быть null"),
+            Objects.requireNonNull(entity.getColorDoor(), "Цвет дверей LBC не должен быть null"),
+            typeLb,
+            entity.getCountCells(),
+            Objects.requireNonNull(
+                entity.getDirectionDoorOpening(),
+                "Направление открытия дверей LBC не должно быть null"),
+            entity.getDoorThickness(),
+            configuration,
+            bounds);
 
-        TypeLb typeLb = Objects.requireNonNull(entity.getType(),
-                "Конструктивный тип LBC не должен быть null");
-        ControlConfiguration configuration = new ControlConfiguration(
-                new FunctionalConfiguration(
-                        entity.getDisplayPurpose(), entity.getAccessPurposes(),
-                        entity.getPaymentPurpose(), entity.getPrinterPurpose()),
-                equipment
-        );
-        LBC domain = new LBC(
-                entity.getHeight(),
-                entity.getWidth(),
-                entity.getDepth(),
-                entity.getUpperFrame(),
-                entity.getBottomFrame(),
-                Objects.requireNonNull(entity.getColorBody(),
-                        "Цвет корпуса LBC не должен быть null"),
-                Objects.requireNonNull(entity.getColorDoor(),
-                        "Цвет дверей LBC не должен быть null"),
-                typeLb,
-                entity.getCountCells(),
-                Objects.requireNonNull(entity.getDirectionDoorOpening(),
-                        "Направление открытия дверей LBC не должно быть null"),
-                entity.getDoorThickness(),
-                configuration,
-                bounds
-        );
+    domain = (LBC) Module.restoreText(domain, entity.getName(), entity.getDescription());
+    domain.setId(entity.getId());
+    return domain;
+  }
 
-        domain = (LBC) Module.restoreText(domain, entity.getName(), entity.getDescription());
-        domain.setId(entity.getId());
-        return domain;
+  /** Создаёт JPA-сущность LBC из доменной конфигурации. */
+  public static LBCEntity toEntity(LBC domain, Map<Long, EquipmentEntity> equipmentEntities) {
+    if (domain == null) {
+      return null;
     }
+    LBCEntity entity = LBCEntity.create();
+    updateEntity(domain, entity, equipmentEntities);
+    return entity;
+  }
 
-    /** Создаёт JPA-сущность LBC из доменной конфигурации. */
-    public static LBCEntity toEntity(
-            LBC domain,
-            Map<Long, EquipmentEntity> equipmentEntities
-    ) {
-        if (domain == null) {
-            return null;
-        }
-        LBCEntity entity = LBCEntity.create();
-        updateEntity(domain, entity, equipmentEntities);
-        return entity;
+  /** Обновляет существующую JPA-сущность LBC доменными данными. */
+  public static void updateEntity(
+      LBC domain, LBCEntity entity, Map<Long, EquipmentEntity> equipmentEntities) {
+    if (domain == null || entity == null) {
+      throw new IllegalArgumentException("LBC и LBCEntity не должны быть null");
     }
+    Objects.requireNonNull(equipmentEntities, "Сопоставление оборудования не должно быть null");
 
-    /** Обновляет существующую JPA-сущность LBC доменными данными. */
-    public static void updateEntity(
-            LBC domain,
-            LBCEntity entity,
-            Map<Long, EquipmentEntity> equipmentEntities
-    ) {
-        if (domain == null || entity == null) {
-            throw new IllegalArgumentException("LBC и LBCEntity не должны быть null");
-        }
-        Objects.requireNonNull(equipmentEntities, "Сопоставление оборудования не должно быть null");
+    entity.setName(domain.getName());
+    entity.setDescription(domain.getDescription());
+    entity.setHeightCell(domain.getCellHeight());
+    entity.setWidthCell(domain.getCellWidth());
+    entity.setDepthCell(domain.getCellDepth());
+    entity.setHeight(domain.getHeight());
+    entity.setWidth(domain.getWidth());
+    entity.setDepth(domain.getDepth());
+    entity.setUpperFrame(domain.getUpperFrame());
+    entity.setBottomFrame(domain.getBottomFrame());
+    entity.setColorBody(domain.getColorBody());
+    entity.setColorDoor(domain.getColorDoor());
 
-        entity.setName(domain.getName());
-        entity.setDescription(domain.getDescription());
-        entity.setHeightCell(domain.getCellHeight());
-        entity.setWidthCell(domain.getCellWidth());
-        entity.setDepthCell(domain.getCellDepth());
-        entity.setHeight(domain.getHeight());
-        entity.setWidth(domain.getWidth());
-        entity.setDepth(domain.getDepth());
-        entity.setUpperFrame(domain.getUpperFrame());
-        entity.setBottomFrame(domain.getBottomFrame());
-        entity.setColorBody(domain.getColorBody());
-        entity.setColorDoor(domain.getColorDoor());
+    entity.setType(domain.getTypeLb());
 
-        entity.setType(domain.getTypeLb());
+    entity.setDoorThickness(domain.getDoorThickness());
+    entity.setDirectionDoorOpening(domain.getDirectionDoorOpening());
+    entity.setCountCells(domain.getCountCells());
 
-        entity.setDoorThickness(domain.getDoorThickness());
-        entity.setDirectionDoorOpening(domain.getDirectionDoorOpening());
-        entity.setCountCells(domain.getCountCells());
-
-        ControlConfiguration configuration = domain.getControlConfiguration();
-        FunctionalConfiguration functional = configuration.getFunctionalConfiguration();
-        entity.setDisplayPurpose(functional.getDisplay());
-        entity.setAccessPurposes(functional.getAccess());
-        entity.setPaymentPurpose(functional.getPayment());
-        entity.setPrinterPurpose(functional.getPrinter());
-        entity.setEquipment(EquipmentEntityMapper.toEntityQuantities(
-                configuration.getEquipment(), equipmentEntities));
-    }
-
-
+    ControlConfiguration configuration = domain.getControlConfiguration();
+    FunctionalConfiguration functional = configuration.getFunctionalConfiguration();
+    entity.setDisplayPurpose(functional.getDisplay());
+    entity.setAccessPurposes(functional.getAccess());
+    entity.setPaymentPurpose(functional.getPayment());
+    entity.setPrinterPurpose(functional.getPrinter());
+    entity.setEquipment(
+        EquipmentEntityMapper.toEntityQuantities(configuration.getEquipment(), equipmentEntities));
+  }
 }

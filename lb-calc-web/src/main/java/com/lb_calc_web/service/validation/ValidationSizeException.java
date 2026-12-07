@@ -3,18 +3,18 @@ package com.lb_calc_web.service.validation;
 /**
  * Сигнализирует о нарушении ограничений при проверке доменной конфигурации.
  *
- * <p>Исключение относится к прикладной валидации и не зависит от HTTP-слоя.</p>
+ * <p>Исключение относится к прикладной валидации и не зависит от HTTP-слоя.
  */
 public class ValidationSizeException extends RuntimeException {
 
-    private final ValidationResult validationResult;
+  private final ValidationResult validationResult;
 
-    public ValidationSizeException(ValidationResult validationResult) {
-        super("Validation failed for " + validationResult.getObjectType());
-        this.validationResult = validationResult;
-    }
+  public ValidationSizeException(ValidationResult validationResult) {
+    super("Validation failed for " + validationResult.getObjectType());
+    this.validationResult = validationResult;
+  }
 
-    public ValidationResult getValidationResult() {
-        return validationResult;
-    }
+  public ValidationResult getValidationResult() {
+    return validationResult;
+  }
 }

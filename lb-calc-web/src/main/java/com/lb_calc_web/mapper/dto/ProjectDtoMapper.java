@@ -1,11 +1,10 @@
 package com.lb_calc_web.mapper.dto;
 
+import com.lb_calc_web.domain.configuration.SizeBounds;
 import com.lb_calc_web.domain.model.ALS;
 import com.lb_calc_web.domain.model.Project;
-import com.lb_calc_web.domain.configuration.SizeBounds;
 import com.lb_calc_web.dto.ALSDTO;
 import com.lb_calc_web.dto.ProjectDTO;
-
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -14,233 +13,168 @@ import java.util.Map;
 /**
  * Преобразует Project между доменной моделью и DTO.
  *
- * <p>При наличии {@link SizeBounds} дополнительно формирует изображения
- * конфигураций ALS для представления. Не обращается к репозиториям
- * и не содержит бизнес-правил.</p>
+ * <p>При наличии {@link SizeBounds} дополнительно формирует изображения конфигураций ALS для
+ * представления. Не обращается к репозиториям и не содержит бизнес-правил.
  */
 public final class ProjectDtoMapper {
 
-    private ProjectDtoMapper() {
+  private ProjectDtoMapper() {}
+
+  /**
+   * Пересчитывает количество одинаковых ALS по фактическому списку DTO.
+   *
+   * <p>Карта является производным представлением для пользовательского интерфейса и должна
+   * восстанавливаться после связывания HTML-формы, поскольку она не отправляется браузером.
+   *
+   * @param project DTO проекта
+   */
+  public static void recalculateQuantityALS(ProjectDTO project) {
+    if (project == null) {
+      return;
     }
 
-    /**
-     * Пересчитывает количество одинаковых ALS по фактическому списку DTO.
-     *
-     * <p>Карта является производным представлением для пользовательского
-     * интерфейса и должна восстанавливаться после связывания HTML-формы,
-     * поскольку она не отправляется браузером.</p>
-     *
-     * @param project DTO проекта
-     */
-    public static void recalculateQuantityALS(ProjectDTO project) {
-        if (project == null) {
-            return;
+    Map<ALSDTO, Integer> quantityALS = new LinkedHashMap<>();
+    if (project.getAlsList() != null) {
+      for (ALSDTO als : project.getAlsList()) {
+        if (als != null) {
+          quantityALS.merge(als, 1, Math::addExact);
         }
+      }
+    }
+    project.setQuantityALS(quantityALS);
+  }
 
-        Map<ALSDTO, Integer> quantityALS = new LinkedHashMap<>();
-        if (project.getAlsList() != null) {
-            for (ALSDTO als : project.getAlsList()) {
-                if (als != null) {
-                    quantityALS.merge(als, 1, Math::addExact);
-                }
-            }
-        }
-        project.setQuantityALS(quantityALS);
+  /** Преобразует доменный проект в DTO, включая состав и количество ALS. */
+  public static ProjectDTO toDto(Project domain) {
+    return mapProject(domain, null);
+  }
+
+  /** Преобразует проект в DTO и добавляет изображения конфигураций ALS для представления. */
+  public static ProjectDTO toDto(Project domain, SizeBounds bounds) {
+    return mapProject(domain, bounds);
+  }
+
+  private static ProjectDTO mapProject(Project domain, SizeBounds bounds) {
+    if (domain == null) {
+      return null;
     }
 
-    /** Преобразует доменный проект в DTO, включая состав и количество ALS. */
-    public static ProjectDTO toDto(Project domain) {
-        return mapProject(domain, null);
+    ProjectDTO dto = new ProjectDTO();
+    dto.setId(domain.getId());
+
+    dto.setName(domain.getName());
+
+    dto.setDescription(domain.getDescription());
+
+    dto.setCompany(domain.getCompany());
+
+    dto.setCreatedAt(domain.getCreatedAt());
+
+    dto.setUpdatedAt(domain.getUpdatedAt());
+
+    dto.setCreatedBy(EmployeeDtoMapper.toDto(domain.getCreatedBy()));
+
+    dto.setUpdatedBy(EmployeeDtoMapper.toDto(domain.getUpdatedBy()));
+
+    Map<ALS, Integer> domainQuantity = domain.getQuantityALS();
+
+    List<ALSDTO> alsList = new ArrayList<>(domainQuantity.size());
+
+    Map<ALSDTO, Integer> quantityALS = new LinkedHashMap<>();
+
+    for (Map.Entry<ALS, Integer> entry : domainQuantity.entrySet()) {
+
+      ALS als = entry.getKey();
+
+      int quantity = entry.getValue();
+
+      ALSDTO quantityDto = ALSDtoMapper.toDto(als, bounds);
+
+      quantityALS.put(quantityDto, quantity);
+
+      /*
+       * alsList представляет физический состав проекта.
+       * Поэтому при quantity=2 должны присутствовать две записи.
+       */
+      for (int i = 0; i < quantity; i++) {
+
+        alsList.add(ALSDtoMapper.toDto(als));
+      }
     }
 
-    /** Преобразует проект в DTO и добавляет изображения конфигураций ALS для представления. */
-    public static ProjectDTO toDto(Project domain, SizeBounds bounds) {
-        return mapProject(domain, bounds);
+    dto.setAlsList(alsList);
+
+    dto.setQuantityALS(quantityALS);
+
+    return dto;
+  }
+
+  /**
+   * Преобразует DTO проекта в доменную модель. Серверные метаданные и отсутствующий в форме состав
+   * восстанавливает сервис.
+   *
+   * @param dto DTO проекта
+   * @param bounds ограничения геометрии для восстановления вложенных модулей
+   * @return доменный проект или {@code null}
+   */
+  public static Project toDomain(ProjectDTO dto, SizeBounds bounds) {
+    if (dto == null) {
+      return null;
     }
 
-    private static ProjectDTO mapProject(Project domain, SizeBounds bounds) {
-        if (domain == null) {
-            return null;
-        }
-
-        ProjectDTO dto = new ProjectDTO();
-        dto.setId(domain.getId());
-
-        dto.setName(
-                domain.getName()
-        );
-
-        dto.setDescription(
-                domain.getDescription()
-        );
-
-        dto.setCompany(
-                domain.getCompany()
-        );
-
-        dto.setCreatedAt(
-                domain.getCreatedAt()
-        );
-
-        dto.setUpdatedAt(
-                domain.getUpdatedAt()
-        );
-
-        dto.setCreatedBy(
-                EmployeeDtoMapper.toDto(
-                        domain.getCreatedBy()
-                )
-        );
-
-        dto.setUpdatedBy(
-                EmployeeDtoMapper.toDto(
-                        domain.getUpdatedBy()
-                )
-        );
-
-        Map<ALS, Integer> domainQuantity =
-                domain.getQuantityALS();
-
-        List<ALSDTO> alsList =
-                new ArrayList<>(
-                        domainQuantity.size()
-                );
-
-        Map<ALSDTO, Integer> quantityALS =
-                new LinkedHashMap<>();
-
-        for (Map.Entry<ALS, Integer> entry :
-                domainQuantity.entrySet()) {
-
-            ALS als =
-                    entry.getKey();
-
-            int quantity =
-                    entry.getValue();
-
-            ALSDTO quantityDto =
-                    ALSDtoMapper.toDto(als, bounds);
-
-            quantityALS.put(
-                    quantityDto,
-                    quantity
-            );
-
-            /*
-             * alsList представляет физический состав проекта.
-             * Поэтому при quantity=2 должны присутствовать две записи.
-             */
-            for (int i = 0;
-                 i < quantity;
-                 i++) {
-
-                alsList.add(
-                        ALSDtoMapper.toDto(als)
-                );
-            }
-        }
-
-        dto.setAlsList(
-                alsList
-        );
-
-        dto.setQuantityALS(
-                quantityALS
-        );
-
-        return dto;
+    Map<ALS, Integer> quantityALS = new LinkedHashMap<>();
+    if (dto.getAlsList() != null && !dto.getAlsList().isEmpty()) {
+      quantityALS = toDomainQuantityALS(dto, bounds);
     }
 
-    /**
-     * Преобразует DTO проекта в доменную модель.
-     * Серверные метаданные и отсутствующий в форме состав восстанавливает сервис.
-     *
-     * @param dto DTO проекта
-     * @param bounds ограничения геометрии для восстановления вложенных модулей
-     * @return доменный проект или {@code null}
-     */
-    public static Project toDomain(ProjectDTO dto, SizeBounds bounds) {
-        if (dto == null) {
-            return null;
-        }
+    Project project =
+        Project.restore(dto.getName(), dto.getCompany(), null, null, null, null, quantityALS);
+    project.setId(dto.getId() == null || dto.getId() <= 0 ? null : dto.getId());
+    return project;
+  }
 
-        Map<ALS, Integer> quantityALS = new LinkedHashMap<>();
-        if (dto.getAlsList() != null && !dto.getAlsList().isEmpty()) {
-            quantityALS = toDomainQuantityALS(dto, bounds);
-        }
-
-        Project project = Project.restore(
-                dto.getName(),
-                dto.getCompany(),
-                null,
-                null,
-                null,
-                null,
-                quantityALS
-        );
-        project.setId(dto.getId() == null || dto.getId() <= 0 ? null : dto.getId());
-        return project;
+  /**
+   * Преобразует список доменных проектов в DTO.
+   *
+   * @param domains список доменных проектов
+   * @return список DTO
+   */
+  public static List<ProjectDTO> toDtoList(List<Project> domains) {
+    if (domains == null) {
+      return List.of();
     }
 
-    /**
-     * Преобразует список доменных проектов в DTO.
-     *
-     * @param domains список доменных проектов
-     * @return список DTO
-     */
-    public static List<ProjectDTO> toDtoList(
-            List<Project> domains
-    ) {
-        if (domains == null) {
-            return List.of();
-        }
+    return domains.stream().map(project -> toDto(project, null)).toList();
+  }
 
-        return domains.stream()
-                .map(project -> toDto(project, null))
-                .toList();
+  /**
+   * Формирует количество ALS по фактическому списку DTO.
+   *
+   * <p>Например: {@code [A, A, B]} → {@code A=2, B=1}.
+   *
+   * @param dto DTO проекта
+   * @return количество каждого типа ALS
+   */
+  private static Map<ALS, Integer> toDomainQuantityALS(ProjectDTO dto, SizeBounds bounds) {
+    Map<ALS, Integer> result = new LinkedHashMap<>();
+
+    List<ALSDTO> alsList = dto.getAlsList();
+
+    if (alsList == null) {
+      return result;
     }
 
-    /**
-     * Формирует количество ALS по фактическому списку DTO.
-     *
-     * <p>Например:
-     * {@code [A, A, B]} → {@code A=2, B=1}.</p>
-     *
-     * @param dto DTO проекта
-     * @return количество каждого типа ALS
-     */
-    private static Map<ALS, Integer> toDomainQuantityALS(
-            ProjectDTO dto,
-            SizeBounds bounds
-    ) {
-        Map<ALS, Integer> result =
-                new LinkedHashMap<>();
+    for (ALSDTO alsDto : alsList) {
 
-        List<ALSDTO> alsList =
-                dto.getAlsList();
+      if (alsDto == null) {
+        throw new IllegalArgumentException("ALS проекта не должен быть null");
+      }
 
-        if (alsList == null) {
-            return result;
-        }
+      ALS als = ALSDtoMapper.toDomain(alsDto, bounds);
 
-        for (ALSDTO alsDto : alsList) {
-
-            if (alsDto == null) {
-                throw new IllegalArgumentException(
-                        "ALS проекта не должен быть null"
-                );
-            }
-
-            ALS als = ALSDtoMapper.toDomain(alsDto, bounds);
-
-            result.merge(
-                    als,
-                    1,
-                    Math::addExact
-            );
-        }
-
-        return result;
+      result.merge(als, 1, Math::addExact);
     }
 
-    }
+    return result;
+  }
+}

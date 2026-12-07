@@ -20,17 +20,15 @@ import com.lb_calc_web.domain.equipment.EquipmentFunctionalType;
  * @param description описание, поиск по вхождению
  */
 public record EquipmentCatalogFilter(
-        Long id,
-        String name,
-        EquipmentFunctionalType functionalType,
-        EquipmentCategory category,
-        String purpose,
-        Integer widthMin,
-        Integer widthMax,
-        Integer heightMin,
-        Integer heightMax,
-        Integer depthMin,
-        Integer depthMax,
-        String description
-) {
-}
+    Long id,
+    String name,
+    EquipmentFunctionalType functionalType,
+    EquipmentCategory category,
+    String purpose,
+    Integer widthMin,
+    Integer widthMax,
+    Integer heightMin,
+    Integer heightMax,
+    Integer depthMin,
+    Integer depthMax,
+    String description) {}

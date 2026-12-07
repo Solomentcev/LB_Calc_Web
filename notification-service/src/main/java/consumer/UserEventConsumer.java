@@ -11,19 +11,19 @@ import org.springframework.stereotype.Component;
 @Component
 public class UserEventConsumer {
 
-    private static final Logger logger = LoggerFactory.getLogger(UserEventConsumer.class);
+  private static final Logger logger = LoggerFactory.getLogger(UserEventConsumer.class);
 
-    private final NotificationService notificationService;
+  private final NotificationService notificationService;
 
-    public UserEventConsumer(NotificationService notificationService) {
-        this.notificationService = notificationService;
-    }
+  public UserEventConsumer(NotificationService notificationService) {
+    this.notificationService = notificationService;
+  }
 
-    /** Передаёт полученное событие в сервис обработки уведомлений. */
-    @KafkaListener(topics = "${app.kafka.topic.user-events}")
-    public void consume(UserEvent event) {
-        logger.info("Получено событие пользователя: type={}, userId={}",
-                event.getType(), event.getUserId());
-        notificationService.process(event);
-    }
+  /** Передаёт полученное событие в сервис обработки уведомлений. */
+  @KafkaListener(topics = "${app.kafka.topic.user-events}")
+  public void consume(UserEvent event) {
+    logger.info(
+        "Получено событие пользователя: type={}, userId={}", event.getType(), event.getUserId());
+    notificationService.process(event);
+  }
 }

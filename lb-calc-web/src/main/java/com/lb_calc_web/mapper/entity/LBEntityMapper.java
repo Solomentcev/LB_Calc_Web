@@ -5,137 +5,115 @@ import com.lb_calc_web.domain.configuration.SizeBounds;
 import com.lb_calc_web.domain.model.LB;
 import com.lb_calc_web.domain.model.Module;
 import com.lb_calc_web.entity.LBEntity;
-
 import java.util.Objects;
 
 /**
  * Маппер между LBEntity и доменной моделью LB.
  *
- * <p>Отвечает только за преобразование persistence-модели
- * в domain-модель и обратно.</p>
+ * <p>Отвечает только за преобразование persistence-модели в domain-модель и обратно.
  */
 public final class LBEntityMapper {
 
-    private LBEntityMapper() {
+  private LBEntityMapper() {}
+
+  /**
+   * Восстанавливает LB из сохранённых исходных параметров и пользовательских текстов.
+   *
+   * <p>Геометрия ячеек пересчитывается доменной моделью, а наименование и описание переносятся из
+   * persistence-сущности.
+   */
+  public static LB toDomain(LBEntity entity, SizeBounds bounds) {
+    if (entity == null) {
+      return null;
     }
 
-    /**
-     * Восстанавливает LB из сохранённых исходных параметров и пользовательских текстов.
-     *
-     * <p>Геометрия ячеек пересчитывается доменной моделью, а наименование и описание
-     * переносятся из persistence-сущности.</p>
+    TypeLb typeLb =
+        Objects.requireNonNull(entity.getType(), "Конструктивный тип LB не должен быть null");
+
+    LB domain =
+        new LB(
+            entity.getHeight(),
+            entity.getWidth(),
+            entity.getDepth(),
+            entity.getUpperFrame(),
+            entity.getBottomFrame(),
+            Objects.requireNonNull(entity.getColorBody(), "Цвет корпуса LB не должен быть null"),
+            Objects.requireNonNull(entity.getColorDoor(), "Цвет дверей LB не должен быть null"),
+            typeLb,
+            entity.getCountCells(),
+            Objects.requireNonNull(
+                entity.getDirectionDoorOpening(),
+                "Направление открытия дверей LB не должно быть null"),
+            entity.getDoorThickness(),
+            bounds);
+
+    domain = (LB) Module.restoreText(domain, entity.getName(), entity.getDescription());
+
+    domain.setId(entity.getId());
+    return domain;
+  }
+
+  /**
+   * Domain -> новая Entity.
+   *
+   * <p>Идентификатор не устанавливается, поскольку Domain не содержит persistence-id.
+   */
+  public static LBEntity toEntity(LB domain) {
+    if (domain == null) {
+      return null;
+    }
+
+    LBEntity entity = new LBEntity();
+
+    updateEntity(domain, entity);
+
+    return entity;
+  }
+
+  /**
+   * Обновляет существующую Entity данными Domain.
+   *
+   * <p>Идентификатор существующей Entity сохраняется.
+   */
+  public static void updateEntity(LB domain, LBEntity entity) {
+    if (domain == null) {
+      throw new IllegalArgumentException("LB не должен быть null");
+    }
+
+    if (entity == null) {
+      throw new IllegalArgumentException("LBEntity не должен быть null");
+    }
+
+    /*
+     * Производные характеристики модуля и ячеек.
      */
-    public static LB toDomain(LBEntity entity, SizeBounds bounds) {
-        if (entity == null) {
-            return null;
-        }
+    entity.setName(domain.getName());
+    entity.setDescription(domain.getDescription());
+    entity.setHeightCell(domain.getCellHeight());
+    entity.setWidthCell(domain.getCellWidth());
+    entity.setDepthCell(domain.getCellDepth());
 
-        TypeLb typeLb = Objects.requireNonNull(entity.getType(),
-                "Конструктивный тип LB не должен быть null");
-
-        LB domain = new LB(
-                entity.getHeight(),
-                entity.getWidth(),
-                entity.getDepth(),
-                entity.getUpperFrame(),
-                entity.getBottomFrame(),
-                Objects.requireNonNull(
-                        entity.getColorBody(),
-                        "Цвет корпуса LB не должен быть null"
-                ),
-                Objects.requireNonNull(
-                        entity.getColorDoor(),
-                        "Цвет дверей LB не должен быть null"
-                ),
-                typeLb,
-                entity.getCountCells(),
-                Objects.requireNonNull(
-                        entity.getDirectionDoorOpening(),
-                        "Направление открытия дверей LB не должно быть null"
-                ),
-                entity.getDoorThickness(),
-                bounds
-        );
-
-        domain = (LB) Module.restoreText(domain, entity.getName(), entity.getDescription());
-
-        domain.setId(entity.getId());
-        return domain;
-    }
-
-    /**
-     * Domain -> новая Entity.
-     *
-     * <p>Идентификатор не устанавливается, поскольку Domain
-     * не содержит persistence-id.</p>
+    /*
+     * Исходные параметры ModuleEntity.
      */
-    public static LBEntity toEntity(LB domain) {
-        if (domain == null) {
-            return null;
-        }
+    entity.setHeight(domain.getHeight());
+    entity.setWidth(domain.getWidth());
+    entity.setDepth(domain.getDepth());
 
-        LBEntity entity = new LBEntity();
+    entity.setUpperFrame(domain.getUpperFrame());
+    entity.setBottomFrame(domain.getBottomFrame());
 
-        updateEntity(domain, entity);
+    entity.setColorBody(domain.getColorBody());
+    entity.setColorDoor(domain.getColorDoor());
 
-        return entity;
-    }
+    entity.setType(domain.getTypeLb());
 
-    /**
-     * Обновляет существующую Entity данными Domain.
-     *
-     * <p>Идентификатор существующей Entity сохраняется.</p>
+    /*
+     * Параметры конкретного storage-модуля.
      */
-    public static void updateEntity(
-            LB domain,
-            LBEntity entity
-    ) {
-        if (domain == null) {
-            throw new IllegalArgumentException(
-                    "LB не должен быть null"
-            );
-        }
+    entity.setDoorThickness(domain.getDoorThickness());
+    entity.setDirectionDoorOpening(domain.getDirectionDoorOpening());
 
-        if (entity == null) {
-            throw new IllegalArgumentException(
-                    "LBEntity не должен быть null"
-            );
-        }
-
-        /*
-         * Производные характеристики модуля и ячеек.
-         */
-        entity.setName(domain.getName());
-        entity.setDescription(domain.getDescription());
-        entity.setHeightCell(domain.getCellHeight());
-        entity.setWidthCell(domain.getCellWidth());
-        entity.setDepthCell(domain.getCellDepth());
-
-        /*
-         * Исходные параметры ModuleEntity.
-         */
-        entity.setHeight(domain.getHeight());
-        entity.setWidth(domain.getWidth());
-        entity.setDepth(domain.getDepth());
-
-        entity.setUpperFrame(domain.getUpperFrame());
-        entity.setBottomFrame(domain.getBottomFrame());
-
-        entity.setColorBody(domain.getColorBody());
-        entity.setColorDoor(domain.getColorDoor());
-
-        entity.setType(domain.getTypeLb());
-
-        /*
-         * Параметры конкретного storage-модуля.
-         */
-        entity.setDoorThickness(domain.getDoorThickness());
-        entity.setDirectionDoorOpening(
-                domain.getDirectionDoorOpening()
-        );
-
-        entity.setCountCells(domain.getCountCells());
-
-    }
-
+    entity.setCountCells(domain.getCountCells());
+  }
 }

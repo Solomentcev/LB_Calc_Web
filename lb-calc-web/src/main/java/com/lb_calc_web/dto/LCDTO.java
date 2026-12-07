@@ -1,177 +1,249 @@
 package com.lb_calc_web.dto;
 
-import io.swagger.v3.oas.annotations.media.Schema;
 import com.fasterxml.jackson.annotation.JsonIgnore;
-
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
 /** DTO управляющего модуля LC для передачи параметров между веб-слоем и сервисами. */
-@Schema(description = "Конфигурация управляющего модуля LC, его функциональные назначения и выбранное физическое оборудование.")
+@Schema(
+    description =
+        "Конфигурация управляющего модуля LC, его функциональные назначения и выбранное физическое"
+            + " оборудование.")
 public class LCDTO {
 
-    @Schema(description = "Идентификатор каталожной конфигурации LC.")
-    private Long id;
-    @Schema(description = "Название управляющего модуля LC.", accessMode = Schema.AccessMode.READ_ONLY)
-    private String name;
-    @Schema(description = "Описание управляющего модуля LC.", accessMode = Schema.AccessMode.READ_ONLY)
-    private String description;
+  @Schema(description = "Идентификатор каталожной конфигурации LC.")
+  private Long id;
 
-    @Schema(description = "Высота модуля LC, мм.")
-    @Positive(message = "Высота должна быть больше нуля")
-    private int height;
-    @Schema(description = "Ширина модуля LC, мм.")
-    @Positive(message = "Ширина должна быть больше нуля")
-    private int width;
-    @Schema(description = "Глубина модуля LC, мм.")
-    @Positive(message = "Глубина должна быть больше нуля")
-    private int depth;
+  @Schema(
+      description = "Название управляющего модуля LC.",
+      accessMode = Schema.AccessMode.READ_ONLY)
+  private String name;
 
-    @Schema(description = "Высота верхней рамы, мм.")
-    @Positive(message = "Высота верхней рамы должна быть больше нуля")
-    private int upperFrame;
-    @Schema(description = "Высота нижней рамы, мм.")
-    @Positive(message = "Высота нижней рамы должна быть больше нуля")
-    private int bottomFrame;
+  @Schema(
+      description = "Описание управляющего модуля LC.",
+      accessMode = Schema.AccessMode.READ_ONLY)
+  private String description;
 
-    @Schema(description = "Цвет корпуса.", allowableValues = {"Black","Blue","Cyan","DarkGray","Gray","Green","LightGray","Magenta","Orange","Pink","Red","White","Yellow"})
-    private String colorBody;
-    @Schema(description = "Цвет двери.", allowableValues = {"Black","Blue","Cyan","DarkGray","Gray","Green","LightGray","Magenta","Orange","Pink","Red","White","Yellow"})
-    private String colorDoor;
+  @Schema(description = "Высота модуля LC, мм.")
+  @Positive(message = "Высота должна быть больше нуля")
+  private int height;
 
-    @Valid
-    @Schema(description = "Функциональные назначения управляющего модуля.")
-    private FunctionalConfigurationDTO functionalConfiguration;
-    /** Выбранные модели с названиями и характеристиками для отображения в форме. */
-    @Valid
-    @Schema(description = "Выбранные модели физического оборудования и их количество.")
-    private List<EquipmentDTO> selectedEquipment = new ArrayList<>();
-@JsonIgnore
-    private String stringLCImage;
+  @Schema(description = "Ширина модуля LC, мм.")
+  @Positive(message = "Ширина должна быть больше нуля")
+  private int width;
 
-    public LCDTO() {
-    }
+  @Schema(description = "Глубина модуля LC, мм.")
+  @Positive(message = "Глубина должна быть больше нуля")
+  private int depth;
 
-    public Long getId() {
-        return id;
-    }
+  @Schema(description = "Высота верхней рамы, мм.")
+  @Positive(message = "Высота верхней рамы должна быть больше нуля")
+  private int upperFrame;
 
-    public void setId(Long id) {
-        this.id = id;
-    }
+  @Schema(description = "Высота нижней рамы, мм.")
+  @Positive(message = "Высота нижней рамы должна быть больше нуля")
+  private int bottomFrame;
 
-    public String getName() {
-        return name;
-    }
+  @Schema(
+      description = "Цвет корпуса.",
+      allowableValues = {
+        "Black",
+        "Blue",
+        "Cyan",
+        "DarkGray",
+        "Gray",
+        "Green",
+        "LightGray",
+        "Magenta",
+        "Orange",
+        "Pink",
+        "Red",
+        "White",
+        "Yellow"
+      })
+  private String colorBody;
 
-    public void setName(String name) {
-        this.name = name;
-    }
+  @Schema(
+      description = "Цвет двери.",
+      allowableValues = {
+        "Black",
+        "Blue",
+        "Cyan",
+        "DarkGray",
+        "Gray",
+        "Green",
+        "LightGray",
+        "Magenta",
+        "Orange",
+        "Pink",
+        "Red",
+        "White",
+        "Yellow"
+      })
+  private String colorDoor;
 
-    public String getDescription() {
-        return description;
-    }
+  @Valid
+  @Schema(description = "Функциональные назначения управляющего модуля.")
+  private FunctionalConfigurationDTO functionalConfiguration;
 
-    public void setDescription(String description) {
-        this.description = description;
-    }
+  /** Выбранные модели с названиями и характеристиками для отображения в форме. */
+  @Valid
+  @Schema(description = "Выбранные модели физического оборудования и их количество.")
+  private List<EquipmentDTO> selectedEquipment = new ArrayList<>();
 
-    public int getHeight() {
-        return height;
-    }
+  @JsonIgnore private String stringLCImage;
 
-    public void setHeight(int height) {
-        this.height = height;
-    }
+  public LCDTO() {}
 
-    public int getWidth() {
-        return width;
-    }
+  public Long getId() {
+    return id;
+  }
 
-    public void setWidth(int width) {
-        this.width = width;
-    }
+  public void setId(Long id) {
+    this.id = id;
+  }
 
-    public int getDepth() {
-        return depth;
-    }
+  public String getName() {
+    return name;
+  }
 
-    public void setDepth(int depth) {
-        this.depth = depth;
-    }
+  public void setName(String name) {
+    this.name = name;
+  }
 
-    public int getUpperFrame() {
-        return upperFrame;
-    }
+  public String getDescription() {
+    return description;
+  }
 
-    public void setUpperFrame(int upperFrame) {
-        this.upperFrame = upperFrame;
-    }
+  public void setDescription(String description) {
+    this.description = description;
+  }
 
-    public int getBottomFrame() {
-        return bottomFrame;
-    }
+  public int getHeight() {
+    return height;
+  }
 
-    public void setBottomFrame(int bottomFrame) {
-        this.bottomFrame = bottomFrame;
-    }
+  public void setHeight(int height) {
+    this.height = height;
+  }
 
-    public String getColorBody() { return colorBody; }
-    public void setColorBody(String colorBody) { this.colorBody = colorBody; }
-    public String getColorDoor() { return colorDoor; }
-    public void setColorDoor(String colorDoor) { this.colorDoor = colorDoor; }
+  public int getWidth() {
+    return width;
+  }
 
-    public FunctionalConfigurationDTO getFunctionalConfiguration() {
-        return functionalConfiguration;
-    }
+  public void setWidth(int width) {
+    this.width = width;
+  }
 
-    public void setFunctionalConfiguration(FunctionalConfigurationDTO configuration) {
-        this.functionalConfiguration = configuration;
-    }
+  public int getDepth() {
+    return depth;
+  }
 
-    public List<EquipmentDTO> getSelectedEquipment() {
-        return selectedEquipment;
-    }
+  public void setDepth(int depth) {
+    this.depth = depth;
+  }
 
-    public void setSelectedEquipment(List<EquipmentDTO> selectedEquipment) {
-        this.selectedEquipment = selectedEquipment == null ? new ArrayList<>() : new ArrayList<>(selectedEquipment);
-    }
+  public int getUpperFrame() {
+    return upperFrame;
+  }
 
-public String getStringLCImage() {
-        return stringLCImage;
-    }
+  public void setUpperFrame(int upperFrame) {
+    this.upperFrame = upperFrame;
+  }
 
-    public void setStringLCImage(String stringLCImage) {
-        this.stringLCImage = stringLCImage;
-    }
+  public int getBottomFrame() {
+    return bottomFrame;
+  }
 
-    @Override
-    public boolean equals(Object object) {
-        if (this == object) return true;
-        if (!(object instanceof LCDTO other)) return false;
-        return height == other.height && width == other.width && depth == other.depth
-                && upperFrame == other.upperFrame && bottomFrame == other.bottomFrame
-                && Objects.equals(functionalConfiguration, other.functionalConfiguration)
-                && Objects.equals(colorBody, other.colorBody) && Objects.equals(colorDoor, other.colorDoor);
-    }
+  public void setBottomFrame(int bottomFrame) {
+    this.bottomFrame = bottomFrame;
+  }
 
-    @Override
-    public int hashCode() {
-        return Objects.hash(height, width, depth, upperFrame, bottomFrame,
-                colorBody, colorDoor, functionalConfiguration);
-    }
+  public String getColorBody() {
+    return colorBody;
+  }
 
-    @Override
-    public String toString() {
-        return "LCDTO{" +
-                "id=" + id +
-                ", name='" + name + '\'' +
-                ", description='" + description + '\'' +
-                ", functionalConfiguration=" + functionalConfiguration +
-                '}';
-    }
+  public void setColorBody(String colorBody) {
+    this.colorBody = colorBody;
+  }
+
+  public String getColorDoor() {
+    return colorDoor;
+  }
+
+  public void setColorDoor(String colorDoor) {
+    this.colorDoor = colorDoor;
+  }
+
+  public FunctionalConfigurationDTO getFunctionalConfiguration() {
+    return functionalConfiguration;
+  }
+
+  public void setFunctionalConfiguration(FunctionalConfigurationDTO configuration) {
+    this.functionalConfiguration = configuration;
+  }
+
+  public List<EquipmentDTO> getSelectedEquipment() {
+    return selectedEquipment;
+  }
+
+  public void setSelectedEquipment(List<EquipmentDTO> selectedEquipment) {
+    this.selectedEquipment =
+        selectedEquipment == null ? new ArrayList<>() : new ArrayList<>(selectedEquipment);
+  }
+
+  public String getStringLCImage() {
+    return stringLCImage;
+  }
+
+  public void setStringLCImage(String stringLCImage) {
+    this.stringLCImage = stringLCImage;
+  }
+
+  @Override
+  public boolean equals(Object object) {
+    if (this == object) return true;
+    if (!(object instanceof LCDTO other)) return false;
+    return height == other.height
+        && width == other.width
+        && depth == other.depth
+        && upperFrame == other.upperFrame
+        && bottomFrame == other.bottomFrame
+        && Objects.equals(functionalConfiguration, other.functionalConfiguration)
+        && Objects.equals(colorBody, other.colorBody)
+        && Objects.equals(colorDoor, other.colorDoor);
+  }
+
+  @Override
+  public int hashCode() {
+    return Objects.hash(
+        height,
+        width,
+        depth,
+        upperFrame,
+        bottomFrame,
+        colorBody,
+        colorDoor,
+        functionalConfiguration);
+  }
+
+  @Override
+  public String toString() {
+    return "LCDTO{"
+        + "id="
+        + id
+        + ", name='"
+        + name
+        + '\''
+        + ", description='"
+        + description
+        + '\''
+        + ", functionalConfiguration="
+        + functionalConfiguration
+        + '}';
+  }
 }

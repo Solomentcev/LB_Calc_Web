@@ -1,345 +1,397 @@
 package com.lb_calc_web.dto;
 
-import io.swagger.v3.oas.annotations.media.Schema;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
-
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
 /** DTO конфигурации ALS, включая управляющий модуль, модули хранения и геометрические параметры. */
-@Schema(description = "Конфигурация автоматизированной камеры хранения: геометрия, состав модулей и их физический порядок.")
+@Schema(
+    description =
+        "Конфигурация автоматизированной камеры хранения: геометрия, состав модулей и их физический"
+            + " порядок.")
 public class ALSDTO {
 
-    @Schema(description = "Идентификатор сохранённой конфигурации ALS.", accessMode = Schema.AccessMode.READ_ONLY)
-    private Long id;
-    @Schema(description = "Название конфигурации ALS.", accessMode = Schema.AccessMode.READ_ONLY)
-    private String name;
-    @Schema(description = "Сформированное сервером описание конфигурации.", accessMode = Schema.AccessMode.READ_ONLY)
-    private String description;
+  @Schema(
+      description = "Идентификатор сохранённой конфигурации ALS.",
+      accessMode = Schema.AccessMode.READ_ONLY)
+  private Long id;
 
-    @Schema(description = "Высота ALS, мм.")
-    @Positive(message = "Высота должна быть больше нуля")
-    private int height;
-    @Schema(description = "Глубина ALS, мм.")
-    @Positive(message = "Глубина должна быть больше нуля")
-    private int depth;
-    @Schema(description = "Расчётная ширина ALS, мм. Определяется составом и порядком модулей.", accessMode = Schema.AccessMode.READ_ONLY)
-    private int width;
+  @Schema(description = "Название конфигурации ALS.", accessMode = Schema.AccessMode.READ_ONLY)
+  private String name;
 
-    @Schema(description = "Высота верхней рамы, мм.")
-    @Positive(message = "Высота верхней рамы должна быть больше нуля")
-    private int upperFrame;
-    @Schema(description = "Высота нижней рамы, мм.")
-    @Positive(message = "Высота нижней рамы должна быть больше нуля")
-    private int bottomFrame;
+  @Schema(
+      description = "Сформированное сервером описание конфигурации.",
+      accessMode = Schema.AccessMode.READ_ONLY)
+  private String description;
 
-    @Schema(description = "Расчётная глубина ячейки хранения, мм.", accessMode = Schema.AccessMode.READ_ONLY)
-    private int depthCell;
-    @Schema(description = "Расчётное количество ячеек хранения без учёта технической ячейки.", accessMode = Schema.AccessMode.READ_ONLY)
-    private int countCells;
+  @Schema(description = "Высота ALS, мм.")
+  @Positive(message = "Высота должна быть больше нуля")
+  private int height;
 
-    @Schema(description = "Цвет дверей ALS.", allowableValues = {"Black","Blue","Cyan","DarkGray","Gray","Green","LightGray","Magenta","Orange","Pink","Red","White","Yellow"})
-    private String colorDoor;
-    @Schema(description = "Цвет корпуса ALS.", allowableValues = {"Black","Blue","Cyan","DarkGray","Gray","Green","LightGray","Magenta","Orange","Pink","Red","White","Yellow"})
-    private String colorBody;
+  @Schema(description = "Глубина ALS, мм.")
+  @Positive(message = "Глубина должна быть больше нуля")
+  private int depth;
 
-    /**
-     * Обычный модуль управления.
-     */
-    @Valid
-    @Schema(description = "Управляющий модуль LC. Используется, если конфигурация не содержит LBC.")
-    private LCDTO lc;
+  @Schema(
+      description = "Расчётная ширина ALS, мм. Определяется составом и порядком модулей.",
+      accessMode = Schema.AccessMode.READ_ONLY)
+  private int width;
 
-    /**
-     * Комбинированный модуль.
-     * LBC одновременно является storage- и control-модулем.
-     */
-    @Valid
-    @Schema(description = "Комбинированный модуль LBC. Используется вместо отдельного LC.")
-    private LBCDTO lbc;
+  @Schema(description = "Высота верхней рамы, мм.")
+  @Positive(message = "Высота верхней рамы должна быть больше нуля")
+  private int upperFrame;
 
-    /** Функциональные возможности ALS, синхронизированные с управляющим модулем. */
-    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
-    private FunctionalConfigurationDTO functionalConfiguration = new FunctionalConfigurationDTO();
+  @Schema(description = "Высота нижней рамы, мм.")
+  @Positive(message = "Высота нижней рамы должна быть больше нуля")
+  private int bottomFrame;
 
-    /**
-     * Положение единственного модуля управления.
-     *
-     * <p>Название обобщено, поскольку control-модулем может быть
-     * как LC, так и LBC.</p>
-     */
-    @Schema(description = "Положение управляющего модуля в ALS.", allowableValues = {"LEFT", "CENTER", "RIGHT"})
-    @JsonProperty("positionControlModule")
-    private String positionControlModule;
+  @Schema(
+      description = "Расчётная глубина ячейки хранения, мм.",
+      accessMode = Schema.AccessMode.READ_ONLY)
+  private int depthCell;
 
-    /**
-     * Список обычных LB.
-     *
-     * <p>LBC хранится отдельно в DTO, но на уровне Domain
-     * он также входит в storage-модули ALS.</p>
-     */
-    @Valid
-    @Schema(description = "Список обычных модулей хранения LB.")
-    private List<LBDTO> lbList = new ArrayList<>();
+  @Schema(
+      description = "Расчётное количество ячеек хранения без учёта технической ячейки.",
+      accessMode = Schema.AccessMode.READ_ONLY)
+  private int countCells;
 
-    /**
-     * Физический порядок модулей слева направо.
-     *
-     * <p>Если поле отсутствует во входном DTO, порядок восстанавливается
-     * по прежнему контракту из lbList и positionControlModule.</p>
-     */
-    @Valid
-    @Schema(description = "Физический порядок модулей слева направо. При отсутствии сервер восстанавливает прежний порядок из lbList и positionControlModule.")
-    private List<ALSModuleOrderDTO> moduleOrder;
+  @Schema(
+      description = "Цвет дверей ALS.",
+      allowableValues = {
+        "Black",
+        "Blue",
+        "Cyan",
+        "DarkGray",
+        "Gray",
+        "Green",
+        "LightGray",
+        "Magenta",
+        "Orange",
+        "Pink",
+        "Red",
+        "White",
+        "Yellow"
+      })
+  private String colorDoor;
 
-    @JsonIgnore
-    private String stringALSImage;
+  @Schema(
+      description = "Цвет корпуса ALS.",
+      allowableValues = {
+        "Black",
+        "Blue",
+        "Cyan",
+        "DarkGray",
+        "Gray",
+        "Green",
+        "LightGray",
+        "Magenta",
+        "Orange",
+        "Pink",
+        "Red",
+        "White",
+        "Yellow"
+      })
+  private String colorBody;
 
-    public ALSDTO() {
+  /** Обычный модуль управления. */
+  @Valid
+  @Schema(description = "Управляющий модуль LC. Используется, если конфигурация не содержит LBC.")
+  private LCDTO lc;
+
+  /** Комбинированный модуль. LBC одновременно является storage- и control-модулем. */
+  @Valid
+  @Schema(description = "Комбинированный модуль LBC. Используется вместо отдельного LC.")
+  private LBCDTO lbc;
+
+  /** Функциональные возможности ALS, синхронизированные с управляющим модулем. */
+  @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+  private FunctionalConfigurationDTO functionalConfiguration = new FunctionalConfigurationDTO();
+
+  /**
+   * Положение единственного модуля управления.
+   *
+   * <p>Название обобщено, поскольку control-модулем может быть как LC, так и LBC.
+   */
+  @Schema(
+      description = "Положение управляющего модуля в ALS.",
+      allowableValues = {"LEFT", "CENTER", "RIGHT"})
+  @JsonProperty("positionControlModule")
+  private String positionControlModule;
+
+  /**
+   * Список обычных LB.
+   *
+   * <p>LBC хранится отдельно в DTO, но на уровне Domain он также входит в storage-модули ALS.
+   */
+  @Valid
+  @Schema(description = "Список обычных модулей хранения LB.")
+  private List<LBDTO> lbList = new ArrayList<>();
+
+  /**
+   * Физический порядок модулей слева направо.
+   *
+   * <p>Если поле отсутствует во входном DTO, порядок восстанавливается по прежнему контракту из
+   * lbList и positionControlModule.
+   */
+  @Valid
+  @Schema(
+      description =
+          "Физический порядок модулей слева направо. При отсутствии сервер восстанавливает прежний"
+              + " порядок из lbList и positionControlModule.")
+  private List<ALSModuleOrderDTO> moduleOrder;
+
+  @JsonIgnore private String stringALSImage;
+
+  public ALSDTO() {}
+
+  public Long getId() {
+    return id;
+  }
+
+  public void setId(Long id) {
+    this.id = id;
+  }
+
+  public String getName() {
+    return name;
+  }
+
+  public void setName(String name) {
+    this.name = name;
+  }
+
+  public String getDescription() {
+    return description;
+  }
+
+  public void setDescription(String description) {
+    this.description = description;
+  }
+
+  public int getHeight() {
+    return height;
+  }
+
+  public void setHeight(int height) {
+    this.height = height;
+  }
+
+  public int getDepth() {
+    return depth;
+  }
+
+  public void setDepth(int depth) {
+    this.depth = depth;
+  }
+
+  public int getWidth() {
+    return width;
+  }
+
+  public void setWidth(int width) {
+    this.width = width;
+  }
+
+  public int getUpperFrame() {
+    return upperFrame;
+  }
+
+  public void setUpperFrame(int upperFrame) {
+    this.upperFrame = upperFrame;
+  }
+
+  public int getBottomFrame() {
+    return bottomFrame;
+  }
+
+  public void setBottomFrame(int bottomFrame) {
+    this.bottomFrame = bottomFrame;
+  }
+
+  public int getDepthCell() {
+    return depthCell;
+  }
+
+  public void setDepthCell(int depthCell) {
+    this.depthCell = depthCell;
+  }
+
+  public int getCountCells() {
+    return countCells;
+  }
+
+  public void setCountCells(int countCells) {
+    this.countCells = countCells;
+  }
+
+  public String getColorDoor() {
+    return colorDoor;
+  }
+
+  public void setColorDoor(String colorDoor) {
+    this.colorDoor = colorDoor;
+  }
+
+  public String getColorBody() {
+    return colorBody;
+  }
+
+  public void setColorBody(String colorBody) {
+    this.colorBody = colorBody;
+  }
+
+  public LCDTO getLC() {
+    return lc;
+  }
+
+  public void setLC(LCDTO lc) {
+    this.lc = lc;
+  }
+
+  public LBCDTO getLBC() {
+    return lbc;
+  }
+
+  public void setLBC(LBCDTO lbc) {
+    this.lbc = lbc;
+  }
+
+  public FunctionalConfigurationDTO getFunctionalConfiguration() {
+    return functionalConfiguration;
+  }
+
+  public void setFunctionalConfiguration(FunctionalConfigurationDTO configuration) {
+    this.functionalConfiguration = configuration;
+  }
+
+  public String getPositionControlModule() {
+    return positionControlModule;
+  }
+
+  public void setPositionControlModule(String positionControlModule) {
+    this.positionControlModule = positionControlModule;
+  }
+
+  public List<LBDTO> getLbList() {
+    return lbList;
+  }
+
+  public void setLbList(List<LBDTO> lbList) {
+    this.lbList = lbList == null ? new ArrayList<>() : lbList;
+  }
+
+  public List<ALSModuleOrderDTO> getModuleOrder() {
+    return moduleOrder;
+  }
+
+  public void setModuleOrder(List<ALSModuleOrderDTO> moduleOrder) {
+    this.moduleOrder = moduleOrder;
+  }
+
+  public String getStringALSImage() {
+    return stringALSImage;
+  }
+
+  public void setStringALSImage(String stringALSImage) {
+    this.stringALSImage = stringALSImage;
+  }
+
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
     }
 
-    public Long getId() {
-        return id;
+    if (o == null || getClass() != o.getClass()) {
+      return false;
     }
 
-    public void setId(Long id) {
-        this.id = id;
-    }
+    ALSDTO alsdto = (ALSDTO) o;
 
-    public String getName() {
-        return name;
-    }
+    return height == alsdto.height
+        && depth == alsdto.depth
+        && width == alsdto.width
+        && upperFrame == alsdto.upperFrame
+        && bottomFrame == alsdto.bottomFrame
+        && depthCell == alsdto.depthCell
+        && countCells == alsdto.countCells
+        && Objects.equals(lc, alsdto.lc)
+        && Objects.equals(lbc, alsdto.lbc)
+        && Objects.equals(functionalConfiguration, alsdto.functionalConfiguration)
+        && Objects.equals(positionControlModule, alsdto.positionControlModule)
+        && Objects.equals(colorDoor, alsdto.colorDoor)
+        && Objects.equals(colorBody, alsdto.colorBody)
+        && Objects.equals(lbList, alsdto.lbList)
+        && Objects.equals(moduleOrder, alsdto.moduleOrder);
+  }
 
-    public void setName(String name) {
-        this.name = name;
-    }
+  @Override
+  public int hashCode() {
+    return Objects.hash(
+        height,
+        depth,
+        width,
+        upperFrame,
+        bottomFrame,
+        depthCell,
+        countCells,
+        lc,
+        lbc,
+        functionalConfiguration,
+        positionControlModule,
+        colorDoor,
+        colorBody,
+        lbList,
+        moduleOrder);
+  }
 
-    public String getDescription() {
-        return description;
-    }
-
-    public void setDescription(String description) {
-        this.description = description;
-    }
-
-    public int getHeight() {
-        return height;
-    }
-
-    public void setHeight(int height) {
-        this.height = height;
-    }
-
-    public int getDepth() {
-        return depth;
-    }
-
-    public void setDepth(int depth) {
-        this.depth = depth;
-    }
-
-    public int getWidth() {
-        return width;
-    }
-
-    public void setWidth(int width) {
-        this.width = width;
-    }
-
-    public int getUpperFrame() {
-        return upperFrame;
-    }
-
-    public void setUpperFrame(int upperFrame) {
-        this.upperFrame = upperFrame;
-    }
-
-    public int getBottomFrame() {
-        return bottomFrame;
-    }
-
-    public void setBottomFrame(int bottomFrame) {
-        this.bottomFrame = bottomFrame;
-    }
-
-    public int getDepthCell() {
-        return depthCell;
-    }
-
-    public void setDepthCell(int depthCell) {
-        this.depthCell = depthCell;
-    }
-
-    public int getCountCells() {
-        return countCells;
-    }
-
-    public void setCountCells(int countCells) {
-        this.countCells = countCells;
-    }
-
-    public String getColorDoor() {
-        return colorDoor;
-    }
-
-    public void setColorDoor(String colorDoor) {
-        this.colorDoor = colorDoor;
-    }
-
-    public String getColorBody() {
-        return colorBody;
-    }
-
-    public void setColorBody(String colorBody) {
-        this.colorBody = colorBody;
-    }
-
-    public LCDTO getLC() {
-        return lc;
-    }
-
-    public void setLC(LCDTO lc) {
-        this.lc = lc;
-    }
-
-    public LBCDTO getLBC() {
-        return lbc;
-    }
-
-    public void setLBC(LBCDTO lbc) {
-        this.lbc = lbc;
-    }
-
-public FunctionalConfigurationDTO getFunctionalConfiguration() {
-        return functionalConfiguration;
-    }
-
-    public void setFunctionalConfiguration(FunctionalConfigurationDTO configuration) {
-        this.functionalConfiguration = configuration;
-    }
-
-    public String getPositionControlModule() {
-        return positionControlModule;
-    }
-
-    public void setPositionControlModule(
-            String positionControlModule
-    ) {
-        this.positionControlModule = positionControlModule;
-    }
-
-    public List<LBDTO> getLbList() {
-        return lbList;
-    }
-
-    public void setLbList(List<LBDTO> lbList) {
-        this.lbList =
-                lbList == null
-                        ? new ArrayList<>()
-                        : lbList;
-    }
-
-    public List<ALSModuleOrderDTO> getModuleOrder() {
-        return moduleOrder;
-    }
-
-    public void setModuleOrder(List<ALSModuleOrderDTO> moduleOrder) {
-        this.moduleOrder = moduleOrder;
-    }
-
-    public String getStringALSImage() {
-        return stringALSImage;
-    }
-
-    public void setStringALSImage(String stringALSImage) {
-        this.stringALSImage = stringALSImage;
-    }
-
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) {
-            return true;
-        }
-
-        if (o == null || getClass() != o.getClass()) {
-            return false;
-        }
-
-        ALSDTO alsdto = (ALSDTO) o;
-
-        return height == alsdto.height
-                && depth == alsdto.depth
-                && width == alsdto.width
-                && upperFrame == alsdto.upperFrame
-                && bottomFrame == alsdto.bottomFrame
-                && depthCell == alsdto.depthCell
-                && countCells == alsdto.countCells
-                && Objects.equals(lc, alsdto.lc)
-                && Objects.equals(lbc, alsdto.lbc)
-                && Objects.equals(functionalConfiguration, alsdto.functionalConfiguration)
-                && Objects.equals(
-                positionControlModule,
-                alsdto.positionControlModule
-        )
-                && Objects.equals(
-                colorDoor,
-                alsdto.colorDoor
-        )
-                && Objects.equals(
-                colorBody,
-                alsdto.colorBody
-        )
-                && Objects.equals(lbList, alsdto.lbList)
-                && Objects.equals(moduleOrder, alsdto.moduleOrder);
-    }
-
-    @Override
-    public int hashCode() {
-        return Objects.hash(
-                height,
-                depth,
-                width,
-                upperFrame,
-                bottomFrame,
-                depthCell,
-                countCells,
-                lc,
-                lbc,
-                functionalConfiguration,
-                positionControlModule,
-                colorDoor,
-                colorBody,
-                lbList,
-                moduleOrder
-        );
-    }
-
-    @Override
-    public String toString() {
-        return "ALSDTO{" +
-                "id=" + id +
-                ", name='" + name + '\'' +
-                ", description='" + description + '\'' +
-                ", height=" + height +
-                ", depth=" + depth +
-                ", width=" + width +
-                ", upperFrame=" + upperFrame +
-                ", bottomFrame=" + bottomFrame +
-                ", depthCell=" + depthCell +
-                ", countCells=" + countCells +
-                ", lc=" + lc +
-                ", lbc=" + lbc +
-                ", functionalConfiguration=" + functionalConfiguration +
-                ", positionControlModule='" +
-                positionControlModule + '\'' +
-                ", colorDoor='" + colorDoor + '\'' +
-                ", colorBody='" + colorBody + '\'' +
-                ", lbList=" + lbList +
-                '}';
-    }
+  @Override
+  public String toString() {
+    return "ALSDTO{"
+        + "id="
+        + id
+        + ", name='"
+        + name
+        + '\''
+        + ", description='"
+        + description
+        + '\''
+        + ", height="
+        + height
+        + ", depth="
+        + depth
+        + ", width="
+        + width
+        + ", upperFrame="
+        + upperFrame
+        + ", bottomFrame="
+        + bottomFrame
+        + ", depthCell="
+        + depthCell
+        + ", countCells="
+        + countCells
+        + ", lc="
+        + lc
+        + ", lbc="
+        + lbc
+        + ", functionalConfiguration="
+        + functionalConfiguration
+        + ", positionControlModule='"
+        + positionControlModule
+        + '\''
+        + ", colorDoor='"
+        + colorDoor
+        + '\''
+        + ", colorBody='"
+        + colorBody
+        + '\''
+        + ", lbList="
+        + lbList
+        + '}';
+  }
 }

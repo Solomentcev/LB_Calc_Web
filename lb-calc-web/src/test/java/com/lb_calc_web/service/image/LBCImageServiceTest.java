@@ -1,166 +1,162 @@
-
 package com.lb_calc_web.service.image;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.lb_calc_web.TestDataFactory;
 import com.lb_calc_web.domain.attributes.Colors;
 import com.lb_calc_web.domain.attributes.DirectionDoorOpening;
-import com.lb_calc_web.domain.model.ControlConfiguration;
-import com.lb_calc_web.domain.model.FunctionalConfiguration;
+import com.lb_calc_web.domain.attributes.TypeLb;
 import com.lb_calc_web.domain.equipment.DisplayPurpose;
 import com.lb_calc_web.domain.equipment.Equipment;
 import com.lb_calc_web.domain.equipment.EquipmentCategory;
 import com.lb_calc_web.domain.equipment.EquipmentFunctionalType;
 import com.lb_calc_web.domain.equipment.PaymentPurpose;
 import com.lb_calc_web.domain.equipment.PrinterPurpose;
+import com.lb_calc_web.domain.model.ControlConfiguration;
+import com.lb_calc_web.domain.model.FunctionalConfiguration;
 import com.lb_calc_web.domain.model.LBC;
-import com.lb_calc_web.domain.attributes.TypeLb;
-import org.junit.jupiter.api.Test;
-
 import java.awt.Color;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.util.Set;
-
 import javax.imageio.ImageIO;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.Test;
 
 class LBCImageServiceTest {
 
-    @Test
-    void rendersCombinedLBCAsOneImage() throws Exception {
-        ControlConfiguration control =
-                new ControlConfiguration(
-                        new FunctionalConfiguration(
-                                DisplayPurpose.INCH_10,
-                                Set.of(),
-                                PaymentPurpose.NONE,
-                                PrinterPurpose.ABSENT
-                        ),
-                        java.util.Map.of()
-                );
+  @Test
+  void rendersCombinedLBCAsOneImage() throws Exception {
+    ControlConfiguration control =
+        new ControlConfiguration(
+            new FunctionalConfiguration(
+                DisplayPurpose.INCH_10, Set.of(), PaymentPurpose.NONE, PrinterPurpose.ABSENT),
+            java.util.Map.of());
 
-        LBC lbc =
-                new LBC(
-                        1940,
-                        500,
-                        600,
-                        100,
-                        100,
-                        Colors.Blue,
-                        Colors.White,
-                        TypeLb.TYPE1,
-                        10,
-                        DirectionDoorOpening.LEFT,
-                        20,
-                        control,
-                        TestDataFactory.createSizeBounds()
-                );
+    LBC lbc =
+        new LBC(
+            1940,
+            500,
+            600,
+            100,
+            100,
+            Colors.Blue,
+            Colors.White,
+            TypeLb.TYPE1,
+            10,
+            DirectionDoorOpening.LEFT,
+            20,
+            control,
+            TestDataFactory.createSizeBounds());
 
-        byte[] image = LBCImageService.getBytesArrayLBCImage(lbc);
+    byte[] image = LBCImageService.getBytesArrayLBCImage(lbc);
 
-        BufferedImage bufferedImage =
-                ImageIO.read(
-                        new ByteArrayInputStream(image)
-                );
+    BufferedImage bufferedImage = ImageIO.read(new ByteArrayInputStream(image));
 
-        assertNotNull(bufferedImage);
-        assertTrue(bufferedImage.getWidth() > 0);
-        assertTrue(bufferedImage.getHeight() > 0);
-    }
-    @Test
-    void doesNotRenderTechnicalCellWhenPhysicalEquipmentIsAbsent() {
-        LBC lbc = createLbc(DirectionDoorOpening.LEFT);
-        BufferedImage image = LBCImageService.createLBCImage(lbc);
+    assertNotNull(bufferedImage);
+    assertTrue(bufferedImage.getWidth() > 0);
+    assertTrue(bufferedImage.getHeight() > 0);
+  }
 
-        int technicalCenterX = 112 + lbc.getWidth() / 2 / 10 * 3 + 1;
-        int technicalCenterY = 15 + (lbc.getTechnicalCellTop()
-                + lbc.getTechnicalCellHeight() / 2) / 10 * 3 + 1;
+  @Test
+  void doesNotRenderTechnicalCellWhenPhysicalEquipmentIsAbsent() {
+    LBC lbc = createLbc(DirectionDoorOpening.LEFT);
+    BufferedImage image = LBCImageService.createLBCImage(lbc);
 
-        // Функциональное назначение дисплея без физического оборудования
-        // не должно приводить к отрисовке условного квадрата.
-        assertEquals(new java.awt.Color(Colors.White.getRgb()).getRGB(),
-                image.getRGB(technicalCenterX, technicalCenterY));
-    }
+    int technicalCenterX = 112 + lbc.getWidth() / 2 / 10 * 3 + 1;
+    int technicalCenterY =
+        15 + (lbc.getTechnicalCellTop() + lbc.getTechnicalCellHeight() / 2) / 10 * 3 + 1;
 
-    @Test
-    void rendersPhysicalDisplayWithoutTechnicalCellBackground() {
-        Equipment display = new Equipment(
-                1L,
-                EquipmentFunctionalType.DISPLAY,
-                DisplayPurpose.INCH_10,
-                EquipmentCategory.DISPLAY,
-                "Дисплей",
-                "",
-                300,
-                180,
-                30
-        );
-        ControlConfiguration control = new ControlConfiguration(
-                new FunctionalConfiguration(
-                        DisplayPurpose.INCH_10,
-                        Set.of(),
-                        PaymentPurpose.NONE,
-                        PrinterPurpose.ABSENT
-                ),
-                java.util.Map.of(display, 1)
-        );
-        LBC lbc = new LBC(
-                1940, 500, 600, 100, 100,
-                Colors.Blue, Colors.White,
-                TypeLb.TYPE1,
-                10, DirectionDoorOpening.LEFT, 20, control,
-                TestDataFactory.createSizeBounds()
-        );
+    // Функциональное назначение дисплея без физического оборудования
+    // не должно приводить к отрисовке условного квадрата.
+    assertEquals(
+        new java.awt.Color(Colors.White.getRgb()).getRGB(),
+        image.getRGB(technicalCenterX, technicalCenterY));
+  }
 
-        BufferedImage image = LBCImageService.createLBCImage(lbc);
-        int displayCenterX = 112 + ((lbc.getWidth() - display.getWidth()) / 2
-                + display.getWidth() / 2) / 10 * 3 + 1;
-        int displayCenterY = 15 + (lbc.getDisplayTop() + display.getHeight() / 2)
-                / 10 * 3 + 1;
+  @Test
+  void rendersPhysicalDisplayWithoutTechnicalCellBackground() {
+    Equipment display =
+        new Equipment(
+            1L,
+            EquipmentFunctionalType.DISPLAY,
+            DisplayPurpose.INCH_10,
+            EquipmentCategory.DISPLAY,
+            "Дисплей",
+            "",
+            300,
+            180,
+            30);
+    ControlConfiguration control =
+        new ControlConfiguration(
+            new FunctionalConfiguration(
+                DisplayPurpose.INCH_10, Set.of(), PaymentPurpose.NONE, PrinterPurpose.ABSENT),
+            java.util.Map.of(display, 1));
+    LBC lbc =
+        new LBC(
+            1940,
+            500,
+            600,
+            100,
+            100,
+            Colors.Blue,
+            Colors.White,
+            TypeLb.TYPE1,
+            10,
+            DirectionDoorOpening.LEFT,
+            20,
+            control,
+            TestDataFactory.createSizeBounds());
 
-        assertEquals(Color.GRAY.getRGB(), image.getRGB(displayCenterX, displayCenterY));
-    }
+    BufferedImage image = LBCImageService.createLBCImage(lbc);
+    int displayCenterX =
+        112 + ((lbc.getWidth() - display.getWidth()) / 2 + display.getWidth() / 2) / 10 * 3 + 1;
+    int displayCenterY = 15 + (lbc.getDisplayTop() + display.getHeight() / 2) / 10 * 3 + 1;
 
-    @Test
-    void rendersServiceZoneOnTheSideOppositeToDoorOpening() {
-        LBC leftOpening = createLbc(DirectionDoorOpening.LEFT);
-        LBC rightOpening = createLbc(DirectionDoorOpening.RIGHT);
+    assertEquals(Color.GRAY.getRGB(), image.getRGB(displayCenterX, displayCenterY));
+  }
 
-        BufferedImage leftImage = LBCImageService.createLBCImage(leftOpening);
-        BufferedImage rightImage = LBCImageService.createLBCImage(rightOpening);
+  @Test
+  void rendersServiceZoneOnTheSideOppositeToDoorOpening() {
+    LBC leftOpening = createLbc(DirectionDoorOpening.LEFT);
+    LBC rightOpening = createLbc(DirectionDoorOpening.RIGHT);
 
-        // Берём точки внутри зон, вдали от скруглённых границ и сглаживания.
-        int y = 15 + 15 * 3 + 1;
-        int leftSideX = 112 + 2 * 3 + 1;
-        int rightSideX = 112 + 48 * 3 + 1;
+    BufferedImage leftImage = LBCImageService.createLBCImage(leftOpening);
+    BufferedImage rightImage = LBCImageService.createLBCImage(rightOpening);
 
-        assertEquals(new Color(Colors.White.getRgb()).getRGB(), leftImage.getRGB(leftSideX, y));
-        assertEquals(new java.awt.Color(Colors.Blue.getRgb()).getRGB(), leftImage.getRGB(rightSideX, y));
-        assertEquals(new Color(Colors.Blue.getRgb()).getRGB(), rightImage.getRGB(leftSideX, y));
-        assertEquals(new Color(Colors.White.getRgb()).getRGB(), rightImage.getRGB(rightSideX, y));
-    }
+    // Берём точки внутри зон, вдали от скруглённых границ и сглаживания.
+    int y = 15 + 15 * 3 + 1;
+    int leftSideX = 112 + 2 * 3 + 1;
+    int rightSideX = 112 + 48 * 3 + 1;
 
-    private LBC createLbc(DirectionDoorOpening direction) {
-        ControlConfiguration control = new ControlConfiguration(
-                new FunctionalConfiguration(
-                        DisplayPurpose.INCH_10,
-                        Set.of(),
-                        PaymentPurpose.NONE,
-                        PrinterPurpose.ABSENT
-                ),
-                java.util.Map.of()
-        );
+    assertEquals(new Color(Colors.White.getRgb()).getRGB(), leftImage.getRGB(leftSideX, y));
+    assertEquals(
+        new java.awt.Color(Colors.Blue.getRgb()).getRGB(), leftImage.getRGB(rightSideX, y));
+    assertEquals(new Color(Colors.Blue.getRgb()).getRGB(), rightImage.getRGB(leftSideX, y));
+    assertEquals(new Color(Colors.White.getRgb()).getRGB(), rightImage.getRGB(rightSideX, y));
+  }
 
-        return new LBC(
-                1940, 500, 600, 100, 100,
-                Colors.Blue, Colors.White,
-                TypeLb.TYPE1,
-                10, direction, 20, control,
-                TestDataFactory.createSizeBounds()
-        );
-    }
+  private LBC createLbc(DirectionDoorOpening direction) {
+    ControlConfiguration control =
+        new ControlConfiguration(
+            new FunctionalConfiguration(
+                DisplayPurpose.INCH_10, Set.of(), PaymentPurpose.NONE, PrinterPurpose.ABSENT),
+            java.util.Map.of());
 
+    return new LBC(
+        1940,
+        500,
+        600,
+        100,
+        100,
+        Colors.Blue,
+        Colors.White,
+        TypeLb.TYPE1,
+        10,
+        direction,
+        20,
+        control,
+        TestDataFactory.createSizeBounds());
+  }
 }

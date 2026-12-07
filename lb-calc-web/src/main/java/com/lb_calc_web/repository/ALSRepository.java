@@ -3,60 +3,63 @@ package com.lb_calc_web.repository;
 import com.lb_calc_web.domain.attributes.Colors;
 import com.lb_calc_web.entity.ALSEntity;
 import jakarta.persistence.LockModeType;
+import java.util.List;
+import java.util.NoSuchElementException;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import java.util.List;
-import java.util.NoSuchElementException;
-
 /** Репозиторий доступа к сохранённым конфигурациям автоматизированных камер хранения. */
-public interface ALSRepository extends JpaRepository<ALSEntity, Long>, JpaSpecificationExecutor<ALSEntity> {
+public interface ALSRepository
+    extends JpaRepository<ALSEntity, Long>, JpaSpecificationExecutor<ALSEntity> {
 
-    /** Находит сохранённую конфигурацию ALS или сообщает, что она не найдена. */
-    default ALSEntity findEntityById(Long id) {
-        if (id == null || id <= 0) {
-            throw new NoSuchElementException("АКХ с id=" + id + " не найдена");
-        }
-        return findById(id).orElseThrow(() ->
-                new NoSuchElementException("АКХ с id=" + id + " не найдена"));
+  /** Находит сохранённую конфигурацию ALS или сообщает, что она не найдена. */
+  default ALSEntity findEntityById(Long id) {
+    if (id == null || id <= 0) {
+      throw new NoSuchElementException("АКХ с id=" + id + " не найдена");
     }
+    return findById(id)
+        .orElseThrow(() -> new NoSuchElementException("АКХ с id=" + id + " не найдена"));
+  }
 
-    /** Находит ALS-кандидаты с совпадающими базовыми габаритами и цветами под блокирующей блокировкой. */
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("""
-            select entity
-            from ALSEntity entity
-            where entity.height = :height
-              and entity.width = :width
-              and entity.depth = :depth
-              and entity.upperFrame = :upperFrame
-              and entity.bottomFrame = :bottomFrame
-              and entity.colorBody = :colorBody
-              and entity.colorDoor = :colorDoor
-              and entity.displayPurpose = :displayPurpose
-              and entity.accessPin = :accessPin
-              and entity.accessRfid = :accessRfid
-              and entity.accessBarCode = :accessBarCode
-              and entity.accessQrCode = :accessQrCode
-              and entity.paymentPurpose = :paymentPurpose
-              and entity.printerPurpose = :printerPurpose
-            """)
-    List<ALSEntity> findCandidates(
-            @Param("height") int height,
-            @Param("width") int width,
-            @Param("depth") int depth,
-            @Param("upperFrame") int upperFrame,
-            @Param("bottomFrame") int bottomFrame,
-            @Param("colorBody") Colors colorBody,
-            @Param("colorDoor") Colors colorDoor,
-            @Param("displayPurpose") com.lb_calc_web.domain.equipment.DisplayPurpose displayPurpose,
-            @Param("accessPin") boolean accessPin,
-            @Param("accessRfid") boolean accessRfid,
-            @Param("accessBarCode") boolean accessBarCode,
-            @Param("accessQrCode") boolean accessQrCode,
-            @Param("paymentPurpose") com.lb_calc_web.domain.equipment.PaymentPurpose paymentPurpose,
-            @Param("printerPurpose") com.lb_calc_web.domain.equipment.PrinterPurpose printerPurpose
-    );}
+  /**
+   * Находит ALS-кандидаты с совпадающими базовыми габаритами и цветами под блокирующей блокировкой.
+   */
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
+  @Query(
+      """
+      select entity
+      from ALSEntity entity
+      where entity.height = :height
+        and entity.width = :width
+        and entity.depth = :depth
+        and entity.upperFrame = :upperFrame
+        and entity.bottomFrame = :bottomFrame
+        and entity.colorBody = :colorBody
+        and entity.colorDoor = :colorDoor
+        and entity.displayPurpose = :displayPurpose
+        and entity.accessPin = :accessPin
+        and entity.accessRfid = :accessRfid
+        and entity.accessBarCode = :accessBarCode
+        and entity.accessQrCode = :accessQrCode
+        and entity.paymentPurpose = :paymentPurpose
+        and entity.printerPurpose = :printerPurpose
+      """)
+  List<ALSEntity> findCandidates(
+      @Param("height") int height,
+      @Param("width") int width,
+      @Param("depth") int depth,
+      @Param("upperFrame") int upperFrame,
+      @Param("bottomFrame") int bottomFrame,
+      @Param("colorBody") Colors colorBody,
+      @Param("colorDoor") Colors colorDoor,
+      @Param("displayPurpose") com.lb_calc_web.domain.equipment.DisplayPurpose displayPurpose,
+      @Param("accessPin") boolean accessPin,
+      @Param("accessRfid") boolean accessRfid,
+      @Param("accessBarCode") boolean accessBarCode,
+      @Param("accessQrCode") boolean accessQrCode,
+      @Param("paymentPurpose") com.lb_calc_web.domain.equipment.PaymentPurpose paymentPurpose,
+      @Param("printerPurpose") com.lb_calc_web.domain.equipment.PrinterPurpose printerPurpose);
+}

@@ -1,275 +1,349 @@
 package com.lb_calc_web.dto;
 
-import io.swagger.v3.oas.annotations.media.Schema;
 import com.fasterxml.jackson.annotation.JsonIgnore;
-
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
 /** DTO комбинированного модуля LBC, включая функциональные назначения и выбранное оборудование. */
-@Schema(description = "Конфигурация комбинированного модуля LBC, объединяющего модуль хранения и управляющий модуль.")
+@Schema(
+    description =
+        "Конфигурация комбинированного модуля LBC, объединяющего модуль хранения и управляющий"
+            + " модуль.")
 public class LBCDTO {
 
-    @Schema(description = "Идентификатор каталожной конфигурации LBC.")
-    private Long id;
+  @Schema(description = "Идентификатор каталожной конфигурации LBC.")
+  private Long id;
 
-    @Schema(description = "Название модуля LBC.", accessMode = Schema.AccessMode.READ_ONLY)
-    private String name;
-    @Schema(description = "Описание модуля LBC.", accessMode = Schema.AccessMode.READ_ONLY)
-    private String description;
+  @Schema(description = "Название модуля LBC.", accessMode = Schema.AccessMode.READ_ONLY)
+  private String name;
 
-    @Schema(description = "Конструктивный тип модуля хранения в составе LBC.", allowableValues = {"TYPE1", "TYPE2", "TYPE3", "TYPE4"}, example = "TYPE1")
-    private String type;
+  @Schema(description = "Описание модуля LBC.", accessMode = Schema.AccessMode.READ_ONLY)
+  private String description;
 
-    @Schema(description = "Высота модуля LBC, мм.")
-    @Positive(message = "Высота должна быть больше нуля")
-    private int height;
-    @Schema(description = "Ширина модуля LBC, мм.")
-    @Positive(message = "Ширина должна быть больше нуля")
-    private int width;
-    @Schema(description = "Глубина модуля LBC, мм.")
-    @Positive(message = "Глубина должна быть больше нуля")
-    private int depth;
+  @Schema(
+      description = "Конструктивный тип модуля хранения в составе LBC.",
+      allowableValues = {"TYPE1", "TYPE2", "TYPE3", "TYPE4"},
+      example = "TYPE1")
+  private String type;
 
-    @Schema(description = "Высота верхней рамы, мм.")
-    @Positive(message = "Высота верхней рамы должна быть больше нуля")
-    private int upperFrame;
-    @Schema(description = "Высота нижней рамы, мм.")
-    @Positive(message = "Высота нижней рамы должна быть больше нуля")
-    private int bottomFrame;
+  @Schema(description = "Высота модуля LBC, мм.")
+  @Positive(message = "Высота должна быть больше нуля")
+  private int height;
 
-    @Schema(description = "Толщина двери, мм.")
-    @Positive(message = "Толщина двери должна быть больше нуля")
-    private int doorThickness;
+  @Schema(description = "Ширина модуля LBC, мм.")
+  @Positive(message = "Ширина должна быть больше нуля")
+  private int width;
 
-    @Positive(message = "Количество ячеек должно быть больше нуля")
-    private int countCells;
+  @Schema(description = "Глубина модуля LBC, мм.")
+  @Positive(message = "Глубина должна быть больше нуля")
+  private int depth;
 
-    @Schema(description = "Расчётная высота ячейки хранения, мм.", accessMode = Schema.AccessMode.READ_ONLY)
-    private double heightCell;
-    @Schema(description = "Расчётная ширина ячейки хранения, мм.", accessMode = Schema.AccessMode.READ_ONLY)
-    private int widthCell;
-    @Schema(description = "Расчётная глубина ячейки хранения, мм.", accessMode = Schema.AccessMode.READ_ONLY)
-    private int depthCell;
+  @Schema(description = "Высота верхней рамы, мм.")
+  @Positive(message = "Высота верхней рамы должна быть больше нуля")
+  private int upperFrame;
 
-    @Schema(description = "Направление открывания двери.", allowableValues = {"LEFT", "RIGHT"}, example = "LEFT")
-    private String directionDoorOpening;
+  @Schema(description = "Высота нижней рамы, мм.")
+  @Positive(message = "Высота нижней рамы должна быть больше нуля")
+  private int bottomFrame;
 
-    @Schema(description = "Цвет двери.", allowableValues = {"Black","Blue","Cyan","DarkGray","Gray","Green","LightGray","Magenta","Orange","Pink","Red","White","Yellow"})
-    private String colorDoor;
-    @Schema(description = "Цвет корпуса.", allowableValues = {"Black","Blue","Cyan","DarkGray","Gray","Green","LightGray","Magenta","Orange","Pink","Red","White","Yellow"})
-    private String colorBody;
+  @Schema(description = "Толщина двери, мм.")
+  @Positive(message = "Толщина двери должна быть больше нуля")
+  private int doorThickness;
 
-    @Valid
-    @Schema(description = "Функциональные назначения управляющего модуля.")
-    private FunctionalConfigurationDTO functionalConfiguration;
-    /** Выбранные модели с названиями и характеристиками для отображения в форме. */
-    @Valid
-    @Schema(description = "Выбранные модели физического оборудования и их количество.")
-    private List<EquipmentDTO> selectedEquipment = new ArrayList<>();
-@JsonIgnore
-    private String stringLBCImage;
+  @Positive(message = "Количество ячеек должно быть больше нуля")
+  private int countCells;
 
-    public LBCDTO() {
-    }
+  @Schema(
+      description = "Расчётная высота ячейки хранения, мм.",
+      accessMode = Schema.AccessMode.READ_ONLY)
+  private double heightCell;
 
-    public Long getId() {
-        return id;
-    }
+  @Schema(
+      description = "Расчётная ширина ячейки хранения, мм.",
+      accessMode = Schema.AccessMode.READ_ONLY)
+  private int widthCell;
 
-    public void setId(Long id) {
-        this.id = id;
-    }
+  @Schema(
+      description = "Расчётная глубина ячейки хранения, мм.",
+      accessMode = Schema.AccessMode.READ_ONLY)
+  private int depthCell;
 
-    public String getName() {
-        return name;
-    }
+  @Schema(
+      description = "Направление открывания двери.",
+      allowableValues = {"LEFT", "RIGHT"},
+      example = "LEFT")
+  private String directionDoorOpening;
 
-    public void setName(String name) {
-        this.name = name;
-    }
+  @Schema(
+      description = "Цвет двери.",
+      allowableValues = {
+        "Black",
+        "Blue",
+        "Cyan",
+        "DarkGray",
+        "Gray",
+        "Green",
+        "LightGray",
+        "Magenta",
+        "Orange",
+        "Pink",
+        "Red",
+        "White",
+        "Yellow"
+      })
+  private String colorDoor;
 
-    public String getDescription() {
-        return description;
-    }
+  @Schema(
+      description = "Цвет корпуса.",
+      allowableValues = {
+        "Black",
+        "Blue",
+        "Cyan",
+        "DarkGray",
+        "Gray",
+        "Green",
+        "LightGray",
+        "Magenta",
+        "Orange",
+        "Pink",
+        "Red",
+        "White",
+        "Yellow"
+      })
+  private String colorBody;
 
-    public void setDescription(String description) {
-        this.description = description;
-    }
+  @Valid
+  @Schema(description = "Функциональные назначения управляющего модуля.")
+  private FunctionalConfigurationDTO functionalConfiguration;
 
-    public String getType() {
-        return type;
-    }
+  /** Выбранные модели с названиями и характеристиками для отображения в форме. */
+  @Valid
+  @Schema(description = "Выбранные модели физического оборудования и их количество.")
+  private List<EquipmentDTO> selectedEquipment = new ArrayList<>();
 
-    public void setType(String type) {
-        this.type = type;
-    }
+  @JsonIgnore private String stringLBCImage;
 
-    public int getHeight() {
-        return height;
-    }
+  public LBCDTO() {}
 
-    public void setHeight(int height) {
-        this.height = height;
-    }
+  public Long getId() {
+    return id;
+  }
 
-    public int getWidth() {
-        return width;
-    }
+  public void setId(Long id) {
+    this.id = id;
+  }
 
-    public void setWidth(int width) {
-        this.width = width;
-    }
+  public String getName() {
+    return name;
+  }
 
-    public int getDepth() {
-        return depth;
-    }
+  public void setName(String name) {
+    this.name = name;
+  }
 
-    public void setDepth(int depth) {
-        this.depth = depth;
-    }
+  public String getDescription() {
+    return description;
+  }
 
-    public int getUpperFrame() {
-        return upperFrame;
-    }
+  public void setDescription(String description) {
+    this.description = description;
+  }
 
-    public void setUpperFrame(int upperFrame) {
-        this.upperFrame = upperFrame;
-    }
+  public String getType() {
+    return type;
+  }
 
-    public int getBottomFrame() {
-        return bottomFrame;
-    }
+  public void setType(String type) {
+    this.type = type;
+  }
 
-    public void setBottomFrame(int bottomFrame) {
-        this.bottomFrame = bottomFrame;
-    }
+  public int getHeight() {
+    return height;
+  }
 
-    public int getDoorThickness() {
-        return doorThickness;
-    }
+  public void setHeight(int height) {
+    this.height = height;
+  }
 
-    public void setDoorThickness(int doorThickness) {
-        this.doorThickness = doorThickness;
-    }
+  public int getWidth() {
+    return width;
+  }
 
-    public int getCountCells() {
-        return countCells;
-    }
+  public void setWidth(int width) {
+    this.width = width;
+  }
 
-    public void setCountCells(int countCells) {
-        this.countCells = countCells;
-    }
+  public int getDepth() {
+    return depth;
+  }
 
-    public double getHeightCell() {
-        return heightCell;
-    }
+  public void setDepth(int depth) {
+    this.depth = depth;
+  }
 
-    public void setHeightCell(double heightCell) {
-        this.heightCell = heightCell;
-    }
+  public int getUpperFrame() {
+    return upperFrame;
+  }
 
-    public int getWidthCell() {
-        return widthCell;
-    }
+  public void setUpperFrame(int upperFrame) {
+    this.upperFrame = upperFrame;
+  }
 
-    public void setWidthCell(int widthCell) {
-        this.widthCell = widthCell;
-    }
+  public int getBottomFrame() {
+    return bottomFrame;
+  }
 
-    public int getDepthCell() {
-        return depthCell;
-    }
+  public void setBottomFrame(int bottomFrame) {
+    this.bottomFrame = bottomFrame;
+  }
 
-    public void setDepthCell(int depthCell) {
-        this.depthCell = depthCell;
-    }
+  public int getDoorThickness() {
+    return doorThickness;
+  }
 
-    public String getDirectionDoorOpening() {
-        return directionDoorOpening;
-    }
+  public void setDoorThickness(int doorThickness) {
+    this.doorThickness = doorThickness;
+  }
 
-    public void setDirectionDoorOpening(String directionDoorOpening) {
-        this.directionDoorOpening = directionDoorOpening;
-    }
+  public int getCountCells() {
+    return countCells;
+  }
 
-    public String getColorDoor() {
-        return colorDoor;
-    }
+  public void setCountCells(int countCells) {
+    this.countCells = countCells;
+  }
 
-    public void setColorDoor(String colorDoor) {
-        this.colorDoor = colorDoor;
-    }
+  public double getHeightCell() {
+    return heightCell;
+  }
 
-    public String getColorBody() {
-        return colorBody;
-    }
+  public void setHeightCell(double heightCell) {
+    this.heightCell = heightCell;
+  }
 
-    public void setColorBody(String colorBody) {
-        this.colorBody = colorBody;
-    }
+  public int getWidthCell() {
+    return widthCell;
+  }
 
+  public void setWidthCell(int widthCell) {
+    this.widthCell = widthCell;
+  }
 
-    public FunctionalConfigurationDTO getFunctionalConfiguration() {
-        return functionalConfiguration;
-    }
+  public int getDepthCell() {
+    return depthCell;
+  }
 
-    public void setFunctionalConfiguration(FunctionalConfigurationDTO configuration) {
-        this.functionalConfiguration = configuration;
-    }
+  public void setDepthCell(int depthCell) {
+    this.depthCell = depthCell;
+  }
 
-    public List<EquipmentDTO> getSelectedEquipment() {
-        return selectedEquipment;
-    }
+  public String getDirectionDoorOpening() {
+    return directionDoorOpening;
+  }
 
-    public void setSelectedEquipment(List<EquipmentDTO> selectedEquipment) {
-        this.selectedEquipment = selectedEquipment == null ? new ArrayList<>() : new ArrayList<>(selectedEquipment);
-    }
+  public void setDirectionDoorOpening(String directionDoorOpening) {
+    this.directionDoorOpening = directionDoorOpening;
+  }
 
-public String getStringLBCImage() {
-        return stringLBCImage;
-    }
+  public String getColorDoor() {
+    return colorDoor;
+  }
 
-    public void setStringLBCImage(String stringLBCImage) {
-        this.stringLBCImage = stringLBCImage;
-    }
+  public void setColorDoor(String colorDoor) {
+    this.colorDoor = colorDoor;
+  }
 
-    @Override
-    public boolean equals(Object object) {
-        if (this == object) return true;
-        if (!(object instanceof LBCDTO other)) return false;
-        return height == other.height && width == other.width && depth == other.depth
-                && upperFrame == other.upperFrame && bottomFrame == other.bottomFrame
-                && doorThickness == other.doorThickness && countCells == other.countCells
-                && Double.compare(heightCell, other.heightCell) == 0
-                && widthCell == other.widthCell && depthCell == other.depthCell
-                && Objects.equals(type, other.type)
-                && Objects.equals(directionDoorOpening, other.directionDoorOpening)
-                && Objects.equals(colorDoor, other.colorDoor)
-                && Objects.equals(colorBody, other.colorBody)
-                && Objects.equals(functionalConfiguration, other.functionalConfiguration);
-    }
+  public String getColorBody() {
+    return colorBody;
+  }
 
-    @Override
-    public int hashCode() {
-        return Objects.hash(
-                type, height, width, depth, upperFrame, bottomFrame,
-                doorThickness, countCells, heightCell, widthCell, depthCell,
-                directionDoorOpening, colorDoor, colorBody, functionalConfiguration
-        );
-    }
+  public void setColorBody(String colorBody) {
+    this.colorBody = colorBody;
+  }
 
-    @Override
-    public String toString() {
-        return "LBCDTO{" +
-                "id=" + id +
-                ", name='" + name + '\'' +
-                ", description='" + description + '\'' +
-                ", functionalConfiguration=" + functionalConfiguration +
-                '}';
-    }
+  public FunctionalConfigurationDTO getFunctionalConfiguration() {
+    return functionalConfiguration;
+  }
+
+  public void setFunctionalConfiguration(FunctionalConfigurationDTO configuration) {
+    this.functionalConfiguration = configuration;
+  }
+
+  public List<EquipmentDTO> getSelectedEquipment() {
+    return selectedEquipment;
+  }
+
+  public void setSelectedEquipment(List<EquipmentDTO> selectedEquipment) {
+    this.selectedEquipment =
+        selectedEquipment == null ? new ArrayList<>() : new ArrayList<>(selectedEquipment);
+  }
+
+  public String getStringLBCImage() {
+    return stringLBCImage;
+  }
+
+  public void setStringLBCImage(String stringLBCImage) {
+    this.stringLBCImage = stringLBCImage;
+  }
+
+  @Override
+  public boolean equals(Object object) {
+    if (this == object) return true;
+    if (!(object instanceof LBCDTO other)) return false;
+    return height == other.height
+        && width == other.width
+        && depth == other.depth
+        && upperFrame == other.upperFrame
+        && bottomFrame == other.bottomFrame
+        && doorThickness == other.doorThickness
+        && countCells == other.countCells
+        && Double.compare(heightCell, other.heightCell) == 0
+        && widthCell == other.widthCell
+        && depthCell == other.depthCell
+        && Objects.equals(type, other.type)
+        && Objects.equals(directionDoorOpening, other.directionDoorOpening)
+        && Objects.equals(colorDoor, other.colorDoor)
+        && Objects.equals(colorBody, other.colorBody)
+        && Objects.equals(functionalConfiguration, other.functionalConfiguration);
+  }
+
+  @Override
+  public int hashCode() {
+    return Objects.hash(
+        type,
+        height,
+        width,
+        depth,
+        upperFrame,
+        bottomFrame,
+        doorThickness,
+        countCells,
+        heightCell,
+        widthCell,
+        depthCell,
+        directionDoorOpening,
+        colorDoor,
+        colorBody,
+        functionalConfiguration);
+  }
+
+  @Override
+  public String toString() {
+    return "LBCDTO{"
+        + "id="
+        + id
+        + ", name='"
+        + name
+        + '\''
+        + ", description='"
+        + description
+        + '\''
+        + ", functionalConfiguration="
+        + functionalConfiguration
+        + '}';
+  }
 }

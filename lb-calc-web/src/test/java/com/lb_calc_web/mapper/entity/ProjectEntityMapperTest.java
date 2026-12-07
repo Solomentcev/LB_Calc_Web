@@ -1,5 +1,7 @@
 package com.lb_calc_web.mapper.entity;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import com.lb_calc_web.TestDataFactory;
 import com.lb_calc_web.domain.attributes.Role;
 import com.lb_calc_web.domain.model.ALS;
@@ -9,172 +11,133 @@ import com.lb_calc_web.entity.ALSEntity;
 import com.lb_calc_web.entity.EmployeeEntity;
 import com.lb_calc_web.entity.ProjectEntity;
 import java.lang.reflect.Field;
-import org.junit.jupiter.api.Test;
-
 import java.time.LocalDate;
 import java.util.Map;
-
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
 
 class ProjectEntityMapperTest {
 
-    private static com.lb_calc_web.entity.ModuleEntity toEntity(
-            com.lb_calc_web.domain.model.Module module
-    ) {
-        return ModuleEntityMapper.toEntity(module, java.util.Map.of());
-    }
+  private static com.lb_calc_web.entity.ModuleEntity toEntity(
+      com.lb_calc_web.domain.model.Module module) {
+    return ModuleEntityMapper.toEntity(module, java.util.Map.of());
+  }
 
-    private static ALSEntity toEntity(ALS als) {
-        return ALSEntityMapper.toEntity(
-                als,
-                als.getModules().stream().map(ProjectEntityMapperTest::toEntity).toList()
-        );
-    }
+  private static ALSEntity toEntity(ALS als) {
+    return ALSEntityMapper.toEntity(
+        als, als.getModules().stream().map(ProjectEntityMapperTest::toEntity).toList());
+  }
 
-    @Test
-    void roundTrip_shouldPreserveProjectFieldsAndAggregatedAlsQuantity() {
-        LocalDate createdAt = LocalDate.of(2026, 10, 1);
-        Employee employee = new Employee(
-                "Иван",
-                "Иванов",
-                "ivanov@example.com",
-                createdAt,
-                Role.ROLE_MANAGER
-        );
+  @Test
+  void roundTrip_shouldPreserveProjectFieldsAndAggregatedAlsQuantity() {
+    LocalDate createdAt = LocalDate.of(2026, 10, 1);
+    Employee employee =
+        new Employee("Иван", "Иванов", "ivanov@example.com", createdAt, Role.ROLE_MANAGER);
 
-        ALS als = TestDataFactory.validALS(null);
-        Project domain = new Project(
-                "Проект",
-                "Компания",
-                createdAt,
-                employee
-        );
-        domain.addALS(als);
-        domain.addALS(als);
+    ALS als = TestDataFactory.validALS(null);
+    Project domain = new Project("Проект", "Компания", createdAt, employee);
+    domain.addALS(als);
+    domain.addALS(als);
 
-        EmployeeEntity employeeEntity = EmployeeEntityMapper.toEntity(employee);
-        employeeEntity.setEncryptedPassword("HASH");
-        ALSEntity alsEntity = toEntity(als);
+    EmployeeEntity employeeEntity = EmployeeEntityMapper.toEntity(employee);
+    employeeEntity.setEncryptedPassword("HASH");
+    ALSEntity alsEntity = toEntity(als);
 
-        ProjectEntity entity = ProjectEntityMapper.toEntity(
-                domain,
-                employeeEntity,
-                employeeEntity,
-                Map.of(als, alsEntity)
-        );
+    ProjectEntity entity =
+        ProjectEntityMapper.toEntity(
+            domain, employeeEntity, employeeEntity, Map.of(als, alsEntity));
 
-        assertEquals(1, entity.getAlsEntries().size());
-        assertEquals(2, entity.getAlsEntries().get(0).getQuantity());
-        assertSame(entity, entity.getAlsEntries().get(0).getProject());
-        assertSame(alsEntity, entity.getAlsEntries().get(0).getAls());
+    assertEquals(1, entity.getAlsEntries().size());
+    assertEquals(2, entity.getAlsEntries().get(0).getQuantity());
+    assertSame(entity, entity.getAlsEntries().get(0).getProject());
+    assertSame(alsEntity, entity.getAlsEntries().get(0).getAls());
 
-        Project restored = ProjectEntityMapper.toDomain(entity, TestDataFactory.createSizeBounds());
+    Project restored = ProjectEntityMapper.toDomain(entity, TestDataFactory.createSizeBounds());
 
-        assertEquals(als, restored.getQuantityALS().keySet().iterator().next());
-        assertEquals(domain.getName(), restored.getName());
-        assertEquals(domain.getCompany(), restored.getCompany());
-        assertEquals(domain.getCreatedAt(), restored.getCreatedAt());
-        assertEquals(domain.getUpdatedAt(), restored.getUpdatedAt());
-        assertEquals(2, restored.getQuantity(als));
-        assertEquals(domain.getDescription(), restored.getDescription());
-    }
+    assertEquals(als, restored.getQuantityALS().keySet().iterator().next());
+    assertEquals(domain.getName(), restored.getName());
+    assertEquals(domain.getCompany(), restored.getCompany());
+    assertEquals(domain.getCreatedAt(), restored.getCreatedAt());
+    assertEquals(domain.getUpdatedAt(), restored.getUpdatedAt());
+    assertEquals(2, restored.getQuantity(als));
+    assertEquals(domain.getDescription(), restored.getDescription());
+  }
 
-    @Test
-    void toDomain_shouldRecalculateDescriptionWhenStoredValueIsStale() {
-        LocalDate createdAt = LocalDate.of(2026, 10, 1);
-        Employee employee = new Employee(
-                "Иван",
-                "Иванов",
-                "ivanov@example.com",
-                createdAt,
-                Role.ROLE_MANAGER
-        );
-        Project domain = new Project("Проект", "Компания", createdAt, employee);
-        EmployeeEntity employeeEntity = EmployeeEntityMapper.toEntity(employee);
-        employeeEntity.setEncryptedPassword("HASH");
-        ProjectEntity entity = ProjectEntityMapper.toEntity(domain, employeeEntity, employeeEntity, Map.of());
-        entity.setDescription("Устаревшее описание");
+  @Test
+  void toDomain_shouldRecalculateDescriptionWhenStoredValueIsStale() {
+    LocalDate createdAt = LocalDate.of(2026, 10, 1);
+    Employee employee =
+        new Employee("Иван", "Иванов", "ivanov@example.com", createdAt, Role.ROLE_MANAGER);
+    Project domain = new Project("Проект", "Компания", createdAt, employee);
+    EmployeeEntity employeeEntity = EmployeeEntityMapper.toEntity(employee);
+    employeeEntity.setEncryptedPassword("HASH");
+    ProjectEntity entity =
+        ProjectEntityMapper.toEntity(domain, employeeEntity, employeeEntity, Map.of());
+    entity.setDescription("Устаревшее описание");
 
-        Project restored = ProjectEntityMapper.toDomain(entity, TestDataFactory.createSizeBounds());
+    Project restored = ProjectEntityMapper.toDomain(entity, TestDataFactory.createSizeBounds());
 
-        assertEquals(domain.getDescription(), restored.getDescription());
-    }
+    assertEquals(domain.getDescription(), restored.getDescription());
+  }
 
-    @Test
-    void updateEntity_shouldReuseExistingProjectAlsAssociation() {
-        LocalDate createdAt = LocalDate.of(2026, 10, 1);
-        Employee employee = new Employee(
-                "Иван",
-                "Иванов",
-                "ivanov@example.com",
-                createdAt,
-                Role.ROLE_MANAGER
-        );
-        EmployeeEntity employeeEntity = EmployeeEntityMapper.toEntity(employee);
-        employeeEntity.setEncryptedPassword("HASH");
+  @Test
+  void updateEntity_shouldReuseExistingProjectAlsAssociation() {
+    LocalDate createdAt = LocalDate.of(2026, 10, 1);
+    Employee employee =
+        new Employee("Иван", "Иванов", "ivanov@example.com", createdAt, Role.ROLE_MANAGER);
+    EmployeeEntity employeeEntity = EmployeeEntityMapper.toEntity(employee);
+    employeeEntity.setEncryptedPassword("HASH");
 
-        ALS als = TestDataFactory.validALS(null);
-        ALSEntity alsEntity = toEntity(als);
+    ALS als = TestDataFactory.validALS(null);
+    ALSEntity alsEntity = toEntity(als);
 
-        Project initial = new Project("Проект", "Компания", createdAt, employee);
-        initial.addALS(als);
+    Project initial = new Project("Проект", "Компания", createdAt, employee);
+    initial.addALS(als);
 
-        ProjectEntity entity = ProjectEntityMapper.toEntity(
-                initial,
-                employeeEntity,
-                employeeEntity,
-                Map.of(als, alsEntity)
-        );
+    ProjectEntity entity =
+        ProjectEntityMapper.toEntity(
+            initial, employeeEntity, employeeEntity, Map.of(als, alsEntity));
 
-        var association = entity.getAlsEntries().get(0);
+    var association = entity.getAlsEntries().get(0);
 
-        Project changed = Project.restore(
-                "Обновлённый проект",
-                "Компания",
-                createdAt,
-                employee,
-                LocalDate.of(2026, 10, 2),
-                employee,
-                Map.of(als, 3)
-        );
+    Project changed =
+        Project.restore(
+            "Обновлённый проект",
+            "Компания",
+            createdAt,
+            employee,
+            LocalDate.of(2026, 10, 2),
+            employee,
+            Map.of(als, 3));
 
-        ProjectEntityMapper.updateEntity(
-                changed,
-                entity,
-                employeeEntity,
-                employeeEntity,
-                Map.of(als, alsEntity)
-        );
+    ProjectEntityMapper.updateEntity(
+        changed, entity, employeeEntity, employeeEntity, Map.of(als, alsEntity));
 
-        assertEquals(1, entity.getAlsEntries().size());
-        assertSame(association, entity.getAlsEntries().get(0));
-        assertEquals(3, association.getQuantity());
-    }
-    @Test
-    void addAlsEntry_shouldRejectSamePersistentAlsRepresentedByProxySubclass() throws Exception {
-        ALSEntity storedAls = new ALSEntity();
-        ALSEntity proxyAls = new AlsProxy();
-        setEntityId(storedAls, 42L);
-        setEntityId(proxyAls, 42L);
+    assertEquals(1, entity.getAlsEntries().size());
+    assertSame(association, entity.getAlsEntries().get(0));
+    assertEquals(3, association.getQuantity());
+  }
 
-        ProjectEntity project = new ProjectEntity();
-        project.addAlsEntry(storedAls, 1);
+  @Test
+  void addAlsEntry_shouldRejectSamePersistentAlsRepresentedByProxySubclass() throws Exception {
+    ALSEntity storedAls = new ALSEntity();
+    ALSEntity proxyAls = new AlsProxy();
+    setEntityId(storedAls, 42L);
+    setEntityId(proxyAls, 42L);
 
-        assertThrows(
-                IllegalArgumentException.class,
-                () -> project.addAlsEntry(proxyAls, 1)
-        );
-    }
+    ProjectEntity project = new ProjectEntity();
+    project.addAlsEntry(storedAls, 1);
 
-    private static void setEntityId(Object entity, Long id) throws Exception {
-        Field field = entity.getClass().getSuperclass() == ALSEntity.class
-                ? ALSEntity.class.getDeclaredField("id")
-                : entity.getClass().getDeclaredField("id");
-        field.setAccessible(true);
-        field.set(entity, id);
-    }
+    assertThrows(IllegalArgumentException.class, () -> project.addAlsEntry(proxyAls, 1));
+  }
 
-    private static class AlsProxy extends ALSEntity {
-    }
+  private static void setEntityId(Object entity, Long id) throws Exception {
+    Field field =
+        entity.getClass().getSuperclass() == ALSEntity.class
+            ? ALSEntity.class.getDeclaredField("id")
+            : entity.getClass().getDeclaredField("id");
+    field.setAccessible(true);
+    field.set(entity, id);
+  }
 
+  private static class AlsProxy extends ALSEntity {}
 }

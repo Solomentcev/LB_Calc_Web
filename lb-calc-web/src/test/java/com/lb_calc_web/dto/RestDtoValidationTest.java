@@ -1,172 +1,188 @@
 package com.lb_calc_web.dto;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import jakarta.validation.ValidatorFactory;
+import java.util.List;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
 /** Проверяет каскадную Bean Validation вложенных REST DTO. */
 class RestDtoValidationTest {
 
-    private static Validator validator;
-    private static ValidatorFactory validatorFactory;
+  private static Validator validator;
+  private static ValidatorFactory validatorFactory;
 
-    @BeforeAll
-    static void setUp() {
-        validatorFactory = Validation.buildDefaultValidatorFactory();
-        validator = validatorFactory.getValidator();
-    }
+  @BeforeAll
+  static void setUp() {
+    validatorFactory = Validation.buildDefaultValidatorFactory();
+    validator = validatorFactory.getValidator();
+  }
 
-    @AfterAll
-    static void tearDown() {
-        validatorFactory.close();
-    }
+  @AfterAll
+  static void tearDown() {
+    validatorFactory.close();
+  }
 
-    @Test
-    void lc_shouldValidateSelectedEquipment() {
-        EquipmentDTO equipment = new EquipmentDTO();
-        equipment.setWidth(-1);
+  @Test
+  void lc_shouldValidateSelectedEquipment() {
+    EquipmentDTO equipment = new EquipmentDTO();
+    equipment.setWidth(-1);
 
-        LCDTO dto = new LCDTO();
-        dto.setSelectedEquipment(List.of(equipment));
+    LCDTO dto = new LCDTO();
+    dto.setSelectedEquipment(List.of(equipment));
 
-        assertTrue(validator.validate(dto).stream()
-                .anyMatch(error -> error.getPropertyPath().toString()
-                        .equals("selectedEquipment[0].width")));
-    }
+    assertTrue(
+        validator.validate(dto).stream()
+            .anyMatch(
+                error -> error.getPropertyPath().toString().equals("selectedEquipment[0].width")));
+  }
 
-    @Test
-    void als_shouldValidateNestedControlModuleEquipment() {
-        EquipmentDTO equipment = new EquipmentDTO();
-        equipment.setWidth(-1);
+  @Test
+  void als_shouldValidateNestedControlModuleEquipment() {
+    EquipmentDTO equipment = new EquipmentDTO();
+    equipment.setWidth(-1);
 
-        LCDTO lc = new LCDTO();
-        lc.setSelectedEquipment(List.of(equipment));
+    LCDTO lc = new LCDTO();
+    lc.setSelectedEquipment(List.of(equipment));
 
-        ALSDTO dto = new ALSDTO();
-        dto.setLC(lc);
+    ALSDTO dto = new ALSDTO();
+    dto.setLC(lc);
 
-        assertTrue(validator.validate(dto).stream()
-                .anyMatch(error -> error.getPropertyPath().toString()
-                        .equals("lc.selectedEquipment[0].width")));
-    }
-    @Test
-    void project_shouldValidateNestedAlsControlModuleEquipment() {
-        EquipmentDTO equipment = new EquipmentDTO();
-        equipment.setWidth(-1);
+    assertTrue(
+        validator.validate(dto).stream()
+            .anyMatch(
+                error ->
+                    error.getPropertyPath().toString().equals("lc.selectedEquipment[0].width")));
+  }
 
-        LCDTO lc = new LCDTO();
-        lc.setSelectedEquipment(List.of(equipment));
+  @Test
+  void project_shouldValidateNestedAlsControlModuleEquipment() {
+    EquipmentDTO equipment = new EquipmentDTO();
+    equipment.setWidth(-1);
 
-        ALSDTO als = new ALSDTO();
-        als.setLC(lc);
+    LCDTO lc = new LCDTO();
+    lc.setSelectedEquipment(List.of(equipment));
 
-        ProjectDTO project = new ProjectDTO();
-        project.setAlsList(List.of(als));
+    ALSDTO als = new ALSDTO();
+    als.setLC(lc);
 
-        assertTrue(validator.validate(project).stream()
-                .anyMatch(error -> error.getPropertyPath().toString()
+    ProjectDTO project = new ProjectDTO();
+    project.setAlsList(List.of(als));
+
+    assertTrue(
+        validator.validate(project).stream()
+            .anyMatch(
+                error ->
+                    error
+                        .getPropertyPath()
+                        .toString()
                         .equals("alsList[0].lc.selectedEquipment[0].width")));
-    }
+  }
 
-    @Test
-    void als_shouldRejectNonPositiveGeometry() {
-        ALSDTO dto = new ALSDTO();
-        dto.setHeight(0);
-        assertInvalid(dto, "height");
-    }
+  @Test
+  void als_shouldRejectNonPositiveGeometry() {
+    ALSDTO dto = new ALSDTO();
+    dto.setHeight(0);
+    assertInvalid(dto, "height");
+  }
 
-    @Test
-    void lc_shouldRejectNonPositiveGeometry() {
-        LCDTO dto = new LCDTO();
-        dto.setWidth(-1);
-        assertInvalid(dto, "width");
-    }
+  @Test
+  void lc_shouldRejectNonPositiveGeometry() {
+    LCDTO dto = new LCDTO();
+    dto.setWidth(-1);
+    assertInvalid(dto, "width");
+  }
 
-    @Test
-    void lb_shouldRejectNonPositiveGeometry() {
-        LBDTO dto = new LBDTO();
-        dto.setDoorThickness(0);
-        assertInvalid(dto, "doorThickness");
-    }
+  @Test
+  void lb_shouldRejectNonPositiveGeometry() {
+    LBDTO dto = new LBDTO();
+    dto.setDoorThickness(0);
+    assertInvalid(dto, "doorThickness");
+  }
 
-    @Test
-    void lbc_shouldRejectNonPositiveGeometry() {
-        LBCDTO dto = new LBCDTO();
-        dto.setCountCells(0);
-        assertInvalid(dto, "countCells");
-    }
+  @Test
+  void lbc_shouldRejectNonPositiveGeometry() {
+    LBCDTO dto = new LBCDTO();
+    dto.setCountCells(0);
+    assertInvalid(dto, "countCells");
+  }
 
-    @Test
-    void registration_shouldReturnSingleLocalizedViolationForMissingFields() {
-        RegistrationDTO dto = new RegistrationDTO();
-        var violations = validator.validate(dto);
+  @Test
+  void registration_shouldReturnSingleLocalizedViolationForMissingFields() {
+    RegistrationDTO dto = new RegistrationDTO();
+    var violations = validator.validate(dto);
 
-        var firstNameViolations = violations.stream()
-                .filter(error -> error.getPropertyPath().toString().equals("firstName"))
-                .toList();
-        assertEquals(1, firstNameViolations.size());
-        assertEquals("Укажите имя", firstNameViolations.get(0).getMessage());
+    var firstNameViolations =
+        violations.stream()
+            .filter(error -> error.getPropertyPath().toString().equals("firstName"))
+            .toList();
+    assertEquals(1, firstNameViolations.size());
+    assertEquals("Укажите имя", firstNameViolations.get(0).getMessage());
 
-        var emailViolations = violations.stream()
-                .filter(error -> error.getPropertyPath().toString().equals("email"))
-                .toList();
-        assertEquals(1, emailViolations.size());
-        assertEquals("Укажите адрес электронной почты", emailViolations.get(0).getMessage());
-    }
+    var emailViolations =
+        violations.stream()
+            .filter(error -> error.getPropertyPath().toString().equals("email"))
+            .toList();
+    assertEquals(1, emailViolations.size());
+    assertEquals("Укажите адрес электронной почты", emailViolations.get(0).getMessage());
+  }
 
-    @Test
-    void project_shouldRequireNameAndCompany() {
-        ProjectDTO dto = new ProjectDTO();
+  @Test
+  void project_shouldRequireNameAndCompany() {
+    ProjectDTO dto = new ProjectDTO();
 
-        assertTrue(validator.validate(dto).stream()
-                .anyMatch(error -> error.getPropertyPath().toString().equals("name")));
-        assertTrue(validator.validate(dto).stream()
-                .anyMatch(error -> error.getPropertyPath().toString().equals("company")));
-    }
+    assertTrue(
+        validator.validate(dto).stream()
+            .anyMatch(error -> error.getPropertyPath().toString().equals("name")));
+    assertTrue(
+        validator.validate(dto).stream()
+            .anyMatch(error -> error.getPropertyPath().toString().equals("company")));
+  }
 
-    @Test
-    void alsModuleOrder_shouldRejectUnknownModuleTypeAndNegativeIndex() {
-        ALSModuleOrderDTO order = new ALSModuleOrderDTO("UNKNOWN", -1);
+  @Test
+  void alsModuleOrder_shouldRejectUnknownModuleTypeAndNegativeIndex() {
+    ALSModuleOrderDTO order = new ALSModuleOrderDTO("UNKNOWN", -1);
 
-        assertTrue(validator.validate(order).stream()
-                .anyMatch(error -> error.getPropertyPath().toString().equals("type")));
-        assertTrue(validator.validate(order).stream()
-                .anyMatch(error -> error.getPropertyPath().toString().equals("index")));
+    assertTrue(
+        validator.validate(order).stream()
+            .anyMatch(error -> error.getPropertyPath().toString().equals("type")));
+    assertTrue(
+        validator.validate(order).stream()
+            .anyMatch(error -> error.getPropertyPath().toString().equals("index")));
 
-        ALSModuleOrderDTO missingIndex = new ALSModuleOrderDTO();
-        missingIndex.setType("LB");
-        var indexViolations = validator.validate(missingIndex).stream()
-                .filter(error -> error.getPropertyPath().toString().equals("index"))
-                .toList();
-        assertEquals(1, indexViolations.size());
-        assertEquals("Укажите индекс модуля", indexViolations.get(0).getMessage());
-    }
+    ALSModuleOrderDTO missingIndex = new ALSModuleOrderDTO();
+    missingIndex.setType("LB");
+    var indexViolations =
+        validator.validate(missingIndex).stream()
+            .filter(error -> error.getPropertyPath().toString().equals("index"))
+            .toList();
+    assertEquals(1, indexViolations.size());
+    assertEquals("Укажите индекс модуля", indexViolations.get(0).getMessage());
+  }
 
-    @Test
-    void project_shouldCascadeGeometryValidationToStorageModules() {
-        LBDTO lb = new LBDTO();
-        lb.setWidth(0);
-        ALSDTO als = new ALSDTO();
-        als.setLbList(List.of(lb));
-        ProjectDTO project = new ProjectDTO();
-        project.setAlsList(List.of(als));
+  @Test
+  void project_shouldCascadeGeometryValidationToStorageModules() {
+    LBDTO lb = new LBDTO();
+    lb.setWidth(0);
+    ALSDTO als = new ALSDTO();
+    als.setLbList(List.of(lb));
+    ProjectDTO project = new ProjectDTO();
+    project.setAlsList(List.of(als));
 
-        assertTrue(validator.validate(project).stream()
-                .anyMatch(error -> error.getPropertyPath().toString()
-                        .equals("alsList[0].lbList[0].width")));
-    }
+    assertTrue(
+        validator.validate(project).stream()
+            .anyMatch(
+                error -> error.getPropertyPath().toString().equals("alsList[0].lbList[0].width")));
+  }
 
-    private static void assertInvalid(Object dto, String property) {
-        assertTrue(validator.validate(dto).stream()
-                .anyMatch(error -> error.getPropertyPath().toString().equals(property)));
-    }
-
+  private static void assertInvalid(Object dto, String property) {
+    assertTrue(
+        validator.validate(dto).stream()
+            .anyMatch(error -> error.getPropertyPath().toString().equals(property)));
+  }
 }

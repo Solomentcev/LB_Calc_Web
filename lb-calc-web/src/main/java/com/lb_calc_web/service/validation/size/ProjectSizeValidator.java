@@ -3,73 +3,63 @@ package com.lb_calc_web.service.validation.size;
 import com.lb_calc_web.domain.model.ALS;
 import com.lb_calc_web.domain.model.Project;
 import com.lb_calc_web.service.validation.ValidationResult;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-
-/**
- * Проверяет геометрическую корректность доменного проекта и входящих в него ALS.
- */
+/** Проверяет геометрическую корректность доменного проекта и входящих в него ALS. */
 @Component
 public class ProjectSizeValidator {
 
-    private static final Logger logger =
-            LoggerFactory.getLogger(ProjectSizeValidator.class);
+  private static final Logger logger = LoggerFactory.getLogger(ProjectSizeValidator.class);
 
-    private final ALSSizeValidator alsValidator;
+  private final ALSSizeValidator alsValidator;
 
-    public ProjectSizeValidator(ALSSizeValidator alsValidator) {
-        this.alsValidator = alsValidator;
+  public ProjectSizeValidator(ALSSizeValidator alsValidator) {
+    this.alsValidator = alsValidator;
+  }
+
+  /**
+   * Проверяет все уникальные конфигурации ALS, входящие в доменный проект.
+   *
+   * <p>Количество экземпляров не влияет на геометрическую корректность конфигурации, поэтому каждая
+   * уникальная ALS проверяется один раз.
+   */
+  public List<ValidationResult> validateProject(Project project) {
+    List<ValidationResult> results = new ArrayList<>();
+
+    if (project == null) {
+      ValidationResult invalid = new ValidationResult("Project", null);
+      invalid.addError("project", "Проект не задан", null, null, null);
+      results.add(invalid);
+      return results;
     }
 
-    /**
-     * Проверяет все уникальные конфигурации ALS, входящие в доменный проект.
-     *
-     * <p>Количество экземпляров не влияет на геометрическую корректность
-     * конфигурации, поэтому каждая уникальная ALS проверяется один раз.</p>
-     */
-    public List<ValidationResult> validateProject(Project project) {
-        List<ValidationResult> results = new ArrayList<>();
+    Map<ALS, Integer> configurations = project.getQuantityALS();
 
-        if (project == null) {
-            ValidationResult invalid = new ValidationResult("Project", null);
-            invalid.addError("project", "Проект не задан",
-                    null, null, null);
-            results.add(invalid);
-            return results;
-        }
+    logger.debug(
+        "Валидация доменного проекта. Уникальных конфигураций ALS: {}", configurations.size());
 
-        Map<ALS, Integer> configurations = project.getQuantityALS();
+    for (ALS als : configurations.keySet()) {
 
-        logger.debug(
-                "Валидация доменного проекта. Уникальных конфигураций ALS: {}",
-                configurations.size()
-        );
+      if (als == null) {
+        ValidationResult invalid = new ValidationResult("ALS", null);
+        invalid.addError("als", "Проект содержит пустую конфигурацию ALS", null, null, null);
+        results.add(invalid);
+        continue;
+      }
 
-        for (ALS als : configurations.keySet()) {
-
-            if (als == null) {
-                ValidationResult invalid = new ValidationResult("ALS", null);
-                invalid.addError("als",
-                        "Проект содержит пустую конфигурацию ALS",
-                        null, null, null);
-                results.add(invalid);
-                continue;
-            }
-
-            results.addAll(alsValidator.deepValidateALS(als));
-        }
-
-        logger.debug(
-                "Валидация доменного проекта завершена. Всего результатов: {}. Ошибок: {}",
-                results.size(),
-                results.stream().filter(result -> !result.isValid()).count()
-        );
-
-        return results;
+      results.addAll(alsValidator.deepValidateALS(als));
     }
+
+    logger.debug(
+        "Валидация доменного проекта завершена. Всего результатов: {}. Ошибок: {}",
+        results.size(),
+        results.stream().filter(result -> !result.isValid()).count());
+
+    return results;
+  }
 }
