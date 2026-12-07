@@ -83,7 +83,19 @@ class BusinessRestControllerContractTest {
         "/api/v1/alss",
         """
         {"height":0,"width":500,"depth":500,"upperFrame":50,
-         "bottomFrame":50,"countCells":3,"colorBody":"Gray","colorDoor":"White","lbList":[]}
+         "bottomFrame":50,"countCells":3,"colorBody":"Gray","colorDoor":"White","lbList":[],
+         "lc":{"height":1940,"width":300,"depth":500,"upperFrame":50,"bottomFrame":50,
+         "colorBody":"Gray","colorDoor":"White"}}
+        """);
+  }
+
+  @Test
+  void als_shouldReturn400WhenControlModuleIsMissing() throws Exception {
+    assertInvalid(
+        "/api/v1/alss",
+        """
+        {"height":1940,"depth":500,"upperFrame":50,"bottomFrame":50,
+         "colorBody":"Gray","colorDoor":"White","lbList":[]}
         """);
   }
 

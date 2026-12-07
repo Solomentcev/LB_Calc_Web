@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
@@ -276,6 +277,14 @@ public class ALSDTO {
 
   public void setLBC(LBCDTO lbc) {
     this.lbc = lbc;
+  }
+
+  /** Проверяет, что ALS содержит ровно один управляющий модуль: LC или LBC. */
+  @AssertTrue(message = "Укажите ровно один управляющий модуль: LC или LBC")
+  @JsonIgnore
+  @Schema(hidden = true)
+  public boolean isControlModuleSpecifiedExactlyOnce() {
+    return (lc == null) != (lbc == null);
   }
 
   public FunctionalConfigurationDTO getFunctionalConfiguration() {

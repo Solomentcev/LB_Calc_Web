@@ -73,6 +73,7 @@ public final class CatalogSpecifications {
       case RFID -> field = "accessRfid";
       case BAR_CODE -> field = "accessBarCode";
       case QR_CODE -> field = "accessQrCode";
+      default -> throw new IllegalArgumentException("Неизвестное назначение доступа: " + value);
     }
     return (root, query, builder) -> builder.isTrue(root.<Boolean>get(field));
   }

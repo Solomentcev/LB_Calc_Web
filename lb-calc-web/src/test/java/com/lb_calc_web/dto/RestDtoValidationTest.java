@@ -85,6 +85,26 @@ class RestDtoValidationTest {
   }
 
   @Test
+  void als_shouldRequireExactlyOneControlModule() {
+    ALSDTO dto = new ALSDTO();
+
+    assertTrue(hasControlModuleValidationError(dto));
+
+    dto.setLC(new LCDTO());
+    assertTrue(!hasControlModuleValidationError(dto));
+
+    dto.setLBC(new LBCDTO());
+    assertTrue(hasControlModuleValidationError(dto));
+  }
+
+  private boolean hasControlModuleValidationError(ALSDTO dto) {
+    return validator.validate(dto).stream()
+        .anyMatch(
+            error ->
+                error.getPropertyPath().toString().equals("controlModuleSpecifiedExactlyOnce"));
+  }
+
+  @Test
   void als_shouldRejectNonPositiveGeometry() {
     ALSDTO dto = new ALSDTO();
     dto.setHeight(0);

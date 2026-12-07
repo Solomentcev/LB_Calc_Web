@@ -130,7 +130,7 @@ public final class ALSDtoMapper {
         && dto.getPositionControlModule() != null
         && !dto.getPositionControlModule().isBlank()
         && !domain.getPositionControlModule().name().equals(dto.getPositionControlModule())) {
-      throw new IllegalStateException(
+      throw new IllegalArgumentException(
           "positionControlModule не соответствует физическому порядку moduleOrder");
     }
     return domain;
@@ -227,6 +227,9 @@ public final class ALSDtoMapper {
         }
         index = modules.size() / 2;
       }
+      default ->
+          throw new IllegalArgumentException(
+              "Неизвестное положение управляющего модуля: " + controlPosition);
     }
     modules.add(index, controlModule);
     return modules;

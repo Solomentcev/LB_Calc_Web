@@ -432,6 +432,9 @@ public class ALS {
               int rightCount = candidate.modules.size() - controlIndex - 1;
               insertionIndex = leftCount < rightCount ? controlIndex : controlIndex + 1;
             }
+            default ->
+                throw new IllegalArgumentException(
+                    "Неизвестное положение управляющего модуля: " + position);
           }
 
           candidate.modules.add(insertionIndex, moduleCopy);
