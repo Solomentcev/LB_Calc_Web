@@ -8,7 +8,7 @@ import com.lb_calc_web.domain.model.Employee;
 import com.lb_calc_web.domain.model.LB;
 import com.lb_calc_web.domain.model.LBC;
 import com.lb_calc_web.domain.model.LC;
-import com.lb_calc_web.domain.model.Module;
+import Module;
 import com.lb_calc_web.domain.model.Project;
 import com.lb_calc_web.entity.ALSEntity;
 import com.lb_calc_web.entity.EmployeeEntity;
@@ -25,11 +25,11 @@ import com.lb_calc_web.service.validation.size.SizeValidator;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.LinkedHashMap;
+import LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.NoSuchElementException;
+import NoSuchElementException;
 import java.util.Objects;
 import java.util.Set;
 import org.slf4j.Logger;
@@ -273,7 +273,7 @@ public class ProjectService {
           ALS candidate = configuration.copy();
           ALS persisted = candidate.getId() == null ? null : persistedById.get(candidate.getId());
           if (candidate.getId() != null && persisted == null) {
-            throw new java.util.NoSuchElementException(
+            throw new NoSuchElementException(
                 "ALS с id=" + candidate.getId() + " не найдена");
           }
           if (persisted == null) {
@@ -318,7 +318,7 @@ public class ProjectService {
             ? List.of()
             : alsService.savePreparedALSBatch(newConfigurations);
 
-    Map<ALS, Integer> savedConfigurations = new java.util.LinkedHashMap<>();
+    Map<ALS, Integer> savedConfigurations = new LinkedHashMap<>();
     int savedIndex = 0;
     for (int index = 0; index < entries.size(); index++) {
       Map.Entry<ALS, Integer> entry = entries.get(index);
@@ -452,7 +452,7 @@ public class ProjectService {
         controlModuleId);
 
     Objects.requireNonNull(replacement, "Модуль управления не должен быть null");
-    if (!(replacement instanceof com.lb_calc_web.domain.model.Module replacementModule)) {
+    if (!(replacement instanceof Module replacementModule)) {
       throw new IllegalArgumentException("Управляющий модуль должен быть модулем ALS");
     }
 
@@ -702,7 +702,7 @@ public class ProjectService {
       Long projectId,
       Long alsId,
       Long moduleInstanceId,
-      com.lb_calc_web.domain.model.Module replacement) {
+      Module replacement) {
     logger.debug(
         "Проверка замены модуля без сохранения: projectId={}, alsId={}, instanceId={}",
         projectId,

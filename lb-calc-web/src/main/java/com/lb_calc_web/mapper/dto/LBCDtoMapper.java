@@ -87,6 +87,6 @@ public final class LBCDtoMapper {
   public static List<LBCDTO> toDtoList(List<LBC> domains) {
     return domains == null
         ? List.of()
-        : domains.stream().map(domain -> LBCDtoMapper.toDto(domain, null)).toList();
+        : domains.stream().map(domain -> toDto(domain, null)).toList();
   }
 }

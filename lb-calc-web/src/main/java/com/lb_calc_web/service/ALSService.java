@@ -20,7 +20,7 @@ import com.lb_calc_web.repository.LBRepository;
 import com.lb_calc_web.repository.LCRepository;
 import com.lb_calc_web.repository.ProjectALSRepository;
 import com.lb_calc_web.repository.specification.CatalogSpecifications;
-import com.lb_calc_web.service.validation.ValidationResult;
+import ValidationResult;
 import com.lb_calc_web.service.validation.ValidationSizeException;
 import com.lb_calc_web.service.validation.size.SizeValidator;
 import java.util.ArrayList;
@@ -862,7 +862,7 @@ public class ALSService {
             .flatMap(result -> result.getErrors().stream())
             .toList();
     if (!errors.isEmpty()) {
-      var result = new com.lb_calc_web.service.validation.ValidationResult("ALS", null);
+      var result = new ValidationResult("ALS", null);
       errors.forEach(result::addError);
       throw new ValidationSizeException(result);
     }
