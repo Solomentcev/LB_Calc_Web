@@ -1,15 +1,16 @@
 package com.lb_calc_web;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+/** Проверяет доступность приложения и ключевые контракты сгенерированной OpenAPI-спецификации. */
 @SpringBootTest
 @AutoConfigureMockMvc
 class LbCalcWebApplicationTests {
@@ -22,17 +23,45 @@ class LbCalcWebApplicationTests {
     }
 
     @Test
-    void openApi_shouldExposeSuccessfulAndCommonErrorResponses() throws Exception {
+    void openApi_shouldDescribeActualSuccessAndErrorResponses() throws Exception {
         mockMvc.perform(get("/v3/api-docs"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.paths['/api/v1/equipment'].post.responses['201']").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/equipment'].post.responses['400']").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/equipment'].post.responses['401']").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/equipment'].post.responses['403']").exists())
-                .andExpect(jsonPath("$.paths['/api/v1/equipment'].post.responses['404']").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/equipment'].post.responses['404']").doesNotExist())
                 .andExpect(jsonPath("$.paths['/api/v1/equipment'].post.responses['405']").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/equipment'].post.responses['409']").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/equipment'].post.responses['415']").exists())
-                .andExpect(jsonPath("$.paths['/api/v1/equipment'].post.responses['500']").exists());
+                .andExpect(jsonPath("$.paths['/api/v1/equipment'].post.responses['500']").exists())
+                .andExpect(jsonPath("$['paths']['/api/v1/equipment/{id}'].get.responses['404']").exists());
+    }
+
+    @Test
+    void openApi_shouldExposeReusableErrorSchemaAndExample() throws Exception {
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.components.responses.BadRequest.content['application/json'].schema.$ref")
+                        .value("#/components/schemas/ApiErrorResponse"))
+                .andExpect(jsonPath("$.components.schemas.ApiErrorResponse.properties.status").exists())
+                .andExpect(jsonPath("$.components.schemas.ApiErrorResponse.properties.message").exists())
+                .andExpect(jsonPath("$.components.schemas.ApiErrorResponse.properties.errors").exists())
+                .andExpect(jsonPath("$.components.schemas.ApiErrorResponse.properties.timestamp.format")
+                        .value("date"))
+                .andExpect(jsonPath("$.components.responses.BadRequest.content['application/json'].examples.example")
+                        .exists());
+    }
+
+    @Test
+    void openApi_shouldDocumentRequestBodyAndJwtSecurity() throws Exception {
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.paths['/api/v1/login'].post.requestBody.required").value(true))
+                .andExpect(jsonPath("$.paths['/api/v1/login'].post.requestBody.content['application/json'].schema.$ref")
+                        .value("#/components/schemas/LoginRequest"))
+                .andExpect(jsonPath("$.paths['/api/v1/employees'].get.security[0].bearerAuth").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/equipment'].get.security[0].bearerAuth").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/login'].post.security").doesNotExist());
     }
 }
