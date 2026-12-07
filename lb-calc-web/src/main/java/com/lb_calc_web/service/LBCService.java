@@ -9,6 +9,7 @@ import com.lb_calc_web.domain.model.LBC;
 import com.lb_calc_web.entity.LBCEntity;
 import com.lb_calc_web.entity.EquipmentEntity;
 import com.lb_calc_web.mapper.entity.LBCEntityMapper;
+import com.lb_calc_web.mapper.entity.EquipmentEntityMapper;
 import com.lb_calc_web.repository.EquipmentRepository;
 import com.lb_calc_web.repository.LBCRepository;
 import com.lb_calc_web.repository.specification.CatalogSpecifications;
@@ -279,7 +280,8 @@ public class LBCService {
             return LBCEntityMapper.toDomain(duplicate.get(), sizeBounds);
         }
 
-        Map<Long, EquipmentEntity> equipmentEntities = resolveEquipmentEntities(domain);
+        Map<Long, EquipmentEntity> equipmentEntities = EquipmentEntityMapper.toEntityReferences(
+                domain.getControlConfiguration().getEquipment().keySet(), equipmentRepository::getReferenceById);
         LBCEntity entity;
         if (existing.isPresent()) {
             entity = existing.get();
@@ -294,21 +296,6 @@ public class LBCService {
     
     }
 
-
-    /** Возвращает ссылки на выбранные модели оборудования без повторной загрузки каталога. */
-    private Map<Long, EquipmentEntity> resolveEquipmentEntities(LBC domain) {
-        logger.debug("Разрешение моделей оборудования LBC: id={}", domain == null ? null : domain.getId());
-        java.util.Set<Long> equipmentIds = domain.getControlConfiguration().getEquipment().keySet().stream()
-                .map(com.lb_calc_web.domain.equipment.Equipment::getId)
-                .collect(java.util.stream.Collectors.toCollection(java.util.LinkedHashSet::new));
-        if (equipmentIds.contains(null)) {
-            throw new IllegalStateException("У выбранной модели оборудования отсутствует идентификатор");
-        }
-
-        Map<Long, EquipmentEntity> resolved = new java.util.LinkedHashMap<>();
-        equipmentIds.forEach(id -> resolved.put(id, equipmentRepository.getReferenceById(id)));
-        return resolved;
-    }
 
     /** Удаляет LBC, если он не используется ни в одной конфигурации ALS. */
     @Transactional
