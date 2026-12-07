@@ -10,6 +10,11 @@ public class UserEvent {
   /** Создаёт пустое событие для десериализации сообщения Kafka. */
   public UserEvent() {}
 
+  /** Создаёт событие пользователя с типом, идентификатором и адресом.
+   * @param type тип события
+   * @param userId идентификатор пользователя
+   * @param email адрес электронной почты пользователя
+   */
   public UserEvent(UserEventType type, Long userId, String email) {
     this.type = type;
     this.userId = userId;
