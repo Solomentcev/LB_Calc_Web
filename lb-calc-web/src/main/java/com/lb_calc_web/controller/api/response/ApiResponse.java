@@ -90,12 +90,23 @@ public final class ApiResponse<T> {
     return r;
   }
 
+  /** Создаёт успешный ответ с указанными данными.
+   * @param data данные ответа
+   * @param <T> тип данных ответа
+   * @return успешный ответ
+   */
   public static <T> ApiResponse<T> success(T data) {
     ApiResponse<T> r = base("success");
     r.data = data;
     return r;
   }
 
+  /** Создаёт успешный ответ с сообщением и данными.
+   * @param message описание результата
+   * @param data данные ответа
+   * @param <T> тип данных ответа
+   * @return успешный ответ
+   */
   public static <T> ApiResponse<T> success(String message, T data) {
     ApiResponse<T> r = base("success");
     r.message = message;
@@ -103,36 +114,65 @@ public final class ApiResponse<T> {
     return r;
   }
 
+  /** Создаёт успешный ответ с сообщением без полезной нагрузки.
+   * @param message описание результата
+   * @param <T> тип данных ответа
+   * @return успешный ответ
+   */
   public static <T> ApiResponse<T> success(String message) {
     ApiResponse<T> r = base("success");
     r.message = message;
     return r;
   }
 
+  /** Создаёт ответ об ошибке с описанием.
+   * @param message описание ошибки
+   * @return ответ об ошибке
+   */
   public static ApiResponse<Void> error(String message) {
     ApiResponse<Void> r = base("error");
     r.message = message;
     return r;
   }
 
+  /** Создаёт ответ об ошибке с дополнительными данными.
+   * @param data данные ответа
+   * @param <T> тип данных ответа
+   * @return ответ об ошибке
+   */
   public static <T> ApiResponse<T> error(T data) {
     ApiResponse<T> r = base("error");
     r.data = data;
     return r;
   }
 
+  /** Создаёт ответ об ошибке со списком ошибок валидации.
+   * @param errors список сообщений об ошибках
+   * @return ответ с ошибками валидации
+   */
   public static ApiResponse<Void> error(List<String> errors) {
     ApiResponse<Void> r = base("error");
     r.setErrors(errors);
     return r;
   }
 
+  /** Создаёт ответ об ошибке с общим сообщением и деталями валидации.
+   * @param message общее описание ошибки
+   * @param errors список сообщений об ошибках
+   * @return ответ с сообщением и деталями ошибки
+   */
   public static ApiResponse<Void> error(String message, List<String> errors) {
     ApiResponse<Void> r = error(message);
     r.setErrors(errors);
     return r;
   }
 
+  /** Создаёт ответ об ошибке с сообщением и данными.
+   * @param message описание ошибки
+   * @param data данные ответа
+   * @param <T> тип данных ответа
+   * @return ответ об ошибке
+   */
   public static <T> ApiResponse<T> error(String message, T data) {
     ApiResponse<T> r = base("error");
     r.message = message;
