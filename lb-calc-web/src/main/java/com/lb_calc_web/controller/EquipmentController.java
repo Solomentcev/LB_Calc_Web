@@ -32,6 +32,10 @@ public class EquipmentController {
 
   private final EquipmentService equipmentService;
 
+  /** Создаёт контроллер каталога оборудования.
+   *
+   * @param equipmentService сервис управления оборудованием
+   */
   public EquipmentController(EquipmentService equipmentService) {
     this.equipmentService = equipmentService;
   }
@@ -149,11 +153,13 @@ public class EquipmentController {
     return List.of(EquipmentFunctionalType.values());
   }
 
+  /** Возвращает категории оборудования для формы каталога. */
   @ModelAttribute("categories")
   public List<EquipmentCategory> categories() {
     return List.of(EquipmentCategory.values());
   }
 
+  /** Возвращает уникальные назначения, поддерживаемые каталогом оборудования. */
   @ModelAttribute("purposes")
   public List<String> purposes() {
     return Arrays.stream(EquipmentFunctionalType.values())
