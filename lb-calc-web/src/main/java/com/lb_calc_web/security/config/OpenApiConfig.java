@@ -724,6 +724,14 @@ public class OpenApiConfig {
       case "GET /api/v1/alss/{id}" -> "Возвращает сохранённую конфигурацию ALS по идентификатору.";
       case "PUT /api/v1/alss/{id}" -> "Обновляет сохранённую конфигурацию ALS.";
       case "DELETE /api/v1/alss/{id}" -> "Удаляет конфигурацию ALS по идентификатору.";
+      case "GET /api/v1/alss/{alsId}/lb/{lbId}" ->
+          "Возвращает модуль хранения LB, входящий в указанную конфигурацию ALS.";
+      case "PUT /api/v1/alss/{alsId}/lb/{lbId}" ->
+          "Обновляет выбранный экземпляр модуля хранения LB в конфигурации ALS.";
+      case "GET /api/v1/alss/{alsId}/lc/{lcId}" ->
+          "Возвращает управляющий модуль LC, входящий в указанную конфигурацию ALS.";
+      case "PUT /api/v1/alss/{alsId}/lc/{lcId}" ->
+          "Обновляет управляющий модуль LC в конфигурации ALS.";
       case "GET /api/v1/alss/{alsId}/lbc/{lbcId}" ->
           "Возвращает модуль LBC, входящий в указанную конфигурацию ALS.";
       case "PUT /api/v1/alss/{alsId}/lbc/{lbcId}" ->
