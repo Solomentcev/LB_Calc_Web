@@ -29,43 +29,43 @@ public class RegistrationDTO {
     @Schema(description = "Повтор пароля. Должен совпадать с password.", example = "StrongPassword123", requiredMode = Schema.RequiredMode.REQUIRED, accessMode = Schema.AccessMode.WRITE_ONLY)
     private String confirmPassword;
 
-    public @NotBlank String getFirstName() {
+    public String getFirstName() {
         return firstName;
     }
 
-    public void setFirstName(@NotBlank String firstName) {
+    public void setFirstName(String firstName) {
         this.firstName = firstName;
     }
 
-    public @NotBlank @Size(max = 20) String getLastName() {
+    public String getLastName() {
         return lastName;
     }
 
-    public void setLastName(@NotBlank @Size(max = 20) String lastName) {
+    public void setLastName(String lastName) {
         this.lastName = lastName;
     }
 
-    public @NotBlank @Size(max = 50) @Email String getEmail() {
+    public String getEmail() {
         return email;
     }
 
-    public void setEmail(@NotBlank @Size(max = 50) @Email String email) {
+    public void setEmail(String email) {
         this.email = email;
     }
 
-    public @NotBlank @Size(max = 120) String getPassword() {
+    public String getPassword() {
         return password;
     }
 
-    public void setPassword(@NotBlank @Size(max = 120) String password) {
+    public void setPassword(String password) {
         this.password = password;
     }
 
-    public @NotBlank @Size(max = 120) String getConfirmPassword() {
+    public String getConfirmPassword() {
         return confirmPassword;
     }
 
-    public void setConfirmPassword(@NotBlank @Size(max = 120) String confirmPassword) {
+    public void setConfirmPassword(String confirmPassword) {
         this.confirmPassword = confirmPassword;
     }
 }
