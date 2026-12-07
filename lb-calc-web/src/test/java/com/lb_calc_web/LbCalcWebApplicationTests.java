@@ -110,6 +110,58 @@ class LbCalcWebApplicationTests {
     }
 
     @Test
+    void openApi_shouldContainOnlyResolvableReferencesAndValidRequiredFields() throws Exception {
+        String response = mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        JsonNode specification = objectMapper.readTree(response);
+
+        assertReferencesResolve(specification, specification, "OpenAPI");
+
+        JsonNode schemas = specification.path("components").path("schemas");
+        Iterator<Map.Entry<String, JsonNode>> schemaIterator = schemas.fields();
+        while (schemaIterator.hasNext()) {
+            Map.Entry<String, JsonNode> schemaEntry = schemaIterator.next();
+            JsonNode requiredFields = schemaEntry.getValue().path("required");
+            JsonNode properties = schemaEntry.getValue().path("properties");
+
+            if (!requiredFields.isArray()) {
+                continue;
+            }
+
+            for (JsonNode requiredField : requiredFields) {
+                assertTrue(properties.has(requiredField.asText()),
+                        schemaEntry.getKey() + ": обязательное поле "
+                                + requiredField.asText() + " отсутствует в properties");
+            }
+        }
+    }
+
+    private void assertReferencesResolve(JsonNode node, JsonNode specification, String context) {
+        if (node.isObject()) {
+            JsonNode reference = node.get("$ref");
+            if (reference != null && reference.isTextual()
+                    && reference.asText().startsWith("#/")) {
+                assertTrue(!specification.at(reference.asText().substring(1)).isMissingNode(),
+                        context + ": неразрешимая ссылка " + reference.asText());
+            }
+
+            Iterator<Map.Entry<String, JsonNode>> fields = node.fields();
+            while (fields.hasNext()) {
+                Map.Entry<String, JsonNode> field = fields.next();
+                assertReferencesResolve(field.getValue(), specification,
+                        context + "." + field.getKey());
+            }
+        } else if (node.isArray()) {
+            for (JsonNode element : node) {
+                assertReferencesResolve(element, specification, context);
+            }
+        }
+    }
+
+    @Test
     void openApi_shouldDocumentRequestBodyAndJwtSecurity() throws Exception {
         mockMvc.perform(get("/v3/api-docs"))
                 .andExpect(status().isOk())
