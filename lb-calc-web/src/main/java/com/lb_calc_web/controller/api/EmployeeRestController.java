@@ -42,6 +42,7 @@ public class EmployeeRestController {
   private final AuthService authService;
 
   /** Создаёт REST-контроллер управления сотрудниками.
+   *
    * @param employeeService сервис сотрудников
    * @param authService сервис управления аутентификацией и паролями
    */
