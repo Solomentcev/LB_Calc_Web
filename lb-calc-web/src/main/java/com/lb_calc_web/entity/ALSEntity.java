@@ -7,7 +7,7 @@ import com.lb_calc_web.domain.equipment.PaymentPurpose;
 import com.lb_calc_web.domain.equipment.PrinterPurpose;
 import jakarta.persistence.*;
 import java.util.ArrayList;
-import Collections;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
