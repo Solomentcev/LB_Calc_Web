@@ -19,6 +19,7 @@ public class ProfileDTO {
       example = "Иван",
       requiredMode = Schema.RequiredMode.REQUIRED)
   @NotBlank(message = "Укажите имя")
+  @Size(max = 255, message = "Имя не должно превышать 255 символов")
   private String firstName;
 
   @Schema(
