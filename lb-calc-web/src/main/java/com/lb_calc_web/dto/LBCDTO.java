@@ -49,13 +49,10 @@ public class LBCDTO {
     @Positive(message = "countCells должен быть больше нуля")
     private int countCells;
 
-    @Schema(description = "Высота ячейки хранения, мм.")
     @Schema(description = "Расчётная высота ячейки хранения, мм.", accessMode = Schema.AccessMode.READ_ONLY)
     private double heightCell;
-    @Schema(description = "Ширина ячейки хранения, мм.")
     @Schema(description = "Расчётная ширина ячейки хранения, мм.", accessMode = Schema.AccessMode.READ_ONLY)
     private int widthCell;
-    @Schema(description = "Глубина ячейки хранения, мм.")
     @Schema(description = "Расчётная глубина ячейки хранения, мм.", accessMode = Schema.AccessMode.READ_ONLY)
     private int depthCell;
 
