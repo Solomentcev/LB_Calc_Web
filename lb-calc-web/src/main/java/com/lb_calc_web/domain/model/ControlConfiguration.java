@@ -83,6 +83,16 @@ public class ControlConfiguration {
 
 
     /**
+     * Проверяет, можно ли восстановить прежний состав оборудования для этой конфигурации.
+     */
+    public boolean canReuseEquipmentFrom(ControlConfiguration fallback) {
+        return fallback != null
+                && (equals(fallback)
+                || (equipment.isEmpty()
+                && functionalConfiguration.equals(fallback.functionalConfiguration)));
+    }
+
+    /**
      * Согласует функциональные назначения с каталогом и подбирает физические модели.
      * Уже выбранные совместимые модели и их количества сохраняются; системное оборудование
      * не затрагивается функциональными требованиями.
