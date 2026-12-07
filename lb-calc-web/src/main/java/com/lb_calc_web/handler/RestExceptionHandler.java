@@ -19,6 +19,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.validation.BindException;
+import org.springframework.web.HttpMediaTypeNotAcceptableException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -116,6 +117,13 @@ public class RestExceptionHandler {
   public ResponseEntity<ApiResponse<Void>> handleMethodNotSupported(
       HttpRequestMethodNotSupportedException exception) {
     return response(HttpStatus.METHOD_NOT_ALLOWED, "HTTP-метод не поддерживается");
+  }
+
+  /** Преобразует отсутствие приемлемого формата ответа в 406. */
+  @ExceptionHandler(HttpMediaTypeNotAcceptableException.class)
+  public ResponseEntity<ApiResponse<Void>> handleNotAcceptable(
+      HttpMediaTypeNotAcceptableException exception) {
+    return response(HttpStatus.NOT_ACCEPTABLE, "Формат ответа не поддерживается");
   }
 
   /** Преобразует неподдерживаемый формат содержимого запроса в 415. */
