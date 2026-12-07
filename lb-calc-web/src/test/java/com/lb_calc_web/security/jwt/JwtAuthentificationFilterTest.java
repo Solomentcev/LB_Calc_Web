@@ -5,9 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -114,7 +114,7 @@ class JwtAuthentificationFilterTest {
   @Test
   void validAccessCookie_shouldAuthenticatePrincipal() throws Exception {
     MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v1/projects");
-    MockHttpServletResponse response = new MockHttpServletResponse();
+    final MockHttpServletResponse response = new MockHttpServletResponse();
     request.setCookies(new Cookie("jwtAccess", "access-ok"));
 
     Claims accessClaims =
