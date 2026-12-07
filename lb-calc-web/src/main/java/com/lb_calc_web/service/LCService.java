@@ -44,6 +44,7 @@ public class LCService {
   private final EquipmentRepository equipmentRepository;
 
   /** Создаёт сервис управления доменными конфигурациями LC.
+   *
    * @param lcRepository репозиторий модулей LC
    * @param findOrCreateLockService сервис синхронизации операций создания
    * @param sizeValidator валидатор геометрии и комплектации
