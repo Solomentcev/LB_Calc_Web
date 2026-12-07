@@ -126,6 +126,9 @@ public class EquipmentEntity {
             functionalType, "Функциональный тип оборудования не должен быть null");
   }
 
+  /** Устанавливает назначение физической модели оборудования.
+   * @param purpose имя назначения, соответствующее функциональному типу
+   */
   public void setPurpose(String purpose) {
     if (purpose == null || purpose.isBlank()) {
       throw new IllegalArgumentException("Назначение оборудования не должно быть пустым");
