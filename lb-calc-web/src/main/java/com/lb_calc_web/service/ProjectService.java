@@ -304,7 +304,7 @@ public class ProjectService {
     Objects.requireNonNull(configurations, "Состав конфигураций проекта не должен быть null");
     logger.debug(
         "Сохранение конфигураций ALS проекта: count={}",
-        configurations == null ? null : configurations.size());
+        configurations.size());
 
     List<Map.Entry<ALS, Integer>> entries = configurations.entrySet().stream().toList();
     List<Boolean> requiresSave =

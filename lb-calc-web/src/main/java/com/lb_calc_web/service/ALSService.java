@@ -567,7 +567,7 @@ public class ALSService {
   public ALS prepareConfiguration(ALS existing, ALS restored) {
     logger.debug(
         "Подготовка конфигурации АКХ: existingId={}, restoredId={}",
-        existing.getId(),
+        existing == null ? null : existing.getId(),
         restored.getId());
     return prepareConfiguration(existing, restored, null);
   }
@@ -637,7 +637,7 @@ public class ALSService {
   private boolean canReuseFallback(ALS existing, ALS restored) {
     logger.debug(
         "Проверка возможности повторного использования комплектации: existingId={}, restoredId={}",
-        existing.getId(),
+        existing == null ? null : existing.getId(),
         restored.getId());
     if (existing == null) {
       return false;
