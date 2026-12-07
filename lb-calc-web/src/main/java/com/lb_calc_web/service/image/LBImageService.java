@@ -84,11 +84,11 @@ public final class LBImageService {
 
     g2d.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
 
-    int serviceZoneWidth = lb.getServiceZoneWidth();
+    final int serviceZoneWidth = lb.getServiceZoneWidth();
 
-    int shelfThickness = lb.getShelfThickness();
+    final int shelfThickness = lb.getShelfThickness();
 
-    boolean directionLeft = DirectionDoorOpening.LEFT == lb.getDirectionDoorOpening();
+    final boolean directionLeft = DirectionDoorOpening.LEFT == lb.getDirectionDoorOpening();
 
     // Двери
     g2d.setColor(new Color(lb.getColorDoor().getRgb()));
