@@ -112,6 +112,41 @@ class JwtAuthentificationFilterTest {
   }
 
   @Test
+  void bearerScheme_shouldBeCaseInsensitive() throws Exception {
+    MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v1/projects");
+    MockHttpServletResponse response = new MockHttpServletResponse();
+    request.addHeader("Authorization", "bearer access-ok");
+
+    Claims accessClaims =
+        claims("lowercase@test.local", "access", new Date(System.currentTimeMillis() + 60_000));
+    EmployeePrincipal principal = principal("lowercase@test.local");
+    when(jwtService.getAccessClaims("access-ok")).thenReturn(accessClaims);
+    when(jwtService.isAccess(accessClaims)).thenReturn(true);
+    when(employeeUserDetailsService.loadUserByUsername("lowercase@test.local"))
+        .thenReturn(principal);
+
+    filter.doFilter(request, response, chain);
+
+    assertSame(principal, SecurityContextHolder.getContext().getAuthentication().getPrincipal());
+    verify(chain).doFilter(request, response);
+  }
+
+  @Test
+  void publicAuthenticationEndpoints_shouldSkipJwtProcessing() throws Exception {
+    for (String uri : java.util.List.of("/api/v1/login", "/api/v1/registration")) {
+      MockHttpServletRequest request = new MockHttpServletRequest("POST", uri);
+      MockHttpServletResponse response = new MockHttpServletResponse();
+      request.addHeader("Authorization", "Bearer expired-access");
+      request.addHeader("Refresh-Token", "refresh-token");
+
+      filter.doFilter(request, response, chain);
+    }
+
+    verifyNoInteractions(authService, jwtService, employeeUserDetailsService);
+    verify(chain, times(2)).doFilter(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
+  }
+
+  @Test
   void validAccessCookie_shouldAuthenticatePrincipal() throws Exception {
     MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v1/projects");
     final MockHttpServletResponse response = new MockHttpServletResponse();
