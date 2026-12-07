@@ -6,15 +6,23 @@ import io.swagger.v3.oas.annotations.info.Info;
 import io.swagger.v3.oas.annotations.security.SecurityScheme;
 import io.swagger.v3.oas.models.examples.Example;
 import io.swagger.v3.oas.models.media.ArraySchema;
+import io.swagger.v3.oas.models.media.BooleanSchema;
 import io.swagger.v3.oas.models.media.Content;
 import io.swagger.v3.oas.models.media.MediaType;
+import io.swagger.v3.oas.models.media.IntegerSchema;
 import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.media.StringSchema;
 import io.swagger.v3.oas.models.responses.ApiResponse;
 import org.springdoc.core.customizers.OpenApiCustomizer;
+import org.springdoc.core.customizers.OperationCustomizer;
+import org.springframework.web.method.HandlerMethod;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import java.lang.reflect.ParameterizedType;
+import java.lang.reflect.Type;
+import java.lang.reflect.WildcardType;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -108,6 +116,123 @@ public class OpenApiConfig {
         };
     }
 
+
+
+    /**
+     * Формирует отдельную схему ApiResponse для каждой операции по фактическому
+     * generic-типу, объявленному в сигнатуре метода контроллера.
+     */
+    @Bean
+    public OperationCustomizer typedSuccessResponseSchemas() {
+        return (operation, handlerMethod) -> {
+            Type payloadType = apiResponsePayload(handlerMethod);
+            if (payloadType == null) {
+                return operation;
+            }
+
+            Schema<?> responseSchema = successResponseSchema(payloadType);
+            if (operation.getResponses() != null) {
+                operation.getResponses().forEach((status, response) -> {
+                    if (status.startsWith("2") && response.getContent() != null) {
+                        response.getContent().values()
+                                .forEach(mediaType -> mediaType.setSchema(responseSchema));
+                    }
+                });
+            }
+            return operation;
+        };
+    }
+
+    private static Type apiResponsePayload(HandlerMethod handlerMethod) {
+        Type returnType = handlerMethod.getMethod().getGenericReturnType();
+        if (!(returnType instanceof ParameterizedType responseEntity)
+                || responseEntity.getRawType() != org.springframework.http.ResponseEntity.class) {
+            return null;
+        }
+
+        Type bodyType = responseEntity.getActualTypeArguments()[0];
+        if (!(bodyType instanceof ParameterizedType apiResponse)
+                || apiResponse.getRawType() != com.lb_calc_web.controller.api.response.ApiResponse.class) {
+            return null;
+        }
+        return apiResponse.getActualTypeArguments()[0];
+    }
+
+    private static Schema<?> successResponseSchema(Type payloadType) {
+        Schema<?> schema = new Schema<>()
+                .type("object")
+                .description("Успешный REST-ответ. Тип поля data соответствует результату конкретной операции.")
+                .addProperty("status", new StringSchema()
+                        .description("Статус обработки запроса.")
+                        ._enum(List.of("success"))
+                        .example("success"))
+                .addProperty("message", new StringSchema()
+                        .description("Сообщение о результате выполнения операции."))
+                .addProperty("errors", new ArraySchema().items(new StringSchema())
+                        .description("Список ошибок, если операция завершилась с ошибкой."))
+                .addProperty("timestamp", new StringSchema()
+                        .format("date")
+                        .description("Дата формирования ответа.")
+                        .example("2026-12-07"))
+                .required(List.of("status", "timestamp"));
+
+        if (!isVoid(payloadType)) {
+            schema.addProperty("data", dataSchema(payloadType)
+                    .description("Полезная нагрузка. Типизирована по возвращаемому значению метода контроллера."));
+        }
+        return schema;
+    }
+
+    private static boolean isVoid(Type type) {
+        return type == Void.class || type == void.class;
+    }
+
+    private static Schema<?> dataSchema(Type type) {
+        if (type instanceof ParameterizedType parameterizedType) {
+            Type rawType = parameterizedType.getRawType();
+            if (rawType instanceof Class<?> rawClass
+                    && Collection.class.isAssignableFrom(rawClass)) {
+                Type itemType = parameterizedType.getActualTypeArguments().length == 0
+                        ? Object.class : parameterizedType.getActualTypeArguments()[0];
+                return new ArraySchema().items(dataSchema(itemType));
+            }
+            if (rawType instanceof Class<?> rawClass && java.util.Map.class.isAssignableFrom(rawClass)) {
+                return new Schema<>().type("object");
+            }
+            return dataSchema(rawType);
+        }
+        if (type instanceof WildcardType wildcardType) {
+            Type[] upperBounds = wildcardType.getUpperBounds();
+            return upperBounds.length == 0 ? new Schema<>().type("object")
+                    : dataSchema(upperBounds[0]);
+        }
+        if (!(type instanceof Class<?> typeClass)) {
+            return new Schema<>().type("object");
+        }
+        if (typeClass == String.class || typeClass == Character.class || typeClass == char.class) {
+            return new StringSchema();
+        }
+        if (typeClass == Boolean.class || typeClass == boolean.class) {
+            return new BooleanSchema();
+        }
+        if (typeClass == Integer.class || typeClass == int.class
+                || typeClass == Short.class || typeClass == short.class) {
+            return new IntegerSchema().format("int32");
+        }
+        if (typeClass == Long.class || typeClass == long.class) {
+            return new IntegerSchema().format("int64");
+        }
+        if (typeClass.isEnum()) {
+            return new StringSchema()._enum(
+                    java.util.Arrays.stream(typeClass.getEnumConstants())
+                            .map(Object::toString)
+                            .toList());
+        }
+        if (typeClass.isArray()) {
+            return new ArraySchema().items(dataSchema(typeClass.getComponentType()));
+        }
+        return new Schema<>().$ref("#/components/schemas/" + typeClass.getSimpleName());
+    }
 
     /** Добавляет исполнимый пример JSON для известных типов входных DTO. */
     private static void addRequestExample(
