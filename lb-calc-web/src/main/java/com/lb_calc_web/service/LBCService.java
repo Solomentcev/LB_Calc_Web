@@ -93,6 +93,7 @@ public class LBCService {
 
     /** Создаёт LBC, используя уже загруженный каталог оборудования. */
     public LBC createLBC(java.util.Collection<com.lb_calc_web.domain.equipment.Equipment> catalog) {
+        logger.debug("Создание LBC по загруженному каталогу оборудования: count={}", catalog == null ? null : catalog.size());
         Objects.requireNonNull(catalog, "Каталог оборудования не должен быть null");
         return createLBC(
                 sizeBounds.getHeightDefault(),
