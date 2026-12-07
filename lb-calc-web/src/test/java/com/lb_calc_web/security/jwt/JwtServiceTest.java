@@ -15,6 +15,7 @@ import io.jsonwebtoken.io.Encoders;
 import io.jsonwebtoken.security.Keys;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.util.ReflectionTestUtils;
 
 class JwtServiceTest {
@@ -103,6 +104,32 @@ class JwtServiceTest {
     assertTrue(cookie.isHttpOnly());
     assertEquals("/", cookie.getPath());
     assertTrue(cookie.getMaxAge() > 0);
+    assertEquals("Lax", cookie.getAttribute("SameSite"));
+  }
+
+  @Test
+  void generatedCookies_shouldUseSecureFlagWhenConfigured() {
+    ReflectionTestUtils.setField(jwtService, "secureCookies", true);
+
+    var cookie = jwtService.generateAccessTokenCookie("token");
+
+    assertTrue(cookie.isSecure());
+    assertEquals("Lax", cookie.getAttribute("SameSite"));
+  }
+
+  @Test
+  void clearTokenCookies_shouldExpireBothCookiesWithMatchingSecurityAttributes() {
+    MockHttpServletResponse response = new MockHttpServletResponse();
+
+    jwtService.clearTokenCookies(response);
+
+    assertEquals(2, response.getCookies().length);
+    for (var cookie : response.getCookies()) {
+      assertEquals(0, cookie.getMaxAge());
+      assertTrue(cookie.isHttpOnly());
+      assertEquals("/", cookie.getPath());
+      assertEquals("Lax", cookie.getAttribute("SameSite"));
+    }
   }
 
   @Test
@@ -113,5 +140,6 @@ class JwtServiceTest {
     assertTrue(cookie.isHttpOnly());
     assertEquals("/", cookie.getPath());
     assertTrue(cookie.getMaxAge() > 0);
+    assertEquals("Lax", cookie.getAttribute("SameSite"));
   }
 }
