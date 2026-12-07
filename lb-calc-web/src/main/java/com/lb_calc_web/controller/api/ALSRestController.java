@@ -3,11 +3,17 @@ package com.lb_calc_web.controller.api;
 import com.lb_calc_web.controller.api.response.ApiResponse;
 import com.lb_calc_web.domain.configuration.SizeBounds;
 import com.lb_calc_web.domain.model.ALS;
+import com.lb_calc_web.domain.model.LB;
 import com.lb_calc_web.domain.model.LBC;
+import com.lb_calc_web.domain.model.LC;
 import com.lb_calc_web.dto.ALSDTO;
+import com.lb_calc_web.dto.LBDTO;
 import com.lb_calc_web.dto.LBCDTO;
+import com.lb_calc_web.dto.LCDTO;
 import com.lb_calc_web.mapper.dto.ALSDtoMapper;
+import com.lb_calc_web.mapper.dto.LBDtoMapper;
 import com.lb_calc_web.mapper.dto.LBCDtoMapper;
+import com.lb_calc_web.mapper.dto.LCDtoMapper;
 import com.lb_calc_web.service.ALSService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -122,6 +128,58 @@ public class ALSRestController {
     alsService.deleteALS(id);
 
     return ResponseEntity.ok(ApiResponse.success("ALS deleted successfully"));
+  }
+
+  /** Получить LB, входящий в ALS. */
+  @GetMapping("/{alsId}/lb/{lbId}")
+  @Operation(summary = "Получить LB ALS")
+  public ResponseEntity<ApiResponse<LBDTO>> getLB(
+      @PathVariable @Positive Long alsId, @PathVariable @Positive Long lbId) {
+
+    ALS als = alsService.findById(alsId);
+    LB lb = alsService.findModuleInALS(als, lbId, LB.class);
+    return ResponseEntity.ok(ApiResponse.success(LBDtoMapper.toDto(lb, sizeBounds)));
+  }
+
+  /** Обновить LB внутри ALS. */
+  @PutMapping("/{alsId}/lb/{lbId}")
+  @Operation(summary = "Обновить LB ALS")
+  public ResponseEntity<ApiResponse<LBDTO>> updateLB(
+      @PathVariable @Positive Long alsId,
+      @PathVariable @Positive Long lbId,
+      @RequestBody @Valid LBDTO lb) {
+
+    lb.setInstanceId(lbId);
+    LB replacement = LBDtoMapper.toDomain(lb, sizeBounds);
+    ALS saved = alsService.replaceLBAndSaveALS(alsId, lbId, replacement);
+    LB savedLB = alsService.findModuleInALS(saved, lbId, LB.class);
+    return ResponseEntity.ok(ApiResponse.success(LBDtoMapper.toDto(savedLB, sizeBounds)));
+  }
+
+  /** Получить LC, входящий в ALS. */
+  @GetMapping("/{alsId}/lc/{lcId}")
+  @Operation(summary = "Получить LC ALS")
+  public ResponseEntity<ApiResponse<LCDTO>> getLC(
+      @PathVariable @Positive Long alsId, @PathVariable @Positive Long lcId) {
+
+    ALS als = alsService.findById(alsId);
+    LC lc = alsService.findModuleInALS(als, lcId, LC.class);
+    return ResponseEntity.ok(ApiResponse.success(LCDtoMapper.toDto(lc, sizeBounds)));
+  }
+
+  /** Обновить LC внутри ALS. */
+  @PutMapping("/{alsId}/lc/{lcId}")
+  @Operation(summary = "Обновить LC ALS")
+  public ResponseEntity<ApiResponse<LCDTO>> updateLC(
+      @PathVariable @Positive Long alsId,
+      @PathVariable @Positive Long lcId,
+      @RequestBody @Valid LCDTO lc) {
+
+    lc.setId(lcId);
+    LC replacement = LCDtoMapper.toDomain(lc, sizeBounds);
+    ALS saved = alsService.replaceControlModuleAndSaveALS(alsId, replacement);
+    LC savedLC = (LC) saved.getControlModule();
+    return ResponseEntity.ok(ApiResponse.success(LCDtoMapper.toDto(savedLC, sizeBounds)));
   }
 
   /** Получить LBC, входящий в ALS. */
