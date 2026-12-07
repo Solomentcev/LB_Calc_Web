@@ -145,6 +145,7 @@ public class ALSEntity {
   private List<ALSModuleEntity> modules = new ArrayList<>();
 
   /** Конструктор для JPA. */
+  @SuppressWarnings("PMD.UnnecessaryConstructor")
   public ALSEntity() {
     // Конструктор необходим JPA для создания сущности.
   }
