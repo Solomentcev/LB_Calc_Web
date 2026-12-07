@@ -66,7 +66,7 @@ public class ALSRestController {
             .map(domain -> ALSDtoMapper.toDto(domain, sizeBounds))
             .toList();
 
-    return ResponseEntity.ok(ApiResponse.success("ALS list fetched successfully", alsList));
+    return ResponseEntity.ok(ApiResponse.success("Список ALS получен", alsList));
   }
 
   /** Возвращает конфигурацию ALS по идентификатору. */
@@ -127,7 +127,7 @@ public class ALSRestController {
 
     alsService.deleteALS(id);
 
-    return ResponseEntity.ok(ApiResponse.success("ALS deleted successfully"));
+    return ResponseEntity.ok(ApiResponse.success("ALS удалена"));
   }
 
   /** Получить LB, входящий в ALS. */
