@@ -30,6 +30,7 @@ public class SecurityConfiguration {
   private final ObjectMapper objectMapper;
 
   /** Создаёт конфигурацию безопасности приложения.
+   *
    * @param jwtAuthentificationFilter фильтр проверки JWT
    * @param objectMapper сериализатор REST-ответов
    */
