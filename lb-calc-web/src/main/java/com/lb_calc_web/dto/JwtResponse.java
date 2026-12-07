@@ -26,6 +26,7 @@ public class JwtResponse {
   }
 
   /** Создаёт DTO пары access и refresh токенов.
+   *
    * @param accessToken токен доступа
    * @param refreshToken токен обновления
    */
