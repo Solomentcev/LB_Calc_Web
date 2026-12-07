@@ -113,5 +113,18 @@ jobs:
             -f environments/test/docker-compose.yml config -q
           docker compose --env-file infrastructure/sonarqube/.env.example \
             -f infrastructure/sonarqube/docker-compose.yml config -q
-      - name: Собрать проект и выполнить тесты
+      - name: Проверить стиль Java-кода и выполнить тесты
         run: mvn --batch-mode --no-transfer-progress clean verify
+
+      - name: Сохранить отчёты качества и тестирования
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: java-quality-reports
+          if-no-files-found: warn
+          retention-days: 14
+          path: |
+            **/target/checkstyle-result.xml
+            **/target/surefire-reports/**
+            **/target/site/jacoco/**
+            **/target/site/surefire-report.html
