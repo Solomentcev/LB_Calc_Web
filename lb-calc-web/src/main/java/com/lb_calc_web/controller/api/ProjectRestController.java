@@ -571,22 +571,14 @@ public class ProjectRestController {
                     lbId,
                     replacement,
                     principal.getId());
-            LB savedLB = savedALS.getStorageModules().stream()
-                    .filter(LB.class::isInstance)
-                    .map(LB.class::cast)
-                    .filter(lbModule -> replacement.getInstanceId().equals(lbModule.getInstanceId()))
-                    .findFirst()
-                    .orElseThrow(() -> new NoSuchElementException(
-                            "LB с instanceId " + lbId + " не найден в сохранённой ALS " + savedALS.getId()
-                    ));
-            LBDTO saved = LBDtoMapper.toDto(savedLB, null);
+            LBDTO saved = LBDtoMapper.toDto(replacement, null);
 
             return ResponseEntity.ok()
                     .header(
                             HttpHeaders.LOCATION,
                             "/api/v1/projects/" + projectId
                                     + "/als/" + savedALS.getId()
-                                    + "/lb/" + savedLB.getInstanceId()
+                                    + "/lb/" + replacement.getInstanceId()
                     )
                     .body(ApiResponse.success(
                             "LB updated successfully",
