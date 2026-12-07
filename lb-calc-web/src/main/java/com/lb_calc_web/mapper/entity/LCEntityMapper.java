@@ -2,20 +2,15 @@ package com.lb_calc_web.mapper.entity;
 
 import com.lb_calc_web.domain.configuration.SizeBounds;
 
-import com.lb_calc_web.domain.equipment.Equipment;
 import com.lb_calc_web.domain.model.ControlConfiguration;
 import com.lb_calc_web.domain.model.FunctionalConfiguration;
 import com.lb_calc_web.domain.model.LC;
 import com.lb_calc_web.domain.model.Module;
-import com.lb_calc_web.entity.EquipmentQuantityEmbeddable;
 import com.lb_calc_web.entity.EquipmentEntity;
 import com.lb_calc_web.entity.LCEntity;
 
-import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
-import java.util.stream.Collectors;
 
 /** Преобразует LC между доменной и persistence-моделями. */
 public final class LCEntityMapper {
@@ -29,16 +24,8 @@ public final class LCEntityMapper {
             return null;
         }
 
-        Map<Equipment, Integer> equipment = entity.getEquipment().stream()
-                .collect(Collectors.toMap(
-                        item -> EquipmentEntityMapper.toDomain(item.getEquipment()),
-                        EquipmentQuantityEmbeddable::getQuantity,
-                        (first, second) -> {
-                            throw new IllegalStateException(
-                                    "Модель оборудования LC сохранена в нескольких позициях");
-                        },
-                        LinkedHashMap::new
-                ));
+        Map<Equipment, Integer> equipment = EquipmentEntityMapper.toDomainQuantities(
+                entity.getEquipment());
 
         ControlConfiguration configuration = new ControlConfiguration(
                 new FunctionalConfiguration(
@@ -105,17 +92,8 @@ public final class LCEntityMapper {
         entity.setAccessPurposes(functional.getAccess());
         entity.setPaymentPurpose(functional.getPayment());
         entity.setPrinterPurpose(functional.getPrinter());
-        Set<EquipmentQuantityEmbeddable> equipment = configuration.getEquipment().entrySet()
-                .stream()
-                .map(entry -> new EquipmentQuantityEmbeddable(
-                        Objects.requireNonNull(
-                                equipmentEntities.get(entry.getKey().getId()),
-                                "Для модели оборудования не найдена JPA-сущность"
-                        ),
-                        entry.getValue()
-                ))
-                .collect(Collectors.toSet());
-        entity.setEquipment(equipment);
+        entity.setEquipment(EquipmentEntityMapper.toEntityQuantities(
+                configuration.getEquipment(), equipmentEntities));
     }
 
 
