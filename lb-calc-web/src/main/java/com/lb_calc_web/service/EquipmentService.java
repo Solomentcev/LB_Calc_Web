@@ -27,6 +27,9 @@ public class EquipmentService {
 
   private final EquipmentRepository equipmentRepository;
 
+  /** Создаёт сервис управления каталогом оборудования.
+   * @param equipmentRepository репозиторий оборудования
+   */
   public EquipmentService(EquipmentRepository equipmentRepository) {
     this.equipmentRepository = Objects.requireNonNull(equipmentRepository);
   }
