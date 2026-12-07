@@ -34,7 +34,9 @@ class LBServiceTest {
                 lbRepository,
                 findOrCreateLockService,
                 TestDataFactory.createSizeValidator(),
-                TestDataFactory.createSizeBounds(java.util.Map.of("lb.direction.default", "RIGHT"))
+                TestDataFactory.createSizeBounds(java.util.Map.of(
+                        "lb.direction.default", "RIGHT",
+                        "lb.type.default", "TYPE2"))
         );
     }
 
@@ -45,7 +47,7 @@ class LBServiceTest {
         assertNull(result.getId());
         assertEquals(1940, result.getHeight());
         assertEquals(500, result.getWidth());
-        assertEquals("TYPE1", result.getTypeLb().getType());
+        assertEquals("TYPE2", result.getTypeLb().getType());
         assertEquals(com.lb_calc_web.domain.attributes.DirectionDoorOpening.RIGHT,
                 result.getDirectionDoorOpening());
         assertTrue(result.getCellHeight() > 0);
