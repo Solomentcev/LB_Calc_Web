@@ -169,10 +169,44 @@ public class ModuleSizeValidator {
                         usableHeight, bounds.getHeightLcPanelMin(),
                         bounds.getHeightMax());
             }
+
+            validateLCDisplayHeight(result, lc, height, upperFrame, bottomFrame);
         }
 
         logValidationResult(result);
         return result;
+    }
+
+    /** Проверяет, помещается ли физический дисплей LC между рамами с учётом заданного положения. */
+    private void validateLCDisplayHeight(
+            ValidationResult result,
+            LC lc,
+            int height,
+            int upperFrame,
+            int bottomFrame
+    ) {
+        Equipment display = lc.getDisplay();
+        if (display == null || display.getHeight() <= 0) {
+            return;
+        }
+
+        long centeredTop = (long) Math.floor(
+                height - bounds.getLcDisplayCenterHeight() - display.getHeight() / 2.0);
+        long displayTop = Math.max(
+                centeredTop,
+                (long) upperFrame + bounds.getLcDisplayTopClearance());
+        long displayBottom = displayTop + display.getHeight();
+        long availableBottom = (long) height - bottomFrame;
+
+        if (displayBottom > availableBottom) {
+            result.addError(
+                    "displayHeight",
+                    "Дисплей не помещается по высоте между рамами LC",
+                    displayBottom,
+                    null,
+                    availableBottom
+            );
+        }
     }
 
     /**
