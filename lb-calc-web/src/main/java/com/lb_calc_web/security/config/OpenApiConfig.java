@@ -236,7 +236,7 @@ public class OpenApiConfig {
                 Map.entry("colorBody", "Gray"),
                 Map.entry("colorDoor", "White"),
                 Map.entry("lc", lcResponseExample()),
-                Map.entry("lbList", List.of(lbExample())),
+                Map.entry("lbList", List.of(lbResponseExample())),
                 Map.entry("moduleOrder", List.of(
                         Map.of("type", "LB", "index", 0),
                         Map.of("type", "LC", "index", 0))));
@@ -523,7 +523,7 @@ public class OpenApiConfig {
                 Map.entry("colorDoor", "White"),
                 Map.entry("positionControlModule", "RIGHT"),
                 Map.entry("lc", lcExample()),
-                Map.entry("lbList", List.of(lbResponseExample())),
+                Map.entry("lbList", List.of(lbExample())),
                 Map.entry("moduleOrder", List.of(
                         Map.of("type", "LB", "index", 0),
                         Map.of("type", "LC", "index", 0))));
