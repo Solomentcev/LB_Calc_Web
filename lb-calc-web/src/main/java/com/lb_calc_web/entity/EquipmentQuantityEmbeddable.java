@@ -23,6 +23,10 @@ public class EquipmentQuantityEmbeddable {
     // Конструктор необходим JPA для создания сущности.
   }
 
+  /** Создаёт позицию установленной модели оборудования.
+   * @param equipment физическая модель оборудования
+   * @param quantity количество единиц модели
+   */
   public EquipmentQuantityEmbeddable(EquipmentEntity equipment, int quantity) {
     this.equipment = Objects.requireNonNull(equipment, "Модель оборудования не должна быть null");
     setQuantity(quantity);
