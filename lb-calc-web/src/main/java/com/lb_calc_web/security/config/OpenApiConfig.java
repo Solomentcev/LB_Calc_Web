@@ -228,16 +228,18 @@ public class OpenApiConfig {
                 Map.entry("id", 10),
                 Map.entry("height", 1940),
                 Map.entry("depth", 500),
-                Map.entry("width", 350),
+                Map.entry("width", 850),
                 Map.entry("upperFrame", 50),
                 Map.entry("bottomFrame", 50),
                 Map.entry("depthCell", 500),
-                Map.entry("countCells", 0),
+                Map.entry("countCells", 3),
                 Map.entry("colorBody", "Gray"),
                 Map.entry("colorDoor", "White"),
                 Map.entry("lc", lcResponseExample()),
-                Map.entry("lbList", List.of()),
-                Map.entry("moduleOrder", List.of(Map.of("type", "LC", "index", 0))));
+                Map.entry("lbList", List.of(lbExample())),
+                Map.entry("moduleOrder", List.of(
+                        Map.of("type", "LB", "index", 0),
+                        Map.of("type", "LC", "index", 0))));
     }
 
     private static Map<String, Object> lcResponseExample() {
@@ -521,8 +523,10 @@ public class OpenApiConfig {
                 Map.entry("colorDoor", "White"),
                 Map.entry("positionControlModule", "RIGHT"),
                 Map.entry("lc", lcExample()),
-                Map.entry("lbList", List.of()),
-                Map.entry("moduleOrder", List.of(Map.of("type", "LC", "index", 0))));
+                Map.entry("lbList", List.of(lbResponseExample())),
+                Map.entry("moduleOrder", List.of(
+                        Map.of("type", "LB", "index", 0),
+                        Map.of("type", "LC", "index", 0))));
     }
 
     private static List<String> applicableErrors(
