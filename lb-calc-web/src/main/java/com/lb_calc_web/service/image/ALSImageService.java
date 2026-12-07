@@ -55,7 +55,6 @@ public final class ALSImageService {
     BufferedImage result = scaleOperation.filter(image, scaledImage);
     drawCellNumbers(result, als, ALS_LEFT_MARGIN);
 
-    int bodyWidth = (als.getWidth() / MILLIMETERS_PER_PIXEL + 1) * IMAGE_SCALE;
     int bodyHeight = (als.getHeight() / MILLIMETERS_PER_PIXEL + 1) * IMAGE_SCALE;
     int bodyLeft = ALS_LEFT_MARGIN * IMAGE_SCALE;
     ImageDimensionDrawer.drawVertical(

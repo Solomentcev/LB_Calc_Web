@@ -422,18 +422,18 @@ public class ALS {
           int controlIndex = candidate.getControlModuleIndex();
           PositionControlModule position = candidate.getPositionControlModule();
 
-          int insertionIndex;
-
-          switch (position) {
-            case LEFT -> insertionIndex = controlIndex + 1;
-            case RIGHT -> insertionIndex = controlIndex;
-            case CENTER -> {
-              int leftCount = controlIndex;
-              int rightCount = candidate.modules.size() - controlIndex - 1;
-              insertionIndex = leftCount < rightCount ? controlIndex : controlIndex + 1;
-            }
-            default -> throw new IllegalStateException("Неизвестное положение модуля управления");
-          }
+          int insertionIndex =
+              switch (position) {
+                case LEFT -> controlIndex + 1;
+                case RIGHT -> controlIndex;
+                case CENTER -> {
+                  int leftCount = controlIndex;
+                  int rightCount = candidate.modules.size() - controlIndex - 1;
+                  yield leftCount < rightCount ? controlIndex : controlIndex + 1;
+                }
+                default ->
+                    throw new IllegalStateException("Неизвестное положение модуля управления");
+              };
 
           candidate.modules.add(insertionIndex, moduleCopy);
         });
@@ -916,7 +916,8 @@ public class ALS {
 
       List<StorageCell> cells = storageModule.getCells();
       for (int index = cells.size() - 1; index >= 0; index--) {
-        cells.get(index).setNumber(number++);
+        cells.get(index).setNumber(number);
+        number++;
       }
     }
   }

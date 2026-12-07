@@ -12,7 +12,7 @@ import java.util.List;
     description =
         "Единый формат REST-ответа. В успешном ответе заполняется data, в ответе с ошибкой —"
             + " message и при необходимости errors.")
-public class ApiResponse<T> {
+public final class ApiResponse<T> {
 
   @Schema(
       description = "Результат обработки запроса.",

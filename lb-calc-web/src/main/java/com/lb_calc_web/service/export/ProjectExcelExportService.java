@@ -83,7 +83,8 @@ public class ProjectExcelExportService {
         project == null ? null : project.getId(),
         rowIndex);
 
-    Row row = sheet.createRow(rowIndex++);
+    Row row = sheet.createRow(rowIndex);
+    rowIndex++;
     createCell(row, 0, project.getName(), styles.title);
     merge(sheet, row.getRowNum(), 0, COLUMN_COUNT - 1);
     row.setHeightInPoints(30);
@@ -208,10 +209,11 @@ public class ProjectExcelExportService {
         rowIndex =
             addModuleRow(
                 sheet,
-                "Модуль хранения (LB " + storageIndex++ + ")",
+                "Модуль хранения (LB " + storageIndex + ")",
                 module.getDescription(),
                 styles,
                 rowIndex);
+        storageIndex++;
       }
     }
 
@@ -331,7 +333,7 @@ public class ProjectExcelExportService {
     return value == null ? "" : String.valueOf(value);
   }
 
-  private static class Styles {
+  private static final class Styles {
 
     private final CellStyle title;
     private final CellStyle section;

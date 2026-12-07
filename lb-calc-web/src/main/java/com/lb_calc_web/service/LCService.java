@@ -205,7 +205,7 @@ public class LCService {
     } catch (IllegalStateException exception) {
       ValidationResult result = new ValidationResult("LC", domain.getId());
       result.addError("domainModel", exception.getMessage(), null, null, null);
-      throw new ValidationSizeException(result);
+      throw new ValidationSizeException(result, exception);
     }
 
     ValidationResult validationResult = sizeValidator.validateLC(domain);

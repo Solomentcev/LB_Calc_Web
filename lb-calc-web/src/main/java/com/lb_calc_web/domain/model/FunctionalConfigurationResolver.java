@@ -204,7 +204,7 @@ public final class FunctionalConfigurationResolver {
 
   /** Определяет набор назначений доступа по установленным считывателям. */
   private Set<AccessPurpose> resolveAccess(Map<Equipment, Integer> equipment, boolean pinEnabled) {
-    EnumSet<AccessPurpose> purposes = EnumSet.noneOf(AccessPurpose.class);
+    Set<AccessPurpose> purposes = EnumSet.noneOf(AccessPurpose.class);
     equipment.keySet().stream()
         .filter(item -> item.getFunctionalType() == EquipmentFunctionalType.ACCESS)
         .map(Equipment::getPurpose)

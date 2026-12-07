@@ -249,7 +249,7 @@ public class OpenApiConfig {
                 : parameterizedType.getActualTypeArguments()[0];
         return List.of(payloadExample(itemType));
       }
-      if (rawType instanceof Class<?> rawClass && java.util.Map.class.isAssignableFrom(rawClass)) {
+      if (rawType instanceof Class<?> rawClass && Map.class.isAssignableFrom(rawClass)) {
         return Map.of();
       }
       return payloadExample(rawType);
@@ -812,10 +812,6 @@ public class OpenApiConfig {
               }
               parameter.getSchema().setMinimum(java.math.BigDecimal.ONE);
             });
-  }
-
-  private static ApiResponse errorResponse(String description, boolean includeValidationErrors) {
-    return errorResponse(description, includeValidationErrors, description);
   }
 
   private static ApiResponse errorResponse(

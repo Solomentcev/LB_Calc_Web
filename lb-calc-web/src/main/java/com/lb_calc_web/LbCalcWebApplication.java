@@ -7,6 +7,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
  * Точка входа Spring Boot-приложения расчёта и проектирования автоматизированных камер хранения.
  */
 @SpringBootApplication
+@SuppressWarnings("PMD.UseUtilityClass")
 public class LbCalcWebApplication {
 
   /** Запускает Spring Boot-приложение. */

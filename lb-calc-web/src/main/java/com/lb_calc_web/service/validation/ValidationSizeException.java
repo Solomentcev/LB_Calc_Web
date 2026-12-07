@@ -10,7 +10,12 @@ public class ValidationSizeException extends RuntimeException {
   private final ValidationResult validationResult;
 
   public ValidationSizeException(ValidationResult validationResult) {
-    super("Validation failed for " + validationResult.getObjectType());
+    this(validationResult, null);
+  }
+
+  /** Сохраняет исходную причину ошибки при преобразовании исключения в результат валидации. */
+  public ValidationSizeException(ValidationResult validationResult, Throwable cause) {
+    super("Validation failed for " + validationResult.getObjectType(), cause);
     this.validationResult = validationResult;
   }
 

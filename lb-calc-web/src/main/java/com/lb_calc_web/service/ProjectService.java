@@ -322,8 +322,13 @@ public class ProjectService {
     int savedIndex = 0;
     for (int index = 0; index < entries.size(); index++) {
       Map.Entry<ALS, Integer> entry = entries.get(index);
-      ALS saved =
-          requiresSave.get(index) ? savedNewConfigurations.get(savedIndex++) : entry.getKey();
+      ALS saved;
+      if (requiresSave.get(index)) {
+        saved = savedNewConfigurations.get(savedIndex);
+        savedIndex++;
+      } else {
+        saved = entry.getKey();
+      }
       savedConfigurations.merge(saved, entry.getValue(), Math::addExact);
     }
     return savedConfigurations;

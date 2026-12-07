@@ -227,7 +227,7 @@ public class SizeBoundsConfiguration {
   }
 
   private static <E extends Enum<E>> Set<E> enumSet(String values, Class<E> type) {
-    EnumSet<E> result = EnumSet.noneOf(type);
+    Set<E> result = EnumSet.noneOf(type);
     Arrays.stream(values.split(","))
         .map(String::trim)
         .filter(value -> !value.isBlank())

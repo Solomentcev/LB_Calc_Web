@@ -90,7 +90,7 @@ public class ModuleSizeValidator {
     }
 
     return validateStorageModule(
-        "LB", lb, height, depth, upperFrame, bottomFrame, validateCommonDimensions, false);
+        "LB", lb, height, depth, upperFrame, bottomFrame, validateCommonDimensions);
   }
 
   /** Проверяет геометрию доменной модели LBC. */
@@ -127,7 +127,7 @@ public class ModuleSizeValidator {
     }
 
     return validateStorageModule(
-        "LBC", lbc, height, depth, upperFrame, bottomFrame, validateCommonDimensions, true);
+        "LBC", lbc, height, depth, upperFrame, bottomFrame, validateCommonDimensions);
   }
 
   /** Проверяет геометрию доменной модели LC. */
@@ -253,7 +253,6 @@ public class ModuleSizeValidator {
    * @param upperFrame верхняя рама с учётом общих размеров ALS
    * @param bottomFrame нижняя рама с учётом общих размеров ALS
    * @param validateCommonDimensions признак проверки общих размеров
-   * @param controlModule признак совмещения с модулем управления
    */
   private ValidationResult validateStorageModule(
       String objectType,
@@ -262,8 +261,7 @@ public class ModuleSizeValidator {
       int depth,
       int upperFrame,
       int bottomFrame,
-      boolean validateCommonDimensions,
-      boolean controlModule) {
+      boolean validateCommonDimensions) {
     ValidationResult result = new ValidationResult(objectType, module.getId());
     TypeLb typeLb = module.getTypeLb();
 

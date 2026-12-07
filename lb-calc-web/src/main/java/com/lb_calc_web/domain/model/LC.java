@@ -143,7 +143,7 @@ public class LC extends Module implements ControlModule {
             bounds.getLcMinimumWidth(),
             (long) display.getWidth() + 2L * bounds.getLcDisplaySideClearance());
     long roundedWidth =
-        ((requiredWidth + bounds.getLcWidthRoundingStep() - 1) / bounds.getLcWidthRoundingStep())
+        (requiredWidth + bounds.getLcWidthRoundingStep() - 1) / bounds.getLcWidthRoundingStep()
             * bounds.getLcWidthRoundingStep();
     return Math.toIntExact(roundedWidth);
   }

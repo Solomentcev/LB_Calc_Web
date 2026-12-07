@@ -403,7 +403,7 @@ public class Project {
       int moduleCount = als.getModules().size();
       builder
           .append("№")
-          .append(index++)
+          .append(index)
           .append(" — ")
           .append(als.getName())
           .append(", ")
@@ -413,6 +413,7 @@ public class Project {
           .append(", количество: ")
           .append(quantity)
           .append(" шт.");
+      index++;
 
       totalQuantity = Math.addExact(totalQuantity, quantity);
       totalCells = Math.addExact(totalCells, Math.multiplyExact(cellCount, quantity));

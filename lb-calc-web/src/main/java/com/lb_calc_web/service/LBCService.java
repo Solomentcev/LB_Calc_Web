@@ -222,7 +222,7 @@ public class LBCService {
     } catch (IllegalStateException exception) {
       ValidationResult result = new ValidationResult("LBC", domain.getId());
       result.addError("domainModel", exception.getMessage(), null, null, null);
-      throw new ValidationSizeException(result);
+      throw new ValidationSizeException(result, exception);
     }
 
     ValidationResult validationResult = sizeValidator.validateLBC(domain);

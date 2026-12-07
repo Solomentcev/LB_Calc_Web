@@ -74,7 +74,7 @@ public class AuthRestController {
               description =
                   "Действующий refresh token, полученный при входе или предыдущем обновлении.",
               required = true)
-          @RequestHeader(value = "Refresh-Token")
+          @RequestHeader("Refresh-Token")
           String refreshToken) {
     if (refreshToken.isBlank()) {
       throw new IllegalArgumentException("Refresh token is missing");

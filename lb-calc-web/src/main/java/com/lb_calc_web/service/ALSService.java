@@ -671,7 +671,7 @@ public class ALSService {
               domain instanceof LC ? "LC" : "LBC",
               domain instanceof Module module ? module.getId() : null);
       result.addError("domainModel", exception.getMessage(), null, null, null);
-      throw new ValidationSizeException(result);
+      throw new ValidationSizeException(result, exception);
     }
   }
 
