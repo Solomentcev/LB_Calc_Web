@@ -432,8 +432,6 @@ public class ALS {
               int rightCount = candidate.modules.size() - controlIndex - 1;
               yield leftCount < rightCount ? controlIndex : controlIndex + 1;
             }
-            default ->
-                throw new IllegalStateException("Неизвестное положение модуля управления");
           };
 
           candidate.modules.add(insertionIndex, moduleCopy);
