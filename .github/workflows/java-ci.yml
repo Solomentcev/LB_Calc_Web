@@ -3,6 +3,7 @@ name: Java CI
 on:
   # Запускать CI при каждом push в любую ветку, без фильтрации по имени ветки.
   push:
+  workflow_dispatch:
   pull_request:
     branches:
       - master
