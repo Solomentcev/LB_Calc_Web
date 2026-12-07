@@ -370,7 +370,10 @@ class LbCalcWebApplicationTests {
     if (example.isArray() && effectiveSchema.has("items")) {
       for (int index = 0; index < example.size(); index++) {
         assertExampleMatchesSchema(
-            example.get(index), effectiveSchema.path("items"), specification, context + "[" + index + "]");
+            example.get(index),
+            effectiveSchema.path("items"),
+            specification,
+            context + "[" + index + "]");
       }
       return;
     }
