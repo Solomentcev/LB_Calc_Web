@@ -67,13 +67,13 @@ public final class CatalogSpecifications {
     if (value == null) {
       return null;
     }
-    String field =
+    String field;
     switch (value) {
-      case PIN -> "accessPin";
-      case RFID -> "accessRfid";
-      case BAR_CODE -> "accessBarCode";
-      case QR_CODE -> "accessQrCode";
-    };
+      case PIN -> field = "accessPin";
+      case RFID -> field = "accessRfid";
+      case BAR_CODE -> field = "accessBarCode";
+      case QR_CODE -> field = "accessQrCode";
+    }
     return (root, query, builder) -> builder.isTrue(root.<Boolean>get(field));
   }
 
