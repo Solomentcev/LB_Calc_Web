@@ -180,6 +180,7 @@ public class OpenApiConfig {
                 .addProperty("timestamp", new StringSchema()
                         .format("date")
                         .description("Дата формирования ответа.")
-                        .example("2026-12-07"));
+                        .example("2026-12-07"))
+                .required(List.of("status", "message", "timestamp"));
     }
 }
