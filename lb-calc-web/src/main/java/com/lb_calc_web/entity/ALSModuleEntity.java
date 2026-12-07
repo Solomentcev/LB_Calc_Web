@@ -59,6 +59,7 @@ public class ALSModuleEntity {
   private int moduleOrder;
 
   /** Конструктор для JPA. */
+  @SuppressWarnings("PMD.UnnecessaryConstructor")
   public ALSModuleEntity() {
     // Конструктор необходим JPA для создания сущности.
   }
