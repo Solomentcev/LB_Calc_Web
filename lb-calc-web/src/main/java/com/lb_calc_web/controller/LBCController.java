@@ -35,6 +35,11 @@ public class LBCController extends BaseCatalogController {
   private final EquipmentService equipmentService;
   private final SizeBounds sizeBounds;
 
+  /** Создаёт контроллер каталога комбинированных модулей LBC.
+   * @param lbcService сервис управления модулями LBC
+   * @param equipmentService сервис оборудования
+   * @param sizeBounds геометрические ограничения модулей
+   */
   public LBCController(
       LBCService lbcService, EquipmentService equipmentService, SizeBounds sizeBounds) {
     this.lbcService = lbcService;
