@@ -219,17 +219,21 @@ public final class ALSDtoMapper {
 
     int index;
     switch (controlPosition) {
-      case LEFT -> index = 0;
-      case RIGHT -> index = modules.size();
-      case CENTER -> {
+      case LEFT:
+        index = 0;
+        break;
+      case RIGHT:
+        index = modules.size();
+        break;
+      case CENTER:
         if (modules.size() == 1) {
           throw new IllegalArgumentException("Положение CENTER недопустимо для ALS с одним LB");
         }
         index = modules.size() / 2;
-      }
-      default ->
-          throw new IllegalArgumentException(
-              "Неизвестное положение управляющего модуля: " + controlPosition);
+        break;
+      default:
+        throw new IllegalArgumentException(
+            "Неизвестное положение управляющего модуля: " + controlPosition);
     }
     modules.add(index, controlModule);
     return modules;

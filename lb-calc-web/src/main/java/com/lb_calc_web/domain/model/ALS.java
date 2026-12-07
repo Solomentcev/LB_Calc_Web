@@ -425,16 +425,20 @@ public class ALS {
 
           int insertionIndex;
           switch (position) {
-            case LEFT -> insertionIndex = controlIndex + 1;
-            case RIGHT -> insertionIndex = controlIndex;
-            case CENTER -> {
+            case LEFT:
+              insertionIndex = controlIndex + 1;
+              break;
+            case RIGHT:
+              insertionIndex = controlIndex;
+              break;
+            case CENTER:
               int leftCount = controlIndex;
               int rightCount = candidate.modules.size() - controlIndex - 1;
               insertionIndex = leftCount < rightCount ? controlIndex : controlIndex + 1;
-            }
-            default ->
-                throw new IllegalArgumentException(
-                    "Неизвестное положение управляющего модуля: " + position);
+              break;
+            default:
+              throw new IllegalArgumentException(
+                  "Неизвестное положение управляющего модуля: " + position);
           }
 
           candidate.modules.add(insertionIndex, moduleCopy);

@@ -710,16 +710,14 @@ public class OpenApiConfig {
   }
 
   private static boolean isAdminOnlyEndpoint(String path) {
-    if (path.startsWith("/api/v1/equipment")) {
-      return true;
-    }
-    return path.startsWith("/api/v1/employees")
-        && !List.of(
+    return path.startsWith("/api/v1/equipment")
+        || (path.startsWith("/api/v1/employees")
+            && !List.of(
                 "/api/v1/employees/me",
                 "/api/v1/employees/profiles",
                 "/api/v1/employees/profiles/{id}",
                 "/api/v1/employees/me/password")
-            .contains(path);
+                .contains(path));
   }
 
   private static boolean isPublicAuthenticationEndpoint(String path) {

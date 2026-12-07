@@ -69,11 +69,20 @@ public final class CatalogSpecifications {
     }
     String field;
     switch (value) {
-      case PIN -> field = "accessPin";
-      case RFID -> field = "accessRfid";
-      case BAR_CODE -> field = "accessBarCode";
-      case QR_CODE -> field = "accessQrCode";
-      default -> throw new IllegalArgumentException("Неизвестное назначение доступа: " + value);
+      case PIN:
+        field = "accessPin";
+        break;
+      case RFID:
+        field = "accessRfid";
+        break;
+      case BAR_CODE:
+        field = "accessBarCode";
+        break;
+      case QR_CODE:
+        field = "accessQrCode";
+        break;
+      default:
+        throw new IllegalArgumentException("Неизвестное назначение доступа: " + value);
     }
     return (root, query, builder) -> builder.isTrue(root.<Boolean>get(field));
   }
