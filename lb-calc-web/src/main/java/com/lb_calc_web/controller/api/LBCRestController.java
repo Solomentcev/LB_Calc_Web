@@ -37,6 +37,10 @@ public class LBCRestController {
   private final LBCService lbcService;
   private final SizeBounds sizeBounds;
 
+  /** Создаёт REST-контроллер комбинированных модулей LBC.
+   * @param lbcService сервис управления модулями LBC
+   * @param sizeBounds геометрические ограничения модулей
+   */
   public LBCRestController(LBCService lbcService, SizeBounds sizeBounds) {
     this.lbcService = lbcService;
     this.sizeBounds = sizeBounds;
@@ -44,6 +48,9 @@ public class LBCRestController {
 
   @GetMapping
   @Operation(summary = "Получить все LBC")
+  /** Возвращает список всех модулей LBC.
+   * @return REST-ответ со списком модулей
+   */
   public ResponseEntity<ApiResponse<List<LBCDTO>>> getAllLBC() {
     List<LBCDTO> modules = LBCDtoMapper.toDtoList(lbcService.findAll());
     return ResponseEntity.ok(ApiResponse.success(modules));
@@ -51,6 +58,10 @@ public class LBCRestController {
 
   @GetMapping("/{id}")
   @Operation(summary = "Получить LBC по ID")
+  /** Возвращает модуль LBC по идентификатору.
+   * @param id идентификатор модуля
+   * @return REST-ответ с найденным модулем
+   */
   public ResponseEntity<ApiResponse<LBCDTO>> getLBCById(
       @Parameter(description = "Идентификатор LBC") @PathVariable @Positive Long id) {
     return ResponseEntity.ok(
@@ -59,6 +70,9 @@ public class LBCRestController {
 
   @GetMapping("/create")
   @Operation(summary = "Получить шаблон LBC")
+  /** Возвращает шаблон нового модуля LBC.
+   * @return REST-ответ с заполненным шаблоном
+   */
   public ResponseEntity<ApiResponse<LBCDTO>> createLBC() {
     return ResponseEntity.ok(ApiResponse.success(LBCDtoMapper.toDto(lbcService.createLBC(), null)));
   }
@@ -68,6 +82,10 @@ public class LBCRestController {
       responseCode = "201",
       description = "Модуль LBC создан")
   @Operation(summary = "Сохранить LBC")
+  /** Создаёт модуль LBC из переданных данных.
+   * @param dto данные создаваемого модуля
+   * @return REST-ответ с сохранённым модулем
+   */
   public ResponseEntity<ApiResponse<LBCDTO>> saveLBC(@RequestBody @Valid LBCDTO dto) {
     LBC domain = LBCDtoMapper.toDomain(dto, sizeBounds);
     LBCDTO saved = LBCDtoMapper.toDto(lbcService.saveLBC(domain), null);
