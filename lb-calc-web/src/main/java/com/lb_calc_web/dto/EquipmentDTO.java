@@ -12,23 +12,29 @@ import jakarta.validation.constraints.Size;
 @Schema(description = "Модель физического оборудования из каталога, включая функциональный тип, назначение и габариты.")
 public class EquipmentDTO {
 
+    @Schema(description = "Идентификатор модели оборудования в каталоге.")
     private Long id;
 
     @NotNull(message = "Укажите функциональный тип оборудования")
+    @Schema(description = "Функциональный тип оборудования.", requiredMode = Schema.RequiredMode.REQUIRED)
     private EquipmentFunctionalType functionalType;
 
     @NotBlank(message = "Укажите назначение оборудования")
     @Size(max = 50, message = "Назначение не должно превышать 50 символов")
+    @Schema(description = "Назначение оборудования, не более 50 символов.", example = "Оплата", requiredMode = Schema.RequiredMode.REQUIRED)
     private String purpose;
 
     @NotNull(message = "Укажите категорию оборудования")
+    @Schema(description = "Категория оборудования.", requiredMode = Schema.RequiredMode.REQUIRED)
     private EquipmentCategory category;
 
     @NotBlank(message = "Название оборудования не должно быть пустым")
     @Size(max = 255, message = "Название не должно превышать 255 символов")
+    @Schema(description = "Название модели оборудования, не более 255 символов.", example = "Терминал оплаты", requiredMode = Schema.RequiredMode.REQUIRED)
     private String name;
 
     @Size(max = 4000, message = "Описание не должно превышать 4000 символов")
+    @Schema(description = "Описание модели оборудования, не более 4000 символов.")
     private String description = "";
 
     @Min(value = 0, message = "Ширина не может быть отрицательной")
@@ -45,6 +51,7 @@ public class EquipmentDTO {
 
     /** Количество выбранных экземпляров; заполняется только в представлении комплектации. */
     @Schema(description = "Количество экземпляров оборудования в выбранной комплектации.")
+    @Schema(description = "Количество экземпляров оборудования в комплектации. Поле используется при выборе оборудования.", minimum = "0")
     private Integer quantity;
 
     public Long getId() { return id; }
