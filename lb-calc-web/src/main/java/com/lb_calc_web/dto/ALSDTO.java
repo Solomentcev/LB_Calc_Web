@@ -148,6 +148,7 @@ public class ALSDTO {
   @JsonIgnore private String stringALSImage;
 
   /** Конструктор без аргументов для создания экземпляра средствами фреймворка. */
+  @SuppressWarnings("PMD.UnnecessaryConstructor")
   public ALSDTO() {
     // Конструктор необходим для создания DTO при десериализации JSON.
   }
