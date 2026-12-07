@@ -806,16 +806,15 @@ public class OpenApiConfig {
         .forEach(
             parameter -> {
               String name = parameter.getName();
-              String description =
-                switch (name) {
-                  case "projectId" -> "Положительный идентификатор проекта.";
-                  case "alsId" -> "Положительный идентификатор конфигурации ALS.";
-                  case "lbId" -> "Положительный идентификатор экземпляра LB (instanceId).";
-                  case "lcId" -> "Положительный идентификатор модуля LC.";
-                  case "lbcId" -> "Положительный идентификатор модуля LBC.";
-                  case "id" -> "Положительный идентификатор ресурса.";
-                  default -> "Идентификатор ресурса.";
-                };
+              String description = switch (name) {
+                case "projectId" -> "Положительный идентификатор проекта.";
+                case "alsId" -> "Положительный идентификатор конфигурации ALS.";
+                case "lbId" -> "Положительный идентификатор экземпляра LB (instanceId).";
+                case "lcId" -> "Положительный идентификатор модуля LC.";
+                case "lbcId" -> "Положительный идентификатор модуля LBC.";
+                case "id" -> "Положительный идентификатор ресурса.";
+                default -> "Идентификатор ресурса.";
+              };
               if (parameter.getDescription() == null || parameter.getDescription().isBlank()) {
                 parameter.setDescription(description);
               }
