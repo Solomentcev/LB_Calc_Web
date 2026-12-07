@@ -22,6 +22,10 @@ public class AuthController {
   private final AuthService authService;
   private final JwtService jwtService;
 
+  /** Создаёт контроллер регистрации и аутентификации.
+   * @param authService сервис регистрации и входа
+   * @param jwtService сервис работы с JWT
+   */
   public AuthController(AuthService authService, JwtService jwtService) {
     this.authService = authService;
     this.jwtService = jwtService;
