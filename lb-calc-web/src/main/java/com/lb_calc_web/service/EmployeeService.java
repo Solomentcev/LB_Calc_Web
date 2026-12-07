@@ -18,7 +18,6 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
@@ -258,29 +257,6 @@ public class EmployeeService {
                 .map(entity -> EmployeeEntityMapper.toDomain(entity));
     }
 
-    /** Возвращает статусы только для сотрудников текущей страницы каталога. */
-    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
-    @Transactional(readOnly = true)
-    public java.util.Map<Long, Boolean> getActiveStatuses(Iterable<Long> ids) {
-        logger.debug("Получение статусов активности сотрудников");
-        Objects.requireNonNull(ids, "Список идентификаторов сотрудников не должен быть null");
-        List<Long> employeeIds = new ArrayList<>();
-        for (Long id : ids) {
-            if (id == null || id <= 0) {
-                throw new IllegalArgumentException(
-                        "Список должен содержать только положительные идентификаторы сотрудников");
-            }
-            employeeIds.add(id);
-        }
-        if (employeeIds.isEmpty()) {
-            return java.util.Map.of();
-        }
-
-        return employeeRepository.findAllById(employeeIds).stream()
-                .collect(java.util.stream.Collectors.toMap(
-                        EmployeeEntity::getId, EmployeeEntity::isActive));
-    }
-
     /**
      * Возвращает профили сотрудников для аутентифицированных пользователей.
      * Метод не открывает административные операции и не возвращает данные учётных записей.
@@ -311,15 +287,6 @@ public class EmployeeService {
         return entities.stream()
                 .map(EmployeeEntityMapper::toDomain)
                 .toList();
-    }
-
-    /** Проверяет наличие учётной записи с указанным email. */
-    @Transactional(readOnly = true)
-    public boolean existsByEmail(String email) {
-        logger.debug("Проверка наличия учётной записи по email");
-
-
-        return employeeRepository.existsByEmail(email);
     }
 
 }
