@@ -188,25 +188,17 @@ public class EmployeeRestController {
     @Operation(summary = "Обновить данные сотрудника")
     @PutMapping("/{id}")
     public ResponseEntity<ApiResponse<EmployeeDTO>> updateEmployee(
-            @PathVariable @Positive int id,
+            @PathVariable @Positive Long id,
             @RequestBody @Valid ProfileDTO employeeUpd
     ) {
 
-            employeeUpd.setId((long) id);
-            Employee employee;
-            if (employeeUpd.getRegistrationDate() == null) {
-                employee = employeeService.findById((long) id);
-                employee.changePersonalData(
-                        employeeUpd.getFirstName(),
-                        employeeUpd.getLastName(),
-                        employeeUpd.getEmail()
-                );
-                employee.changeRole(employeeUpd.getRole());
-            } else {
-                employee = EmployeeDtoMapper.toDomain(employeeUpd);
-            }
-
-            EmployeeDTO saved = EmployeeDtoMapper.toDto(employeeService.save(employee));
+            EmployeeDTO saved = EmployeeDtoMapper.toDto(employeeService.updateProfile(
+                    id,
+                    employeeUpd.getFirstName(),
+                    employeeUpd.getLastName(),
+                    employeeUpd.getEmail(),
+                    employeeUpd.getRole()
+            ));
 
             return ResponseEntity.ok(
                     ApiResponse.success(saved)
