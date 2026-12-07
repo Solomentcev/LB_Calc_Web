@@ -22,8 +22,8 @@ class EquipmentEntityMapperTest {
                 17L, EquipmentFunctionalType.ACCESS, AccessPurpose.RFID,
                 EquipmentCategory.RFID_READER, "RFID", "", 120, 45, 30);
         Equipment second = new Equipment(
-                18L, EquipmentFunctionalType.ACCESS, AccessPurpose.PIN,
-                EquipmentCategory.KEYBOARD, "Клавиатура", "", 120, 45, 30);
+                18L, EquipmentFunctionalType.ACCESS, AccessPurpose.BAR_CODE,
+                EquipmentCategory.BAR_READER, "Клавиатура", "", 120, 45, 30);
         Map<Long, EquipmentEntity> resolved = new LinkedHashMap<>();
 
         Map<Long, EquipmentEntity> references = EquipmentEntityMapper.toEntityReferences(
