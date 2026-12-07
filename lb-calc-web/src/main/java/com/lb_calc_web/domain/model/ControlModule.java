@@ -6,7 +6,7 @@ import java.util.Map;
 /** Общий контракт доменных модулей управления. */
 public interface ControlModule {
 
-  /**
+  /** Возвращает независимую копию конфигурации управляющего модуля.
    * @return независимая копия конфигурации управления
    */
   ControlConfiguration getControlConfiguration();
