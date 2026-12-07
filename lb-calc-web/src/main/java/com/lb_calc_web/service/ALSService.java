@@ -360,6 +360,7 @@ public class ALSService {
         Objects.requireNonNull(als, "ALS не должен быть null");
         Objects.requireNonNull(replacement, "Новый LB не должен быть null");
         als.replaceModuleAt(als.findLBIndexByInstanceId(lbInstanceId), replacement);
+        validatePreparedForSave(als);
         return als;
     }
 
@@ -405,6 +406,7 @@ public class ALSService {
         }
         prepareForReplacement(als, replacement);
         als.replaceControlModule(replacement);
+        validatePreparedForSave(als);
         return als;
     }
 
