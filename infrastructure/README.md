@@ -4,44 +4,14 @@
 
 > Секреты, приватные ключи, пароли и содержимое `.env` в репозиторий не добавляются. В документации указаны только расположение файлов и идентификаторы Jenkins Credentials.
 
-## 1. Схема стендов
+## 1. Схема окружений
 
-Используются два физических хоста в локальной сети. Jenkins запущен в Docker на DEV-хосте и управляет DEV-развёртыванием локально, а TEST — по SSH.
+Используются два изолированных окружения:
 
-| Назначение | Хост | Адрес | ОС / пользователь | Рабочий каталог |
-|---|---|---|---|---|
-| DEV + Jenkins | `<DEV_HOSTNAME>` | `192.168.88.210` | Ubuntu; пользователь `<SSH_USER>` | `<DEV_PROJECT_DIR>` |
-| TEST | `<TEST_HOSTNAME>` | `192.168.88.183` | Ubuntu 24.04.5; пользователь `<SSH_USER>` | `<TEST_PROJECT_DIR>` |
-| Jenkins | Docker-контейнер `jenkins` на DEV | `http://localhost:8080` на DEV | контейнер `jenkins-jenkins` | `/var/jenkins_home` |
+- **DEV** — среда разработки и проверки изменений; на ней также может работать Jenkins.
+- **TEST** — среда интеграционной проверки релизного кандидата.
 
-Jenkins доступен с DEV-хоста по адресу `http://localhost:8080`; при доступе из локальной сети — `http://192.168.88.210:8080`. Порт `50000` опубликован для inbound agents.
-
-### Состав окружений
-
-Каждый стенд имеет собственные контейнеры приложений, MySQL и Kafka:
-
-- `lb-calc-web` — основное web-приложение;
-- `notification-service` — обработчик событий;
-- `mysql` — база данных;
-- `kafka` — брокер сообщений.
-
-Внутри Docker Compose приложения используют адреса сервисов `mysql:3306` и `kafka:9092`. Внешние порты задаются переменными окружения `WEB_PORT`, `NOTIFICATION_PORT`, `MYSQL_PORT` и `KAFKA_EXTERNAL_PORT`.
-
-DEV и TEST изолированы друг от друга: отдельные Compose-файлы, имена контейнеров, Docker volumes, базы данных, Kafka и секретные env-файлы. Не переносите volumes между стендами и не удаляйте их при обычном перезапуске.
-
-| Ресурс | DEV | TEST |
-|---|---|---|
-| Compose | `environments/dev/docker-compose.yml` | `environments/test/docker-compose.yml` |
-| Env-шаблон | `environments/dev/.env.example` | `environments/test/.env.example` |
-| MySQL container | `lb-calc-dev-mysql` | `lb-calc-test-mysql` |
-| Kafka container | `lb-calc-dev-kafka` | `lb-calc-test-kafka` |
-| Web container | `lb-calc-dev-web` | `lb-calc-test-web` |
-| Notification container | `lb-calc-dev-notification` | `lb-calc-test-notification` |
-| MySQL volume | `dev_mysql_data` | `test_mysql_data` |
-| Kafka volume | `dev_kafka_data` | `test_kafka_data` |
-| База по шаблону | `lb_calc_web_dev` | `lb_calc_web_test` |
-
-Значения портов в `.env.example` являются примерами. Фактические значения стендов находятся в соответствующих секретных env-файлах Jenkins и не должны копироваться в Git.
+Физические адреса, имена хостов, учётные записи, SSH fingerprints и персональные пути не хранятся в публичном репозитории. Эти сведения должны находиться во внутреннем защищённом реестре инфраструктуры. В конфигурациях CI/CD используются переменные окружения и Jenkins Credentials.
 
 ## 2. Структура инфраструктурных файлов
 
@@ -377,7 +347,7 @@ docker volume ls | grep -E 'dev_mysql_data|dev_kafka_data'
 ### TEST
 
 ```bash
-ssh denis@192.168.88.183
+ssh <SSH_USER>@192.168.88.183
 docker ps --filter name=lb-calc-test
 docker volume ls | grep -E 'test_mysql_data|test_kafka_data'
 ```
