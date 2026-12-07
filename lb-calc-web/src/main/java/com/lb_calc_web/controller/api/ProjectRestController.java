@@ -78,7 +78,7 @@ public class ProjectRestController {
 
     List<ProjectDTO> projects = ProjectDtoMapper.toDtoList(projectService.findAll());
 
-    return ResponseEntity.ok(ApiResponse.success("Project list fetched successfully", projects));
+    return ResponseEntity.ok(ApiResponse.success("Список проектов получен", projects));
   }
 
   /** Получить проект по ID. */
@@ -150,7 +150,7 @@ public class ProjectRestController {
 
     projectService.deleteById(id, principal.getId());
 
-    return ResponseEntity.ok(ApiResponse.success("Project deleted successfully"));
+    return ResponseEntity.ok(ApiResponse.success("Проект удалён"));
   }
 
   /** Получить ALS проекта. */
@@ -196,7 +196,7 @@ public class ProjectRestController {
         projectService.replaceALSAndSaveProject(projectId, alsId, restored, principal.getId());
 
     return ResponseEntity.ok(
-        ApiResponse.success("ALS updated successfully", ALSDtoMapper.toDto(saved)));
+        ApiResponse.success("ALS обновлена", ALSDtoMapper.toDto(saved)));
   }
 
   /** Удалить ALS из проекта. */
@@ -258,7 +258,7 @@ public class ProjectRestController {
     ALS saved = projectService.replaceWithNewLBCAtProject(projectId, alsId, principal.getId());
 
     return ResponseEntity.ok(
-        ApiResponse.success("LBC added to ALS successfully", ALSDtoMapper.toDto(saved)));
+        ApiResponse.success("LBC добавлен в ALS", ALSDtoMapper.toDto(saved)));
   }
 
   /** Преобразовать LBC в LC в выбранной конфигурации ALS проекта. */
@@ -272,7 +272,7 @@ public class ProjectRestController {
     ALS saved = projectService.replaceWithNewLCAtProject(projectId, alsId, principal.getId());
 
     return ResponseEntity.ok(
-        ApiResponse.success("LBC replaced with LC successfully", ALSDtoMapper.toDto(saved)));
+        ApiResponse.success("LBC преобразован в LC", ALSDtoMapper.toDto(saved)));
   }
 
   /** Получить LBC проекта. */
@@ -305,7 +305,7 @@ public class ProjectRestController {
             projectId, alsId, lbcId, replacement, principal.getId());
     LBCDTO saved = LBCDtoMapper.toDto(savedALS.getLBC(), null);
 
-    return ResponseEntity.ok(ApiResponse.success("LBC updated successfully", saved));
+    return ResponseEntity.ok(ApiResponse.success("LBC обновлён", saved));
   }
 
   /** Получить LB проекта. */
@@ -347,7 +347,7 @@ public class ProjectRestController {
                 + savedALS.getId()
                 + "/lb/"
                 + replacement.getInstanceId())
-        .body(ApiResponse.success("LB updated successfully", saved));
+        .body(ApiResponse.success("LB обновлён", saved));
   }
 
   /** Добавить LB в ALS проекта. */
@@ -364,7 +364,7 @@ public class ProjectRestController {
     ALS als = projectService.addLBAtProject(projectId, alsId, principal.getId());
 
     return ResponseEntity.status(HttpStatus.CREATED)
-        .body(ApiResponse.success("LB added successfully", ALSDtoMapper.toDto(als)));
+        .body(ApiResponse.success("LB добавлен в ALS", ALSDtoMapper.toDto(als)));
   }
 
   /** Удалить LB из ALS проекта. */
@@ -379,7 +379,7 @@ public class ProjectRestController {
     ALS als = projectService.deleteLBAtProject(projectId, alsId, lbId, principal.getId());
 
     return ResponseEntity.ok(
-        ApiResponse.success("LB deleted successfully", ALSDtoMapper.toDto(als)));
+        ApiResponse.success("LB удалён из ALS", ALSDtoMapper.toDto(als)));
   }
 
   /** Экспортировать проект в Excel. */
