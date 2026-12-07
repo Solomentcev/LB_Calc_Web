@@ -1,5 +1,6 @@
 package com.lb_calc_web.controller.api;
 
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -16,6 +17,7 @@ import com.lb_calc_web.service.LBService;
 import com.lb_calc_web.service.LCService;
 import com.lb_calc_web.service.ProjectService;
 import com.lb_calc_web.service.export.ProjectExcelExportService;
+import java.util.NoSuchElementException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -60,6 +62,17 @@ class BusinessRestControllerContractTest {
         {"height":0,"width":500,"depth":500,"upperFrame":50,
          "bottomFrame":50,"countCells":3,"lbList":[]}
         """);
+  }
+
+  @Test
+  void als_shouldReturn404WhenReplacingMissingLbcWithLc() throws Exception {
+    when(alsService.replaceWithNewLCAndSaveALS(12L))
+        .thenThrow(new NoSuchElementException("В ALS отсутствует модуль LBC"));
+
+    mockMvc
+        .perform(post("/api/v1/alss/12/replace-lc"))
+        .andExpect(status().isNotFound())
+        .andExpect(jsonPath("$.status").value("error"));
   }
 
   @Test
