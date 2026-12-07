@@ -424,15 +424,15 @@ public class ALS {
           PositionControlModule position = candidate.getPositionControlModule();
 
           int insertionIndex =
-            switch (position) {
-              case LEFT -> controlIndex + 1;
-              case RIGHT -> controlIndex;
-              case CENTER -> {
-                int leftCount = controlIndex;
-                int rightCount = candidate.modules.size() - controlIndex - 1;
-                yield leftCount < rightCount ? controlIndex : controlIndex + 1;
-              }
-            };
+              switch (position) {
+                case LEFT -> controlIndex + 1;
+                case RIGHT -> controlIndex;
+                case CENTER -> {
+                  int leftCount = controlIndex;
+                  int rightCount = candidate.modules.size() - controlIndex - 1;
+                  yield leftCount < rightCount ? controlIndex : controlIndex + 1;
+                }
+              };
 
           candidate.modules.add(insertionIndex, moduleCopy);
         });
