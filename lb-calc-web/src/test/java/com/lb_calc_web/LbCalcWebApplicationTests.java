@@ -131,7 +131,7 @@ class LbCalcWebApplicationTests {
                 .andExpect(jsonPath("$.paths['/api/v1/projects'].get.responses['200'].content['*/*'].examples.success.value.data[0].name")
                         .value("Камера хранения для бизнес-центра"))
                 .andExpect(jsonPath("$.paths['/api/v1/logout'].post.responses['200'].content['*/*'].examples.success.value.data")
-                        .doesNotExist());
+                        .doesNotExist())
                 .andExpect(jsonPath("$.components.schemas.LoginRequest.required").isArray())
                 .andExpect(jsonPath("$.components.schemas.LoginRequest.required").value(
                         org.hamcrest.Matchers.hasItems("email", "password")))
