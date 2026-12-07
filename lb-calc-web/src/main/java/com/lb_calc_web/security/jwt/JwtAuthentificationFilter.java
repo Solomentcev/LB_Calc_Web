@@ -44,7 +44,7 @@ public class JwtAuthentificationFilter extends OncePerRequestFilter {
     this.authService = authService;
   }
 
-  /** Не запускает автоматическое обновление токенов для явных endpoint обновления и выхода. */
+  /** Не запускает проверку JWT на публичных endpoint аутентификации. */
   @Override
   protected boolean shouldNotFilter(HttpServletRequest request) {
     String uri = request.getRequestURI();
