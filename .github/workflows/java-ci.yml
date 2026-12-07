@@ -130,6 +130,10 @@ jobs:
           retention-days: 14
           path: |
             **/target/checkstyle-result.xml
+            **/target/pmd.xml
+            **/target/spotbugsXml.xml
+            **/target/site/pmd.html
+            **/target/site/spotbugs.html
             **/target/surefire-reports/**
             **/target/site/jacoco/**
             **/target/site/surefire-report.html

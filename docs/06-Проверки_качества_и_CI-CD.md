@@ -9,40 +9,45 @@
 
 ### Checkstyle
 
-Конфигурация: `config/checkstyle/checkstyle.xml`.
+Используется стандартная конфигурация **Google Java Style**, поставляемая вместе с Checkstyle (`google_checks.xml`). Собственная урезанная конфигурация проекта больше не используется.
 
-Проверяются:
-- отсутствие табуляции в Java-файлах;
-- перевод строки в конце каждого Java-файла;
-- отсутствие неиспользуемых импортов;
-- отсутствие избыточных импортов из того же пакета;
-- порядок модификаторов.
+Версии: Maven Checkstyle Plugin 3.6.0, Checkstyle 10.21.2. Проверяются соглашения Google Java Style, включая форматирование, длину строк, импорты, модификаторы, объявления и документацию.
 
-Нарушения блокируют фазу Maven `validate`. Правила намеренно не вводят обязательное раскрытие wildcard-import и ограничение длины строки: эти ограничения не соответствовали текущему стилю существующего кода и создавали бы большой несвязанный diff. Их можно вводить отдельным согласованным рефакторингом.
-
-Локальный запуск:
+Проверка выполняется на фазе `validate`, включая тестовые исходники, и блокирует сборку при нарушениях.
 
 ```bash
 mvn --batch-mode --no-transfer-progress validate
 ```
 
-Результат для каждого модуля: `target/checkstyle-result.xml`.
+XML-отчёт: `target/checkstyle-result.xml` каждого модуля.
 
-### JaCoCo
+### PMD
 
-JaCoCo подключает Java agent при выполнении тестов и формирует HTML/XML-отчёт на фазе `verify`.
+Подключён Maven PMD Plugin 3.28.0 со стандартным набором PMD `rulesets/java/quickstart.xml`. Собственные правила и исключения не добавлялись.
+
+PMD анализирует исходный Java-код и ищет распространённые проблемные конструкции: потенциальные ошибки, избыточность, неудачные практики и проблемы сопровождения.
+
+На фазе `verify` формируются отчёт и проверка нарушений. Найденные нарушения блокируют Maven-сборку.
 
 ```bash
-mvn --batch-mode --no-transfer-progress clean verify
+mvn --batch-mode --no-transfer-progress pmd:pmd pmd:check
 ```
 
-Отчёты:
-- `lb-calc-web/target/site/jacoco/index.html`;
-- `lb-calc-web/target/site/jacoco/jacoco.xml`;
-- аналогичные файлы в `notification-service/target/site/jacoco/`, если модуль выполняет тесты.
+Отчёт: `target/pmd.xml` и HTML-отчёт в `target/site/pmd.html`.
 
-Порог покрытия пока не установлен: сначала необходимо зафиксировать подтверждённый baseline и определить реалистичные целевые значения для доменной логики, сервисов и контроллеров. Отсутствие порога не означает, что отчёт покрытия пропускается.
+### SpotBugs (замена FindBugs)
 
+FindBugs больше не развивается как актуальный анализатор; вместо него используется SpotBugs — его поддерживаемый преемник.
+
+Подключён SpotBugs Maven Plugin 4.10.5.0 со стандартными детекторами и настройками. Анализ выполняется по скомпилированному байткоду, поэтому находит в том числе ошибки, которые нельзя надёжно определить только анализом исходного текста.
+
+На фазе `verify` запускаются анализ и проверка найденных дефектов.
+
+```bash
+mvn --batch-mode --no-transfer-progress spotbugs:spotbugs spotbugs:check
+```
+
+Отчёт: `target/spotbugsXml.xml` и HTML-отчёт в `target/site/spotbugs.html`.
 ### Отчёты тестирования
 
 Maven Surefire формирует XML-результаты в `target/surefire-reports/` и HTML-отчёт `target/site/surefire-report.html`.
@@ -54,9 +59,11 @@ Workflow: `.github/workflows/java-ci.yml`.
 При каждом push в любую ветку и при изменениях PR в `master` выполняются:
 
 1. Проверка конфигураций Docker Compose для DEV, TEST и SonarQube.
-2. Checkstyle для обоих модулей.
-3. Компиляция, автоматические тесты и Maven verify.
-4. Генерация отчётов JaCoCo и Surefire.
+2. Checkstyle по Google Java Style.
+3. PMD по стандартному quickstart ruleset.
+4. SpotBugs со стандартными детекторами.
+5. Компиляция, автоматические тесты и Maven verify.
+6. Генерация отчётов JaCoCo, PMD, SpotBugs и Surefire.
 
 Отчёты Checkstyle, Surefire и JaCoCo публикуются как artifact `java-quality-reports` (срок хранения — 14 дней). Artifact загружается и при неуспешной сборке, если отчёты успели сформироваться.
 
