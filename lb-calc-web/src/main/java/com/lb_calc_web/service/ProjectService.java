@@ -244,12 +244,11 @@ public class ProjectService {
    */
   private Map<ALS, Integer> resolveProjectConfigurations(
       Map<ALS, Integer> requested, Project alreadyLoadedProject) {
+    Objects.requireNonNull(requested, "Состав проекта не должен быть null");
     logger.debug(
         "Выполнение resolveProjectConfigurations: requested={}, alreadyLoadedProjectId={}",
         requested,
-        alreadyLoadedProject.getId());
-
-    Objects.requireNonNull(requested, "Состав проекта не должен быть null");
+        alreadyLoadedProject == null ? null : alreadyLoadedProject.getId());
 
     List<Long> persistedIds =
         requested.keySet().stream().map(ALS::getId).filter(Objects::nonNull).distinct().toList();

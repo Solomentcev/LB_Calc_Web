@@ -614,12 +614,12 @@ public class ALSService {
   }
 
   private ALS prepareConfiguration(ALS existing, ALS restored, Collection<Equipment> catalog) {
+    Objects.requireNonNull(restored, "Восстановленная ALS не должна быть null");
     logger.debug(
         "Подготовка ALS с каталогом: existingId={}, restoredId={}, catalogLoaded={}",
-        existing.getId(),
+        existing == null ? null : existing.getId(),
         restored.getId(),
         catalog != null);
-    Objects.requireNonNull(restored, "Восстановленная ALS не должна быть null");
     ControlConfiguration fallback =
         existing == null ? null : existing.getControlModule().getControlConfiguration();
     ControlConfiguration configuration = restored.getControlModule().getControlConfiguration();
