@@ -1,7 +1,7 @@
 package com.lb_calc_web.controller;
 
 import com.lb_calc_web.domain.configuration.SizeBounds;
-import ALS;
+import com.lb_calc_web.domain.model.ALS;
 import com.lb_calc_web.domain.model.LB;
 import com.lb_calc_web.domain.model.LBC;
 import com.lb_calc_web.domain.model.LC;

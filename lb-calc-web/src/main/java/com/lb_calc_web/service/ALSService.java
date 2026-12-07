@@ -20,7 +20,7 @@ import com.lb_calc_web.repository.LBRepository;
 import com.lb_calc_web.repository.LCRepository;
 import com.lb_calc_web.repository.ProjectALSRepository;
 import com.lb_calc_web.repository.specification.CatalogSpecifications;
-import ValidationResult;
+import com.lb_calc_web.service.validation.ValidationResult;
 import com.lb_calc_web.service.validation.ValidationSizeException;
 import com.lb_calc_web.service.validation.size.SizeValidator;
 import java.util.ArrayList;
