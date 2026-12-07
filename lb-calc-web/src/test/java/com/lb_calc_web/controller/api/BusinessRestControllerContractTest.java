@@ -2,6 +2,7 @@ package com.lb_calc_web.controller.api;
 
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -53,6 +54,28 @@ class BusinessRestControllerContractTest {
   @MockitoBean private SizeBounds sizeBounds;
   @MockitoBean private JwtService jwtService;
   @MockitoBean private EmployeeUserDetailsService employeeUserDetailsService;
+
+  @Test
+  void alsLB_shouldReturn400ForInvalidGeometry() throws Exception {
+    assertInvalidUpdate(
+        "/api/v1/alss/1/lb/2",
+        """
+        {"type":"TYPE1","height":1940,"width":500,"depth":500,
+         "upperFrame":50,"bottomFrame":50,"doorThickness":0,
+         "countCells":3,"directionDoorOpening":"LEFT",
+         "colorBody":"Blue","colorDoor":"White"}
+        """);
+  }
+
+  @Test
+  void alsLC_shouldReturn400ForInvalidGeometry() throws Exception {
+    assertInvalidUpdate(
+        "/api/v1/alss/1/lc/2",
+        """
+        {"height":0,"width":300,"depth":500,
+         "upperFrame":50,"bottomFrame":50}
+        """);
+  }
 
   @Test
   void als_shouldReturn400ForInvalidGeometry() throws Exception {
@@ -118,6 +141,14 @@ class BusinessRestControllerContractTest {
          "alsList":[{"height":0,"width":500,"depth":500,
          "upperFrame":50,"bottomFrame":50,"countCells":3,"lbList":[]}]}
         """);
+  }
+
+  private void assertInvalidUpdate(String uri, String json) throws Exception {
+    mockMvc
+        .perform(put(uri).contentType(MediaType.APPLICATION_JSON).content(json))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.status").value("error"))
+        .andExpect(jsonPath("$.errors").isArray());
   }
 
   private void assertInvalid(String uri, String json) throws Exception {
