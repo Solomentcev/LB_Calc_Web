@@ -202,6 +202,7 @@ public class ALS {
   }
 
   /** Возвращает независимую копию функциональных назначений ALS.
+   *
    * @return независимая копия функциональной конфигурации ALS
    */
   public FunctionalConfiguration getFunctionalConfiguration() {
