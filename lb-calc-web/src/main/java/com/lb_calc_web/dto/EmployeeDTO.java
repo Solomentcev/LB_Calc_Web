@@ -56,22 +56,22 @@ public class EmployeeDTO {
         this.firstName = firstName;
     }
 
-    public @NotBlank @Size(max = 20) String getLastName() {
+    public String getLastName() {
         return lastName;
     }
 
     public void setLastName(
-            @NotBlank @Size(max = 20) String lastName
+            String lastName
     ) {
         this.lastName = lastName;
     }
 
-    public @NotBlank @Size(max = 50) @Email String getEmail() {
+    public String getEmail() {
         return email;
     }
 
     public void setEmail(
-            @NotBlank @Size(max = 50) @Email String email
+            String email
     ) {
         this.email = email;
     }
