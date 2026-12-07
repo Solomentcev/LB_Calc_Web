@@ -21,6 +21,13 @@ public final class EmployeePrincipal implements UserDetails {
   private final Role role;
   private final boolean active;
 
+  /** Создаёт principal сотрудника для Spring Security.
+   * @param id идентификатор сотрудника
+   * @param email адрес электронной почты
+   * @param encryptedPassword хэш пароля
+   * @param role роль сотрудника
+   * @param active признак активности учётной записи
+   */
   public EmployeePrincipal(
       Long id, String email, String encryptedPassword, Role role, boolean active) {
     this.id = Objects.requireNonNull(id, "ID сотрудника не должен быть null");
