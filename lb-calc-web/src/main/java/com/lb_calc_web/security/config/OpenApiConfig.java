@@ -740,7 +740,7 @@ public class OpenApiConfig {
       }
     } else {
       errors.add("401");
-      if (isAdminOnlyEndpoint(path)) {
+      if (isAdminOnlyEndpoint(path) || isProjectModification(path, method)) {
         errors.add("403");
       }
       if (hasRequestBody || path.contains("{")) {
