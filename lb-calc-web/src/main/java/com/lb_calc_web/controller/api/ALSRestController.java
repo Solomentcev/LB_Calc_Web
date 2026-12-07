@@ -138,7 +138,7 @@ public class ALSRestController {
 
     ALS als = alsService.findById(alsId);
     LB lb = alsService.findModuleInALS(als, lbId, LB.class);
-    return ResponseEntity.ok(ApiResponse.success(LBDtoMapper.toDto(lb, sizeBounds)));
+    return ResponseEntity.ok(ApiResponse.success(LBDtoMapper.toDto(lb)));
   }
 
   /** Обновить LB внутри ALS. */
@@ -153,7 +153,7 @@ public class ALSRestController {
     LB replacement = LBDtoMapper.toDomain(lb, sizeBounds);
     ALS saved = alsService.replaceLBAndSaveALS(alsId, lbId, replacement);
     LB savedLB = alsService.findModuleInALS(saved, lbId, LB.class);
-    return ResponseEntity.ok(ApiResponse.success(LBDtoMapper.toDto(savedLB, sizeBounds)));
+    return ResponseEntity.ok(ApiResponse.success(LBDtoMapper.toDto(savedLB)));
   }
 
   /** Получить LC, входящий в ALS. */
@@ -164,7 +164,7 @@ public class ALSRestController {
 
     ALS als = alsService.findById(alsId);
     LC lc = alsService.findModuleInALS(als, lcId, LC.class);
-    return ResponseEntity.ok(ApiResponse.success(LCDtoMapper.toDto(lc, sizeBounds)));
+    return ResponseEntity.ok(ApiResponse.success(LCDtoMapper.toDto(lc)));
   }
 
   /** Обновить LC внутри ALS. */
@@ -179,7 +179,7 @@ public class ALSRestController {
     LC replacement = LCDtoMapper.toDomain(lc, sizeBounds);
     ALS saved = alsService.replaceControlModuleAndSaveALS(alsId, replacement);
     LC savedLC = (LC) saved.getControlModule();
-    return ResponseEntity.ok(ApiResponse.success(LCDtoMapper.toDto(savedLC, sizeBounds)));
+    return ResponseEntity.ok(ApiResponse.success(LCDtoMapper.toDto(savedLC)));
   }
 
   /** Получить LBC, входящий в ALS. */
