@@ -218,7 +218,7 @@ public final class ALSDtoMapper {
                 : position);
 
     int index =
-    switch (controlPosition) {
+        switch (controlPosition) {
       case LEFT -> 0;
       case RIGHT -> modules.size();
       case CENTER -> {
