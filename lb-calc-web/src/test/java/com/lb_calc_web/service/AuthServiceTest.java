@@ -50,6 +50,52 @@ class AuthServiceTest {
     }
 
     @Test
+    void refresh_shouldLoadPrincipalOnceAndSetSecurityContext() {
+        EmployeeService employeeService = mock(EmployeeService.class);
+        com.lb_calc_web.security.EmployeeUserDetailsService userDetailsService =
+                mock(com.lb_calc_web.security.EmployeeUserDetailsService.class);
+        JwtService jwtService = mock(JwtService.class);
+        Claims claims = mock(Claims.class);
+        com.lb_calc_web.security.EmployeePrincipal principal =
+                new com.lb_calc_web.security.EmployeePrincipal(
+                        42L, "user@example.com", "encoded", Role.ROLE_MANAGER, true);
+
+        when(jwtService.getRefreshClaims("refresh-token")).thenReturn(claims);
+        when(jwtService.isRefresh(claims)).thenReturn(true);
+        when(claims.getSubject()).thenReturn("user@example.com");
+        when(userDetailsService.loadUserByUsername("user@example.com")).thenReturn(principal);
+        when(jwtService.generateAccessToken(principal)).thenReturn("new-access");
+        when(jwtService.generateRefreshToken(principal)).thenReturn("new-refresh");
+
+        AuthService authService = new AuthService(
+                employeeService,
+                userDetailsService,
+                mock(PasswordEncoder.class),
+                jwtService,
+                mock(KafkaTemplate.class),
+                "user-events"
+        );
+
+        try {
+            org.springframework.security.core.context.SecurityContextHolder.clearContext();
+            org.springframework.security.core.context.SecurityContextHolder.getContext()
+                    .setAuthentication(null);
+
+            var tokens = authService.refresh("refresh-token");
+
+            org.junit.jupiter.api.Assertions.assertEquals("new-access", tokens.accessToken());
+            org.junit.jupiter.api.Assertions.assertEquals("new-refresh", tokens.refreshToken());
+            org.junit.jupiter.api.Assertions.assertSame(
+                    principal,
+                    org.springframework.security.core.context.SecurityContextHolder.getContext()
+                            .getAuthentication().getPrincipal());
+            verify(userDetailsService, times(1)).loadUserByUsername("user@example.com");
+        } finally {
+            org.springframework.security.core.context.SecurityContextHolder.clearContext();
+        }
+    }
+
+    @Test
     void publishEvent_shouldWaitForSuccessfulTransactionCommit() {
         KafkaTemplate<String, UserEvent> kafkaTemplate = mock(KafkaTemplate.class);
         when(kafkaTemplate.send(eq("user-events"), eq("42"), any(UserEvent.class)))
