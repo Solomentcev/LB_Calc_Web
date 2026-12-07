@@ -41,6 +41,10 @@ public class EmployeeRestController {
   private final EmployeeService employeeService;
   private final AuthService authService;
 
+  /** Создаёт REST-контроллер управления сотрудниками.
+   * @param employeeService сервис сотрудников
+   * @param authService сервис управления аутентификацией и паролями
+   */
   public EmployeeRestController(EmployeeService employeeService, AuthService authService) {
     this.employeeService = employeeService;
     this.authService = authService;
