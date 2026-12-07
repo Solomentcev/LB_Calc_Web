@@ -45,6 +45,20 @@ class SizeValidatorTest {
     }
 
     @Test
+    void sizeBounds_shouldRejectCellWidthThatCannotFitIntoModule() {
+        assertThrows(IllegalArgumentException.class, () ->
+                TestDataFactory.createSizeBounds(
+                        java.util.Map.of("size.width.cell.min", "1300")));
+    }
+
+    @Test
+    void sizeBounds_shouldRejectTechnicalCellWidthThatCannotFitIntoModule() {
+        assertThrows(IllegalArgumentException.class, () ->
+                TestDataFactory.createSizeBounds(
+                        java.util.Map.of("lbc.geometry.technical-cell.width.min", "1300")));
+    }
+
+    @Test
     void validateRange_withinBounds_shouldPass() {
         ValidationResult result = new ValidationResult();
 
