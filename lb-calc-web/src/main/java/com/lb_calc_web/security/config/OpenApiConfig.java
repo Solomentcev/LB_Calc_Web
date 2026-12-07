@@ -67,7 +67,8 @@ public class OpenApiConfig {
             }
             openApi.getComponents().addSchemas(ERROR_SCHEMA, errorSchema());
             openApi.getComponents().addResponses("BadRequest", errorResponse(
-                    "Некорректный запрос или ошибка проверки входных данных.", true));
+                    "Некорректный запрос или ошибка проверки входных данных.", true,
+                    "Некорректный запрос"));
             openApi.getComponents().addResponses("Unauthorized", errorResponse(
                     "Для выполнения операции требуется аутентификация.", false,
                     "Требуется аутентификация"));
@@ -78,17 +79,23 @@ public class OpenApiConfig {
                     "Refresh token недействителен или просрочен.", false,
                     "Недействительный или просроченный токен"));
             openApi.getComponents().addResponses("Forbidden", errorResponse(
-                    "Недостаточно прав для выполнения операции.", false));
+                    "Недостаточно прав для выполнения операции.", false,
+                    "Недостаточно прав для выполнения операции"));
             openApi.getComponents().addResponses("NotFound", errorResponse(
-                    "Запрашиваемый объект или вложенный ресурс не найден.", false));
+                    "Запрашиваемый объект или вложенный ресурс не найден.", false,
+                    "Запрашиваемый объект не найден"));
             openApi.getComponents().addResponses("MethodNotAllowed", errorResponse(
-                    "HTTP-метод не поддерживается для указанного ресурса.", false));
+                    "HTTP-метод не поддерживается для указанного ресурса.", false,
+                    "HTTP-метод не поддерживается"));
             openApi.getComponents().addResponses("Conflict", errorResponse(
-                    "Операция конфликтует с текущим состоянием данных.", false));
+                    "Операция конфликтует с текущим состоянием данных.", false,
+                    "Операцию невозможно выполнить из-за текущего состояния данных"));
             openApi.getComponents().addResponses("UnsupportedMediaType", errorResponse(
-                    "Формат содержимого запроса не поддерживается.", false));
+                    "Формат содержимого запроса не поддерживается.", false,
+                    "Формат содержимого запроса не поддерживается"));
             openApi.getComponents().addResponses("InternalServerError", errorResponse(
-                    "При обработке запроса произошла внутренняя ошибка сервера.", false));
+                    "При обработке запроса произошла внутренняя ошибка сервера.", false,
+                    "Внутренняя ошибка сервера"));
 
             if (openApi.getPaths() == null) {
                 return;
