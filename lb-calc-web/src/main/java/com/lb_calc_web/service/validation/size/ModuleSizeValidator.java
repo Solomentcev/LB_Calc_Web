@@ -240,7 +240,6 @@ public class ModuleSizeValidator {
         module.getShelfThickness());
   }
 
-
   private void validateLBCellCount(
       ValidationResult result,
       int height,
