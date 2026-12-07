@@ -23,6 +23,7 @@ public class AuthController {
   private final JwtService jwtService;
 
   /** Создаёт контроллер регистрации и аутентификации.
+   *
    * @param authService сервис регистрации и входа
    * @param jwtService сервис работы с JWT
    */
