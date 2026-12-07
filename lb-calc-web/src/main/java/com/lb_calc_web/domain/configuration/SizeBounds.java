@@ -68,21 +68,29 @@ public class SizeBounds {
       Colors alsDefaultDoorColor,
       PositionControlModule alsDefaultControlPosition) {}
 
+  /** Минимальное и максимальное допустимые значения параметра. */
   public record Range(int min, int max) {}
 
+  /** Диапазоны и значения по умолчанию для верхней и нижней рам. */
   public record FrameBounds(Range upper, Range bottom, int upperDefault, int bottomDefault) {}
 
+  /** Ограничения высоты корпуса и ячеек, включая параметры панели LC. */
   public record HeightBounds(
       int cellMin, int min, int max, int lcMin, int lcPanelMin, int defaultValue) {}
 
+  /** Ограничения количества ячеек и значение по умолчанию. */
   public record CountBounds(int min, int max, int defaultValue) {}
 
+  /** Ограничения ширины ячейки и корпуса, а также значение по умолчанию. */
   public record WidthBounds(int cellMin, int min, int max, int defaultValue) {}
 
+  /** Ограничения глубины ячейки и корпуса, а также значение по умолчанию. */
   public record DepthBounds(int cellMin, int cellMax, int min, int max, int defaultValue) {}
 
+  /** Ограничения толщины двери и значение по умолчанию. */
   public record DoorBounds(int min, int max, int defaultValue) {}
 
+  /** Общие геометрические ограничения рам, высоты, количества, ширины, глубины и дверей. */
   public record GeneralBounds(
       FrameBounds frame,
       HeightBounds height,
@@ -91,6 +99,7 @@ public class SizeBounds {
       DepthBounds depth,
       DoorBounds door) {}
 
+  /** Геометрические параметры управляющего модуля LC. */
   public record LcGeometry(
       int minimumWidth,
       int displaySideClearance,
@@ -98,6 +107,7 @@ public class SizeBounds {
       int displayCenterHeight,
       int displayTopClearance) {}
 
+  /** Геометрические параметры технической и складских ячеек LBC. */
   public record LbcGeometry(
       int storageCellMinWidth,
       int technicalCellMinWidth,
@@ -105,8 +115,16 @@ public class SizeBounds {
       int equipmentClearance,
       int displayCenterHeight) {}
 
+  /** Конструктивные параметры выбранного типа LB/LBC. */
   public record TypeGeometry(int deltaWidth, int shelfThickness, int serviceZoneWidth) {}
 
+  /** Собирает и проверяет единый набор геометрических ограничений приложения.
+   * @param general общие геометрические ограничения
+   * @param lcGeometry геометрия LC
+   * @param lbcGeometry геометрия LBC
+   * @param typeGeometry параметры конструктивных типов
+   * @param defaults значения параметров модулей по умолчанию
+   */
   public SizeBounds(
       GeneralBounds general,
       LcGeometry lcGeometry,
