@@ -12,6 +12,11 @@ public class UserEvent {
     // Конструктор необходим для десериализации события.
   }
 
+  /** Создаёт событие изменения учётной записи.
+   * @param type тип события
+   * @param userId идентификатор сотрудника
+   * @param email адрес электронной почты сотрудника
+   */
   public UserEvent(UserEventType type, Long userId, String email) {
     this.type = type;
     this.userId = userId;
