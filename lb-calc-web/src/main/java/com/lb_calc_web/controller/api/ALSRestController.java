@@ -41,6 +41,7 @@ public class ALSRestController {
   private final SizeBounds sizeBounds;
 
   /** Создаёт REST-контроллер автоматизированных камер хранения.
+   *
    * @param alsService сервис управления АКХ
    * @param sizeBounds геометрические ограничения модулей
    */
