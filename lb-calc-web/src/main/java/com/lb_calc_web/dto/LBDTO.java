@@ -11,9 +11,7 @@ import java.util.Objects;
 public class LBDTO {
 
     @Schema(description = "Идентификатор каталожной конфигурации LB.")
-    @Schema(description = "Идентификатор каталожной конфигурации LB.")
     private Long id;
-    @Schema(description = "Идентификатор физического вхождения LB в состав ALS.")
     @Schema(description = "Идентификатор физического экземпляра LB внутри ALS.")
     private Long instanceId;
     @Schema(description = "Название модуля LB.", accessMode = Schema.AccessMode.READ_ONLY)
@@ -48,13 +46,10 @@ public class LBDTO {
     @Positive(message = "countCells должен быть больше нуля")
     private int countCells;
 
-    @Schema(description = "Высота ячейки хранения, мм.")
     @Schema(description = "Расчётная высота ячейки хранения, мм.", accessMode = Schema.AccessMode.READ_ONLY)
     private double heightCell;
-    @Schema(description = "Ширина ячейки хранения, мм.")
     @Schema(description = "Расчётная ширина ячейки хранения, мм.", accessMode = Schema.AccessMode.READ_ONLY)
     private int widthCell;
-    @Schema(description = "Глубина ячейки хранения, мм.")
     @Schema(description = "Расчётная глубина ячейки хранения, мм.", accessMode = Schema.AccessMode.READ_ONLY)
     private int depthCell;
 
