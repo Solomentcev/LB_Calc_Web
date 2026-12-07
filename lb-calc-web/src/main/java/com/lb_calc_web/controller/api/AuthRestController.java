@@ -29,6 +29,9 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthRestController {
   private final AuthService authService;
 
+  /** Создаёт REST-контроллер аутентификации.
+   * @param authService сервис регистрации, входа и обновления токенов
+   */
   public AuthRestController(AuthService authService) {
     this.authService = authService;
   }
