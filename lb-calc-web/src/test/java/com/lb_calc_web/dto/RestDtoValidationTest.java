@@ -140,6 +140,14 @@ class RestDtoValidationTest {
                 .anyMatch(error -> error.getPropertyPath().toString().equals("type")));
         assertTrue(validator.validate(order).stream()
                 .anyMatch(error -> error.getPropertyPath().toString().equals("index")));
+
+        ALSModuleOrderDTO missingIndex = new ALSModuleOrderDTO();
+        missingIndex.setType("LB");
+        var indexViolations = validator.validate(missingIndex).stream()
+                .filter(error -> error.getPropertyPath().toString().equals("index"))
+                .toList();
+        assertEquals(1, indexViolations.size());
+        assertEquals("Укажите индекс модуля", indexViolations.get(0).getMessage());
     }
 
     @Test
