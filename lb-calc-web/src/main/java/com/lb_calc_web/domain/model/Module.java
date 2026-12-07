@@ -17,28 +17,28 @@ public abstract class Module {
   /** Идентификатор физического вхождения модуля в ALS. */
   private Long instanceId;
 
-  /**
+  /** Возвращает идентификатор каталожной конфигурации модуля.
    * @return идентификатор сохранённого модуля или {@code null} для нового
    */
   public Long getId() {
     return id;
   }
 
-  /**
+  /** Устанавливает идентификатор каталожной конфигурации модуля.
    * @param id идентификатор, назначенный хранилищем
    */
   public void setId(Long id) {
     this.id = id;
   }
 
-  /**
+  /** Возвращает идентификатор физического вхождения модуля в ALS.
    * @return идентификатор физического вхождения модуля в ALS
    */
   public Long getInstanceId() {
     return instanceId;
   }
 
-  /**
+  /** Устанавливает идентификатор физического вхождения модуля в ALS.
    * @param instanceId идентификатор физического вхождения
    */
   public void setInstanceId(Long instanceId) {
