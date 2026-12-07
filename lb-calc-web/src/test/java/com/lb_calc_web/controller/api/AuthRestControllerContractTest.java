@@ -1,8 +1,8 @@
 package com.lb_calc_web.controller.api;
 
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -13,6 +13,7 @@ import com.lb_calc_web.service.AuthService;
 import com.lb_calc_web.service.EmployeeService;
 import io.jsonwebtoken.JwtException;
 import jakarta.security.auth.message.AuthException;
+import jakarta.servlet.http.HttpServletResponse;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -137,8 +138,8 @@ class AuthRestControllerContractTest {
     mockMvc
         .perform(post("/api/v1/logout"))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.status").value("success"))
-        .andExpect(header().exists("Set-Cookie"));
+        .andExpect(jsonPath("$.status").value("success"));
+    verify(jwtService).clearTokenCookies(org.mockito.ArgumentMatchers.any(HttpServletResponse.class));
   }
 
   @Test
