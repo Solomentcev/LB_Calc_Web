@@ -124,7 +124,7 @@ public class EmployeeRestController {
   public ResponseEntity<ApiResponse<Void>> activateEmployee(@PathVariable @Positive Long id) {
 
     employeeService.activateById(id);
-    return ResponseEntity.ok(ApiResponse.success("Employee activated successfully"));
+    return ResponseEntity.ok(ApiResponse.success("Учётная запись сотрудника активирована"));
   }
 
   /** Деактивирует или удаляет учётную запись сотрудника согласно правилам сервиса. */
@@ -134,7 +134,7 @@ public class EmployeeRestController {
 
     employeeService.deactivateById(id);
 
-    return ResponseEntity.ok(ApiResponse.success("Employee deactivated successfully"));
+    return ResponseEntity.ok(ApiResponse.success("Учётная запись сотрудника деактивирована"));
   }
 
   /** Получить профиль текущего сотрудника. */
