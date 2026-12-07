@@ -1,6 +1,10 @@
 package notification.event;
 
-/** Сообщение о событии пользователя, передаваемое через Kafka. */
+/** Сообщение о событии пользователя, передаваемое через Kafka.
+ *
+ * <p>Модель намеренно содержит только данные для сериализации и десериализации сообщений.
+ */
+@SuppressWarnings("PMD.DataClass")
 public class UserEvent {
 
   private UserEventType type;
