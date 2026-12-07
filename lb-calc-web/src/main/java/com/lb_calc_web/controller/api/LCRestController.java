@@ -33,7 +33,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Validated
 @RequestMapping("/api/v1/lcs")
 @PreAuthorize("isAuthenticated()")
-@Tag(name = "LC", description = "REST API модулей управления LC")
+@Tag(name = "LC", description = "Каталог управляющих модулей LC")
 @SecurityRequirement(name = "bearerAuth")
 public class LCRestController {
 
