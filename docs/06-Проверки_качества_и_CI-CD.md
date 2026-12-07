@@ -11,7 +11,7 @@
 
 Используется проектная конфигурация `config/checkstyle.xml`, основанная на Google Java Style. Она адаптирована к именам пакетов и сокращениям предметной области (ALS, LB, LC, DTO, REST, JWT и др.); максимальная длина строки — 100 символов. Конфигурация также задаёт правила отступов, импортов, порядка объявлений и Javadoc.
 
-Версии: Maven Checkstyle Plugin 3.6.0, Checkstyle 10.21.2. Проверяются соглашения Google Java Style, включая форматирование, длину строк, импорты, модификаторы, объявления и документацию.
+Версии: Maven Checkstyle Plugin 3.6.0, Checkstyle 10.21.2. Проверяются форматирование, длина строк, импорты, модификаторы, порядок объявлений, имена и Javadoc.
 
 Проверка выполняется на фазе `validate` и включает основные и тестовые исходники. Параметры `failsOnError=true` и `failOnViolation=true`: ошибки конфигурации и найденные нарушения Checkstyle блокируют Maven-сборку.
 
@@ -23,7 +23,7 @@ XML-отчёт: `target/checkstyle-result.xml` каждого модуля.
 
 ### PMD
 
-Подключён Maven PMD Plugin 3.28.0. В основе используется стандартный набор `rulesets/java/quickstart.xml`, подключённый через `config/pmd-ruleset.xml`. В конфигурации явно исключены два правила: `GuardLogStatement` (параметризованное логирование SLF4J) и `UnnecessaryConstructor` (пустые конструкторы DTO и JPA-сущностей, необходимые для Jackson/JPA). Дополнительно точечно подавляются `PMD.UseUtilityClass` для точки входа Spring Boot, `PMD.DataClass` для Kafka DTO и `PMD.UncommentedEmptyConstructor` для пустого конструктора `UserEvent`, необходимого для десериализации. Остальные правила quickstart остаются включёнными.
+Подключены Maven PMD Plugin 3.28.0 и PMD 7.17.0. В основе используется стандартный набор `rulesets/java/quickstart.xml`, подключённый через `config/pmd-ruleset.xml`. В конфигурации явно исключены два правила: `GuardLogStatement` (параметризованное логирование SLF4J) и `UnnecessaryConstructor` (пустые конструкторы DTO и JPA-сущностей, необходимые для Jackson/JPA). Дополнительно точечно подавляются `PMD.UseUtilityClass` для точки входа Spring Boot, `PMD.DataClass` для Kafka DTO и `PMD.UncommentedEmptyConstructor` для пустого конструктора `UserEvent`, необходимого для десериализации. Остальные правила quickstart остаются включёнными.
 
 PMD анализирует исходный Java-код и ищет распространённые проблемные конструкции: потенциальные ошибки, избыточность, неудачные практики и проблемы сопровождения.
 
