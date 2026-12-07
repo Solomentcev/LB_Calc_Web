@@ -26,27 +26,27 @@ public class LBCDTO {
     private String type;
 
     @Schema(description = "Высота модуля LBC, мм.")
-    @Positive(message = "height должен быть больше нуля")
+    @Positive(message = "Высота должна быть больше нуля")
     private int height;
     @Schema(description = "Ширина модуля LBC, мм.")
-    @Positive(message = "width должен быть больше нуля")
+    @Positive(message = "Ширина должна быть больше нуля")
     private int width;
     @Schema(description = "Глубина модуля LBC, мм.")
-    @Positive(message = "depth должен быть больше нуля")
+    @Positive(message = "Глубина должна быть больше нуля")
     private int depth;
 
     @Schema(description = "Высота верхней рамы, мм.")
-    @Positive(message = "upperFrame должен быть больше нуля")
+    @Positive(message = "Высота верхней рамы должна быть больше нуля")
     private int upperFrame;
     @Schema(description = "Высота нижней рамы, мм.")
-    @Positive(message = "bottomFrame должен быть больше нуля")
+    @Positive(message = "Высота нижней рамы должна быть больше нуля")
     private int bottomFrame;
 
     @Schema(description = "Толщина двери, мм.")
-    @Positive(message = "doorThickness должен быть больше нуля")
+    @Positive(message = "Толщина двери должна быть больше нуля")
     private int doorThickness;
 
-    @Positive(message = "countCells должен быть больше нуля")
+    @Positive(message = "Количество ячеек должно быть больше нуля")
     private int countCells;
 
     @Schema(description = "Расчётная высота ячейки хранения, мм.", accessMode = Schema.AccessMode.READ_ONLY)
