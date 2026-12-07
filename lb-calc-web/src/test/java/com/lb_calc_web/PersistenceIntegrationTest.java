@@ -207,8 +207,8 @@ class PersistenceIntegrationTest {
   @Test
   @Transactional(propagation = Propagation.NOT_SUPPORTED)
   void saveAls_shouldRollbackWhenEquipmentIdCannotBeResolved() {
-    long moduleCountBefore = lbRepository.count() + lcRepository.count() + lbcRepository.count();
-    long alsCountBefore = alsRepository.count();
+    final long moduleCountBefore = lbRepository.count() + lcRepository.count() + lbcRepository.count();
+    final long alsCountBefore = alsRepository.count();
 
     ALS domainALS = restoreAlsDto(TestDataFactory.validLBCALSDTO(2L));
     domainALS.addStorageModule(TestDataFactory.validLB(null));
@@ -425,7 +425,7 @@ class PersistenceIntegrationTest {
     domainProject.addALS(domainALS);
     domainProject.addALS(domainALS);
 
-    Long employeeId = employeeEntity.getId();
+    final Long employeeId = employeeEntity.getId();
     Long alsId = alsEntity.getId();
 
     ProjectEntity projectEntity =
@@ -439,7 +439,7 @@ class PersistenceIntegrationTest {
     employeeEntity.setActive(false);
     employeeRepository.saveAndFlush(employeeEntity);
 
-    Long projectId = savedProject.getId();
+    final Long projectId = savedProject.getId();
     entityManager.clear();
 
     ProjectEntity restoredEntity = projectRepository.findById(projectId).orElseThrow();
@@ -480,19 +480,19 @@ class PersistenceIntegrationTest {
   @Test
   void lbcAggregate_shouldRoundTripEquipmentQuantitiesAndControlOptions() {
     var lbcALS = TestDataFactory.validLBCALSDTO(2L);
-    Equipment display =
+    final Equipment display =
         persistEquipment(
             EquipmentFunctionalType.DISPLAY,
             DisplayPurpose.INCH_10,
             EquipmentCategory.DISPLAY,
             "Дисплей 10");
-    Equipment barcode =
+    final Equipment barcode =
         persistEquipment(
             EquipmentFunctionalType.ACCESS,
             AccessPurpose.BAR_CODE,
             EquipmentCategory.BAR_READER,
             "Сканер штрихкода");
-    Equipment rfid =
+    final Equipment rfid =
         persistEquipment(
             EquipmentFunctionalType.ACCESS,
             AccessPurpose.RFID,
@@ -580,7 +580,7 @@ class PersistenceIntegrationTest {
             employeeEntity,
             employeeEntity,
             Map.of(originalALS, originalEntity, otherALS, otherEntity));
-    Long projectId = projectRepository.saveAndFlush(projectEntity).getId();
+    final Long projectId = projectRepository.saveAndFlush(projectEntity).getId();
     Long originalAlsId = originalEntity.getId();
     Long otherAlsId = otherEntity.getId();
 
@@ -699,10 +699,10 @@ class PersistenceIntegrationTest {
       List<ALS> savedConfigurations = new ArrayList<>(savedProject.getQuantityALS().keySet());
       ALS originalConfiguration = savedConfigurations.get(0).copy();
       ALS independentConfiguration = savedConfigurations.get(1).copy();
-      Long projectId = savedProject.getId();
-      Long selectedAlsId = originalConfiguration.getId();
-      Long independentAlsId = independentConfiguration.getId();
-      LocalDate originalCreatedAt = savedProject.getCreatedAt();
+      final Long projectId = savedProject.getId();
+      final Long selectedAlsId = originalConfiguration.getId();
+      final Long independentAlsId = independentConfiguration.getId();
+      final LocalDate originalCreatedAt = savedProject.getCreatedAt();
 
       EmployeeEntity editorEntity = new EmployeeEntity();
       editorEntity.setFirstName("Тест");
@@ -991,9 +991,9 @@ class PersistenceIntegrationTest {
     assertNotNull(secondOccurrence.getInstanceId());
     assertNotEquals(firstOccurrence.getInstanceId(), secondOccurrence.getInstanceId());
 
-    Long firstInstanceId = firstOccurrence.getInstanceId();
+    final Long firstInstanceId = firstOccurrence.getInstanceId();
     Long secondInstanceId = secondOccurrence.getInstanceId();
-    List<Long> originalModuleOrder =
+    final List<Long> originalModuleOrder =
         restored.getModules().stream().map(Module::getInstanceId).toList();
     LB changedConfiguration = secondOccurrence.copy();
     changedConfiguration.setCountCells(changedConfiguration.getCountCells() + 1);
