@@ -35,13 +35,13 @@ class LbCalcWebApplicationTests {
         .andExpect(jsonPath("$.paths['/api/v1/equipment'].post.responses['201']").exists())
         .andExpect(
             jsonPath(
-                    "$.paths['/api/v1/equipment'].post.responses['201'].content['*/*']" +
-                        ".schema.properties.data.$ref")
+                    "$.paths['/api/v1/equipment'].post.responses['201'].content['*/*']"
+                        + ".schema.properties.data.$ref")
                 .value("#/components/schemas/EquipmentDTO"))
         .andExpect(
             jsonPath(
-                    "$.paths['/api/v1/projects'].post.responses['201'].content['*/*']." +
-                        "schema.properties.data.$ref")
+                    "$.paths['/api/v1/projects'].post.responses['201'].content['*/*']."
+                        + "schema.properties.data.$ref")
                 .value("#/components/schemas/ProjectDTO"))
         .andExpect(jsonPath("$.paths['/api/v1/equipment'].post.responses['400']").exists())
         .andExpect(jsonPath("$.paths['/api/v1/equipment'].post.responses['401']").exists())
@@ -121,8 +121,8 @@ class LbCalcWebApplicationTests {
                 .value("date"))
         .andExpect(
             jsonPath(
-                    "$.components.responses.BadRequest.content['application/json'].exa" +
-                        "mples.example")
+                    "$.components.responses.BadRequest.content['application/json'].exa"
+                        + "mples.example")
                 .exists());
   }
 
@@ -190,18 +190,18 @@ class LbCalcWebApplicationTests {
         .andExpect(jsonPath("$.paths['/api/v1/login'].post.requestBody.required").value(true))
         .andExpect(
             jsonPath(
-                    "$.paths['/api/v1/login'].post.requestBody.content['application/js" +
-                        "on'].schema.$ref")
+                    "$.paths['/api/v1/login'].post.requestBody.content['application/js"
+                        + "on'].schema.$ref")
                 .value("#/components/schemas/LoginRequest"))
         .andExpect(
             jsonPath(
-                    "$.paths['/api/v1/login'].post.requestBody.content['application/js" +
-                        "on'].examples.example.value.email")
+                    "$.paths['/api/v1/login'].post.requestBody.content['application/js"
+                        + "on'].examples.example.value.email")
                 .value("user@example.com"))
         .andExpect(
             jsonPath(
-                    "$.paths['/api/v1/equipment'].post.requestBody.content['applicatio" +
-                        "n/json'].examples.example.value.category")
+                    "$.paths['/api/v1/equipment'].post.requestBody.content['applicatio"
+                        + "n/json'].examples.example.value.category")
                 .value("BAR_READER"))
         .andExpect(jsonPath("$.paths['/api/v1/employees'].get.security[0].bearerAuth").exists())
         .andExpect(jsonPath("$.paths['/api/v1/equipment'].get.security[0].bearerAuth").exists())
@@ -212,48 +212,48 @@ class LbCalcWebApplicationTests {
         .andExpect(jsonPath("$.paths['/api/v1/refresh'].post.parameters[0].description").exists())
         .andExpect(
             jsonPath(
-                    "$.paths['/api/v1/login'].post.responses['200'].content['*/*'].sch" +
-                        "ema.properties.data.$ref")
+                    "$.paths['/api/v1/login'].post.responses['200'].content['*/*'].sch"
+                        + "ema.properties.data.$ref")
                 .value("#/components/schemas/JwtResponse"))
         .andExpect(
             jsonPath(
-                    "$.paths['/api/v1/projects'].get.responses['200'].content['*/*'].s" +
-                        "chema.properties.data.type")
+                    "$.paths['/api/v1/projects'].get.responses['200'].content['*/*'].s"
+                        + "chema.properties.data.type")
                 .value("array"))
         .andExpect(
             jsonPath(
-                    "$.paths['/api/v1/projects'].get.responses['200'].content['*/*'].s" +
-                        "chema.properties.data.items.$ref")
+                    "$.paths['/api/v1/projects'].get.responses['200'].content['*/*'].s"
+                        + "chema.properties.data.items.$ref")
                 .value("#/components/schemas/ProjectDTO"))
         .andExpect(
             jsonPath(
-                    "$.paths['/api/v1/projects/{id}'].get.responses['200'].content['*/" +
-                        "*'].schema.properties.data.$ref")
+                    "$.paths['/api/v1/projects/{id}'].get.responses['200'].content['*/"
+                        + "*'].schema.properties.data.$ref")
                 .value("#/components/schemas/ProjectDTO"))
         .andExpect(
             jsonPath(
-                    "$.paths['/api/v1/projects/{id}'].delete.responses['200'].content[" +
-                        "'*/*'].schema.properties.data")
+                    "$.paths['/api/v1/projects/{id}'].delete.responses['200'].content["
+                        + "'*/*'].schema.properties.data")
                 .doesNotExist())
         .andExpect(
             jsonPath(
-                    "$.paths['/api/v1/logout'].post.responses['200'].content['*/*'].sc" +
-                        "hema.properties.data")
+                    "$.paths['/api/v1/logout'].post.responses['200'].content['*/*'].sc"
+                        + "hema.properties.data")
                 .doesNotExist())
         .andExpect(
             jsonPath(
-                    "$.paths['/api/v1/login'].post.responses['200'].content['*/*'].exa" +
-                        "mples.success.value.data.accessToken")
+                    "$.paths['/api/v1/login'].post.responses['200'].content['*/*'].exa"
+                        + "mples.success.value.data.accessToken")
                 .value("eyJhbGciOiJIUzI1NiJ9.access-token"))
         .andExpect(
             jsonPath(
-                    "$.paths['/api/v1/projects'].get.responses['200'].content['*/*'].e" +
-                        "xamples.success.value.data[0].name")
+                    "$.paths['/api/v1/projects'].get.responses['200'].content['*/*'].e"
+                        + "xamples.success.value.data[0].name")
                 .value("Камера хранения для бизнес-центра"))
         .andExpect(
             jsonPath(
-                    "$.paths['/api/v1/logout'].post.responses['200'].content['*/*'].ex" +
-                        "amples.success.value.data")
+                    "$.paths['/api/v1/logout'].post.responses['200'].content['*/*'].ex"
+                        + "amples.success.value.data")
                 .doesNotExist())
         .andExpect(jsonPath("$.components.schemas.LoginRequest.required").isArray())
         .andExpect(
@@ -271,9 +271,9 @@ class LbCalcWebApplicationTests {
             jsonPath("$.paths['/api/v1/projects/{id}'].get.parameters[0].schema.minimum").value(1))
         .andExpect(
             jsonPath(
-                    "$.paths['/api/v1/projects/{id}/export'].post.responses['200'].con" +
-                        "tent['application/vnd.openxmlformats-officedocument.spreadsheetml" +
-                        ".sheet'].schema.format")
+                    "$.paths['/api/v1/projects/{id}/export'].post.responses['200'].con"
+                        + "tent['application/vnd.openxmlformats-officedocument.spreadsheetml"
+                        + ".sheet'].schema.format")
                 .value("binary"))
         .andExpect(
             jsonPath("$.paths['/api/v1/projects/{id}/export'].post.responses['409']")
