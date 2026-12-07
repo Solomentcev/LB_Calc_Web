@@ -351,6 +351,10 @@ public class ALSController extends BaseCatalogController {
   }
 
   @PostMapping("/{alsId}/replaceLBC")
+  /** Заменяет комбинированный модуль LBC отдельными модулями LB и LC.
+   * @param alsId идентификатор АКХ
+   * @return адрес страницы редактирования АКХ
+   */
   public String replaceLBC(@PathVariable Long alsId) {
     ALS saved = alsService.replaceWithNewLBCAndSaveALS(alsId);
     return "redirect:/alss/" + saved.getId();
