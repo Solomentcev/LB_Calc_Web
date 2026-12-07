@@ -61,6 +61,7 @@ public class ProjectALSEntity {
   private int quantity;
 
   /** Конструктор для JPA. */
+  @SuppressWarnings("PMD.UnnecessaryConstructor")
   public ProjectALSEntity() {
     // Конструктор необходим JPA для создания сущности.
   }
