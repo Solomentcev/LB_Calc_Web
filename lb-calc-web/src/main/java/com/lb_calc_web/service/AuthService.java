@@ -156,6 +156,13 @@ public class AuthService {
             );
         }
 
+        Authentication authentication = new UsernamePasswordAuthenticationToken(
+                principal,
+                null,
+                principal.getAuthorities()
+        );
+        SecurityContextHolder.getContext().setAuthentication(authentication);
+
         String accessToken =
                 jwtService.generateAccessToken(principal);
 
