@@ -94,7 +94,7 @@
                     <version>3.28.0</version>
                     <configuration>
                         <rulesets>
-                            <ruleset>rulesets/java/quickstart.xml</ruleset>
+                            <ruleset>${maven.multiModuleProjectDirectory}/config/pmd-ruleset.xml</ruleset>
                         </rulesets>
                         <failOnViolation>true</failOnViolation>
                     </configuration>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ruleset name="LB Calc Web"
+         xmlns="http://pmd.sourceforge.net/ruleset/2.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://pmd.sourceforge.net/ruleset/2.0.0 https://pmd.github.io/schema/ruleset_2_0_0.xsd">
+    <description>
+        Стандартный набор PMD quickstart с исключением GuardLogStatement.
+        Параметризованные вызовы SLF4J не требуют предварительной проверки уровня логирования:
+        форматирование аргументов выполняется только при включённом уровне.
+    </description>
+    <rule ref="rulesets/java/quickstart.xml">
+        <exclude name="GuardLogStatement"/>
+    </rule>
+</ruleset>
