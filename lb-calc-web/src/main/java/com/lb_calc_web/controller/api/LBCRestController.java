@@ -31,7 +31,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Validated
 @RequestMapping("/api/v1/lbcs")
 @PreAuthorize("isAuthenticated()")
-@Tag(name = "LBC", description = "REST API комбинированных модулей LBC")
+@Tag(name = "LBC", description = "Каталог комбинированных модулей LBC")
 @SecurityRequirement(name = "bearerAuth")
 public class LBCRestController {
 
