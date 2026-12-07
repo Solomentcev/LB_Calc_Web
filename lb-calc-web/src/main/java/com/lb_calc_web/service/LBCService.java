@@ -165,6 +165,7 @@ public class LBCService {
     }
 
     /** Проверяет комплектацию и геометрию LBC перед сохранением в каталоге или составе ALS. */
+    @Transactional(readOnly = true)
     public void validateForSave(LBC domain) {
         logger.debug("Проверка LBC перед сохранением: id={}", domain == null ? null : domain.getId());
         Objects.requireNonNull(domain, "LBC не должен быть null");
