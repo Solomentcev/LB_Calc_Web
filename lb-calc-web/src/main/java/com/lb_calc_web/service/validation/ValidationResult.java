@@ -115,6 +115,7 @@ public class ValidationResult {
     return copy;
   }
 
+  /** Возвращает количество ошибок, накопленных в результате проверки. */
   public int getErrorCount() {
     return errors.size();
   }
