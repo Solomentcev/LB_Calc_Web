@@ -8,24 +8,24 @@ import jakarta.validation.constraints.Size;
 /** Данные регистрации новой учётной записи. */
 @Schema(description = "Данные регистрации учётной записи.")
 public class RegistrationDTO {
-    @NotBlank
+    @NotBlank(message = "Укажите имя")
     @Schema(description = "Имя сотрудника.", example = "Иван", requiredMode = Schema.RequiredMode.REQUIRED)
     private String firstName;
-    @NotBlank
-    @Size(max = 20)
+    @NotBlank(message = "Укажите фамилию")
+    @Size(max = 20, message = "Фамилия не должна превышать 20 символов")
     @Schema(description = "Фамилия сотрудника, не более 20 символов.", example = "Иванов", requiredMode = Schema.RequiredMode.REQUIRED)
     private String lastName;
-    @NotBlank
-    @Size(max = 50)
-    @Email
+    @NotBlank(message = "Укажите адрес электронной почты")
+    @Size(max = 50, message = "Адрес электронной почты не должен превышать 50 символов")
+    @Email(message = "Укажите корректный адрес электронной почты")
     @Schema(description = "Уникальный адрес электронной почты.", example = "user@example.com", requiredMode = Schema.RequiredMode.REQUIRED)
     private String email;
-    @NotBlank
-    @Size(max = 120)
+    @NotBlank(message = "Укажите пароль")
+    @Size(max = 120, message = "Пароль не должен превышать 120 символов")
     @Schema(description = "Пароль длиной не более 120 символов.", example = "StrongPassword123", requiredMode = Schema.RequiredMode.REQUIRED, accessMode = Schema.AccessMode.WRITE_ONLY)
     private String password;
-    @NotBlank
-    @Size(max = 120)
+    @NotBlank(message = "Повторите пароль")
+    @Size(max = 120, message = "Повтор пароля не должен превышать 120 символов")
     @Schema(description = "Повтор пароля. Должен совпадать с password.", example = "StrongPassword123", requiredMode = Schema.RequiredMode.REQUIRED, accessMode = Schema.AccessMode.WRITE_ONLY)
     private String confirmPassword;
 
