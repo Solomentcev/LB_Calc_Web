@@ -68,7 +68,9 @@ public class LCDTO {
         "Yellow"
       })
   @NotBlank(message = "Укажите допустимый цвет")
-  @Pattern(regexp = "Black|Blue|Cyan|DarkGray|Gray|Green|LightGray|Magenta|Orange|Pink|Red|White|Yellow", message = "Укажите цвет из списка допустимых значений")
+  @Pattern(
+      regexp = "Black|Blue|Cyan|DarkGray|Gray|Green|LightGray|Magenta|Orange|Pink|Red|White|Yellow",
+      message = "Укажите цвет из списка допустимых значений")
   private String colorBody;
 
   @Schema(
@@ -89,7 +91,9 @@ public class LCDTO {
         "Yellow"
       })
   @NotBlank(message = "Укажите допустимый цвет")
-  @Pattern(regexp = "Black|Blue|Cyan|DarkGray|Gray|Green|LightGray|Magenta|Orange|Pink|Red|White|Yellow", message = "Укажите цвет из списка допустимых значений")
+  @Pattern(
+      regexp = "Black|Blue|Cyan|DarkGray|Gray|Green|LightGray|Magenta|Orange|Pink|Red|White|Yellow",
+      message = "Укажите цвет из списка допустимых значений")
   private String colorDoor;
 
   @Valid
