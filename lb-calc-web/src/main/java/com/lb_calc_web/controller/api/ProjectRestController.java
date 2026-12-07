@@ -52,7 +52,7 @@ import java.util.NoSuchElementException;
 @RequestMapping("/api/v1/projects")
 @PreAuthorize("isAuthenticated()")
 @Tag(
-        name = "Projects",
+        name = "Проекты",
         description = "API проектов"
 )
 @SecurityRequirement(name = "bearerAuth")
