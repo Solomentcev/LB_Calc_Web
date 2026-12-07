@@ -250,7 +250,11 @@ public class OpenApiConfig {
         return List.of(payloadExample(itemType));
       }
       if (rawType instanceof Class<?> rawClass && Map.class.isAssignableFrom(rawClass)) {
-        return Map.of();
+        Type valueType =
+            parameterizedType.getActualTypeArguments().length < 2
+                ? Object.class
+                : parameterizedType.getActualTypeArguments()[1];
+        return Map.of("1", payloadExample(valueType));
       }
       return payloadExample(rawType);
     }
@@ -403,7 +407,11 @@ public class OpenApiConfig {
         return new ArraySchema().items(dataSchema(itemType));
       }
       if (rawType instanceof Class<?> rawClass && Map.class.isAssignableFrom(rawClass)) {
-        return new Schema<>().type("object");
+        Type valueType =
+            parameterizedType.getActualTypeArguments().length < 2
+                ? Object.class
+                : parameterizedType.getActualTypeArguments()[1];
+        return new Schema<>().type("object").additionalProperties(dataSchema(valueType));
       }
       return dataSchema(rawType);
     }
