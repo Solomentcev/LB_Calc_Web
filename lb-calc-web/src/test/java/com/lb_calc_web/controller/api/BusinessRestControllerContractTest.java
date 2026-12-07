@@ -177,6 +177,47 @@ class BusinessRestControllerContractTest {
         """);
   }
 
+  @Test
+  void project_shouldRejectBlankName() throws Exception {
+    assertInvalid(
+        "/api/v1/projects",
+        """
+        {"name":" ","company":"Заказчик","alsList":[]}
+        """);
+  }
+
+  @Test
+  void project_shouldRejectBlankCompany() throws Exception {
+    assertInvalid(
+        "/api/v1/projects",
+        """
+        {"name":"Тестовый проект","company":" ","alsList":[]}
+        """);
+  }
+
+  @Test
+  void lb_shouldRejectUnknownModuleType() throws Exception {
+    assertInvalid(
+        "/api/v1/lbs",
+        """
+        {"type":"UNKNOWN","height":1940,"width":500,"depth":500,
+         "upperFrame":50,"bottomFrame":50,"doorThickness":20,
+         "countCells":3,"directionDoorOpening":"LEFT",
+         "colorBody":"Blue","colorDoor":"White"}
+        """);
+  }
+
+  @Test
+  void lc_shouldRejectUnknownColor() throws Exception {
+    assertInvalid(
+        "/api/v1/lcs",
+        """
+        {"height":1940,"width":300,"depth":500,
+         "upperFrame":50,"bottomFrame":50,
+         "colorBody":"Invisible","colorDoor":"White"}
+        """);
+  }
+
   private void assertInvalidUpdate(String uri, String json) throws Exception {
     mockMvc
         .perform(put(uri).contentType(MediaType.APPLICATION_JSON).content(json))
