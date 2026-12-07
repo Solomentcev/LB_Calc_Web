@@ -17,13 +17,13 @@ import java.util.stream.Collectors;
 @Schema(description = "Функциональные назначения управляющего модуля: дисплей, доступ, оплата и печать.")
 public class FunctionalConfigurationDTO {
 
-    @Schema(description = "Функциональное назначение дисплея.")
+    @Schema(description = "Функциональное назначение дисплея.", example = "INCH_10")
     private DisplayPurpose display;
-    @Schema(description = "Поддерживаемые функции контроля доступа.")
+    @Schema(description = "Поддерживаемые функции контроля доступа.", example = "[\"PIN\", \"RFID\"]")
     private Set<AccessPurpose> access;
-    @Schema(description = "Функциональное назначение оплаты.")
+    @Schema(description = "Функциональное назначение оплаты.", example = "CASH")
     private PaymentPurpose payment;
-    @Schema(description = "Функциональное назначение печати.")
+    @Schema(description = "Функциональное назначение печати.", example = "PRESENT")
     private PrinterPurpose printer;
 
     public DisplayPurpose getDisplay() { return display; }
