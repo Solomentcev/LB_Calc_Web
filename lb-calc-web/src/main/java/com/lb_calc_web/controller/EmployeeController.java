@@ -39,6 +39,7 @@ public class EmployeeController {
   private final AuthService authService;
 
   /** Создаёт контроллер управления сотрудниками.
+   *
    * @param employeeService сервис сотрудников
    * @param authService сервис аутентификации и управления паролями
    */
