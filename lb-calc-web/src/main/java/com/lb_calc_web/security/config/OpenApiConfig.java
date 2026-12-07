@@ -515,15 +515,15 @@ public class OpenApiConfig {
         || "PUT /api/v1/projects/{projectId}/als/{alsId}".equals(key)) {
       return alsExample();
     }
-    if ("POST /api/v1/lbs".equals(key)
+    if ("POST /api/v1/lbs".equals(key) || "PUT /api/v1/lbs/{id}".equals(key)
         || "PUT /api/v1/projects/{projectId}/als/{alsId}/lb/{lbId}".equals(key)) {
       return lbExample();
     }
-    if ("POST /api/v1/lcs".equals(key)
+    if ("POST /api/v1/lcs".equals(key) || "PUT /api/v1/lcs/{id}".equals(key)
         || "PUT /api/v1/projects/{projectId}/als/{alsId}/lc/{lcId}".equals(key)) {
       return lcExample();
     }
-    if ("POST /api/v1/lbcs".equals(key)
+    if ("POST /api/v1/lbcs".equals(key) || "PUT /api/v1/lbcs/{id}".equals(key)
         || "PUT /api/v1/alss/{alsId}/lbc/{lbcId}".equals(key)
         || "PUT /api/v1/projects/{projectId}/als/{alsId}/lbc/{lbcId}".equals(key)) {
       return lbcExample();
@@ -750,6 +750,7 @@ public class OpenApiConfig {
       case "GET /api/v1/lbs/create" ->
           "Возвращает шаблон новой конфигурации LB с начальными значениями.";
       case "GET /api/v1/lbs/{id}" -> "Возвращает конфигурацию LB по идентификатору.";
+      case "PUT /api/v1/lbs/{id}" -> "Обновляет сохранённую конфигурацию LB.";
       case "DELETE /api/v1/lbs/{id}" -> "Удаляет конфигурацию LB по идентификатору.";
       case "GET /api/v1/lcs" ->
           "Возвращает список сохранённых конфигураций управляющих модулей LC.";
@@ -757,6 +758,7 @@ public class OpenApiConfig {
       case "GET /api/v1/lcs/create" ->
           "Возвращает шаблон новой конфигурации LC с начальными значениями.";
       case "GET /api/v1/lcs/{id}" -> "Возвращает конфигурацию LC по идентификатору.";
+      case "PUT /api/v1/lcs/{id}" -> "Обновляет сохранённую конфигурацию LC.";
       case "DELETE /api/v1/lcs/{id}" -> "Удаляет конфигурацию LC по идентификатору.";
       case "GET /api/v1/lbcs" ->
           "Возвращает список сохранённых конфигураций комбинированных модулей LBC.";
@@ -764,6 +766,7 @@ public class OpenApiConfig {
       case "GET /api/v1/lbcs/create" ->
           "Возвращает шаблон новой конфигурации LBC с начальными значениями.";
       case "GET /api/v1/lbcs/{id}" -> "Возвращает конфигурацию LBC по идентификатору.";
+      case "PUT /api/v1/lbcs/{id}" -> "Обновляет сохранённую конфигурацию LBC.";
       case "DELETE /api/v1/lbcs/{id}" -> "Удаляет конфигурацию LBC по идентификатору.";
       case "GET /api/v1/equipment" -> "Возвращает каталог физических моделей оборудования.";
       case "POST /api/v1/equipment" -> "Добавляет новую физическую модель оборудования в каталог.";
