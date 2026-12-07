@@ -201,12 +201,12 @@ public class SizeBounds {
     return Objects.requireNonNull(values.get(type), "Не заданы параметры геометрии для " + type);
   }
 
-  /** Проверяет согласованность всех централизованных размерных ограничений. */
   /** Возвращает геометрию заданного типа из текущей конфигурации. */
   private TypeGeometry requiredType(TypeLb type) {
     return requiredType(typeGeometry, type);
   }
 
+  /** Проверяет согласованность всех централизованных размерных ограничений. */
   private void validateBounds() {
     validateRange("верхняя рама", upperFrameMin, upperFrameMax);
     validateRange("нижняя рама", bottomFrameMin, bottomFrameMax);
