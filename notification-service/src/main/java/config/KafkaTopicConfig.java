@@ -14,6 +14,10 @@ public class KafkaTopicConfig {
   private final String userEventsTopic;
   private final int userEventsTopicPartitions;
 
+  /** Создаёт конфигурацию топика событий пользователей.
+   * @param userEventsTopic имя Kafka-топика
+   * @param userEventsTopicPartitions количество разделов топика
+   */
   public KafkaTopicConfig(
       @Value("${app.kafka.topic.user-events}") String userEventsTopic,
       @Value("${app.kafka.topic.user-events.partitions}") int userEventsTopicPartitions) {
