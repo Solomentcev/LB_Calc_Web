@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Проверяет каскадную Bean Validation вложенных REST DTO. */
@@ -101,6 +102,24 @@ class RestDtoValidationTest {
         LBCDTO dto = new LBCDTO();
         dto.setCountCells(0);
         assertInvalid(dto, "countCells");
+    }
+
+    @Test
+    void registration_shouldReturnSingleLocalizedViolationForMissingFields() {
+        RegistrationDTO dto = new RegistrationDTO();
+        var violations = validator.validate(dto);
+
+        var firstNameViolations = violations.stream()
+                .filter(error -> error.getPropertyPath().toString().equals("firstName"))
+                .toList();
+        assertEquals(1, firstNameViolations.size());
+        assertEquals("Укажите имя", firstNameViolations.get(0).getMessage());
+
+        var emailViolations = violations.stream()
+                .filter(error -> error.getPropertyPath().toString().equals("email"))
+                .toList();
+        assertEquals(1, emailViolations.size());
+        assertEquals("Укажите адрес электронной почты", emailViolations.get(0).getMessage());
     }
 
     @Test
