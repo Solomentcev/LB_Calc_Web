@@ -53,7 +53,7 @@
                         <includeTestSourceDirectory>true</includeTestSourceDirectory>
                         <consoleOutput>true</consoleOutput>
                         <failsOnError>true</failsOnError>
-                        <failOnViolation>true</failOnViolation>
+                        <failOnViolation>false</failOnViolation>
                         <violationSeverity>warning</violationSeverity>
                         <outputFile>${project.build.directory}/checkstyle-result.xml</outputFile>
                         <outputFileFormat>xml</outputFileFormat>

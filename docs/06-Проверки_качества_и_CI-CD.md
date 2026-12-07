@@ -13,7 +13,7 @@
 
 Версии: Maven Checkstyle Plugin 3.6.0, Checkstyle 10.21.2. Проверяются соглашения Google Java Style, включая форматирование, длину строк, импорты, модификаторы, объявления и документацию.
 
-Проверка выполняется на фазе `validate`, включая тестовые исходники, и блокирует сборку при нарушениях.
+Проверка выполняется на фазе `validate`, включая тестовые исходники. На текущем этапе Google Java Style включён в режиме формирования отчёта без блокировки сборки: первый запуск выявил 18 379 существующих нарушений в `lb-calc-web`. Это временный режим миграции, а не отключение анализа. Ошибки конфигурации и запуска Checkstyle по-прежнему завершают сборку ошибкой. После устранения накопленных нарушений проверку следует перевести в блокирующий режим (`failOnViolation=true`).
 
 ```bash
 mvn --batch-mode --no-transfer-progress validate
@@ -59,17 +59,17 @@ Workflow: `.github/workflows/java-ci.yml`.
 При каждом push в любую ветку и при изменениях PR в `master` выполняются:
 
 1. Проверка конфигураций Docker Compose для DEV, TEST и SonarQube.
-2. Checkstyle по Google Java Style.
+2. Checkstyle по Google Java Style (пока неблокирующий отчёт для фиксации исходного уровня нарушений).
 3. PMD по стандартному quickstart ruleset.
 4. SpotBugs со стандартными детекторами.
 5. Компиляция, автоматические тесты и Maven verify.
 6. Генерация отчётов JaCoCo, PMD, SpotBugs и Surefire.
 
-Отчёты Checkstyle, Surefire и JaCoCo публикуются как artifact `java-quality-reports` (срок хранения — 14 дней). Artifact загружается и при неуспешной сборке, если отчёты успели сформироваться.
+Отчёты Checkstyle, PMD, SpotBugs, Surefire и JaCoCo публикуются как artifact `java-quality-reports` (срок хранения — 14 дней). Artifact загружается и при неуспешной сборке, если отчёты успели сформироваться.
 
 ## Jenkins CI/CD
 
-DEV и TEST pipelines выполняют `mvn clean verify` до сборки Docker-образов и развёртывания. Поскольку Checkstyle и JaCoCo подключены к Maven lifecycle в родительском POM, они запускаются и в Jenkins без дублирования конфигурации в Jenkinsfile. Ошибка Checkstyle или тестов прерывает pipeline до этапа сборки/развёртывания приложения.
+DEV и TEST pipelines выполняют `mvn clean verify` до сборки Docker-образов и развёртывания. Поскольку Checkstyle, PMD, SpotBugs и JaCoCo подключены к Maven lifecycle в родительском POM, они запускаются и в Jenkins без дублирования конфигурации в Jenkinsfile. На этапе миграции нарушения стиля Google Java Style формируют отчёт, но не блокируют pipeline; ошибки PMD, SpotBugs и тестов должны прерывать pipeline.
 
 ## SonarQube
 
