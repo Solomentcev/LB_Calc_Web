@@ -127,6 +127,7 @@ public class ALSDTO {
       description = "Положение управляющего модуля в ALS.",
       allowableValues = {"LEFT", "CENTER", "RIGHT"})
   @JsonProperty("positionControlModule")
+  @Pattern(regexp = "LEFT|CENTER|RIGHT", message = "Допустимые положения: LEFT, CENTER, RIGHT")
   private String positionControlModule;
 
   /**
