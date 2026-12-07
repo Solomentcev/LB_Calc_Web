@@ -108,7 +108,7 @@ public class ControlConfiguration {
   public void prepareFunctionalEquipment(
       ControlConfiguration fallback, java.util.Collection<Equipment> catalog) {
     Objects.requireNonNull(catalog, "Каталог оборудования не должен быть null");
-    java.util.Set<Equipment> defaultModels =
+    final java.util.Set<Equipment> defaultModels =
         catalog.stream()
             .filter(Equipment::isDefaultModel)
             .collect(java.util.stream.Collectors.toUnmodifiableSet());
