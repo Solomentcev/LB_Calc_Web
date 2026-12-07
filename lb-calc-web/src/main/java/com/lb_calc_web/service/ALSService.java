@@ -794,6 +794,7 @@ public class ALSService {
     /** Проверяет геометрию уже подготовленной конфигурации без повторного разрешения оборудования. */
     public void validatePreparedForSave(ALS prepared) {
         logger.debug("Проверка подготовленной ALS: id={}", prepared == null ? null : prepared.getId());
+        Objects.requireNonNull(prepared, "Подготовленная ALS не должна быть null");
         var errors = sizeValidator.deepValidateALS(prepared).stream()
                 .filter(result -> !result.isValid())
                 .flatMap(result -> result.getErrors().stream())
