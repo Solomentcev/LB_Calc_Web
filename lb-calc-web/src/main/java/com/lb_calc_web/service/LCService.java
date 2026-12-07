@@ -154,6 +154,7 @@ public class LCService {
     }
 
     /** Проверяет комплектацию и геометрию LC перед сохранением в каталоге или составе ALS. */
+    @Transactional(readOnly = true)
     public void validateForSave(LC domain) {
         logger.debug("Проверка LC перед сохранением: id={}", domain == null ? null : domain.getId());
         Objects.requireNonNull(domain, "LC не должен быть null");
