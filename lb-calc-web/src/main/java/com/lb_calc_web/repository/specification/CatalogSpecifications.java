@@ -1,8 +1,6 @@
 package com.lb_calc_web.repository.specification;
 
 import org.springframework.data.jpa.domain.Specification;
-import jakarta.persistence.criteria.Root;
-import jakarta.persistence.criteria.SetJoin;
 import com.lb_calc_web.domain.equipment.AccessPurpose;
 import java.util.List;
 
@@ -57,18 +55,6 @@ public final class CatalogSpecifications {
             return minimum != null
                     ? builder.greaterThanOrEqualTo(path, minimum)
                     : builder.lessThanOrEqualTo(path, maximum);
-        };
-    }
-
-    /** Создаёт спецификацию проверки наличия значения в коллекционном поле. */
-    public static <T, V> Specification<T> collectionContains(String field, V value) {
-        if (value == null) return null;
-        return (root, query, builder) -> {
-            var subquery = query.subquery(Integer.class);
-            Root<T> correlated = subquery.correlate(root);
-            SetJoin<T, V> element = correlated.joinSet(field);
-            subquery.select(builder.literal(1)).where(builder.equal(element, value));
-            return builder.exists(subquery);
         };
     }
 
