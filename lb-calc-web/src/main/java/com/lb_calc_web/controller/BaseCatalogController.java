@@ -5,6 +5,7 @@ import com.lb_calc_web.domain.attributes.DirectionDoorOpening;
 import com.lb_calc_web.domain.attributes.PositionControlModule;
 import com.lb_calc_web.domain.attributes.TypeLb;
 import com.lb_calc_web.domain.equipment.AccessPurpose;
+import com.lb_calc_web.domain.equipment.Equipment;
 import com.lb_calc_web.domain.equipment.DisplayPurpose;
 import com.lb_calc_web.domain.equipment.PaymentPurpose;
 import com.lb_calc_web.domain.equipment.PrinterPurpose;
@@ -63,7 +64,12 @@ public abstract class BaseCatalogController {
 
     /** Добавляет в модель список физического оборудования для форм настройки модулей. */
     protected void addEquipmentList(Model model, EquipmentService equipmentService) {
-        model.addAttribute("equipmentList", equipmentService.findAll().stream()
+        addEquipmentList(model, equipmentService.findAll());
+    }
+
+    /** Добавляет в модель уже загруженный каталог оборудования. */
+    protected void addEquipmentList(Model model, List<Equipment> equipment) {
+        model.addAttribute("equipmentList", equipment.stream()
                 .map(EquipmentDtoMapper::toDto).toList());
     }
 
