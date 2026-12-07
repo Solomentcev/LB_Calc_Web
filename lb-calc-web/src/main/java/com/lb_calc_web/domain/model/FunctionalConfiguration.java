@@ -50,6 +50,7 @@ public final class FunctionalConfiguration {
   }
 
   /** Создаёт независимую копию функциональных назначений.
+   *
    * @return независимая копия функциональной конфигурации
    */
   public FunctionalConfiguration copy() {
