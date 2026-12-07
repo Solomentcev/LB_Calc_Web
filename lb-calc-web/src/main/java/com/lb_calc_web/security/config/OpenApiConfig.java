@@ -61,7 +61,14 @@ public class OpenApiConfig {
             openApi.getComponents().addResponses("BadRequest", errorResponse(
                     "Некорректный запрос или ошибка проверки входных данных.", true));
             openApi.getComponents().addResponses("Unauthorized", errorResponse(
-                    "Отсутствует действительная аутентификация или токен недействителен.", false));
+                    "Для выполнения операции требуется аутентификация.", false,
+                    "Требуется аутентификация"));
+            openApi.getComponents().addResponses("InvalidCredentials", errorResponse(
+                    "Учётные данные для входа неверны.", false,
+                    "Неверные учётные данные"));
+            openApi.getComponents().addResponses("InvalidRefreshToken", errorResponse(
+                    "Refresh token недействителен или просрочен.", false,
+                    "Недействительный или просроченный токен"));
             openApi.getComponents().addResponses("Forbidden", errorResponse(
                     "Недостаточно прав для выполнения операции.", false));
             openApi.getComponents().addResponses("NotFound", errorResponse(
@@ -95,7 +102,7 @@ public class OpenApiConfig {
                                 operation.getRequestBody() != null)) {
                             operation.getResponses().addApiResponse(status,
                                     new ApiResponse().$ref(
-                                            "#/components/responses/" + responseName(status)));
+                                            "#/components/responses/" + responseName(status, path)));
                         }
                     }));
         };
@@ -302,7 +309,13 @@ public class OpenApiConfig {
         return errors;
     }
 
-    private static String responseName(String status) {
+    private static String responseName(String status, String path) {
+        if ("401".equals(status) && "/api/v1/login".equals(path)) {
+            return "InvalidCredentials";
+        }
+        if ("401".equals(status) && "/api/v1/refresh".equals(path)) {
+            return "InvalidRefreshToken";
+        }
         return switch (status) {
             case "400" -> "BadRequest";
             case "401" -> "Unauthorized";
@@ -345,11 +358,19 @@ public class OpenApiConfig {
     }
 
     private static ApiResponse errorResponse(String description, boolean includeValidationErrors) {
+        return errorResponse(description, includeValidationErrors, description);
+    }
+
+    private static ApiResponse errorResponse(
+            String description,
+            boolean includeValidationErrors,
+            String exampleMessage
+    ) {
         Map<String, Object> example = new LinkedHashMap<>();
         example.put("status", "error");
-        example.put("message", description);
+        example.put("message", exampleMessage);
         if (includeValidationErrors) {
-            example.put("errors", List.of("height: значение должно быть больше нуля"));
+            example.put("errors", List.of("Поле запроса: причина ошибки проверки"));
         }
         example.put("timestamp", "2026-12-07");
 
