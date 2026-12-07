@@ -38,6 +38,7 @@ import org.hibernate.annotations.BatchSize;
 public class LBEntity extends StorageModuleEntity {
 
   /** Конструктор для JPA. */
+  @SuppressWarnings("PMD.UnnecessaryConstructor")
   public LBEntity() {
     // Конструктор необходим JPA для создания сущности.
   }
