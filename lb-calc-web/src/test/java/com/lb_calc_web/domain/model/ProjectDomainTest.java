@@ -25,7 +25,7 @@ class ProjectDomainTest {
     Project project = new Project("Проект", "Компания", LocalDate.of(2026, 1, 10), employee);
     project.addALS(original);
     project.addALS(original);
-    String previousDescription = project.getDescription();
+    final String previousDescription = project.getDescription();
 
     project.replaceALS(original, replacement);
 
