@@ -113,6 +113,8 @@ public class OpenApiConfig {
                                             "#/components/responses/" + responseName(status, path)));
                         }
                     }));
+            // Удаляем generic-схему, в которой тип data зависит от первого обработанного DTO.
+            openApi.getComponents().getSchemas().remove("ApiResponse");
         };
     }
 
