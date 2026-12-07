@@ -207,7 +207,8 @@ class PersistenceIntegrationTest {
   @Test
   @Transactional(propagation = Propagation.NOT_SUPPORTED)
   void saveAls_shouldRollbackWhenEquipmentIdCannotBeResolved() {
-    final long moduleCountBefore = lbRepository.count() + lcRepository.count() + lbcRepository.count();
+    final long moduleCountBefore =
+        lbRepository.count() + lcRepository.count() + lbcRepository.count();
     final long alsCountBefore = alsRepository.count();
 
     ALS domainALS = restoreAlsDto(TestDataFactory.validLBCALSDTO(2L));
