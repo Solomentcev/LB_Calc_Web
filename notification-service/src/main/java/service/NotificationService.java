@@ -62,6 +62,7 @@ public class NotificationService {
             "Изменение данных",
             "Данные вашей учетной записи сотрудника были изменены.");
       }
+      default -> throw new IllegalStateException("Необработанный тип события: " + event.getType());
     }
   }
 }
