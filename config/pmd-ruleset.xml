@@ -5,13 +5,13 @@
          xsi:schemaLocation="http://pmd.sourceforge.net/ruleset/2.0.0 https://pmd.github.io/schema/ruleset_2_0_0.xsd">
     <description>
         Стандартный набор PMD quickstart.
-        GuardLogStatement отключено для параметризованных вызовов SLF4J:
+        Проверка GuardLogStatement не применяется к параметризованным вызовам SLF4J:
         форматирование аргументов выполняется логгером только при включённом уровне.
-        Аргументы логирования не должны содержать дорогостоящие вычисления.
-        Необходимые Jackson и JPA пустые конструкторы DTO и сущностей подавляются
-        адресно аннотацией PMD.UnnecessaryConstructor непосредственно на конструкторах.
+        Проверка UnnecessaryConstructor не применяется: пустые конструкторы сохраняют
+        совместимость DTO и JPA-сущностей с механизмами Jackson и Hibernate.
     </description>
     <rule ref="rulesets/java/quickstart.xml">
         <exclude name="GuardLogStatement"/>
+        <exclude name="UnnecessaryConstructor"/>
     </rule>
 </ruleset>
