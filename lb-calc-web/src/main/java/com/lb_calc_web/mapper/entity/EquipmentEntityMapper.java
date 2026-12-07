@@ -6,6 +6,10 @@ import com.lb_calc_web.domain.equipment.EquipmentPurpose;
 import com.lb_calc_web.entity.EquipmentEntity;
 
 import java.util.Objects;
+import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.function.Function;
 
 /** Преобразует физические модели оборудования между доменом и JPA. */
 public final class EquipmentEntityMapper {
@@ -41,6 +45,28 @@ public final class EquipmentEntityMapper {
                 entity.getDepth(),
                 entity.isDefaultModel()
         );
+    }
+
+    /**
+     * Разрешает выбранные доменные модели в JPA-ссылки, сохраняя порядок идентификаторов.
+     */
+    public static Map<Long, EquipmentEntity> toEntityReferences(
+            Collection<Equipment> equipment,
+            Function<Long, EquipmentEntity> referenceResolver
+    ) {
+        Objects.requireNonNull(equipment, "Список оборудования не должен быть null");
+        Objects.requireNonNull(referenceResolver, "Разрешитель JPA-ссылок не должен быть null");
+
+        Map<Long, EquipmentEntity> references = new LinkedHashMap<>();
+        for (Equipment item : equipment) {
+            Objects.requireNonNull(item, "Модель оборудования не должна быть null");
+            Long id = item.getId();
+            if (id == null || id <= 0) {
+                throw new IllegalStateException("У выбранной модели оборудования отсутствует корректный идентификатор");
+            }
+            references.computeIfAbsent(id, referenceResolver);
+        }
+        return references;
     }
 
     /** Создаёт JPA-сущность оборудования из доменной модели. */
