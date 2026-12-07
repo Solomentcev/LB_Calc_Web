@@ -169,7 +169,7 @@ public final class ALSDtoMapper {
           if (index >= lbDtos.size() || usedLbIndexes[index]) {
             throw new IllegalStateException(
                 "moduleOrder содержит недопустимый или повторный индекс LB");
-      }
+          }
           LBDTO lbDto = lbDtos.get(index);
           if (lbDto == null) {
             throw new IllegalStateException("Список LB содержит пустой элемент");
@@ -218,7 +218,7 @@ public final class ALSDtoMapper {
                 : position);
 
     int index =
-    switch (controlPosition) {
+        switch (controlPosition) {
       case LEFT -> 0;
       case RIGHT -> modules.size();
       case CENTER -> {
