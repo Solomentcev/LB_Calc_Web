@@ -40,6 +40,9 @@ public class EquipmentQuantityEmbeddable {
     return quantity;
   }
 
+  /** Устанавливает положительное количество единиц оборудования.
+   * @param quantity количество единиц модели
+   */
   public void setQuantity(int quantity) {
     if (quantity < 1) {
       throw new IllegalArgumentException("Количество оборудования должно быть не меньше 1");
