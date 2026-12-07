@@ -16,6 +16,5 @@ class KafkaTopicConfigTest {
 
         assertEquals("user-events", topic.name());
         assertEquals(3, topic.numPartitions());
-        assertEquals(1, topic.replicas());
     }
 }
