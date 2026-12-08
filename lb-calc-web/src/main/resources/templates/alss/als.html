@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru" xmlns="http://www.w3.org/1999/xhtml"
       xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/common :: head('Автоматическая камера хранения')}"></head>
+<head th:replace="~{fragments/common :: head('Автоматическая камера хранения')}"><title>Автоматическая камера хранения</title></head>
 <body>
 <div th:replace="~{header :: header}"></div>
 
@@ -87,27 +87,27 @@
                             <div class="col-md-2 module-field">
                                 <label for="als-height">Высота, мм</label>
                                 <input id="als-height" class="form-control" type="number"
-                                       min="1" th:field="*{height}">
+                                       min="1" th:field="*{height}" aria-label="height">
                             </div>
                             <div class="col-md-2 module-field">
                                 <label for="als-width">Ширина, мм</label>
                                 <input id="als-width" class="form-control" type="number"
-                                       th:field="*{width}" readonly>
+                                       th:field="*{width}" readonly aria-label="width">
                             </div>
                             <div class="col-md-2 module-field">
                                 <label for="als-depth">Глубина, мм</label>
                                 <input id="als-depth" class="form-control" type="number"
-                                       min="1" th:field="*{depth}">
+                                       min="1" th:field="*{depth}" aria-label="depth">
                             </div>
                             <div class="col-md-2 module-field">
                                 <label for="als-cells">Количество ячеек</label>
                                 <input id="als-cells" class="form-control" type="number"
-                                       th:field="*{countCells}" readonly>
+                                       th:field="*{countCells}" readonly aria-label="countCells">
                             </div>
                             <div class="col-md-3 module-field">
                                 <label for="positionControlModule">Положение модуля управления</label>
                                 <select id="positionControlModule" class="form-control"
-                                        th:field="*{positionControlModule}">
+                                        th:field="*{positionControlModule}" aria-label="positionControlModule">
                                     <option th:each="position : ${positionControlModuleList}"
                                             th:value="${position}" th:text="${position}"></option>
                                 </select>
@@ -115,29 +115,29 @@
                             <div class="col-md-2 module-field">
                                 <label for="als-depth-cell">Глубина ячейки, мм</label>
                                 <input id="als-depth-cell" class="form-control" type="number"
-                                       th:field="*{depthCell}" readonly>
+                                       th:field="*{depthCell}" readonly aria-label="depthCell">
                             </div>
                             <div class="col-md-2 module-field">
                                 <label for="als-upper-frame">Верхняя рама, мм</label>
                                 <input id="als-upper-frame" class="form-control" type="number"
-                                       min="0" th:field="*{upperFrame}">
+                                       min="0" th:field="*{upperFrame}" aria-label="upperFrame">
                             </div>
                             <div class="col-md-2 module-field">
                                 <label for="als-bottom-frame">Нижняя рама, мм</label>
                                 <input id="als-bottom-frame" class="form-control" type="number"
-                                       min="0" th:field="*{bottomFrame}">
+                                       min="0" th:field="*{bottomFrame}" aria-label="bottomFrame">
                             </div>
                             <div class="als-color-fields">
                                 <div class="module-field">
                                     <label for="als-body-color">Цвет корпуса</label>
-                                    <select id="als-body-color" class="form-control" th:field="*{colorBody}">
+                                    <select id="als-body-color" class="form-control" th:field="*{colorBody}" aria-label="colorBody">
                                         <option th:each="color : ${colorsList}"
                                                 th:value="${color}" th:text="${color}"></option>
                                     </select>
                                 </div>
                                 <div class="module-field">
                                     <label for="als-door-color">Цвет дверей</label>
-                                    <select id="als-door-color" class="form-control" th:field="*{colorDoor}">
+                                    <select id="als-door-color" class="form-control" th:field="*{colorDoor}" aria-label="colorDoor">
                                         <option th:each="color : ${colorsList}"
                                                 th:value="${color}" th:text="${color}"></option>
                                     </select>
