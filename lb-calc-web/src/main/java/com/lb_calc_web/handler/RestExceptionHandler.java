@@ -19,6 +19,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.validation.BindException;
+import org.springframework.validation.FieldError;
 import org.springframework.web.HttpMediaTypeNotAcceptableException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
@@ -84,8 +85,12 @@ public class RestExceptionHandler {
     List<String> errors;
     if (exception instanceof BindException bindException) {
       errors =
-          bindException.getBindingResult().getFieldErrors().stream()
-              .map(error -> error.getField() + ": " + error.getDefaultMessage())
+          bindException.getBindingResult().getAllErrors().stream()
+              .map(
+                  error ->
+                      error instanceof FieldError fieldError
+                          ? fieldError.getField() + ": " + fieldError.getDefaultMessage()
+                          : error.getObjectName() + ": " + error.getDefaultMessage())
               .toList();
     } else if (exception instanceof ConstraintViolationException violationException) {
       errors =

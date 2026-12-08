@@ -6,6 +6,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import java.util.ArrayList;
@@ -144,7 +145,7 @@ public class ALSDTO {
    */
   @Valid
   @Schema(description = "Список обычных модулей хранения LB.")
-  private List<LBDTO> lbList = new ArrayList<>();
+  private List<@NotNull LBDTO> lbList = new ArrayList<>();
 
   /**
    * Физический порядок модулей слева направо.
@@ -157,7 +158,7 @@ public class ALSDTO {
       description =
           "Физический порядок модулей слева направо. При отсутствии сервер восстанавливает прежний"
               + " порядок из lbList и positionControlModule.")
-  private List<ALSModuleOrderDTO> moduleOrder;
+  private List<@NotNull ALSModuleOrderDTO> moduleOrder;
 
   @JsonIgnore private String stringALSImage;
 

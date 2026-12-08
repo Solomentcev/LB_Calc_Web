@@ -30,9 +30,13 @@ public class ControlConfiguration {
                 functionalConfiguration, "Функциональная конфигурация не должна быть null"));
     Map<Equipment, Integer> selected = copyEquipment(equipment);
     validateEquipment(selected);
-    this.equipment =
-        new LinkedHashMap<>(
-            RESOLVER.retainRequiredEquipment(this.functionalConfiguration, selected));
+    Map<Equipment, Integer> compatible =
+        RESOLVER.retainRequiredEquipment(this.functionalConfiguration, selected);
+    if (compatible.size() != selected.size()) {
+      throw new IllegalArgumentException(
+          "Выбранное оборудование не соответствует функциональной конфигурации");
+    }
+    this.equipment = new LinkedHashMap<>(compatible);
   }
 
   /** Создаёт независимую карту оборудования и проверяет количества моделей. */

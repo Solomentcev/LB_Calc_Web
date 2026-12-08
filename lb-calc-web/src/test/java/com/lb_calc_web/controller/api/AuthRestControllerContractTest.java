@@ -1,5 +1,6 @@
 package com.lb_calc_web.controller.api;
 
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -99,9 +100,6 @@ class AuthRestControllerContractTest {
 
   @Test
   void registration_shouldReturn400WhenPasswordsDoNotMatch() throws Exception {
-    when(authService.registration("Иван", "Иванов", "user@example.com", "pass-one", "pass-two"))
-        .thenThrow(new IllegalArgumentException("Пароли не совпадают"));
-
     mockMvc
         .perform(
             post("/api/v1/registration")
@@ -118,7 +116,10 @@ class AuthRestControllerContractTest {
                     """))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.status").value("error"))
-        .andExpect(jsonPath("$.message").value("Некорректный запрос"));
+        .andExpect(jsonPath("$.message").value("Некорректный запрос"))
+        .andExpect(jsonPath("$.errors").isNotEmpty());
+    verify(authService, never())
+        .registration("Иван", "Иванов", "user@example.com", "pass-one", "pass-two");
   }
 
   @Test

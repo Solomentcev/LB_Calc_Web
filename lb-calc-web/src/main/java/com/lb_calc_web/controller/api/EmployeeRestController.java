@@ -174,10 +174,6 @@ public class EmployeeRestController {
   public ResponseEntity<ApiResponse<Void>> changeCurrentPassword(
       @RequestBody @Valid ChangePasswordDTO passwordDTO,
       @AuthenticationPrincipal EmployeePrincipal principal) {
-    if (!passwordDTO.getPassword().equals(passwordDTO.getConfirmPassword())) {
-      throw new IllegalArgumentException("Пароли не совпадают");
-    }
-
     authService.changePassword(principal.getId(), passwordDTO.getPassword());
     return ResponseEntity.ok(ApiResponse.success("Пароль успешно изменён"));
   }
@@ -187,10 +183,6 @@ public class EmployeeRestController {
   @PutMapping("/{id}/password")
   public ResponseEntity<ApiResponse<Void>> changeEmployeePassword(
       @PathVariable @Positive Long id, @RequestBody @Valid ChangePasswordDTO passwordDTO) {
-    if (!passwordDTO.getPassword().equals(passwordDTO.getConfirmPassword())) {
-      throw new IllegalArgumentException("Пароли не совпадают");
-    }
-
     authService.changePassword(id, passwordDTO.getPassword());
     return ResponseEntity.ok(ApiResponse.success("Пароль успешно изменён"));
   }

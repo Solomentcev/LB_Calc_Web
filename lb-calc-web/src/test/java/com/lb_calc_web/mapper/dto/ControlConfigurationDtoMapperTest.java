@@ -1,7 +1,6 @@
 package com.lb_calc_web.mapper.dto;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.lb_calc_web.domain.equipment.AccessPurpose;
@@ -119,23 +118,5 @@ class ControlConfigurationDtoMapperTest {
     assertTrue(result.getEquipment().isEmpty());
   }
 
-  @Test
-  void toDomain_shouldRejectSelectedEquipmentThatDoesNotMatchFunctionalConfiguration() {
-    FunctionalConfiguration functional =
-        new FunctionalConfiguration(
-            DisplayPurpose.INCH_17, Set.of(), PaymentPurpose.NONE, PrinterPurpose.ABSENT);
-    EquipmentDTO incompatibleSelection = new EquipmentDTO();
-    incompatibleSelection.setId(77L);
-    incompatibleSelection.setFunctionalType(EquipmentFunctionalType.ACCESS);
-    incompatibleSelection.setPurpose("RFID");
-    incompatibleSelection.setQuantity(1);
-
-    assertThrows(
-        IllegalArgumentException.class,
-        () ->
-            ControlConfigurationDtoMapper.toDomain(
-                ControlConfigurationDtoMapper.toFunctionalDto(functional),
-                List.of(incompatibleSelection)));
-  }
 
 }

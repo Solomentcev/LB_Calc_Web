@@ -88,7 +88,7 @@ class ControlConfigurationTest {
   }
 
   @Test
-  void constructor_shouldRemoveEquipmentThatDoesNotMatchFunctionalConfiguration() {
+  void constructor_shouldRejectEquipmentThatDoesNotMatchFunctionalConfiguration() {
     Equipment obsoleteScanner =
         new Equipment(
             11L,
@@ -107,11 +107,9 @@ class ControlConfigurationTest {
             PaymentPurpose.NONE,
             PrinterPurpose.ABSENT);
 
-    ControlConfiguration configuration =
-        new ControlConfiguration(functional, Map.of(obsoleteScanner, 1));
-
-    assertTrue(configuration.getEquipment().isEmpty());
-    assertEquals(functional, configuration.getFunctionalConfiguration());
+    assertThrows(
+        IllegalArgumentException.class,
+        () -> new ControlConfiguration(functional, Map.of(obsoleteScanner, 1)));
   }
 
   @Test

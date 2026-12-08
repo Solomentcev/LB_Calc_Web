@@ -218,6 +218,84 @@ class RestDtoValidationTest {
   }
 
   @Test
+  void equipmentSelection_shouldRequirePositiveIdWhenProvided() {
+    EquipmentDTO equipment = new EquipmentDTO();
+    equipment.setId(-502L);
+    equipment.setFunctionalType(com.lb_calc_web.domain.equipment.EquipmentFunctionalType.ACCESS);
+    equipment.setPurpose("RFID");
+    equipment.setQuantity(1);
+
+    LCDTO dto = new LCDTO();
+    dto.setSelectedEquipment(List.of(equipment));
+
+    assertTrue(
+        validator.validate(dto).stream()
+            .anyMatch(
+                error -> error.getPropertyPath().toString().equals("selectedEquipment[0].id")));
+  }
+
+  @Test
+  void equipmentSelection_shouldRequireQuantityOnlyWhenModelIsSelected() {
+    EquipmentDTO selected = new EquipmentDTO();
+    selected.setId(502L);
+    selected.setFunctionalType(com.lb_calc_web.domain.equipment.EquipmentFunctionalType.ACCESS);
+    selected.setPurpose("RFID");
+
+    EquipmentDTO placeholder = new EquipmentDTO();
+    placeholder.setFunctionalType(com.lb_calc_web.domain.equipment.EquipmentFunctionalType.ACCESS);
+    placeholder.setPurpose("RFID");
+
+    LCDTO selectedDto = new LCDTO();
+    selectedDto.setSelectedEquipment(List.of(selected));
+    LCDTO placeholderDto = new LCDTO();
+    placeholderDto.setSelectedEquipment(List.of(placeholder));
+
+    assertTrue(
+        validator.validate(selectedDto).stream()
+            .anyMatch(
+                error -> error.getMessage().equals("Для выбранной модели укажите количество")));
+    assertTrue(
+        validator.validate(placeholderDto).stream()
+            .noneMatch(
+                error -> error.getMessage().equals("Для выбранной модели укажите количество")));
+  }
+
+  @Test
+  void equipmentSelection_shouldRejectNullElements() {
+    LCDTO dto = new LCDTO();
+    dto.setSelectedEquipment(java.util.Arrays.asList((EquipmentDTO) null));
+
+    assertTrue(
+        validator.validate(dto).stream()
+            .anyMatch(
+                error -> error.getPropertyPath().toString().contains("selectedEquipment[0]")));
+  }
+
+  @Test
+  void passwordConfirmation_shouldBeValidatedInRequestDtos() {
+    RegistrationDTO registration = new RegistrationDTO();
+    registration.setPassword("first-password");
+    registration.setConfirmPassword("second-password");
+
+    CreateEmployeeDTO employee = new CreateEmployeeDTO();
+    employee.setPassword("first-password");
+    employee.setConfirmPassword("second-password");
+
+    ChangePasswordDTO changePassword = new ChangePasswordDTO();
+    changePassword.setPassword("first-password");
+    changePassword.setConfirmPassword("second-password");
+
+    assertTrue(hasPasswordConfirmationError(registration));
+    assertTrue(hasPasswordConfirmationError(employee));
+    assertTrue(hasPasswordConfirmationError(changePassword));
+  }
+
+  private boolean hasPasswordConfirmationError(Object dto) {
+    return validator.validate(dto).stream()
+        .anyMatch(error -> error.getMessage().equals("Пароли не совпадают"));
+  }
+
+  @Test
   void equipmentCatalog_shouldRequireCategoryAndName() {
     EquipmentDTO dto = new EquipmentDTO();
 

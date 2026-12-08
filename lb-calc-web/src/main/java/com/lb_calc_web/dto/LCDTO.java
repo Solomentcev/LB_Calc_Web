@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.groups.ConvertGroup;
@@ -107,7 +108,7 @@ public class LCDTO {
   @Valid
   @ConvertGroup(from = Default.class, to = EquipmentDTO.Selection.class)
   @Schema(description = "Выбранные модели физического оборудования и их количество.")
-  private List<EquipmentDTO> selectedEquipment = new ArrayList<>();
+  private List<@NotNull EquipmentDTO> selectedEquipment = new ArrayList<>();
 
   @JsonIgnore private String stringLCImage;
 

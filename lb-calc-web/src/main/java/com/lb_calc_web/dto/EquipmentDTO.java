@@ -1,11 +1,14 @@
 package com.lb_calc_web.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.lb_calc_web.domain.equipment.EquipmentCategory;
 import com.lb_calc_web.domain.equipment.EquipmentFunctionalType;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import jakarta.validation.groups.Default;
 
@@ -19,7 +22,13 @@ public class EquipmentDTO {
   /** Группа проверок строки выбора оборудования во вложенной комплектации LC/LBC. */
   public interface Selection {}
 
-  @Schema(description = "Идентификатор модели оборудования в каталоге.")
+  @Positive(
+      message = "Идентификатор модели оборудования должен быть положительным",
+      groups = {Default.class, Selection.class})
+  @Schema(
+      description = "Идентификатор выбранной модели оборудования в каталоге.",
+      minimum = "1",
+      nullable = true)
   private Long id;
 
   @NotNull(
@@ -40,6 +49,7 @@ public class EquipmentDTO {
   @Schema(
       description = "Назначение оборудования, не более 50 символов.",
       example = "Оплата",
+      maxLength = 50,
       requiredMode = Schema.RequiredMode.REQUIRED)
   private String purpose;
 
@@ -50,7 +60,9 @@ public class EquipmentDTO {
       requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   private EquipmentCategory category;
 
-  @NotBlank(message = "Название оборудования не должно быть пустым")
+  @NotBlank(
+      message = "Название оборудования не должно быть пустым",
+      groups = Default.class)
   @Size(
       max = 255,
       message = "Название не должно превышать 255 символов",
@@ -60,6 +72,7 @@ public class EquipmentDTO {
           "Название модели, не более 255 символов. В каталоге обязательно; "
               + "в комплектации формируется сервером.",
       example = "Терминал оплаты",
+      maxLength = 255,
       requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   private String name;
 
@@ -67,40 +80,51 @@ public class EquipmentDTO {
       max = 4000,
       message = "Описание не должно превышать 4000 символов",
       groups = {Default.class, Selection.class})
-  @Schema(description = "Описание модели оборудования, не более 4000 символов.")
+  @Schema(description = "Описание модели оборудования, не более 4000 символов.", maxLength = 4000)
   private String description = "";
 
   @Min(
       value = 0,
       message = "Ширина не может быть отрицательной",
       groups = {Default.class, Selection.class})
-  @Schema(description = "Ширина оборудования, мм.")
+  @Schema(description = "Ширина оборудования, мм.", minimum = "0")
   private int width;
 
   @Min(
       value = 0,
       message = "Высота не может быть отрицательной",
       groups = {Default.class, Selection.class})
-  @Schema(description = "Высота оборудования, мм.")
+  @Schema(description = "Высота оборудования, мм.", minimum = "0")
   private int height;
 
   @Min(
       value = 0,
       message = "Глубина не может быть отрицательной",
       groups = {Default.class, Selection.class})
-  @Schema(description = "Глубина оборудования, мм.")
+  @Schema(description = "Глубина оборудования, мм.", minimum = "0")
   private int depth;
 
   /** Количество выбранных экземпляров; заполняется только в представлении комплектации. */
   @Schema(
       description =
-          "Количество экземпляров оборудования в выбранной комплектации. Поле используется для"
-              + " отображения и выбора оборудования.")
+          "Количество экземпляров выбранной модели. Обязательно, если указан идентификатор модели.",
+      minimum = "1",
+      nullable = true)
   @Min(
       value = 1,
       message = "Количество оборудования должно быть не меньше 1",
       groups = {Default.class, Selection.class})
   private Integer quantity;
+
+  /** Проверяет обязательность количества только для строки с выбранной моделью. */
+  @AssertTrue(
+      message = "Для выбранной модели укажите количество",
+      groups = {Default.class, Selection.class})
+  @JsonIgnore
+  @Schema(hidden = true)
+  public boolean isSelectionQuantityValid() {
+    return id == null || quantity != null;
+  }
 
   public Long getId() {
     return id;

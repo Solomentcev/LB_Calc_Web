@@ -332,6 +332,43 @@ class BusinessRestControllerContractTest {
 
 
   @Test
+  void lc_shouldRejectSelectedEquipmentWithNonPositiveId() throws Exception {
+    assertInvalid(
+        "/api/v1/lcs",
+        """
+        {"height":1940,"depth":500,"upperFrame":50,"bottomFrame":50,
+         "colorBody":"Blue","colorDoor":"White",
+         "functionalConfiguration":{"access":["RFID"]},
+         "selectedEquipment":[{"id":-1,"functionalType":"ACCESS",
+         "purpose":"RFID","quantity":1}]}
+        """);
+  }
+
+  @Test
+  void lc_shouldRejectSelectedEquipmentWithoutQuantity() throws Exception {
+    assertInvalid(
+        "/api/v1/lcs",
+        """
+        {"height":1940,"depth":500,"upperFrame":50,"bottomFrame":50,
+         "colorBody":"Blue","colorDoor":"White",
+         "functionalConfiguration":{"access":["RFID"]},
+         "selectedEquipment":[{"id":502,"functionalType":"ACCESS",
+         "purpose":"RFID"}]}
+        """);
+  }
+
+  @Test
+  void lc_shouldRejectNullSelectedEquipmentEntry() throws Exception {
+    assertInvalid(
+        "/api/v1/lcs",
+        """
+        {"height":1940,"depth":500,"upperFrame":50,"bottomFrame":50,
+         "colorBody":"Blue","colorDoor":"White",
+         "selectedEquipment":[null]}
+        """);
+  }
+
+  @Test
   void lc_shouldAcceptEquipmentSelectionWithoutCatalogPresentationFields() throws Exception {
     when(lcService.saveLC(any(LC.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -368,7 +405,8 @@ class BusinessRestControllerContractTest {
         .perform(put(uri).contentType(MediaType.APPLICATION_JSON).content(json))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.status").value("error"))
-        .andExpect(jsonPath("$.errors").isArray());
+        .andExpect(jsonPath("$.errors").isArray())
+        .andExpect(jsonPath("$.errors").isNotEmpty());
   }
 
   private void assertInvalid(String uri, String json) throws Exception {
@@ -376,6 +414,7 @@ class BusinessRestControllerContractTest {
         .perform(post(uri).contentType(MediaType.APPLICATION_JSON).content(json))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.status").value("error"))
-        .andExpect(jsonPath("$.errors").isArray());
+        .andExpect(jsonPath("$.errors").isArray())
+        .andExpect(jsonPath("$.errors").isNotEmpty());
   }
 }

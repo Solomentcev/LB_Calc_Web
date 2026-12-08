@@ -39,6 +39,16 @@ class LbCalcWebApplicationTests {
   }
 
   @Test
+  void security_shouldReturnApiErrorEnvelopeForInvalidBearerToken() throws Exception {
+    mockMvc
+        .perform(get("/api/v1/projects").header("Authorization", "Bearer invalid-token"))
+        .andExpect(status().isUnauthorized())
+        .andExpect(jsonPath("$.status").value("error"))
+        .andExpect(jsonPath("$.message").value("Требуется аутентификация"))
+        .andExpect(jsonPath("$.timestamp").exists());
+  }
+
+  @Test
   @WithMockUser(authorities = "ROLE_MANAGER")
   void security_shouldRestrictEquipmentCatalogToAdministrators() throws Exception {
     mockMvc
@@ -301,6 +311,15 @@ class LbCalcWebApplicationTests {
     assertTrue(
         !schemas.path("ALSDTO").path("properties").has("controlModuleSpecifiedExactlyOnce"),
         "Внутренний валидатор управляющего модуля не должен попадать в схему ALSDTO");
+    assertTrue(
+        !schemas.path("RegistrationDTO").path("properties").has("passwordConfirmationValid"),
+        "Внутренний валидатор паролей не должен попадать в схему RegistrationDTO");
+    assertTrue(
+        !schemas.path("CreateEmployeeDTO").path("properties").has("passwordConfirmationValid"),
+        "Внутренний валидатор паролей не должен попадать в схему CreateEmployeeDTO");
+    assertTrue(
+        !schemas.path("ChangePasswordDTO").path("properties").has("passwordConfirmationValid"),
+        "Внутренний валидатор паролей не должен попадать в схему ChangePasswordDTO");
     Iterator<Map.Entry<String, JsonNode>> schemaIterator = schemas.fields();
     while (schemaIterator.hasNext()) {
       Map.Entry<String, JsonNode> schemaEntry = schemaIterator.next();
@@ -346,7 +365,15 @@ class LbCalcWebApplicationTests {
             .exists())
         .andExpect(jsonPath("$.components.schemas.ProjectDTO.properties.name.maxLength").value(255))
         .andExpect(
-            jsonPath("$.components.schemas.ProjectDTO.properties.company.maxLength").value(255));
+            jsonPath("$.components.schemas.ProjectDTO.properties.company.maxLength").value(255))
+        .andExpect(
+            jsonPath("$.components.schemas.EquipmentDTO.properties.id.minimum").value(1))
+        .andExpect(
+            jsonPath("$.components.schemas.EquipmentDTO.properties.quantity.minimum").value(1))
+        .andExpect(
+            jsonPath("$.components.schemas.EquipmentDTO.properties.name.maxLength").value(255))
+        .andExpect(
+            jsonPath("$.components.schemas.EquipmentDTO.properties.purpose.maxLength").value(50));
   }
 
   private void assertExampleMatchesSchema(

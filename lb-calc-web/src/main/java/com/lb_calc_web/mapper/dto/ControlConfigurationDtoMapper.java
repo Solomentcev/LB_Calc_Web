@@ -64,40 +64,18 @@ public final class ControlConfigurationDtoMapper {
   public static ControlConfiguration toDomain(
       FunctionalConfigurationDTO functionalDto, List<EquipmentDTO> selectedEquipment) {
     FunctionalConfiguration functional = toFunctionalDomain(functionalDto);
-    java.util.Map<EquipmentFunctionalType, Set<EquipmentPurpose>> requirements =
-        RESOLVER.resolveRequiredEquipment(functional);
     java.util.Map<com.lb_calc_web.domain.equipment.Equipment, Integer> selectedModels =
         new java.util.LinkedHashMap<>();
     if (selectedEquipment != null) {
       for (EquipmentDTO selection : selectedEquipment) {
-        if (selection == null) {
-          throw new IllegalArgumentException("Строка комплектации не должна быть пустой");
-        }
         if (selection.getId() == null) {
           continue;
         }
         Long equipmentId = selection.getId();
-        if (equipmentId <= 0) {
-          throw new IllegalArgumentException(
-              "Идентификатор модели оборудования должен быть положительным");
-        }
         Integer quantity = selection.getQuantity();
-        if (quantity == null || quantity < 1) {
-          throw new IllegalArgumentException("Количество оборудования должно быть не меньше 1");
-        }
         com.lb_calc_web.domain.equipment.Equipment model =
             EquipmentDtoMapper.toDomain(selection, equipmentId);
-        if (model.getFunctionalType() != EquipmentFunctionalType.SYSTEM
-            && requirements.getOrDefault(model.getFunctionalType(), Set.of()).stream()
-                .noneMatch(purpose -> RESOLVER.supportsRequirement(model, purpose))) {
-          throw new IllegalArgumentException(
-              "Выбранная модель оборудования не соответствует функциональной конфигурации: "
-                  + equipmentId);
-        }
-        if (selectedModels.putIfAbsent(model, quantity) != null) {
-          throw new IllegalArgumentException(
-              "Одна модель оборудования не может быть указана несколько раз");
-        }
+        selectedModels.merge(model, quantity, Math::addExact);
       }
     }
     return new ControlConfiguration(functional, selectedModels);

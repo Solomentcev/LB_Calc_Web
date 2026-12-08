@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -97,7 +98,7 @@ public class ProjectDTO {
       description =
           "Фактический состав проекта. Каждая запись соответствует одной конфигурации ALS.")
   @Valid
-  private List<ALSDTO> alsList = new ArrayList<>();
+  private List<@NotNull ALSDTO> alsList = new ArrayList<>();
 
   /**
    * Количество одинаковых конфигураций ALS.

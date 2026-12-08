@@ -1,7 +1,9 @@
 package com.lb_calc_web.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.lb_calc_web.domain.attributes.Role;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -57,6 +59,14 @@ public class CreateEmployeeDTO {
       requiredMode = Schema.RequiredMode.REQUIRED,
       accessMode = Schema.AccessMode.WRITE_ONLY)
   private String confirmPassword;
+
+  /** Проверяет совпадение пароля и его подтверждения. */
+  @AssertTrue(message = "Пароли не совпадают")
+  @JsonIgnore
+  @Schema(hidden = true)
+  public boolean isPasswordConfirmationValid() {
+    return password == null || confirmPassword == null || password.equals(confirmPassword);
+  }
 
   public String getFirstName() {
     return firstName;
