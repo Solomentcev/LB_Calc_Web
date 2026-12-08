@@ -44,7 +44,9 @@ public class EquipmentDTO {
   private String purpose;
 
   @NotNull(message = "Укажите категорию оборудования")
-  @Schema(description = "Категория физической модели оборудования.", requiredMode = Schema.RequiredMode.REQUIRED)
+  @Schema(
+      description = "Категория физической модели оборудования.",
+      requiredMode = Schema.RequiredMode.REQUIRED)
   private EquipmentCategory category;
 
   @NotBlank(message = "Название оборудования не должно быть пустым")
