@@ -14,7 +14,8 @@ import software.amazon.awssdk.services.sesv2.model.SendEmailResponse;
 /** Отправляет Email через AWS SESv2-совместимый API Yandex Cloud Postbox. */
 public class YandexCloudPostboxSender implements NotificationSender {
 
-  private static final Logger logger = LoggerFactory.getLogger(YandexCloudPostboxSender.class);
+  private static final Logger logger =
+      LoggerFactory.getLogger(YandexCloudPostboxSender.class);
   private static final String UTF_8 = "UTF-8";
 
   private final SesV2Client client;
@@ -25,31 +26,39 @@ public class YandexCloudPostboxSender implements NotificationSender {
     this.fromAddress = fromAddress;
   }
 
+  /** Возвращает канал Email. */
   @Override
   public NotificationChannel channel() {
     return NotificationChannel.EMAIL;
   }
 
+  /** Отправляет письмо через Yandex Cloud Postbox. */
   @Override
   public void send(NotificationMessage notification) {
     SendEmailResponse response = client.sendEmail(buildRequest(notification));
-    logger.info("Yandex Cloud Postbox принял письмо: userId={}, eventId={}, messageId={}",
-        notification.userId(), notification.eventId(), response.messageId());
+    logger.info(
+        "Yandex Cloud Postbox принял письмо: userId={}, eventId={}, messageId={}",
+        notification.userId(),
+        notification.eventId(),
+        response.messageId());
   }
 
   private SendEmailRequest buildRequest(NotificationMessage notification) {
-    Content subject = Content.builder()
-        .data(notification.subject())
-        .charset(UTF_8)
-        .build();
-    Content text = Content.builder()
-        .data(notification.text())
-        .charset(UTF_8)
-        .build();
-    Message message = Message.builder()
-        .subject(subject)
-        .body(Body.builder().text(text).build())
-        .build();
+    Content subject =
+        Content.builder()
+            .data(notification.subject())
+            .charset(UTF_8)
+            .build();
+    Content text =
+        Content.builder()
+            .data(notification.text())
+            .charset(UTF_8)
+            .build();
+    Message message =
+        Message.builder()
+            .subject(subject)
+            .body(Body.builder().text(text).build())
+            .build();
 
     return SendEmailRequest.builder()
         .fromEmailAddress(fromAddress)
