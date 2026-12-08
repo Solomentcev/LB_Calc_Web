@@ -74,8 +74,7 @@ public class AuthRestController {
   @Operation(
       summary = "Зарегистрировать пользователя",
       description = "Создаёт учётную запись с ролью по умолчанию.")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
-      responseCode = "201", description = "Ресурс успешно создан.")
+  
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "400", ref = "#/components/responses/BadRequest")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
