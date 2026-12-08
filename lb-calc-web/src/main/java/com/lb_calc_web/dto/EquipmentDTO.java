@@ -45,16 +45,18 @@ public class EquipmentDTO {
 
   @NotNull(message = "Укажите категорию оборудования")
   @Schema(
-      description = "Категория физической модели оборудования.",
-      requiredMode = Schema.RequiredMode.REQUIRED)
+      description =
+          "Категория физической модели. В каталоге обязательна; в выбранной комплектации определяется сервером.",
+      requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   private EquipmentCategory category;
 
   @NotBlank(message = "Название оборудования не должно быть пустым")
   @Size(max = 255, message = "Название не должно превышать 255 символов")
   @Schema(
-      description = "Название модели оборудования, не более 255 символов.",
+      description =
+          "Название модели, не более 255 символов. В каталоге обязательно; в комплектации формируется сервером.",
       example = "Терминал оплаты",
-      requiredMode = Schema.RequiredMode.REQUIRED)
+      requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   private String name;
 
   @Size(
