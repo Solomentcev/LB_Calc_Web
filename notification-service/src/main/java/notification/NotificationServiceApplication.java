@@ -9,8 +9,6 @@ import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
 @ConfigurationPropertiesScan
 public class NotificationServiceApplication {
 
-  private NotificationServiceApplication() {
-  }
 
   /**
    * Запускает сервис уведомлений.
