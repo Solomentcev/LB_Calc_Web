@@ -586,13 +586,16 @@ class LbCalcWebApplicationTests {
             jsonPath("$.paths['/api/v1/alss/{alsId}/replace-lc'].post.parameters[0].schema.minimum")
                 .value(1))
         .andExpect(
-            jsonPath("$.paths['/api/v1/projects/{projectId}/als/{alsId}/replace-lc'].post.requestBody")
+            jsonPath(
+                "$.paths['/api/v1/projects/{projectId}/als/{alsId}/replace-lc'].post.requestBody")
                 .doesNotExist())
         .andExpect(
-            jsonPath("$.paths['/api/v1/projects/{projectId}/als/{alsId}/replace-lc'].post.description")
+            jsonPath(
+                "$.paths['/api/v1/projects/{projectId}/als/{alsId}/replace-lc'].post.description")
                 .value(org.hamcrest.Matchers.containsString("Тело запроса не передаётся")))
         .andExpect(
-            jsonPath("$.paths['/api/v1/projects/{projectId}/als/{alsId}/replace-lc'].post.responses['404']")
+            jsonPath(
+                "$.paths['/api/v1/projects/{projectId}/als/{alsId}/replace-lc'].post.responses['404']")
                 .exists());
   }
 
