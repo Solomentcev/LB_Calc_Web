@@ -115,8 +115,8 @@ class RestDtoValidationTest {
   @Test
   void lc_shouldRejectNonPositiveGeometry() {
     LCDTO dto = new LCDTO();
-    dto.setWidth(-1);
-    assertInvalid(dto, "width");
+    dto.setHeight(-1);
+    assertInvalid(dto, "height");
   }
 
   @Test
