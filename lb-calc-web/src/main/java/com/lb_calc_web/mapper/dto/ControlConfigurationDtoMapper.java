@@ -10,7 +10,6 @@ import com.lb_calc_web.dto.EquipmentDTO;
 import com.lb_calc_web.dto.FunctionalConfigurationDTO;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -25,7 +24,6 @@ public final class ControlConfigurationDtoMapper {
 
   /** Преобразует функциональные назначения домена в DTO. */
   public static FunctionalConfigurationDTO toFunctionalDto(FunctionalConfiguration configuration) {
-    Objects.requireNonNull(configuration, "Функциональная конфигурация не должна быть null");
     FunctionalConfigurationDTO dto = new FunctionalConfigurationDTO();
     dto.setDisplay(configuration.getDisplay());
     dto.setAccess(configuration.getAccess());
@@ -39,7 +37,6 @@ public final class ControlConfigurationDtoMapper {
    * количеством для отображения комплектации.
    */
   public static List<EquipmentDTO> toEquipmentDetails(ControlConfiguration configuration) {
-    Objects.requireNonNull(configuration, "Конфигурация управляющего модуля не должна быть null");
     List<EquipmentDTO> result = new ArrayList<>();
     configuration
         .getEquipment()
@@ -84,15 +81,7 @@ public final class ControlConfigurationDtoMapper {
   /** Создаёт строку комплектации для обязательного назначения без выбранной модели. */
   private static EquipmentDTO createUnselectedEquipment(
       EquipmentFunctionalType type, EquipmentPurpose purpose) {
-    EquipmentCategory category =
-        java.util.Arrays.stream(EquipmentCategory.values())
-            .filter(
-                candidate -> candidate.getFunctionalType() == type && candidate.supports(purpose))
-            .findFirst()
-            .orElseThrow(
-                () ->
-                    new IllegalStateException(
-                        "Для назначения " + purpose + " не определена категория оборудования"));
+    EquipmentCategory category = EquipmentCategory.forPurpose(type, purpose);
 
     EquipmentDTO dto = new EquipmentDTO();
     dto.setFunctionalType(type);

@@ -1,5 +1,6 @@
 package com.lb_calc_web.domain.equipment;
 
+import java.util.Arrays;
 import java.util.Set;
 
 /** Физическая категория модели оборудования. */
@@ -28,6 +29,26 @@ public enum EquipmentCategory {
   EquipmentCategory(EquipmentFunctionalType functionalType, EquipmentPurpose... supportedPurposes) {
     this.functionalType = functionalType;
     this.supportedPurposes = Set.of(supportedPurposes);
+  }
+
+  /**
+   * Находит физическую категорию, соответствующую функциональному типу и назначению оборудования.
+   *
+   * @param functionalType функциональный тип оборудования
+   * @param purpose назначение оборудования
+   * @return совместимая физическая категория
+   */
+  public static EquipmentCategory forPurpose(
+      EquipmentFunctionalType functionalType, EquipmentPurpose purpose) {
+    return Arrays.stream(values())
+        .filter(
+            category ->
+                category.functionalType == functionalType && category.supports(purpose))
+        .findFirst()
+        .orElseThrow(
+            () ->
+                new IllegalArgumentException(
+                    "Для назначения " + purpose + " не определена категория оборудования"));
   }
 
   public EquipmentFunctionalType getFunctionalType() {

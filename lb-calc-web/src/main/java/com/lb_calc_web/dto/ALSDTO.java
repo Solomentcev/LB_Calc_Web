@@ -17,7 +17,7 @@ import java.util.Objects;
 @Schema(
     description =
         "Конфигурация автоматизированной камеры хранения: геометрия, состав модулей и их физический"
-            + " порядок.")
+            + " порядок. Содержит ровно один управляющий модуль LC или LBC.")
 public class ALSDTO {
 
   @Schema(
@@ -162,8 +162,9 @@ public class ALSDTO {
   @Valid
   @Schema(
       description =
-          "Физический порядок модулей слева направо. При отсутствии сервер восстанавливает прежний"
-              + " порядок из lbList и positionControlModule.")
+          "Физический порядок слева направо. Каждый LB из lbList должен быть указан ровно один раз;"
+              + " управляющий модуль LC или LBC должен быть указан один раз. При отсутствии порядок"
+              + " восстанавливается из lbList и positionControlModule.")
   private List<@NotNull ALSModuleOrderDTO> moduleOrder;
 
   @JsonIgnore private String stringALSImage;
@@ -295,7 +296,9 @@ public class ALSDTO {
   }
 
   /** Проверяет соответствие физического порядка фактическому составу модулей ALS. */
-  @AssertTrue(message = "Физический порядок должен содержать каждый LB и ровно один управляющий модуль")
+  @AssertTrue(
+      message =
+          "Физический порядок должен содержать каждый LB и ровно один управляющий модуль")
   @JsonIgnore
   @Schema(hidden = true)
   public boolean isModuleOrderValid() {
@@ -314,7 +317,8 @@ public class ALSDTO {
     boolean[] usedLbIndexes = new boolean[lbList.size()];
     int controlIndex = -1;
 
-    for (ALSModuleOrderDTO item : moduleOrder) {
+    for (int orderIndex = 0; orderIndex < moduleOrder.size(); orderIndex++) {
+      ALSModuleOrderDTO item = moduleOrder.get(orderIndex);
       if (item == null || item.getType() == null || item.getIndex() == null) {
         return false;
       }
@@ -331,7 +335,7 @@ public class ALSDTO {
           if (controlIndex >= 0 || item.getIndex() != 0 || lc == null) {
             return false;
           }
-          controlIndex = moduleOrder.indexOf(item);
+          controlIndex = orderIndex;
         }
         case "LBC" -> {
           if (controlIndex >= 0 || item.getIndex() != 0 || lbc == null) {

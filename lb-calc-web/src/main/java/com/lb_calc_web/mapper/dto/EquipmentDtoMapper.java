@@ -5,7 +5,6 @@ import com.lb_calc_web.domain.equipment.EquipmentCategory;
 import com.lb_calc_web.domain.equipment.EquipmentFunctionalType;
 import com.lb_calc_web.domain.equipment.EquipmentPurpose;
 import com.lb_calc_web.dto.EquipmentDTO;
-import java.util.Objects;
 
 /** Преобразует физические модели оборудования между DTO и доменом. */
 public final class EquipmentDtoMapper {
@@ -14,22 +13,11 @@ public final class EquipmentDtoMapper {
 
   /** Преобразует DTO оборудования в доменную модель. */
   public static Equipment toDomain(EquipmentDTO dto, Long id) {
-    Objects.requireNonNull(dto, "DTO оборудования не должен быть null");
-    EquipmentFunctionalType type =
-        Objects.requireNonNull(
-            dto.getFunctionalType(), "Функциональный тип оборудования не должен быть null");
+    EquipmentFunctionalType type = dto.getFunctionalType();
     EquipmentPurpose purpose = type.parsePurpose(dto.getPurpose());
     EquipmentCategory category =
         dto.getCategory() == null
-            ? java.util.Arrays.stream(EquipmentCategory.values())
-                .filter(
-                    candidate ->
-                        candidate.getFunctionalType() == type && candidate.supports(purpose))
-                .findFirst()
-                .orElseThrow(
-                    () ->
-                        new IllegalArgumentException(
-                            "Для назначения " + purpose + " не определена категория оборудования"))
+            ? EquipmentCategory.forPurpose(type, purpose)
             : dto.getCategory();
 
     return new Equipment(

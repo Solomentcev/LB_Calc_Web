@@ -36,9 +36,7 @@ public final class ProjectDtoMapper {
     Map<ALSDTO, Integer> quantityALS = new LinkedHashMap<>();
     if (project.getAlsList() != null) {
       for (ALSDTO als : project.getAlsList()) {
-        if (als != null) {
-          quantityALS.merge(als, 1, Math::addExact);
-        }
+        quantityALS.merge(als, 1, Math::addExact);
       }
     }
     project.setQuantityALS(quantityALS);
@@ -160,16 +158,7 @@ public final class ProjectDtoMapper {
 
     List<ALSDTO> alsList = dto.getAlsList();
 
-    if (alsList == null) {
-      return result;
-    }
-
     for (ALSDTO alsDto : alsList) {
-
-      if (alsDto == null) {
-        throw new IllegalArgumentException("ALS проекта не должен быть null");
-      }
-
       ALS als = ALSDtoMapper.toDomain(alsDto, bounds);
 
       result.merge(als, 1, Math::addExact);

@@ -6,7 +6,6 @@ import com.lb_calc_web.dto.EmployeeDTO;
 import com.lb_calc_web.dto.ProfileDTO;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Objects;
 
 /** Маппер между доменной моделью Employee и DTO. */
 public final class EmployeeDtoMapper {
@@ -81,7 +80,9 @@ public final class EmployeeDtoMapper {
 
   /** Преобразует данные сотрудника в DTO профиля. */
   public static ProfileDTO toProfileDto(Employee domain) {
-    Objects.requireNonNull(domain, "Employee не должен быть null");
+    if (domain == null) {
+      return null;
+    }
 
     ProfileDTO dto = new ProfileDTO();
 
