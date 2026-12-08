@@ -2,6 +2,7 @@ package notification.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+
 import notification.event.UserEvent;
 import notification.event.UserEventType;
 import org.junit.jupiter.api.Test;
