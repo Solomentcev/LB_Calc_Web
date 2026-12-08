@@ -508,7 +508,11 @@ public class ALSRestController {
   @PostMapping("/{alsId}/replace-lc")
   @Operation(
       summary = "Преобразовать LBC в LC в ALS",
-      description = "Тело запроса не передаётся. Укажите положительный alsId. Операция требует, чтобы в ALS уже был установлен модуль LBC; он заменяется модулем LC с сохранением его управляющей конфигурации и удалением встроенной части хранения. Если LBC отсутствует, возвращается 404.")
+      description =
+          "Тело запроса не передаётся. Укажите положительный alsId. Операция требует, чтобы в ALS "
+              + "уже был установлен модуль LBC; он заменяется модулем LC с сохранением управляющей "
+              + "конфигурации и удалением встроенной части хранения. Если LBC отсутствует, "
+              + "возвращается 404.")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "200", description = "Операция успешно выполнена.")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
