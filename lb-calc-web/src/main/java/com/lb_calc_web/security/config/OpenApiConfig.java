@@ -187,6 +187,15 @@ public class OpenApiConfig {
                       .readOperationsMap()
                       .forEach(
                           (method, operation) -> {
+                            for (String status :
+                                List.of(
+                                    "400", "401", "403", "404", "405",
+                                    "406", "409", "415", "500")) {
+                              ApiResponse response = operation.getResponses().get(status);
+                              if (response != null && response.get$ref() == null) {
+                                operation.getResponses().remove(status);
+                              }
+                            }
                             addRequestExample(path, method.name(), operation);
                             documentEquipmentCatalogRequest(path, method.name(), operation);
                             documentOperationDescription(path, method.name(), operation);
