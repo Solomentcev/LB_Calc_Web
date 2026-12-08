@@ -87,12 +87,12 @@
                     </div>
                     <div class="col-sm-6 col-lg-3 module-field">
                         <label for="lb-count-cells">Количество ячеек</label>
-                        <input id="lb-count-cells" class="form-control" type="number" min="1"
+                        <input id="lb-count-cells" class="form-control" type="number" th:min="${@sizeBounds.countCellsMin}" th:max="${@sizeBounds.countCellsMax}"
                                th:field="*{countCells}" required>
                     </div>
                     <div class="col-sm-6 col-lg-3 module-field">
                         <label for="lb-door-thickness">Толщина дверцы, мм</label>
-                        <input id="lb-door-thickness" class="form-control" type="number" min="5" max="50"
+                        <input id="lb-door-thickness" class="form-control" type="number" th:min="${@sizeBounds.doorThicknessMin}" th:max="${@sizeBounds.doorThicknessMax}"
                                th:field="*{doorThickness}" required>
                     </div>
                 </div>
@@ -108,26 +108,26 @@
                 <div class="form-row">
                     <div class="col-sm-6 col-lg-3 module-field">
                         <label for="lb-height">Высота корпуса, мм</label>
-                        <input id="lb-height" class="form-control" type="number" th:field="*{height}"
+                        <input id="lb-height" class="form-control" type="number" th:min="${@sizeBounds.heightMin}" th:max="${@sizeBounds.heightMax}" th:field="*{height}"
                                th:readonly="${pageContext != 'CATALOG'}">
                     </div>
                     <div class="col-sm-6 col-lg-3 module-field">
                         <label for="lb-width">Ширина корпуса, мм</label>
-                        <input id="lb-width" class="form-control" type="number" min="1" th:field="*{width}" required>
+                        <input id="lb-width" class="form-control" type="number" th:min="${@sizeBounds.widthMin}" th:max="${@sizeBounds.widthMax}" th:field="*{width}" required>
                     </div>
                     <div class="col-sm-6 col-lg-3 module-field">
                         <label for="lb-depth">Глубина корпуса, мм</label>
-                        <input id="lb-depth" class="form-control" type="number" th:field="*{depth}"
+                        <input id="lb-depth" class="form-control" type="number" th:min="${@sizeBounds.depthMin}" th:max="${@sizeBounds.depthMax}" th:field="*{depth}"
                                th:readonly="${pageContext != 'CATALOG'}">
                     </div>
                     <div class="col-sm-6 col-lg-3 module-field">
                         <label for="lb-upper-frame">Верхняя рама, мм</label>
-                        <input id="lb-upper-frame" class="form-control" type="number" th:field="*{upperFrame}"
+                        <input id="lb-upper-frame" class="form-control" type="number" th:min="${@sizeBounds.upperFrameMin}" th:max="${@sizeBounds.upperFrameMax}" th:field="*{upperFrame}"
                                th:readonly="${pageContext != 'CATALOG'}">
                     </div>
                     <div class="col-sm-6 col-lg-3 module-field">
                         <label for="lb-bottom-frame">Нижняя рама, мм</label>
-                        <input id="lb-bottom-frame" class="form-control" type="number" th:field="*{bottomFrame}"
+                        <input id="lb-bottom-frame" class="form-control" type="number" th:min="${@sizeBounds.bottomFrameMin}" th:max="${@sizeBounds.bottomFrameMax}" th:field="*{bottomFrame}"
                                th:readonly="${pageContext != 'CATALOG'}">
                     </div>
                 </div>
