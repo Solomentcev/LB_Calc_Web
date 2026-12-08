@@ -43,6 +43,5 @@ public class NotificationTemplateService {
   }
 
   /** Содержит тему и текст подготовленного уведомления. */
-  public record NotificationTemplate(String subject, String text) {
-  }
+  public record NotificationTemplate(String subject, String text) {}
 }
