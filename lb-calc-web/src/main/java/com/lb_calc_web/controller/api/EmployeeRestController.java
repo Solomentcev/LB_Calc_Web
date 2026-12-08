@@ -53,7 +53,8 @@ public class EmployeeRestController {
 
   /** Возвращает список учётных записей сотрудников. */
   @Operation(summary = "Получить список сотрудников")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200", description = "Операция успешно выполнена.")
   @GetMapping
   public ResponseEntity<ApiResponse<List<EmployeeDTO>>> getAllEmployees() {
 
@@ -64,7 +65,8 @@ public class EmployeeRestController {
 
   /** Получить состояние активности учётных записей сотрудников. */
   @Operation(summary = "Получить статусы сотрудников")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200", description = "Операция успешно выполнена.")
   @GetMapping("/statuses")
   public ResponseEntity<ApiResponse<java.util.Map<Long, Boolean>>> getEmployeeStatuses() {
     return ResponseEntity.ok(ApiResponse.success(employeeService.getActiveStatuses()));
@@ -72,7 +74,8 @@ public class EmployeeRestController {
 
   /** Возвращает сотрудника по идентификатору. */
   @Operation(summary = "Получить сотрудника по идентификатору")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200", description = "Операция успешно выполнена.")
   @GetMapping("/{id}")
   public ResponseEntity<ApiResponse<EmployeeDTO>> getEmployeeById(@PathVariable @Positive Long id) {
 
@@ -86,7 +89,8 @@ public class EmployeeRestController {
       responseCode = "201",
       description = "Сотрудник создан")
   @Operation(summary = "Создать сотрудника")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "Ресурс успешно создан.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "201", description = "Ресурс успешно создан.")
   @PostMapping
   public ResponseEntity<ApiResponse<EmployeeDTO>> createEmployee(
       @RequestBody @Valid CreateEmployeeDTO createEmployeeDTO) {
@@ -106,7 +110,8 @@ public class EmployeeRestController {
 
   /** Обновляет данные учётной записи сотрудника. */
   @Operation(summary = "Обновить данные сотрудника")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200", description = "Операция успешно выполнена.")
   @PutMapping("/{id}")
   public ResponseEntity<ApiResponse<EmployeeDTO>> updateEmployee(
       @PathVariable @Positive Long id, @RequestBody @Valid ProfileDTO employeeUpd) {
@@ -125,7 +130,8 @@ public class EmployeeRestController {
 
   /** Активирует учётную запись сотрудника. */
   @Operation(summary = "Активировать сотрудника")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200", description = "Операция успешно выполнена.")
   @PostMapping("/{id}/activate")
   public ResponseEntity<ApiResponse<Void>> activateEmployee(@PathVariable @Positive Long id) {
 
@@ -135,7 +141,8 @@ public class EmployeeRestController {
 
   /** Деактивирует или удаляет учётную запись сотрудника согласно правилам сервиса. */
   @Operation(summary = "Деактивировать сотрудника")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200", description = "Операция успешно выполнена.")
   @DeleteMapping("/{id}")
   public ResponseEntity<ApiResponse<Void>> deleteEmployee(@PathVariable @Positive Long id) {
 
@@ -146,7 +153,8 @@ public class EmployeeRestController {
 
   /** Получить профиль текущего сотрудника. */
   @Operation(summary = "Получить свой профиль")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200", description = "Операция успешно выполнена.")
   @GetMapping("/me")
   @PreAuthorize("isAuthenticated()")
   public ResponseEntity<ApiResponse<EmployeeDTO>> getCurrentProfile(
@@ -158,7 +166,8 @@ public class EmployeeRestController {
 
   /** Получить список профилей сотрудников. */
   @Operation(summary = "Получить список профилей")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200", description = "Операция успешно выполнена.")
   @GetMapping("/profiles")
   @PreAuthorize("isAuthenticated()")
   public ResponseEntity<ApiResponse<List<ProfileDTO>>> getAllProfiles() {
@@ -168,7 +177,8 @@ public class EmployeeRestController {
 
   /** Получить профиль сотрудника по ID. */
   @Operation(summary = "Получить профиль по идентификатору")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200", description = "Операция успешно выполнена.")
   @GetMapping("/profiles/{id}")
   @PreAuthorize("isAuthenticated()")
   public ResponseEntity<ApiResponse<ProfileDTO>> getProfileById(@PathVariable @Positive Long id) {
@@ -179,7 +189,8 @@ public class EmployeeRestController {
 
   /** Изменить пароль текущего сотрудника. */
   @Operation(summary = "Изменить свой пароль")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200", description = "Операция успешно выполнена.")
   @PutMapping("/me/password")
   @PreAuthorize("isAuthenticated()")
   public ResponseEntity<ApiResponse<Void>> changeCurrentPassword(
@@ -191,7 +202,8 @@ public class EmployeeRestController {
 
   /** Изменить пароль сотрудника от имени администратора. */
   @Operation(summary = "Изменить пароль сотрудника")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200", description = "Операция успешно выполнена.")
   @PutMapping("/{id}/password")
   public ResponseEntity<ApiResponse<Void>> changeEmployeePassword(
       @PathVariable @Positive Long id, @RequestBody @Valid ChangePasswordDTO passwordDTO) {
