@@ -310,11 +310,10 @@ public class OpenApiConfig {
     if (dto == null || dto.getProperties() == null) {
       return;
     }
-    Object value = dto.getProperties().get(field);
-    if (!(value instanceof Schema)) {
+    Schema property = dto.getProperties().get(field);
+    if (property == null) {
       return;
     }
-    Schema property = (Schema) value;
     if (min != null) {
       property.setMinimum(BigDecimal.valueOf(min));
     }
