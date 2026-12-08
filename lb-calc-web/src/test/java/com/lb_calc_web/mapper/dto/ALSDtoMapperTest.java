@@ -9,10 +9,10 @@ import com.lb_calc_web.domain.model.ALS;
 import com.lb_calc_web.domain.model.LB;
 import com.lb_calc_web.dto.ALSDTO;
 import com.lb_calc_web.dto.ALSModuleOrderDTO;
-import java.util.List;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import jakarta.validation.ValidatorFactory;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class ALSDtoMapperTest {
@@ -125,7 +125,7 @@ class ALSDtoMapperTest {
   }
 
   @Test
-  void toDomain_shouldRejectDuplicateModuleReferencesInOrder() {
+  void dtoValidation_shouldRejectDuplicateModuleReferencesInOrder() {
     ALSDTO dto = TestDataFactory.validALSDTO(3L);
     dto.setModuleOrder(
         List.of(
@@ -137,7 +137,7 @@ class ALSDtoMapperTest {
   }
 
   @Test
-  void toDomain_shouldRejectMissingLbReferenceInOrder() {
+  void dtoValidation_shouldRejectMissingLbReferenceInOrder() {
     ALSDTO dto = TestDataFactory.validALSDTO(4L);
     dto.setModuleOrder(List.of(new ALSModuleOrderDTO("LB", 0), new ALSModuleOrderDTO("LC", 0)));
 
@@ -160,13 +160,22 @@ class ALSDtoMapperTest {
   }
 
   @Test
-  void toDomain_shouldTreatInvalidAlsStructureAsInvalidInput() {
+  void dtoValidation_shouldRejectAlsWithoutStorageModule() {
     ALSDTO dto = TestDataFactory.validALSDTO(8L);
     dto.setLbList(List.of());
     dto.setModuleOrder(null);
     dto.setPositionControlModule(null);
 
     assertTrue(hasModuleOrderValidationError(dto));
+  }
+
+
+  private boolean hasModuleOrderValidationError(ALSDTO dto) {
+    try (ValidatorFactory factory = Validation.buildDefaultValidatorFactory()) {
+      Validator validator = factory.getValidator();
+      return validator.validate(dto).stream()
+          .anyMatch(error -> error.getPropertyPath().toString().equals("moduleOrderValid"));
+    }
   }
 
 }
