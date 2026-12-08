@@ -18,8 +18,8 @@ import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.media.StringSchema;
 import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
-import java.math.BigDecimal;
 import java.lang.reflect.ParameterizedType;
+import java.math.BigDecimal;
 import java.lang.reflect.Type;
 import java.lang.reflect.WildcardType;
 import java.util.Collection;
@@ -250,8 +250,7 @@ public class OpenApiConfig {
   }
 
   /**
-   * Формирует отдельную схему ApiResponse для каждой операции по фактическому generic-типу,
-   * объявленному в сигнатуре метода контроллера.
+   * Добавляет к числовым полям DTO фактические базовые геометрические диапазоны из SizeBounds.
    */
   @Bean
   public OpenApiCustomizer geometryBoundsSchemas(SizeBounds bounds) {
