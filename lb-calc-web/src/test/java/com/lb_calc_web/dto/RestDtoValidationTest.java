@@ -198,6 +198,25 @@ class RestDtoValidationTest {
     assertTrue(properties.contains("selectedEquipment[0].purpose"));
   }
 
+
+  @Test
+  void equipmentSelection_shouldValidateOptionalNameLengthWhenProvided() {
+    EquipmentDTO equipment = new EquipmentDTO();
+    equipment.setId(502L);
+    equipment.setFunctionalType(com.lb_calc_web.domain.equipment.EquipmentFunctionalType.ACCESS);
+    equipment.setPurpose("RFID");
+    equipment.setQuantity(2);
+    equipment.setName("x".repeat(256));
+
+    LCDTO dto = new LCDTO();
+    dto.setSelectedEquipment(List.of(equipment));
+
+    assertTrue(
+        validator.validate(dto).stream()
+            .anyMatch(
+                error -> error.getPropertyPath().toString().equals("selectedEquipment[0].name")));
+  }
+
   @Test
   void equipmentCatalog_shouldRequireCategoryAndName() {
     EquipmentDTO dto = new EquipmentDTO();
