@@ -323,6 +323,46 @@ class LbCalcWebApplicationTests {
     assertTrue(
         !schemas.path("ChangePasswordDTO").path("properties").has("passwordConfirmationValid"),
         "Внутренний валидатор паролей не должен попадать в схему ChangePasswordDTO");
+    assertRequiredFields(
+        schemas.path("ALSDTO"),
+        List.of("height", "depth", "upperFrame", "bottomFrame", "colorDoor", "colorBody"),
+        "ALSDTO");
+    assertRequiredFields(
+        schemas.path("LBDTO"),
+        List.of(
+            "type", "height", "width", "depth", "upperFrame", "bottomFrame",
+            "doorThickness", "countCells", "directionDoorOpening", "colorDoor", "colorBody"),
+        "LBDTO");
+    assertRequiredFields(
+        schemas.path("LCDTO"),
+        List.of("height", "depth", "upperFrame", "bottomFrame", "colorBody", "colorDoor"),
+        "LCDTO");
+    assertRequiredFields(
+        schemas.path("LBCDTO"),
+        List.of(
+            "type", "height", "width", "depth", "upperFrame", "bottomFrame",
+            "doorThickness", "countCells", "directionDoorOpening", "colorDoor", "colorBody"),
+        "LBCDTO");
+
+    JsonNode equipmentSchema = schemas.path("EquipmentDTO");
+    assertRequiredFields(equipmentSchema, List.of("functionalType", "purpose"), "EquipmentDTO");
+    assertTrue(!isRequired(equipmentSchema, "category"));
+    assertTrue(!isRequired(equipmentSchema, "name"));
+
+    JsonNode catalogRequest =
+        specification
+            .path("paths")
+            .path("/api/v1/equipment")
+            .path("post")
+            .path("requestBody")
+            .path("content")
+            .path("application/json")
+            .path("schema")
+            .path("allOf");
+    assertTrue(catalogRequest.isArray(), "Для каталога оборудования должна быть отдельная схема запроса");
+    assertTrue(isRequired(catalogRequest.get(1), "category"));
+    assertTrue(isRequired(catalogRequest.get(1), "name"));
+
     Iterator<Map.Entry<String, JsonNode>> schemaIterator = schemas.fields();
     while (schemaIterator.hasNext()) {
       Map.Entry<String, JsonNode> schemaEntry = schemaIterator.next();
@@ -377,6 +417,26 @@ class LbCalcWebApplicationTests {
             jsonPath("$.components.schemas.EquipmentDTO.properties.name.maxLength").value(255))
         .andExpect(
             jsonPath("$.components.schemas.EquipmentDTO.properties.purpose.maxLength").value(50));
+  }
+
+  private static void assertRequiredFields(
+      JsonNode schema, List<String> fields, String schemaName) {
+    for (String field : fields) {
+      assertTrue(isRequired(schema, field), schemaName + ": поле " + field + " должно быть обязательным");
+    }
+  }
+
+  private static boolean isRequired(JsonNode schema, String field) {
+    JsonNode required = schema.path("required");
+    if (!required.isArray()) {
+      return false;
+    }
+    for (JsonNode requiredField : required) {
+      if (field.equals(requiredField.asText())) {
+        return true;
+      }
+    }
+    return false;
   }
 
   private void assertExampleMatchesSchema(

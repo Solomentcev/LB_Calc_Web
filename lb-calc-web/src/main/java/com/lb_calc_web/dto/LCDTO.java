@@ -33,7 +33,7 @@ public class LCDTO {
       accessMode = Schema.AccessMode.READ_ONLY)
   private String description;
 
-  @Schema(description = "Высота модуля LC, мм.")
+  @Schema(description = "Высота модуля LC, мм.", requiredMode = Schema.RequiredMode.REQUIRED)
   @Positive(message = "Высота должна быть больше нуля")
   private int height;
 
@@ -42,15 +42,15 @@ public class LCDTO {
       accessMode = Schema.AccessMode.READ_ONLY)
   private int width;
 
-  @Schema(description = "Глубина модуля LC, мм.")
+  @Schema(description = "Глубина модуля LC, мм.", requiredMode = Schema.RequiredMode.REQUIRED)
   @Positive(message = "Глубина должна быть больше нуля")
   private int depth;
 
-  @Schema(description = "Высота верхней рамы, мм.")
+  @Schema(description = "Высота верхней рамы, мм.", requiredMode = Schema.RequiredMode.REQUIRED)
   @Positive(message = "Высота верхней рамы должна быть больше нуля")
   private int upperFrame;
 
-  @Schema(description = "Высота нижней рамы, мм.")
+  @Schema(description = "Высота нижней рамы, мм.", requiredMode = Schema.RequiredMode.REQUIRED)
   @Positive(message = "Высота нижней рамы должна быть больше нуля")
   private int bottomFrame;
 
@@ -70,7 +70,8 @@ public class LCDTO {
         "Red",
         "White",
         "Yellow"
-      })
+      },
+      requiredMode = Schema.RequiredMode.REQUIRED)
   @NotBlank(message = "Укажите допустимый цвет")
   @Pattern(
       regexp = "Black|Blue|Cyan|DarkGray|Gray|Green|LightGray|Magenta|Orange|Pink|Red|White|Yellow",
@@ -93,7 +94,8 @@ public class LCDTO {
         "Red",
         "White",
         "Yellow"
-      })
+      },
+      requiredMode = Schema.RequiredMode.REQUIRED)
   @NotBlank(message = "Укажите допустимый цвет")
   @Pattern(
       regexp = "Black|Blue|Cyan|DarkGray|Gray|Green|LightGray|Magenta|Orange|Pink|Red|White|Yellow",

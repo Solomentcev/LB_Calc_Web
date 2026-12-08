@@ -32,37 +32,42 @@ public class LBCDTO {
   @Schema(
       description = "Конструктивный тип модуля хранения в составе LBC.",
       allowableValues = {"TYPE1", "TYPE2", "TYPE3", "TYPE4"},
-      example = "TYPE1")
+      example = "TYPE1",
+      requiredMode = Schema.RequiredMode.REQUIRED)
   @NotBlank(message = "Укажите тип модуля")
   @Pattern(
       regexp = "TYPE1|TYPE2|TYPE3|TYPE4",
       message = "Укажите допустимый тип модуля")
   private String type;
 
-  @Schema(description = "Высота модуля LBC, мм.")
+  @Schema(description = "Высота модуля LBC, мм.", requiredMode = Schema.RequiredMode.REQUIRED)
   @Positive(message = "Высота должна быть больше нуля")
   private int height;
 
-  @Schema(description = "Ширина модуля LBC, мм.")
+  @Schema(description = "Ширина модуля LBC, мм.", requiredMode = Schema.RequiredMode.REQUIRED)
   @Positive(message = "Ширина должна быть больше нуля")
   private int width;
 
-  @Schema(description = "Глубина модуля LBC, мм.")
+  @Schema(description = "Глубина модуля LBC, мм.", requiredMode = Schema.RequiredMode.REQUIRED)
   @Positive(message = "Глубина должна быть больше нуля")
   private int depth;
 
-  @Schema(description = "Высота верхней рамы, мм.")
+  @Schema(description = "Высота верхней рамы, мм.", requiredMode = Schema.RequiredMode.REQUIRED)
   @Positive(message = "Высота верхней рамы должна быть больше нуля")
   private int upperFrame;
 
-  @Schema(description = "Высота нижней рамы, мм.")
+  @Schema(description = "Высота нижней рамы, мм.", requiredMode = Schema.RequiredMode.REQUIRED)
   @Positive(message = "Высота нижней рамы должна быть больше нуля")
   private int bottomFrame;
 
-  @Schema(description = "Толщина двери, мм.")
+  @Schema(description = "Толщина двери, мм.", requiredMode = Schema.RequiredMode.REQUIRED)
   @Positive(message = "Толщина двери должна быть больше нуля")
   private int doorThickness;
 
+  @Schema(
+      description = "Количество ячеек хранения.",
+      minimum = "1",
+      requiredMode = Schema.RequiredMode.REQUIRED)
   @Positive(message = "Количество ячеек должно быть больше нуля")
   private int countCells;
 
@@ -107,7 +112,8 @@ public class LBCDTO {
         "Red",
         "White",
         "Yellow"
-      })
+      },
+      requiredMode = Schema.RequiredMode.REQUIRED)
   @NotBlank(message = "Укажите допустимый цвет")
   @Pattern(
       regexp = "Black|Blue|Cyan|DarkGray|Gray|Green|LightGray|Magenta|Orange|Pink|Red|White|Yellow",
@@ -130,7 +136,8 @@ public class LBCDTO {
         "Red",
         "White",
         "Yellow"
-      })
+      },
+      requiredMode = Schema.RequiredMode.REQUIRED)
   @NotBlank(message = "Укажите допустимый цвет")
   @Pattern(
       regexp = "Black|Blue|Cyan|DarkGray|Gray|Green|LightGray|Magenta|Orange|Pink|Red|White|Yellow",

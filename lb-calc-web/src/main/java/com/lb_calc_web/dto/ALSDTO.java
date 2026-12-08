@@ -33,11 +33,11 @@ public class ALSDTO {
       accessMode = Schema.AccessMode.READ_ONLY)
   private String description;
 
-  @Schema(description = "Высота ALS, мм.")
+  @Schema(description = "Высота ALS, мм.", requiredMode = Schema.RequiredMode.REQUIRED)
   @Positive(message = "Высота должна быть больше нуля")
   private int height;
 
-  @Schema(description = "Глубина ALS, мм.")
+  @Schema(description = "Глубина ALS, мм.", requiredMode = Schema.RequiredMode.REQUIRED)
   @Positive(message = "Глубина должна быть больше нуля")
   private int depth;
 
@@ -46,11 +46,11 @@ public class ALSDTO {
       accessMode = Schema.AccessMode.READ_ONLY)
   private int width;
 
-  @Schema(description = "Высота верхней рамы, мм.")
+  @Schema(description = "Высота верхней рамы, мм.", requiredMode = Schema.RequiredMode.REQUIRED)
   @Positive(message = "Высота верхней рамы должна быть больше нуля")
   private int upperFrame;
 
-  @Schema(description = "Высота нижней рамы, мм.")
+  @Schema(description = "Высота нижней рамы, мм.", requiredMode = Schema.RequiredMode.REQUIRED)
   @Positive(message = "Высота нижней рамы должна быть больше нуля")
   private int bottomFrame;
 
@@ -80,7 +80,8 @@ public class ALSDTO {
         "Red",
         "White",
         "Yellow"
-      })
+      },
+      requiredMode = Schema.RequiredMode.REQUIRED)
   @NotBlank(message = "Укажите допустимый цвет")
   @Pattern(
       regexp = "Black|Blue|Cyan|DarkGray|Gray|Green|LightGray|Magenta|Orange|Pink|Red|White|Yellow",
@@ -103,7 +104,8 @@ public class ALSDTO {
         "Red",
         "White",
         "Yellow"
-      })
+      },
+      requiredMode = Schema.RequiredMode.REQUIRED)
   @NotBlank(message = "Укажите допустимый цвет")
   @Pattern(
       regexp = "Black|Blue|Cyan|DarkGray|Gray|Green|LightGray|Magenta|Orange|Pink|Red|White|Yellow",
@@ -112,12 +114,16 @@ public class ALSDTO {
 
   /** Обычный модуль управления. */
   @Valid
-  @Schema(description = "Управляющий модуль LC. Используется, если конфигурация не содержит LBC.")
+  @Schema(
+      description = "Управляющий модуль LC. Укажите ровно один из модулей lc или lbc.",
+      requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   private LCDTO lc;
 
   /** Комбинированный модуль. LBC одновременно является storage- и control-модулем. */
   @Valid
-  @Schema(description = "Комбинированный модуль LBC. Используется вместо отдельного LC.")
+  @Schema(
+      description = "Комбинированный модуль LBC. Укажите ровно один из модулей lc или lbc.",
+      requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   private LBCDTO lbc;
 
   /** Функциональные возможности ALS, синхронизированные с управляющим модулем. */

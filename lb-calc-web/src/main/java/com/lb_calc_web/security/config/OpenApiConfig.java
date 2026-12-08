@@ -9,6 +9,7 @@ import io.swagger.v3.oas.models.examples.Example;
 import io.swagger.v3.oas.models.headers.Header;
 import io.swagger.v3.oas.models.media.ArraySchema;
 import io.swagger.v3.oas.models.media.BooleanSchema;
+import io.swagger.v3.oas.models.media.ComposedSchema;
 import io.swagger.v3.oas.models.media.Content;
 import io.swagger.v3.oas.models.media.IntegerSchema;
 import io.swagger.v3.oas.models.media.MediaType;
@@ -191,6 +192,7 @@ public class OpenApiConfig {
                               operation.getResponses().remove(status);
                             }
                             addRequestExample(path, method.name(), operation);
+                            documentEquipmentCatalogRequest(path, method.name(), operation);
                             documentOperationDescription(path, method.name(), operation);
                             documentAuthorizationDescription(path, method.name(), operation);
                             documentPathParameters(operation);
@@ -796,6 +798,38 @@ public class OpenApiConfig {
       case "500" -> "InternalServerError";
       default -> throw new IllegalArgumentException("Неизвестный HTTP-статус: " + status);
     };
+  }
+
+  /**
+   * Уточняет схему запросов каталога оборудования: в каталоге обязательны категория и название,
+   * тогда как при выборе модели во вложенной комплектации эти поля могут отсутствовать.
+   */
+  private static void documentEquipmentCatalogRequest(
+      String path, String method, io.swagger.v3.oas.models.Operation operation) {
+    if (!path.startsWith("/api/v1/equipment")
+        || !List.of("POST", "PUT").contains(method)
+        || operation.getRequestBody() == null
+        || operation.getRequestBody().getContent() == null) {
+      return;
+    }
+
+    operation
+        .getRequestBody()
+        .getContent()
+        .values()
+        .forEach(
+            mediaType -> {
+              Schema<?> baseSchema = mediaType.getSchema();
+              if (baseSchema == null) {
+                return;
+              }
+              Schema<?> catalogFields =
+                  new Schema<>()
+                      .type("object")
+                      .required(List.of("category", "name"));
+              mediaType.setSchema(
+                  new ComposedSchema().addAllOfItem(baseSchema).addAllOfItem(catalogFields));
+            });
   }
 
   /** Заполняет назначение каждой операции, если оно не задано непосредственно в контроллере. */

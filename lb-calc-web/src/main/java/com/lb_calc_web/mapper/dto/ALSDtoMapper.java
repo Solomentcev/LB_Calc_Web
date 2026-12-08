@@ -152,9 +152,6 @@ public final class ALSDtoMapper {
         case "LB" -> modules.add(LBDtoMapper.toDomain(lbDtos.get(item.getIndex()), bounds));
         case "LC" -> modules.add(LCDtoMapper.toDomain(dto.getLC(), bounds));
         case "LBC" -> modules.add(LBCDtoMapper.toDomain(dto.getLBC(), bounds));
-        default -> {
-          // Допустимые типы и ссылки проверяются Bean Validation до вызова маппера.
-        }
       }
     }
     return modules;
