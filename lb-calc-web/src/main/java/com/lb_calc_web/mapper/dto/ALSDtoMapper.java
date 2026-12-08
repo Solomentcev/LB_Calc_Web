@@ -168,12 +168,11 @@ public final class ALSDtoMapper {
                     : PositionControlModule.CENTER.name())
                 : position);
 
-    int index =
-        switch (controlPosition) {
-          case LEFT -> 0;
-          case RIGHT -> modules.size();
-          case CENTER -> modules.size() / 2;
-        };
+    int index = switch (controlPosition) {
+      case LEFT -> 0;
+      case RIGHT -> modules.size();
+      case CENTER -> modules.size() / 2;
+    };
     modules.add(index, controlModule);
     return modules;
   }
