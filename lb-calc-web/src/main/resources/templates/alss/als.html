@@ -426,9 +426,14 @@ document.addEventListener("DOMContentLoaded", function () {
             positionSelect.value = position;
         }
 
-        const leftCount = position === "LEFT" ? 0
-                : position === "RIGHT" ? lbCount
-                : Math.floor(lbCount / 2);
+        let leftCount;
+        if (position === "LEFT") {
+            leftCount = 0;
+        } else if (position === "RIGHT") {
+            leftCount = lbCount;
+        } else {
+            leftCount = Math.floor(lbCount / 2);
+        }
         const order = [];
 
         for (let index = 0; index < leftCount; index++) {
