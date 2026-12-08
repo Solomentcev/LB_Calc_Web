@@ -1,5 +1,6 @@
 package com.lb_calc_web.controller.api;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -8,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.lb_calc_web.domain.configuration.SizeBounds;
+import com.lb_calc_web.domain.model.LC;
 import com.lb_calc_web.handler.RestExceptionHandler;
 import com.lb_calc_web.security.EmployeeUserDetailsService;
 import com.lb_calc_web.security.jwt.JwtService;
@@ -326,6 +328,39 @@ class BusinessRestControllerContractTest {
          "upperFrame":50,"bottomFrame":50,
          "colorBody":"Invisible","colorDoor":"White"}
         """);
+  }
+
+
+  @Test
+  void lc_shouldAcceptEquipmentSelectionWithoutCatalogPresentationFields() throws Exception {
+    when(lcService.saveLC(any(LC.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+    mockMvc
+        .perform(
+            post("/api/v1/lcs")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    """
+                    {
+                      "height":1940,"width":500,"depth":500,
+                      "upperFrame":50,"bottomFrame":50,
+                      "colorBody":"Blue","colorDoor":"White",
+                      "functionalConfiguration":{
+                        "display":"NONE","access":["RFID"],
+                        "payment":"NONE","printer":"ABSENT"
+                      },
+                      "selectedEquipment":[{
+                        "id":502,"functionalType":"ACCESS",
+                        "purpose":"RFID","quantity":2
+                      }]
+                    }
+                    """))
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.status").value("success"))
+        .andExpect(jsonPath("$.data.selectedEquipment[0].id").value(502))
+        .andExpect(jsonPath("$.data.selectedEquipment[0].name").value("Выбранная модель #502"))
+        .andExpect(jsonPath("$.data.selectedEquipment[0].category").value("RFID_READER"))
+        .andExpect(jsonPath("$.data.selectedEquipment[0].quantity").value(2));
   }
 
   private void assertInvalidUpdate(String uri, String json) throws Exception {
