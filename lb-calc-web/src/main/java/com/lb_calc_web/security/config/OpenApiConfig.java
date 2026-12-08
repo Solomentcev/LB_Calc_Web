@@ -439,7 +439,7 @@ public class OpenApiConfig {
                     .format("date")
                     .description("Дата формирования ответа.")
                     .example("2026-12-07"))
-            .required(List.of("status", "timestamp"));
+            ;
 
     if (!isVoid(payloadType)) {
       schema.addProperty(
@@ -447,7 +447,10 @@ public class OpenApiConfig {
           dataSchema(payloadType)
               .description(
                   "Полезная нагрузка. Типизирована по возвращаемому значению метода контроллера."));
+      schema.addRequiredItem("data");
     }
+    schema.addRequiredItem("status");
+    schema.addRequiredItem("timestamp");
     return schema;
   }
 
