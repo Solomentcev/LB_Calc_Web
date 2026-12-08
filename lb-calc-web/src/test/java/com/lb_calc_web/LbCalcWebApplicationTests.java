@@ -355,6 +355,12 @@ class LbCalcWebApplicationTests {
         .andExpect(
             jsonPath("$.components.responses.BadRequest.content['application/json'].schema.$ref")
                 .value("#/components/schemas/ApiErrorResponse"))
+        .andExpect(
+            jsonPath("$.paths['/api/v1/login'].post.responses['401'].$ref")
+                .value("#/components/responses/InvalidCredentials"))
+        .andExpect(
+            jsonPath("$.paths['/api/v1/refresh'].post.responses['401'].$ref")
+                .value("#/components/responses/InvalidRefreshToken"))
         .andExpect(jsonPath("$.components.schemas.ApiResponse").doesNotExist())
         .andExpect(jsonPath("$.components.schemas.ApiErrorResponse.properties.status").exists())
         .andExpect(jsonPath("$.components.schemas.ApiErrorResponse.properties.message").exists())
