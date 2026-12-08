@@ -97,8 +97,7 @@ public class EquipmentRestController {
       summary = "Добавить модель оборудования",
       description =
           "Для каталожной модели обязательны функциональный тип, назначение, категория и название.")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
-      responseCode = "201", description = "Ресурс успешно создан.")
+  
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
