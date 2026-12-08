@@ -616,6 +616,10 @@ class LbCalcWebApplicationTests {
         .andExpect(
             jsonPath("$.components.schemas.LBCDTO.properties.widthCell.minimum").value(200))
         .andExpect(
+            jsonPath("$.components.schemas.LBDTO.properties.heightCell.minimum").value(85))
+        .andExpect(
+            jsonPath("$.components.schemas.LBCDTO.properties.heightCell.minimum").value(85))
+        .andExpect(
             jsonPath("$.components.schemas.LCDTO.properties.height.minimum").value(600))
         .andExpect(
             jsonPath("$.components.schemas.LBDTO.properties.height.default").doesNotExist());
