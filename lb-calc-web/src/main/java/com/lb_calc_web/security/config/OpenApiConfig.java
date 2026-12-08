@@ -19,9 +19,9 @@ import io.swagger.v3.oas.models.media.StringSchema;
 import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import java.lang.reflect.ParameterizedType;
-import java.math.BigDecimal;
 import java.lang.reflect.Type;
 import java.lang.reflect.WildcardType;
+import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -284,7 +284,11 @@ public class OpenApiConfig {
         setRange(
             schemas, dto, "bottomFrame", bounds.getBottomFrameMin(), bounds.getBottomFrameMax());
         setRange(
-            schemas, dto, "doorThickness", bounds.getDoorThicknessMin(), bounds.getDoorThicknessMax());
+            schemas,
+            dto,
+            "doorThickness",
+            bounds.getDoorThicknessMin(),
+            bounds.getDoorThicknessMax());
         setRange(schemas, dto, "countCells", bounds.getCountCellsMin(), bounds.getCountCellsMax());
         setRange(schemas, dto, "depthCell", bounds.getDepthCellMin(), bounds.getDepthCellMax());
       }
@@ -318,6 +322,9 @@ public class OpenApiConfig {
     }
   }
 
+  /**
+   * Формирует схему успешного ответа по фактическому generic-типу метода REST-контроллера.
+   */
   @Bean
   public OperationCustomizer typedSuccessResponseSchemas() {
     return (operation, handlerMethod) -> {
