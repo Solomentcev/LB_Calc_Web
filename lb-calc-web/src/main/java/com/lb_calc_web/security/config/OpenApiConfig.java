@@ -310,7 +310,7 @@ public class OpenApiConfig {
     if (dto == null || dto.getProperties() == null) {
       return;
     }
-    Schema property = dto.getProperties().get(field);
+    Schema<?> property = (Schema<?>) dto.getProperties().get(field);
     if (property == null) {
       return;
     }
