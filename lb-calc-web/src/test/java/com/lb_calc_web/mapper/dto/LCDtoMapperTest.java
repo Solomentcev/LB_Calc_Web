@@ -17,6 +17,17 @@ import org.junit.jupiter.api.Test;
 
 class LCDtoMapperTest {
 
+
+  @Test
+  void toDomain_shouldRecalculateWidthInsteadOfUsingDtoValue() {
+    LCDTO dto = TestDataFactory.validLCDTO(13L);
+    dto.setWidth(0);
+
+    LC restored = LCDtoMapper.toDomain(dto, TestDataFactory.createSizeBounds());
+
+    assertEquals(TestDataFactory.lcMinimumWidth(), restored.getWidth());
+  }
+
   @Test
   void toDto_shouldMapFunctionalConfigurationAndPhysicalEquipmentSeparately() {
     LC source = TestDataFactory.validLC(null);
