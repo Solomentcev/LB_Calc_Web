@@ -826,6 +826,9 @@ public class OpenApiConfig {
               Schema<?> catalogFields =
                   new Schema<>()
                       .type("object")
+                      .addProperty("category", new StringSchema())
+                      .addProperty("name", new StringSchema())
+                      .additionalProperties(true)
                       .required(List.of("category", "name"));
               mediaType.setSchema(
                   new ComposedSchema().addAllOfItem(baseSchema).addAllOfItem(catalogFields));

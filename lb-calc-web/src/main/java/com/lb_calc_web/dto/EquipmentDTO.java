@@ -3,6 +3,7 @@ package com.lb_calc_web.dto;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.lb_calc_web.domain.equipment.EquipmentCategory;
 import com.lb_calc_web.domain.equipment.EquipmentFunctionalType;
+import com.lb_calc_web.domain.equipment.EquipmentPurpose;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Min;
@@ -47,8 +48,9 @@ public class EquipmentDTO {
       message = "Назначение не должно превышать 50 символов",
       groups = {Default.class, Selection.class})
   @Schema(
-      description = "Назначение оборудования, не более 50 символов.",
-      example = "Оплата",
+      description =
+          "Назначение оборудования, допустимое для выбранного функционального типа, не более 50 символов.",
+      example = "RFID",
       maxLength = 50,
       requiredMode = Schema.RequiredMode.REQUIRED)
   private String purpose;
@@ -124,6 +126,43 @@ public class EquipmentDTO {
   @Schema(hidden = true)
   public boolean isSelectionQuantityValid() {
     return id == null || quantity != null;
+  }
+
+  /** Проверяет, что назначение поддерживается выбранным функциональным типом. */
+  @AssertTrue(
+      message = "Назначение не соответствует функциональному типу оборудования",
+      groups = {Default.class, Selection.class})
+  @JsonIgnore
+  @Schema(hidden = true)
+  public boolean isPurposeValid() {
+    if (functionalType == null || purpose == null || purpose.isBlank()) {
+      return true;
+    }
+    try {
+      functionalType.parsePurpose(purpose);
+      return true;
+    } catch (IllegalArgumentException exception) {
+      return false;
+    }
+  }
+
+  /** Проверяет соответствие физической категории функциональному типу и назначению. */
+  @AssertTrue(
+      message = "Категория не соответствует функциональному типу и назначению оборудования",
+      groups = {Default.class, Selection.class})
+  @JsonIgnore
+  @Schema(hidden = true)
+  public boolean isCategoryCompatible() {
+    if (category == null || functionalType == null || purpose == null || purpose.isBlank()) {
+      return true;
+    }
+    EquipmentPurpose parsedPurpose;
+    try {
+      parsedPurpose = functionalType.parsePurpose(purpose);
+    } catch (IllegalArgumentException exception) {
+      return true;
+    }
+    return category.getFunctionalType() == functionalType && category.supports(parsedPurpose);
   }
 
   public Long getId() {

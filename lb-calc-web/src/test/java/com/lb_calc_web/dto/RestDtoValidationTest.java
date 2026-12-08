@@ -224,6 +224,46 @@ class RestDtoValidationTest {
 
 
   @Test
+  void equipmentSelection_shouldRejectPurposeOutsideFunctionalType() {
+    EquipmentDTO equipment = new EquipmentDTO();
+    equipment.setId(502L);
+    equipment.setFunctionalType(com.lb_calc_web.domain.equipment.EquipmentFunctionalType.ACCESS);
+    equipment.setPurpose("INCH_10");
+    equipment.setQuantity(1);
+
+    LCDTO dto = new LCDTO();
+    dto.setSelectedEquipment(List.of(equipment));
+
+    assertTrue(
+        validator.validate(dto).stream()
+            .anyMatch(
+                error ->
+                    error.getPropertyPath().toString().equals("selectedEquipment[0].purposeValid")));
+  }
+
+  @Test
+  void equipmentSelection_shouldRejectIncompatibleCategory() {
+    EquipmentDTO equipment = new EquipmentDTO();
+    equipment.setId(502L);
+    equipment.setFunctionalType(com.lb_calc_web.domain.equipment.EquipmentFunctionalType.ACCESS);
+    equipment.setPurpose("RFID");
+    equipment.setCategory(com.lb_calc_web.domain.equipment.EquipmentCategory.PAYMENT_TERMINAL);
+    equipment.setQuantity(1);
+
+    LCDTO dto = new LCDTO();
+    dto.setSelectedEquipment(List.of(equipment));
+
+    assertTrue(
+        validator.validate(dto).stream()
+            .anyMatch(
+                error ->
+                    error
+                        .getPropertyPath()
+                        .toString()
+                        .equals("selectedEquipment[0].categoryCompatible")));
+  }
+
+  @Test
   void equipmentSelection_shouldValidateOptionalNameLengthWhenProvided() {
     EquipmentDTO equipment = new EquipmentDTO();
     equipment.setId(502L);

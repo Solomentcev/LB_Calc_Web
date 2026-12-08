@@ -182,6 +182,27 @@ class LbCalcWebApplicationTests {
         assertTrue(operation.hasNonNull("summary"), endpoint + ": отсутствует краткое описание");
         assertTrue(
             operation.hasNonNull("description"), endpoint + ": отсутствует назначение операции");
+        JsonNode responses = operation.path("responses");
+        for (String statusCode : List.of("405", "406", "500")) {
+          assertTrue(
+              responses.has(statusCode),
+              endpoint + ": не задокументирован ответ " + statusCode);
+        }
+        if (!publicEndpoint) {
+          assertTrue(responses.has("401"), endpoint + ": не задокументирован ответ 401");
+        }
+        if (operation.has("requestBody")) {
+          assertTrue(responses.has("400"), endpoint + ": не задокументирована ошибка валидации");
+          assertTrue(
+              responses.has("415"),
+              endpoint + ": не задокументирован неподдерживаемый формат запроса");
+          assertTrue(
+              operation.path("requestBody").path("required").asBoolean(),
+              endpoint + ": тело запроса должно быть обязательным");
+        }
+        if (pathEntry.getKey().contains("{")) {
+          assertTrue(responses.has("404"), endpoint + ": не задокументирован ответ 404");
+        }
 
         boolean publicEndpoint =
             pathEntry.getKey().equals("/api/v1/login")
@@ -316,6 +337,12 @@ class LbCalcWebApplicationTests {
         !schemas.path("ALSDTO").path("properties").has("moduleOrderValid"),
         "Внутренняя проверка физического порядка не должна попадать в схему ALSDTO");
     assertTrue(
+        !schemas.path("EquipmentDTO").path("properties").has("purposeValid"),
+        "Внутреннюю проверку назначения нельзя публиковать в схеме EquipmentDTO");
+    assertTrue(
+        !schemas.path("EquipmentDTO").path("properties").has("categoryCompatible"),
+        "Внутреннюю проверку категории нельзя публиковать в схеме EquipmentDTO");
+    assertTrue(
         !schemas.path("RegistrationDTO").path("properties").has("passwordConfirmationValid"),
         "Внутренний валидатор паролей не должен попадать в схему RegistrationDTO");
     assertTrue(
@@ -361,48 +388,6 @@ class LbCalcWebApplicationTests {
             .path("schema")
             .path("allOf");
     assertTrue(catalogRequest.isArray(), "Для каталога оборудования должна быть отдельная схема запроса");
-    assertTrue(isRequired(catalogRequest.get(1), "category"));
-    assertTrue(isRequired(catalogRequest.get(1), "name"));
-
-    assertRequiredFields(
-        schemas.path("ALSDTO"),
-        List.of("height", "depth", "upperFrame", "bottomFrame", "colorDoor", "colorBody"),
-        "ALSDTO");
-    assertRequiredFields(
-        schemas.path("LBDTO"),
-        List.of(
-            "type", "height", "width", "depth", "upperFrame", "bottomFrame",
-            "doorThickness", "countCells", "directionDoorOpening", "colorDoor", "colorBody"),
-        "LBDTO");
-    assertRequiredFields(
-        schemas.path("LCDTO"),
-        List.of("height", "depth", "upperFrame", "bottomFrame", "colorBody", "colorDoor"),
-        "LCDTO");
-    assertRequiredFields(
-        schemas.path("LBCDTO"),
-        List.of(
-            "type", "height", "width", "depth", "upperFrame", "bottomFrame",
-            "doorThickness", "countCells", "directionDoorOpening", "colorDoor", "colorBody"),
-        "LBCDTO");
-
-    JsonNode equipmentSchema = schemas.path("EquipmentDTO");
-    assertRequiredFields(equipmentSchema, List.of("functionalType", "purpose"), "EquipmentDTO");
-    assertTrue(!isRequired(equipmentSchema, "category"));
-    assertTrue(!isRequired(equipmentSchema, "name"));
-
-    JsonNode catalogRequest =
-        specification
-            .path("paths")
-            .path("/api/v1/equipment")
-            .path("post")
-            .path("requestBody")
-            .path("content")
-            .path("application/json")
-            .path("schema")
-            .path("allOf");
-    assertTrue(
-        catalogRequest.isArray(),
-        "Для каталога оборудования должна быть отдельная схема запроса");
     assertTrue(isRequired(catalogRequest.get(1), "category"));
     assertTrue(isRequired(catalogRequest.get(1), "name"));
 
