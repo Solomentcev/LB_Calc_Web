@@ -59,7 +59,8 @@ public class ALSRestController {
   /** Возвращает список конфигураций ALS. */
   @GetMapping
   @Operation(summary = "Получить список ALS")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200", description = "Операция успешно выполнена.")
   public ResponseEntity<ApiResponse<List<ALSDTO>>> getAllALS() {
 
     List<ALSDTO> alsList =
@@ -73,7 +74,8 @@ public class ALSRestController {
   /** Возвращает конфигурацию ALS по идентификатору. */
   @GetMapping("/{id}")
   @Operation(summary = "Получить ALS по ID")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200", description = "Операция успешно выполнена.")
   public ResponseEntity<ApiResponse<ALSDTO>> getALSById(@PathVariable @Positive Long id) {
 
     ALSDTO als = ALSDtoMapper.toDto(alsService.findById(id), sizeBounds);
@@ -84,7 +86,8 @@ public class ALSRestController {
   /** Возвращает шаблон новой конфигурации ALS. */
   @GetMapping("/create")
   @Operation(summary = "Получить шаблон ALS")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200", description = "Операция успешно выполнена.")
   public ResponseEntity<ApiResponse<ALSDTO>> createALS() {
 
     return ResponseEntity.ok(
@@ -97,7 +100,8 @@ public class ALSRestController {
       responseCode = "201",
       description = "ALS создана")
   @Operation(summary = "Создать ALS")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "Ресурс успешно создан.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "201", description = "Ресурс успешно создан.")
   public ResponseEntity<ApiResponse<ALSDTO>> createALS(@RequestBody @Valid ALSDTO dto) {
 
     dto.setId(0L);
@@ -112,7 +116,8 @@ public class ALSRestController {
   /** Обновляет сохранённую конфигурацию ALS. */
   @PutMapping("/{id}")
   @Operation(summary = "Обновить ALS")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200", description = "Операция успешно выполнена.")
   public ResponseEntity<ApiResponse<ALSDTO>> updateALS(
       @PathVariable @Positive Long id, @RequestBody @Valid ALSDTO dto) {
 
@@ -128,7 +133,8 @@ public class ALSRestController {
   /** Удаляет конфигурацию ALS по идентификатору. */
   @DeleteMapping("/{id}")
   @Operation(summary = "Удалить ALS")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200", description = "Операция успешно выполнена.")
   public ResponseEntity<ApiResponse<Void>> deleteALS(@PathVariable @Positive Long id) {
 
     alsService.deleteALS(id);
@@ -139,7 +145,8 @@ public class ALSRestController {
   /** Получить LB, входящий в ALS. */
   @GetMapping("/{alsId}/lb/{lbId}")
   @Operation(summary = "Получить LB ALS")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200", description = "Операция успешно выполнена.")
   public ResponseEntity<ApiResponse<LBDTO>> getLB(
       @PathVariable @Positive Long alsId, @PathVariable @Positive Long lbId) {
 
@@ -151,7 +158,8 @@ public class ALSRestController {
   /** Обновить LB внутри ALS. */
   @PutMapping("/{alsId}/lb/{lbId}")
   @Operation(summary = "Обновить LB ALS")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200", description = "Операция успешно выполнена.")
   public ResponseEntity<ApiResponse<LBDTO>> updateLB(
       @PathVariable @Positive Long alsId,
       @PathVariable @Positive Long lbId,
@@ -167,7 +175,8 @@ public class ALSRestController {
   /** Получить LC, входящий в ALS. */
   @GetMapping("/{alsId}/lc/{lcId}")
   @Operation(summary = "Получить LC ALS")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200", description = "Операция успешно выполнена.")
   public ResponseEntity<ApiResponse<LCDTO>> getLC(
       @PathVariable @Positive Long alsId, @PathVariable @Positive Long lcId) {
 
@@ -179,7 +188,8 @@ public class ALSRestController {
   /** Обновить LC внутри ALS. */
   @PutMapping("/{alsId}/lc/{lcId}")
   @Operation(summary = "Обновить LC ALS")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200", description = "Операция успешно выполнена.")
   public ResponseEntity<ApiResponse<LCDTO>> updateLC(
       @PathVariable @Positive Long alsId,
       @PathVariable @Positive Long lcId,
@@ -195,7 +205,8 @@ public class ALSRestController {
   /** Получить LBC, входящий в ALS. */
   @GetMapping("/{alsId}/lbc/{lbcId}")
   @Operation(summary = "Получить LBC ALS")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200", description = "Операция успешно выполнена.")
   public ResponseEntity<ApiResponse<LBCDTO>> getLBC(
       @PathVariable @Positive Long alsId, @PathVariable @Positive Long lbcId) {
 
@@ -210,7 +221,8 @@ public class ALSRestController {
   /** Обновить LBC внутри ALS. */
   @PutMapping("/{alsId}/lbc/{lbcId}")
   @Operation(summary = "Обновить LBC ALS")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200", description = "Операция успешно выполнена.")
   public ResponseEntity<ApiResponse<LBCDTO>> updateLBC(
       @PathVariable @Positive Long alsId,
       @PathVariable @Positive Long lbcId,
@@ -229,7 +241,8 @@ public class ALSRestController {
   /** Заменить управляющий модуль ALS новым LBC. */
   @PostMapping("/{alsId}/replace-lbc")
   @Operation(summary = "Заменить управляющий модуль ALS на новый LBC")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200", description = "Операция успешно выполнена.")
   public ResponseEntity<ApiResponse<ALSDTO>> replaceWithNewLBC(@PathVariable @Positive Long alsId) {
 
     ALS saved = alsService.replaceWithNewLBCAndSaveALS(alsId);
@@ -238,8 +251,11 @@ public class ALSRestController {
 
   /** Преобразовать LBC в LC и отдельный LB в конфигурации ALS. */
   @PostMapping("/{alsId}/replace-lc")
-  @Operation(summary = "Преобразовать LBC в LC в ALS")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Операция успешно выполнена.")
+  @Operation(
+      summary = "Преобразовать LBC в LC в ALS",
+      description = "Тело запроса не передаётся. Укажите положительный alsId. Операция требует, чтобы в ALS уже был установлен модуль LBC; он заменяется модулем LC с сохранением его управляющей конфигурации и удалением встроенной части хранения. Если LBC отсутствует, возвращается 404.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200", description = "Операция успешно выполнена.")
   public ResponseEntity<ApiResponse<ALSDTO>> replaceWithNewLC(@PathVariable @Positive Long alsId) {
 
     ALS saved = alsService.replaceWithNewLCAndSaveALS(alsId);
@@ -252,7 +268,8 @@ public class ALSRestController {
       responseCode = "201",
       description = "Модуль LB добавлен")
   @Operation(summary = "Добавить LB в ALS")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "Ресурс успешно создан.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "201", description = "Ресурс успешно создан.")
   public ResponseEntity<ApiResponse<ALSDTO>> addLB(@PathVariable @Positive Long alsId) {
 
     ALSDTO saved = ALSDtoMapper.toDto(alsService.addNewLBAndSaveALS(alsId), sizeBounds);
@@ -262,7 +279,8 @@ public class ALSRestController {
   /** Удалить LB из ALS. */
   @DeleteMapping("/{alsId}/lb/{lbId}")
   @Operation(summary = "Удалить LB из ALS")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200", description = "Операция успешно выполнена.")
   public ResponseEntity<ApiResponse<ALSDTO>> deleteLB(
       @PathVariable @Positive Long alsId, @PathVariable @Positive Long lbId) {
 
