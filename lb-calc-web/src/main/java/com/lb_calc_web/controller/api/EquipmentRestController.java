@@ -46,6 +46,7 @@ public class EquipmentRestController {
   /** Возвращает список моделей оборудования. */
   @GetMapping
   @Operation(summary = "Получить каталог оборудования")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Операция успешно выполнена.")
   public ResponseEntity<ApiResponse<List<EquipmentDTO>>> findAll() {
     List<EquipmentDTO> result =
         equipmentService.findAll().stream().map(EquipmentDtoMapper::toDto).toList();
@@ -55,6 +56,7 @@ public class EquipmentRestController {
   /** Возвращает модель оборудования по идентификатору. */
   @GetMapping("/{id}")
   @Operation(summary = "Получить модель оборудования по ID")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Операция успешно выполнена.")
   public ResponseEntity<ApiResponse<EquipmentDTO>> findById(@PathVariable @Positive Long id) {
     return ResponseEntity.ok(
         ApiResponse.success(EquipmentDtoMapper.toDto(equipmentService.findById(id))));
@@ -69,6 +71,7 @@ public class EquipmentRestController {
       summary = "Добавить модель оборудования",
       description =
           "Для каталожной модели обязательны функциональный тип, назначение, категория и название.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "Ресурс успешно создан.")
   public ResponseEntity<ApiResponse<EquipmentDTO>> create(@Valid @RequestBody EquipmentDTO dto) {
     Equipment saved = equipmentService.save(EquipmentDtoMapper.toDomain(dto, null));
     return ResponseEntity.status(HttpStatus.CREATED)
@@ -80,6 +83,7 @@ public class EquipmentRestController {
   @Operation(
       summary = "Изменить модель оборудования",
       description = "Категория и название обязательны для каталожной модели.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Операция успешно выполнена.")
   public ResponseEntity<ApiResponse<EquipmentDTO>> update(
       @PathVariable @Positive Long id, @Valid @RequestBody EquipmentDTO dto) {
     Equipment saved = equipmentService.save(EquipmentDtoMapper.toDomain(dto, id));
@@ -90,6 +94,7 @@ public class EquipmentRestController {
   /** Удаляет модель оборудования по идентификатору. */
   @DeleteMapping("/{id}")
   @Operation(summary = "Удалить модель оборудования")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Операция успешно выполнена.")
   public ResponseEntity<ApiResponse<Void>> delete(@PathVariable @Positive Long id) {
     equipmentService.delete(id);
     return ResponseEntity.ok(ApiResponse.success("Модель оборудования удалена"));
