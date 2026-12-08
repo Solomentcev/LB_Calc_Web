@@ -74,7 +74,8 @@ public class ProjectRestController {
   /** Получить список проектов. */
   @GetMapping
   @Operation(summary = "Получить список проектов")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200", description = "Операция успешно выполнена.")
   public ResponseEntity<ApiResponse<List<ProjectDTO>>> getAllProjects() {
 
     List<ProjectDTO> projects = ProjectDtoMapper.toDtoList(projectService.findAll());
@@ -85,7 +86,8 @@ public class ProjectRestController {
   /** Получить проект по ID. */
   @GetMapping("/{id}")
   @Operation(summary = "Получить проект по ID")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200", description = "Операция успешно выполнена.")
   public ResponseEntity<ApiResponse<ProjectDTO>> getProjectById(@PathVariable @Positive Long id) {
 
     return ResponseEntity.ok(
@@ -95,7 +97,8 @@ public class ProjectRestController {
   /** Получить шаблон нового проекта. */
   @GetMapping("/create")
   @Operation(summary = "Получить шаблон нового проекта")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200", description = "Операция успешно выполнена.")
   public ResponseEntity<ApiResponse<ProjectDTO>> createProject(
       @AuthenticationPrincipal EmployeePrincipal principal) {
 
@@ -110,7 +113,8 @@ public class ProjectRestController {
       responseCode = "201",
       description = "Проект создан")
   @Operation(summary = "Создать проект")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "Ресурс успешно создан.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "201", description = "Ресурс успешно создан.")
   public ResponseEntity<ApiResponse<ProjectDTO>> createProject(
       @RequestBody @Valid ProjectDTO project,
       @AuthenticationPrincipal EmployeePrincipal principal) {
@@ -130,7 +134,8 @@ public class ProjectRestController {
   /** Обновить проект. */
   @PutMapping("/{id}")
   @Operation(summary = "Обновить проект")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200", description = "Операция успешно выполнена.")
   public ResponseEntity<ApiResponse<ProjectDTO>> updateProject(
       @PathVariable @Positive Long id,
       @RequestBody @Valid ProjectDTO project,
@@ -150,7 +155,8 @@ public class ProjectRestController {
   /** Удалить проект. */
   @DeleteMapping("/{id}")
   @Operation(summary = "Удалить проект")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200", description = "Операция успешно выполнена.")
   public ResponseEntity<ApiResponse<Void>> deleteProject(
       @PathVariable @Positive Long id, @AuthenticationPrincipal EmployeePrincipal principal) {
 
@@ -162,7 +168,8 @@ public class ProjectRestController {
   /** Получить ALS проекта. */
   @GetMapping("/{projectId}/als/{alsId}")
   @Operation(summary = "Получить ALS проекта")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200", description = "Операция успешно выполнена.")
   public ResponseEntity<ApiResponse<ALSDTO>> getALS(
       @PathVariable @Positive Long projectId, @PathVariable @Positive Long alsId) {
 
@@ -176,7 +183,8 @@ public class ProjectRestController {
       responseCode = "201",
       description = "Конфигурация ALS добавлена в проект")
   @Operation(summary = "Добавить ALS в проект")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "Ресурс успешно создан.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "201", description = "Ресурс успешно создан.")
   public ResponseEntity<ApiResponse<ProjectDTO>> addALS(
       @PathVariable @Positive Long projectId,
       @AuthenticationPrincipal EmployeePrincipal principal) {
@@ -192,7 +200,8 @@ public class ProjectRestController {
   /** Обновить ALS внутри проекта. */
   @PutMapping("/{projectId}/als/{alsId}")
   @Operation(summary = "Обновить ALS в проекте")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200", description = "Операция успешно выполнена.")
   public ResponseEntity<ApiResponse<ALSDTO>> updateALS(
       @PathVariable @Positive Long projectId,
       @PathVariable @Positive Long alsId,
@@ -211,7 +220,8 @@ public class ProjectRestController {
   /** Удалить ALS из проекта. */
   @DeleteMapping("/{projectId}/als/{alsId}")
   @Operation(summary = "Удалить ALS из проекта")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200", description = "Операция успешно выполнена.")
   public ResponseEntity<ApiResponse<ProjectDTO>> deleteALS(
       @PathVariable @Positive Long projectId,
       @PathVariable @Positive Long alsId,
@@ -227,7 +237,8 @@ public class ProjectRestController {
   /** Получить LC проекта. */
   @GetMapping("/{projectId}/als/{alsId}/lc/{lcId}")
   @Operation(summary = "Получить LC ALS проекта")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200", description = "Операция успешно выполнена.")
   public ResponseEntity<ApiResponse<LCDTO>> getLC(
       @PathVariable @Positive Long projectId,
       @PathVariable @Positive Long alsId,
@@ -241,7 +252,8 @@ public class ProjectRestController {
   /** Обновить LC проекта. */
   @PutMapping("/{projectId}/als/{alsId}/lc/{lcId}")
   @Operation(summary = "Обновить LC ALS проекта")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200", description = "Операция успешно выполнена.")
   public ResponseEntity<ApiResponse<LCDTO>> updateLC(
       @PathVariable @Positive Long projectId,
       @PathVariable @Positive Long alsId,
@@ -262,7 +274,8 @@ public class ProjectRestController {
   /** Заменить control-модуль ALS проекта новым LBC. */
   @PostMapping("/{projectId}/als/{alsId}/replace-lbc")
   @Operation(summary = "Заменить control-модуль ALS на LBC")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200", description = "Операция успешно выполнена.")
   public ResponseEntity<ApiResponse<ALSDTO>> replaceLBC(
       @PathVariable @Positive Long projectId,
       @PathVariable @Positive Long alsId,
@@ -276,8 +289,11 @@ public class ProjectRestController {
 
   /** Преобразовать LBC в LC в выбранной конфигурации ALS проекта. */
   @PostMapping("/{projectId}/als/{alsId}/replace-lc")
-  @Operation(summary = "Преобразовать LBC в LC в ALS проекта")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Операция успешно выполнена.")
+  @Operation(
+      summary = "Преобразовать LBC в LC в ALS проекта",
+      description = "Тело запроса не передаётся. Укажите положительные projectId и alsId. Преобразование выполняется только для выбранного экземпляра ALS проекта. В ALS должен быть установлен LBC; он заменяется на LC, встроенная часть хранения удаляется. Если проект, ALS или LBC не найдены, возвращается 404.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200", description = "Операция успешно выполнена.")
   public ResponseEntity<ApiResponse<ALSDTO>> replaceLC(
       @PathVariable @Positive Long projectId,
       @PathVariable @Positive Long alsId,
@@ -292,7 +308,8 @@ public class ProjectRestController {
   /** Получить LBC проекта. */
   @GetMapping("/{projectId}/als/{alsId}/lbc/{lbcId}")
   @Operation(summary = "Получить LBC ALS проекта")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200", description = "Операция успешно выполнена.")
   public ResponseEntity<ApiResponse<LBCDTO>> getLBC(
       @PathVariable @Positive Long projectId,
       @PathVariable @Positive Long alsId,
@@ -306,7 +323,8 @@ public class ProjectRestController {
   /** Обновить LBC проекта. */
   @PutMapping("/{projectId}/als/{alsId}/lbc/{lbcId}")
   @Operation(summary = "Обновить LBC ALS проекта")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200", description = "Операция успешно выполнена.")
   public ResponseEntity<ApiResponse<LBCDTO>> updateLBC(
       @PathVariable @Positive Long projectId,
       @PathVariable @Positive Long alsId,
@@ -327,7 +345,8 @@ public class ProjectRestController {
   /** Получить LB проекта. */
   @GetMapping("/{projectId}/als/{alsId}/lb/{lbId}")
   @Operation(summary = "Получить LB ALS проекта")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200", description = "Операция успешно выполнена.")
   public ResponseEntity<ApiResponse<LBDTO>> getLB(
       @PathVariable @Positive Long projectId,
       @PathVariable @Positive Long alsId,
@@ -341,7 +360,8 @@ public class ProjectRestController {
   /** Обновить LB проекта. */
   @PutMapping("/{projectId}/als/{alsId}/lb/{lbId}")
   @Operation(summary = "Обновить LB ALS проекта")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200", description = "Операция успешно выполнена.")
   public ResponseEntity<ApiResponse<LBDTO>> updateLB(
       @PathVariable @Positive Long projectId,
       @PathVariable @Positive Long alsId,
@@ -374,7 +394,8 @@ public class ProjectRestController {
       responseCode = "201",
       description = "Модуль LB добавлен в ALS")
   @Operation(summary = "Добавить LB в ALS проекта")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "Ресурс успешно создан.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "201", description = "Ресурс успешно создан.")
   public ResponseEntity<ApiResponse<ALSDTO>> addLB(
       @PathVariable @Positive Long projectId,
       @PathVariable @Positive Long alsId,
@@ -389,7 +410,8 @@ public class ProjectRestController {
   /** Удалить LB из ALS проекта. */
   @DeleteMapping("/{projectId}/als/{alsId}/lb/{lbId}")
   @Operation(summary = "Удалить LB из ALS проекта")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200", description = "Операция успешно выполнена.")
   public ResponseEntity<ApiResponse<ALSDTO>> deleteLB(
       @PathVariable @Positive Long projectId,
       @PathVariable @Positive Long alsId,
@@ -407,7 +429,8 @@ public class ProjectRestController {
   @Operation(
       summary = "Экспортировать проект в Excel",
       description = "Формирует и возвращает Excel-файл проекта в формате XLSX.")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200", description = "Операция успешно выполнена.")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "200",
       description = "Excel-файл проекта",
