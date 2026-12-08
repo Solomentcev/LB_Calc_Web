@@ -15,6 +15,7 @@ import org.springframework.web.client.RestClient;
 public class HttpNotificationSender implements NotificationSender {
 
   private static final Logger logger = LoggerFactory.getLogger(HttpNotificationSender.class);
+
   private final NotificationChannel channel;
   private final RestClient client;
   private final String bearerToken;
@@ -28,11 +29,13 @@ public class HttpNotificationSender implements NotificationSender {
     this.bearerToken = settings.getBearerToken();
   }
 
+  /** Возвращает канал, к которому привязан отправитель. */
   @Override
   public NotificationChannel channel() {
     return channel;
   }
 
+  /** Отправляет сообщение через настроенный HTTP-шлюз. */
   @Override
   public void send(NotificationMessage message) {
     logger.info(
