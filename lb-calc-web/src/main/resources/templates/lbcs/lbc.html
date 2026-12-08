@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/common :: head('Модуль хранения и управления')}"></head>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('Модуль хранения и управления')}"><title>Модуль хранения и управления</title></head>
 <body>
 <div th:replace="~{header :: header}"></div>
 <main class="container editor-page module-editor">
@@ -70,71 +70,71 @@
                 <div class="form-row">
                     <div class="col-sm-6 col-lg-3 module-field">
                         <label for="lbc-type">Тип модуля</label>
-                        <select id="lbc-type" class="form-control" th:field="*{type}" required>
+                        <select id="lbc-type" class="form-control" th:field="*{type}" required aria-label="type">
                             <option th:each="type : ${typeLbList}" th:value="${type}" th:text="${type}"></option>
                         </select>
                     </div>
                     <div class="col-sm-6 col-lg-3 module-field">
                         <label for="lbc-count-cells">Количество ячеек</label>
                         <input id="lbc-count-cells" class="form-control" type="number" min="1"
-                               th:field="*{countCells}" required>
+                               th:field="*{countCells}" required aria-label="countCells">
                     </div>
                     <div class="col-sm-6 col-lg-3 module-field">
                         <label for="lbc-height">Высота, мм</label>
                         <input id="lbc-height" class="form-control" type="number" min="1"
-                               th:field="*{height}" required th:readonly="${pageContext != 'CATALOG'}">
+                               th:field="*{height}" required th:readonly="${pageContext != 'CATALOG'}" aria-label="height">
                     </div>
                     <div class="col-sm-6 col-lg-3 module-field">
                         <label for="lbc-width">Ширина, мм</label>
                         <input id="lbc-width" class="form-control" type="number" min="1"
-                               th:field="*{width}" required>
+                               th:field="*{width}" required aria-label="width">
                     </div>
                     <div class="col-sm-6 col-lg-3 module-field">
                         <label for="lbc-depth">Глубина, мм</label>
                         <input id="lbc-depth" class="form-control" type="number" min="1"
-                               th:field="*{depth}" required th:readonly="${pageContext != 'CATALOG'}">
+                               th:field="*{depth}" required th:readonly="${pageContext != 'CATALOG'}" aria-label="depth">
                     </div>
                     <div class="col-sm-6 col-lg-3 module-field">
                         <label for="lbc-upper-frame">Верхняя рама, мм</label>
                         <input id="lbc-upper-frame" class="form-control" type="number" min="0"
-                               th:field="*{upperFrame}" th:readonly="${pageContext != 'CATALOG'}">
+                               th:field="*{upperFrame}" th:readonly="${pageContext != 'CATALOG'}" aria-label="upperFrame">
                     </div>
                     <div class="col-sm-6 col-lg-3 module-field">
                         <label for="lbc-bottom-frame">Нижняя рама, мм</label>
                         <input id="lbc-bottom-frame" class="form-control" type="number" min="0"
-                               th:field="*{bottomFrame}" th:readonly="${pageContext != 'CATALOG'}">
+                               th:field="*{bottomFrame}" th:readonly="${pageContext != 'CATALOG'}" aria-label="bottomFrame">
                     </div>
                     <div class="col-sm-6 col-lg-3 module-field">
                         <label for="lbc-door-thickness">Толщина дверцы, мм</label>
                         <input id="lbc-door-thickness" class="form-control" type="number" min="5" max="50"
-                               th:field="*{doorThickness}">
+                               th:field="*{doorThickness}" aria-label="doorThickness">
                     </div>
                     <div class="col-sm-6 col-lg-4 module-field">
                         <label for="lbc-door-direction">Направление открывания дверей</label>
-                        <select id="lbc-door-direction" class="form-control" th:field="*{directionDoorOpening}">
+                        <select id="lbc-door-direction" class="form-control" th:field="*{directionDoorOpening}" aria-label="directionDoorOpening">
                             <option th:each="direction : ${directionDoorOpeningList}"
                                     th:value="${direction}" th:text="${direction}"></option>
                         </select>
                     </div>
                     <div class="col-sm-6 col-lg-4 module-field" th:if="${pageContext == 'CATALOG'}">
                         <label for="lbc-body-color">Цвет корпуса</label>
-                        <select id="lbc-body-color" class="form-control" th:field="*{colorBody}">
+                        <select id="lbc-body-color" class="form-control" th:field="*{colorBody}" aria-label="colorBody">
                             <option th:each="color : ${colorsList}" th:value="${color}" th:text="${color}"></option>
                         </select>
                     </div>
                     <div class="col-sm-6 col-lg-4 module-field" th:if="${pageContext != 'CATALOG'}">
                         <label for="lbc-body-color-readonly">Цвет корпуса</label>
-                        <input id="lbc-body-color-readonly" class="form-control" th:field="*{colorBody}" readonly>
+                        <input id="lbc-body-color-readonly" class="form-control" th:field="*{colorBody}" readonly aria-label="colorBody">
                     </div>
                     <div class="col-sm-6 col-lg-4 module-field" th:if="${pageContext == 'CATALOG'}">
                         <label for="lbc-door-color">Цвет дверей</label>
-                        <select id="lbc-door-color" class="form-control" th:field="*{colorDoor}">
+                        <select id="lbc-door-color" class="form-control" th:field="*{colorDoor}" aria-label="colorDoor">
                             <option th:each="color : ${colorsList}" th:value="${color}" th:text="${color}"></option>
                         </select>
                     </div>
                     <div class="col-sm-6 col-lg-4 module-field" th:if="${pageContext != 'CATALOG'}">
                         <label for="lbc-door-color-readonly">Цвет дверей</label>
-                        <input id="lbc-door-color-readonly" class="form-control" th:field="*{colorDoor}" readonly>
+                        <input id="lbc-door-color-readonly" class="form-control" th:field="*{colorDoor}" readonly aria-label="colorDoor">
                     </div>
                 </div>
             </div>
@@ -149,15 +149,15 @@
                 <div class="form-row">
                     <div class="col-sm-6 col-lg-3 module-field">
                         <label for="lbc-height-cell">Высота ячейки, мм</label>
-                        <input id="lbc-height-cell" class="form-control" th:field="*{heightCell}" readonly>
+                        <input id="lbc-height-cell" class="form-control" th:field="*{heightCell}" readonly aria-label="heightCell">
                     </div>
                     <div class="col-sm-6 col-lg-3 module-field">
                         <label for="lbc-width-cell">Ширина ячейки, мм</label>
-                        <input id="lbc-width-cell" class="form-control" th:field="*{widthCell}" readonly>
+                        <input id="lbc-width-cell" class="form-control" th:field="*{widthCell}" readonly aria-label="widthCell">
                     </div>
                     <div class="col-sm-6 col-lg-3 module-field">
                         <label for="lbc-depth-cell">Глубина ячейки, мм</label>
-                        <input id="lbc-depth-cell" class="form-control" th:field="*{depthCell}" readonly>
+                        <input id="lbc-depth-cell" class="form-control" th:field="*{depthCell}" readonly aria-label="depthCell">
                     </div>
                 </div>
             </div>
