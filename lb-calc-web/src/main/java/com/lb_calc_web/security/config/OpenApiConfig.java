@@ -835,7 +835,7 @@ public class OpenApiConfig {
       if (hasRequestBody || path.contains("{")) {
         errors.add("400");
       }
-      if (path.contains("{")) {
+      if (path.contains("{") || mayReferenceEquipment(path, method, hasRequestBody)) {
         errors.add("404");
       }
       if (isConflictPossible(path, method)) {
@@ -848,6 +848,20 @@ public class OpenApiConfig {
 
     errors.addAll(List.of("405", "406", "500"));
     return errors;
+  }
+
+  /**
+   * Определяет операции, в теле которых передаются идентификаторы существующих моделей оборудования.
+   */
+  private static boolean mayReferenceEquipment(String path, String method, boolean hasRequestBody) {
+    if (!hasRequestBody || !List.of("POST", "PUT").contains(method)) {
+      return false;
+    }
+    return path.startsWith("/api/v1/alss")
+        || path.startsWith("/api/v1/lbs")
+        || path.startsWith("/api/v1/lcs")
+        || path.startsWith("/api/v1/lbcs")
+        || path.startsWith("/api/v1/projects");
   }
 
   private static String responseName(String status, String path) {
