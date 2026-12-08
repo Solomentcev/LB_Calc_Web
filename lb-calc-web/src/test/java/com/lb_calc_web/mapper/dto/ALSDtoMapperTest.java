@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.lb_calc_web.TestDataFactory;
+import com.lb_calc_web.domain.attributes.PositionControlModule;
 import com.lb_calc_web.domain.model.ALS;
 import com.lb_calc_web.domain.model.LB;
 import com.lb_calc_web.dto.ALSDTO;
@@ -139,4 +140,30 @@ class ALSDtoMapperTest {
 
     assertThrows(IllegalArgumentException.class, () -> TestDataFactory.restoreALS(dto));
   }
+
+  @Test
+  void toDomain_shouldPlaceControlModuleAtLeftWhenLegacyDtoHasSingleLbAndNoPosition() {
+    ALSDTO dto = TestDataFactory.validALSDTO(6L);
+    dto.setLbList(List.of(dto.getLbList().get(0)));
+    dto.setModuleOrder(null);
+    dto.setPositionControlModule(null);
+
+    ALS restored = TestDataFactory.restoreALS(dto);
+
+    assertEquals(PositionControlModule.LEFT, restored.getPositionControlModule());
+    assertEquals(
+        List.of("LC", "LB"),
+        restored.getModules().stream().map(module -> module.getClass().getSimpleName()).toList());
+  }
+
+  @Test
+  void toDomain_shouldTreatInvalidAlsStructureAsInvalidInput() {
+    ALSDTO dto = TestDataFactory.validALSDTO(8L);
+    dto.setLbList(List.of());
+    dto.setModuleOrder(null);
+    dto.setPositionControlModule(null);
+
+    assertThrows(IllegalArgumentException.class, () -> TestDataFactory.restoreALS(dto));
+  }
+
 }

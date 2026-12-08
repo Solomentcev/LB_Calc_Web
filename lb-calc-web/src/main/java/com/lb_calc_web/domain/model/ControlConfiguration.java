@@ -134,6 +134,12 @@ public class ControlConfiguration {
             throw new IllegalArgumentException(
                 "Выбранная модель оборудования не найдена в каталоге: " + selectedId);
           }
+          if (selected.getFunctionalType() != model.getFunctionalType()
+              || !selected.getPurpose().equals(model.getPurpose())) {
+            throw new IllegalArgumentException(
+                "Функциональный тип или назначение выбранной модели не соответствует каталогу: "
+                    + selectedId);
+          }
           resolved.put(model, quantity);
         });
     Map<Equipment, Integer> previous = new LinkedHashMap<>();

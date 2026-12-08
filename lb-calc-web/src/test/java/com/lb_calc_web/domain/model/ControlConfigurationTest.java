@@ -725,4 +725,43 @@ class ControlConfigurationTest {
     assertEquals(DisplayPurpose.INCH_10, resolved.getDisplay());
     assertTrue(resolved.getAccess().contains(AccessPurpose.PIN));
   }
+
+  @Test
+  void prepareFunctionalEquipment_shouldRejectCatalogModelWithDifferentFunctionalPurpose() {
+    Equipment selected =
+        new Equipment(
+            101L,
+            EquipmentFunctionalType.ACCESS,
+            AccessPurpose.RFID,
+            EquipmentCategory.RFID_READER,
+            "Выбранный RFID",
+            "",
+            0,
+            0,
+            0);
+    Equipment catalogModel =
+        new Equipment(
+            101L,
+            EquipmentFunctionalType.ACCESS,
+            AccessPurpose.BAR_CODE,
+            EquipmentCategory.BAR_READER,
+            "Модель штрихкода из каталога",
+            "",
+            0,
+            0,
+            0);
+    ControlConfiguration configuration =
+        new ControlConfiguration(
+            functionalConfiguration(
+                DisplayPurpose.NONE,
+                Set.of(AccessPurpose.RFID),
+                PaymentPurpose.NONE,
+                PrinterPurpose.ABSENT),
+            Map.of(selected, 1));
+
+    assertThrows(
+        IllegalArgumentException.class,
+        () -> configuration.prepareFunctionalEquipment(null, java.util.List.of(catalogModel)));
+  }
+
 }

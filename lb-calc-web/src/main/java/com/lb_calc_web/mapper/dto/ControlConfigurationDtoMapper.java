@@ -64,6 +64,8 @@ public final class ControlConfigurationDtoMapper {
   public static ControlConfiguration toDomain(
       FunctionalConfigurationDTO functionalDto, List<EquipmentDTO> selectedEquipment) {
     FunctionalConfiguration functional = toFunctionalDomain(functionalDto);
+    java.util.Map<EquipmentFunctionalType, Set<EquipmentPurpose>> requirements =
+        RESOLVER.resolveRequiredEquipment(functional);
     java.util.Map<com.lb_calc_web.domain.equipment.Equipment, Integer> selectedModels =
         new java.util.LinkedHashMap<>();
     if (selectedEquipment != null) {
@@ -85,6 +87,13 @@ public final class ControlConfigurationDtoMapper {
         }
         com.lb_calc_web.domain.equipment.Equipment model =
             EquipmentDtoMapper.toDomain(selection, equipmentId);
+        if (model.getFunctionalType() != EquipmentFunctionalType.SYSTEM
+            && requirements.getOrDefault(model.getFunctionalType(), Set.of()).stream()
+                .noneMatch(purpose -> RESOLVER.supportsRequirement(model, purpose))) {
+          throw new IllegalArgumentException(
+              "Выбранная модель оборудования не соответствует функциональной конфигурации: "
+                  + equipmentId);
+        }
         if (selectedModels.putIfAbsent(model, quantity) != null) {
           throw new IllegalArgumentException(
               "Одна модель оборудования не может быть указана несколько раз");

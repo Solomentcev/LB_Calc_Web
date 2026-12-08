@@ -104,15 +104,21 @@ public final class ALSDtoMapper {
             ? restoreLegacyOrder(dto, bounds)
             : restoreExplicitOrder(dto, bounds);
 
-    ALS domain =
-        new ALS(
-            dto.getHeight(),
-            dto.getDepth(),
-            dto.getUpperFrame(),
-            dto.getBottomFrame(),
-            com.lb_calc_web.domain.attributes.Colors.valueOf(dto.getColorBody()),
-            com.lb_calc_web.domain.attributes.Colors.valueOf(dto.getColorDoor()),
-            modules);
+    ALS domain;
+    try {
+      domain =
+          new ALS(
+              dto.getHeight(),
+              dto.getDepth(),
+              dto.getUpperFrame(),
+              dto.getBottomFrame(),
+              com.lb_calc_web.domain.attributes.Colors.valueOf(dto.getColorBody()),
+              com.lb_calc_web.domain.attributes.Colors.valueOf(dto.getColorDoor()),
+              modules);
+    } catch (IllegalStateException exception) {
+      throw new IllegalArgumentException(
+          "Некорректная структура ALS: " + exception.getMessage(), exception);
+    }
     domain.setId(dto.getId() == null || dto.getId() <= 0 ? null : dto.getId());
 
     if (dto.getFunctionalConfiguration() != null) {
@@ -214,7 +220,9 @@ public final class ALSDtoMapper {
     PositionControlModule controlPosition =
         PositionControlModule.valueOf(
             position == null || position.isBlank()
-                ? PositionControlModule.CENTER.name()
+                ? (modules.size() == 1
+                    ? PositionControlModule.LEFT.name()
+                    : PositionControlModule.CENTER.name())
                 : position);
 
     int index;
