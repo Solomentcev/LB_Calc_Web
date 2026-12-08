@@ -1077,7 +1077,7 @@ public class OpenApiConfig {
               if (parameter.getSchema() == null) {
                 parameter.setSchema(new Schema<>().type("integer"));
               }
-              parameter.getSchema().setMinimum(java.math.BigDecimal.ONE);
+              parameter.getSchema().setMinimum(BigDecimal.ONE);
             });
   }
 
