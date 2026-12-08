@@ -32,7 +32,9 @@ public class EquipmentDTO {
       requiredMode = Schema.RequiredMode.REQUIRED)
   private String purpose;
 
-  @Schema(description = "Категория оборудования. При отсутствии определяется по функциональному типу и назначению.")
+  @Schema(
+      description =
+          "Категория оборудования. При отсутствии определяется по функциональному типу и назначению.")
   private EquipmentCategory category;
 
   @Size(max = 255, message = "Название не должно превышать 255 символов")
