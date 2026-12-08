@@ -1,5 +1,6 @@
 package com.lb_calc_web.security.config;
 
+import com.lb_calc_web.domain.configuration.SizeBounds;
 import io.swagger.v3.oas.annotations.OpenAPIDefinition;
 import io.swagger.v3.oas.annotations.enums.SecuritySchemeIn;
 import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
@@ -17,7 +18,6 @@ import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.media.StringSchema;
 import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
-import com.lb_calc_web.domain.configuration.SizeBounds;
 import java.math.BigDecimal;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
@@ -262,16 +262,21 @@ public class OpenApiConfig {
       Map<String, Schema> schemas = openApi.getComponents().getSchemas();
       setRange(schemas, "ALSDTO", "height", bounds.getHeightMin(), bounds.getHeightMax());
       setRange(schemas, "ALSDTO", "depth", bounds.getDepthMin(), bounds.getDepthMax());
-      setRange(schemas, "ALSDTO", "upperFrame", bounds.getUpperFrameMin(), bounds.getUpperFrameMax());
-      setRange(schemas, "ALSDTO", "bottomFrame", bounds.getBottomFrameMin(), bounds.getBottomFrameMax());
+      setRange(
+          schemas, "ALSDTO", "upperFrame", bounds.getUpperFrameMin(), bounds.getUpperFrameMax());
+      setRange(
+          schemas, "ALSDTO", "bottomFrame", bounds.getBottomFrameMin(), bounds.getBottomFrameMax());
 
       for (String dto : List.of("LBDTO", "LBCDTO")) {
         setRange(schemas, dto, "height", bounds.getHeightMin(), bounds.getHeightMax());
         setRange(schemas, dto, "width", bounds.getWidthMin(), bounds.getWidthMax());
         setRange(schemas, dto, "depth", bounds.getDepthMin(), bounds.getDepthMax());
-        setRange(schemas, dto, "upperFrame", bounds.getUpperFrameMin(), bounds.getUpperFrameMax());
-        setRange(schemas, dto, "bottomFrame", bounds.getBottomFrameMin(), bounds.getBottomFrameMax());
-        setRange(schemas, dto, "doorThickness", bounds.getDoorThicknessMin(), bounds.getDoorThicknessMax());
+        setRange(
+            schemas, dto, "upperFrame", bounds.getUpperFrameMin(), bounds.getUpperFrameMax());
+        setRange(
+            schemas, dto, "bottomFrame", bounds.getBottomFrameMin(), bounds.getBottomFrameMax());
+        setRange(
+            schemas, dto, "doorThickness", bounds.getDoorThicknessMin(), bounds.getDoorThicknessMax());
         setRange(schemas, dto, "countCells", bounds.getCountCellsMin(), bounds.getCountCellsMax());
         setRange(schemas, dto, "depthCell", bounds.getDepthCellMin(), bounds.getDepthCellMax());
       }
@@ -279,8 +284,10 @@ public class OpenApiConfig {
       setRange(schemas, "LBCDTO", "widthCell", bounds.getLbcStorageCellMinWidth(), null);
       setRange(schemas, "LCDTO", "height", bounds.getHeightLcMin(), bounds.getHeightMax());
       setRange(schemas, "LCDTO", "depth", bounds.getDepthMin(), bounds.getDepthMax());
-      setRange(schemas, "LCDTO", "upperFrame", bounds.getUpperFrameMin(), bounds.getUpperFrameMax());
-      setRange(schemas, "LCDTO", "bottomFrame", bounds.getBottomFrameMin(), bounds.getBottomFrameMax());
+      setRange(
+          schemas, "LCDTO", "upperFrame", bounds.getUpperFrameMin(), bounds.getUpperFrameMax());
+      setRange(
+          schemas, "LCDTO", "bottomFrame", bounds.getBottomFrameMin(), bounds.getBottomFrameMax());
     };
   }
 
