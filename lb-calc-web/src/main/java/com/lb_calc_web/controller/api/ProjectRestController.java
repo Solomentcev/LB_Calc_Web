@@ -475,7 +475,11 @@ public class ProjectRestController {
   @PostMapping("/{projectId}/als/{alsId}/replace-lc")
   @Operation(
       summary = "Преобразовать LBC в LC в ALS проекта",
-      description = "Тело запроса не передаётся. Укажите положительные projectId и alsId. Преобразование выполняется только для выбранного экземпляра ALS проекта. В ALS должен быть установлен LBC; он заменяется на LC, встроенная часть хранения удаляется. Если проект, ALS или LBC не найдены, возвращается 404.")
+      description =
+          "Тело запроса не передаётся. Укажите положительные projectId и alsId. Преобразование "
+              + "выполняется только для выбранного экземпляра ALS проекта. В ALS должен быть "
+              + "установлен LBC; он заменяется на LC, встроенная часть хранения удаляется. Если "
+              + "проект, ALS или LBC не найдены, возвращается 404.")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "200", description = "Операция успешно выполнена.")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
