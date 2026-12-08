@@ -7,5 +7,4 @@ public record NotificationMessage(
     NotificationChannel channel,
     String recipient,
     String subject,
-    String text) {
-}
+    String text) {}
