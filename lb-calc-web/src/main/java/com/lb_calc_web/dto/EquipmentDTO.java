@@ -49,7 +49,8 @@ public class EquipmentDTO {
       groups = {Default.class, Selection.class})
   @Schema(
       description =
-          "Назначение оборудования, допустимое для выбранного функционального типа, не более 50 символов.",
+          "Назначение оборудования, допустимое для выбранного функционального типа, "
+              + "не более 50 символов.",
       example = "RFID",
       maxLength = 50,
       requiredMode = Schema.RequiredMode.REQUIRED)

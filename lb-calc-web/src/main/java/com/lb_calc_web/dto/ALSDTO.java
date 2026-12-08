@@ -341,7 +341,7 @@ public class ALSDTO {
           if (controlIndex >= 0 || item.getIndex() != 0 || lbc == null) {
             return false;
           }
-          controlIndex = moduleOrder.indexOf(item);
+          controlIndex = orderIndex;
         }
         default -> {
           return false;

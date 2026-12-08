@@ -182,6 +182,11 @@ class LbCalcWebApplicationTests {
         assertTrue(operation.hasNonNull("summary"), endpoint + ": отсутствует краткое описание");
         assertTrue(
             operation.hasNonNull("description"), endpoint + ": отсутствует назначение операции");
+        boolean publicEndpoint =
+            pathEntry.getKey().equals("/api/v1/login")
+                || pathEntry.getKey().equals("/api/v1/registration")
+                || pathEntry.getKey().equals("/api/v1/refresh")
+                || pathEntry.getKey().equals("/api/v1/logout");
         JsonNode responses = operation.path("responses");
         for (String statusCode : List.of("405", "406", "500")) {
           assertTrue(
@@ -203,12 +208,6 @@ class LbCalcWebApplicationTests {
         if (pathEntry.getKey().contains("{")) {
           assertTrue(responses.has("404"), endpoint + ": не задокументирован ответ 404");
         }
-
-        boolean publicEndpoint =
-            pathEntry.getKey().equals("/api/v1/login")
-                || pathEntry.getKey().equals("/api/v1/registration")
-                || pathEntry.getKey().equals("/api/v1/refresh")
-                || pathEntry.getKey().equals("/api/v1/logout");
         if (!publicEndpoint) {
           assertTrue(
               operation.path("security").toString().contains("bearerAuth"),
@@ -387,7 +386,9 @@ class LbCalcWebApplicationTests {
             .path("application/json")
             .path("schema")
             .path("allOf");
-    assertTrue(catalogRequest.isArray(), "Для каталога оборудования должна быть отдельная схема запроса");
+    assertTrue(
+        catalogRequest.isArray(),
+        "Для каталога оборудования должна быть отдельная схема запроса");
     assertTrue(isRequired(catalogRequest.get(1), "category"));
     assertTrue(isRequired(catalogRequest.get(1), "name"));
 
