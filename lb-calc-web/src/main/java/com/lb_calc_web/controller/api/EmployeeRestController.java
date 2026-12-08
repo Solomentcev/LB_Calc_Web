@@ -123,8 +123,7 @@ public class EmployeeRestController {
       responseCode = "201",
       description = "Сотрудник создан")
   @Operation(summary = "Создать сотрудника")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
-      responseCode = "201", description = "Ресурс успешно создан.")
+  
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
