@@ -79,7 +79,7 @@ public class EquipmentRestController {
   @PutMapping("/{id}")
   @Operation(
       summary = "Изменить модель оборудования",
-      description = "Для каталожной модели обязательны функциональный тип, назначение, категория и название.")
+      description = "Категория и название обязательны для каталожной модели.")
   public ResponseEntity<ApiResponse<EquipmentDTO>> update(
       @PathVariable @Positive Long id, @Valid @RequestBody EquipmentDTO dto) {
     Equipment saved = equipmentService.save(EquipmentDtoMapper.toDomain(dto, id));
