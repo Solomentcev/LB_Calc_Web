@@ -160,6 +160,44 @@ class RestDtoValidationTest {
                         || error.getPropertyPath().toString().equals("selectedEquipment[0].name")));
   }
 
+
+  @Test
+  void lbcEquipmentSelection_shouldAllowMissingCatalogPresentationFields() {
+    EquipmentDTO equipment = new EquipmentDTO();
+    equipment.setId(502L);
+    equipment.setFunctionalType(com.lb_calc_web.domain.equipment.EquipmentFunctionalType.ACCESS);
+    equipment.setPurpose("RFID");
+    equipment.setQuantity(2);
+
+    LBCDTO dto = new LBCDTO();
+    dto.setSelectedEquipment(List.of(equipment));
+
+    assertTrue(
+        validator.validate(dto).stream()
+            .noneMatch(
+                error ->
+                    error.getPropertyPath().toString().equals("selectedEquipment[0].category")
+                        || error.getPropertyPath().toString().equals("selectedEquipment[0].name")));
+  }
+
+  @Test
+  void equipmentSelection_shouldStillRequireFunctionalTypeAndPurpose() {
+    EquipmentDTO equipment = new EquipmentDTO();
+    equipment.setId(502L);
+    equipment.setQuantity(2);
+
+    LCDTO dto = new LCDTO();
+    dto.setSelectedEquipment(List.of(equipment));
+
+    var properties =
+        validator.validate(dto).stream()
+            .map(error -> error.getPropertyPath().toString())
+            .toList();
+
+    assertTrue(properties.contains("selectedEquipment[0].functionalType"));
+    assertTrue(properties.contains("selectedEquipment[0].purpose"));
+  }
+
   @Test
   void equipmentCatalog_shouldRequireCategoryAndName() {
     EquipmentDTO dto = new EquipmentDTO();
