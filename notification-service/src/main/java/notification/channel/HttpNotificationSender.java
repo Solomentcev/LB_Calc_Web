@@ -1,39 +1,63 @@
 package notification.channel;
+
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.web.client.RestClient;
+
 /**
  * Отправитель через нормализованный HTTP-шлюз.
- * Шлюз принимает recipient, subject и text; Idempotency-Key равен eventId:CHANNEL.
+ *
+ * <p>Шлюз принимает recipient, subject и text; Idempotency-Key равен eventId:CHANNEL.
  */
 public class HttpNotificationSender implements NotificationSender {
+
   private static final Logger logger = LoggerFactory.getLogger(HttpNotificationSender.class);
   private final NotificationChannel channel;
   private final RestClient client;
   private final String bearerToken;
-  public HttpNotificationSender(NotificationChannel channel, RestClient.Builder builder,
+
+  public HttpNotificationSender(
+      NotificationChannel channel,
+      RestClient.Builder builder,
       NotificationChannelSettings settings) {
     this.channel = channel;
-    client = builder.baseUrl(settings.getEndpoint().toString()).build();
-    bearerToken = settings.getBearerToken();
+    this.client = builder.clone().baseUrl(settings.getEndpoint().toString()).build();
+    this.bearerToken = settings.getBearerToken();
   }
+
   @Override
-  public NotificationChannel channel() { return channel; }
+  public NotificationChannel channel() {
+    return channel;
+  }
+
   @Override
   public void send(NotificationMessage message) {
-    logger.info("Отправка уведомления: channel={}, userId={}, eventId={}",
-        channel, message.userId(), message.eventId());
-    client.post().contentType(MediaType.APPLICATION_JSON)
+    logger.info(
+        "Отправка уведомления: channel={}, userId={}, eventId={}",
+        channel,
+        message.userId(),
+        message.eventId());
+
+    client
+        .post()
+        .contentType(MediaType.APPLICATION_JSON)
         .headers(headers -> applyHeaders(headers, message))
-        .body(Map.of("recipient", message.recipient(), "subject", message.subject(),
-            "text", message.text()))
-        .retrieve().toBodilessEntity();
+        .body(
+            Map.of(
+                "recipient", message.recipient(),
+                "subject", message.subject(),
+                "text", message.text()))
+        .retrieve()
+        .toBodilessEntity();
   }
+
   private void applyHeaders(HttpHeaders headers, NotificationMessage message) {
     headers.set("Idempotency-Key", message.eventId() + ":" + channel.name());
-    if (bearerToken != null && !bearerToken.isBlank()) { headers.setBearerAuth(bearerToken); }
+    if (bearerToken != null && !bearerToken.isBlank()) {
+      headers.setBearerAuth(bearerToken);
+    }
   }
 }
