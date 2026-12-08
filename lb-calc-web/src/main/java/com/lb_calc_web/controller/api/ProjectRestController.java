@@ -141,8 +141,7 @@ public class ProjectRestController {
       responseCode = "201",
       description = "Проект создан")
   @Operation(summary = "Создать проект")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
-      responseCode = "201", description = "Ресурс успешно создан.")
+  
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "404", ref = "#/components/responses/NotFound")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
@@ -273,8 +272,7 @@ public class ProjectRestController {
       responseCode = "201",
       description = "Конфигурация ALS добавлена в проект")
   @Operation(summary = "Добавить ALS в проект")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
-      responseCode = "201", description = "Ресурс успешно создан.")
+  
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
@@ -660,8 +658,7 @@ public class ProjectRestController {
       responseCode = "201",
       description = "Модуль LB добавлен в ALS")
   @Operation(summary = "Добавить LB в ALS проекта")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
-      responseCode = "201", description = "Ресурс успешно создан.")
+  
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
