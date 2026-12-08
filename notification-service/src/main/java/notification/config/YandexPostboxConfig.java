@@ -13,12 +13,15 @@ import software.amazon.awssdk.services.sesv2.SesV2Client;
 
 /** Создаёт отправителя Email через Yandex Cloud Postbox. */
 @Configuration
-@ConditionalOnExpression("'${app.notifications.channels.email.enabled:false}' == 'true' and '${app.notifications.channels.email.provider:http}' == 'yandex-postbox'")
+@ConditionalOnExpression(
+    "'${app.notifications.channels.email.enabled:false}' == 'true' "
+        + "and '${app.notifications.channels.email.provider:http}' == 'yandex-postbox'")
 public class YandexPostboxConfig {
 
   @Bean(destroyMethod = "close")
   public SesV2Client yandexPostboxClient(YandexPostboxProperties properties) {
-    requireValue(properties.getAccessKeyId(), "NOTIFICATION_EMAIL_YANDEX_POSTBOX_ACCESS_KEY_ID");
+    requireValue(properties.getAccessKeyId(),
+        "NOTIFICATION_EMAIL_YANDEX_POSTBOX_ACCESS_KEY_ID");
     requireValue(properties.getSecretAccessKey(),
         "NOTIFICATION_EMAIL_YANDEX_POSTBOX_SECRET_ACCESS_KEY");
 

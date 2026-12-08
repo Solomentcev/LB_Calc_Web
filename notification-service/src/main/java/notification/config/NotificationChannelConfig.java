@@ -15,7 +15,9 @@ import org.springframework.web.client.RestClient;
 public class NotificationChannelConfig {
 
   @Bean
-  @ConditionalOnExpression("'${app.notifications.channels.email.enabled:false}' == 'true' and '${app.notifications.channels.email.provider:http}' == 'http'")
+  @ConditionalOnExpression(
+      "'${app.notifications.channels.email.enabled:false}' == 'true' "
+          + "and '${app.notifications.channels.email.provider:http}' == 'http'")
   public NotificationSender emailSender(NotificationProperties properties,
       RestClient.Builder builder) {
     return createSender(NotificationChannel.EMAIL, properties, builder);
@@ -61,7 +63,8 @@ public class NotificationChannelConfig {
               && "yandex-postbox".equals(settings.getProvider())) {
             continue;
           }
-          if (settings.getEndpoint() == null || !settings.getEndpoint().isAbsolute()) {
+          if (settings.getEndpoint() == null
+              || !settings.getEndpoint().isAbsolute()) {
             throw new IllegalStateException(
                 "Канал " + channel + " включён, но endpoint не настроен или некорректен");
           }
@@ -84,7 +87,8 @@ public class NotificationChannelConfig {
   private NotificationSender createSender(NotificationChannel channel,
       NotificationProperties properties, RestClient.Builder builder) {
     NotificationChannelSettings settings = properties.getChannels().get(channel);
-    if (settings == null || settings.getEndpoint() == null || !settings.getEndpoint().isAbsolute()) {
+    if (settings == null || settings.getEndpoint() == null
+        || !settings.getEndpoint().isAbsolute()) {
       throw new IllegalStateException("Не задан корректный endpoint для канала " + channel);
     }
     return new HttpNotificationSender(channel, builder, settings);
