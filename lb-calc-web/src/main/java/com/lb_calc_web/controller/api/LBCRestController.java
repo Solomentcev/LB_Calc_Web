@@ -54,7 +54,8 @@ public class LBCRestController {
    */
   @GetMapping
   @Operation(summary = "Получить все LBC")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200", description = "Операция успешно выполнена.")
   public ResponseEntity<ApiResponse<List<LBCDTO>>> getAllLBC() {
     List<LBCDTO> modules = LBCDtoMapper.toDtoList(lbcService.findAll());
     return ResponseEntity.ok(ApiResponse.success(modules));
@@ -67,7 +68,8 @@ public class LBCRestController {
    */
   @GetMapping("/{id}")
   @Operation(summary = "Получить LBC по ID")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200", description = "Операция успешно выполнена.")
   public ResponseEntity<ApiResponse<LBCDTO>> getLBCById(
       @Parameter(description = "Идентификатор LBC") @PathVariable @Positive Long id) {
     return ResponseEntity.ok(
@@ -80,7 +82,8 @@ public class LBCRestController {
    */
   @GetMapping("/create")
   @Operation(summary = "Получить шаблон LBC")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200", description = "Операция успешно выполнена.")
   public ResponseEntity<ApiResponse<LBCDTO>> createLBC() {
     return ResponseEntity.ok(ApiResponse.success(LBCDtoMapper.toDto(lbcService.createLBC(), null)));
   }
@@ -95,7 +98,8 @@ public class LBCRestController {
       responseCode = "201",
       description = "Модуль LBC создан")
   @Operation(summary = "Создать LBC")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "Ресурс успешно создан.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "201", description = "Ресурс успешно создан.")
   public ResponseEntity<ApiResponse<LBCDTO>> saveLBC(@RequestBody @Valid LBCDTO dto) {
     dto.setId(0L);
     LBC domain = LBCDtoMapper.toDomain(dto, sizeBounds);
@@ -107,7 +111,8 @@ public class LBCRestController {
   /** Обновляет существующую конфигурацию LBC. */
   @PutMapping("/{id}")
   @Operation(summary = "Обновить LBC")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200", description = "Операция успешно выполнена.")
   public ResponseEntity<ApiResponse<LBCDTO>> updateLBC(
       @PathVariable @Positive Long id, @RequestBody @Valid LBCDTO dto) {
 
@@ -122,7 +127,8 @@ public class LBCRestController {
   @Operation(
       summary = "Удалить LBC",
       description = "Удаляет LBC, не связанный ни с одной конфигурацией ALS")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200", description = "Операция успешно выполнена.")
   public ResponseEntity<ApiResponse<Void>> deleteLBC(@PathVariable @Positive Long id) {
     lbcService.deleteLBC(id);
     return ResponseEntity.ok(ApiResponse.success("LBC удалён"));
