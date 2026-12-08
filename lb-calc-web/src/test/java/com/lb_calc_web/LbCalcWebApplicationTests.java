@@ -6,6 +6,16 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.lb_calc_web.controller.api.ALSRestController;
+import com.lb_calc_web.controller.api.AuthRestController;
+import com.lb_calc_web.controller.api.EmployeeRestController;
+import com.lb_calc_web.controller.api.EquipmentRestController;
+import com.lb_calc_web.controller.api.LBCRestController;
+import com.lb_calc_web.controller.api.LBRestController;
+import com.lb_calc_web.controller.api.LCRestController;
+import com.lb_calc_web.controller.api.ProjectRestController;
+import io.swagger.v3.oas.annotations.Operation;
+import java.lang.reflect.Method;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.Iterator;
 import java.util.List;
@@ -16,6 +26,11 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 
 /** Проверяет доступность приложения и ключевые контракты сгенерированной OpenAPI-спецификации. */
 @SpringBootTest
@@ -28,6 +43,44 @@ class LbCalcWebApplicationTests {
 
   @Test
   void contextLoads() {}
+
+  @Test
+  void everyRestOperation_shouldDeclareItsOwnOpenApiResponses() {
+    List<Class<?>> controllers =
+        List.of(
+            ALSRestController.class,
+            AuthRestController.class,
+            EmployeeRestController.class,
+            EquipmentRestController.class,
+            LBCRestController.class,
+            LBRestController.class,
+            LCRestController.class,
+            ProjectRestController.class);
+
+    for (Class<?> controller : controllers) {
+      for (Method method : controller.getDeclaredMethods()) {
+        boolean endpoint =
+            method.isAnnotationPresent(GetMapping.class)
+                || method.isAnnotationPresent(PostMapping.class)
+                || method.isAnnotationPresent(PutMapping.class)
+                || method.isAnnotationPresent(DeleteMapping.class)
+                || method.isAnnotationPresent(PatchMapping.class);
+        if (!endpoint) {
+          continue;
+        }
+
+        String operation = controller.getSimpleName() + "#" + method.getName();
+        assertTrue(
+            method.isAnnotationPresent(Operation.class),
+            operation + ": отсутствует собственная @Operation");
+        assertTrue(
+            method.getAnnotationsByType(
+                    io.swagger.v3.oas.annotations.responses.ApiResponse.class)
+                .length > 0,
+            operation + ": отсутствует собственная @ApiResponse");
+      }
+    }
+  }
 
   @Test
   void security_shouldReturnApiErrorEnvelopeForUnauthenticatedRequest() throws Exception {
