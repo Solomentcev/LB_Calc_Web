@@ -49,24 +49,24 @@
                 <div class="form-row">
                     <div class="col-md-2 form-group">
                         <label for="project-id">ID</label>
-                        <input id="project-id" type="number" class="form-control" th:field="*{id}" readonly aria-label="id">
+                        <input id="project-id" type="number" class="form-control" th:field="*{id}" readonly>
                     </div>
                     <div class="col-md-5 form-group">
                         <label for="project-name">Название проекта</label>
                         <input id="project-name" type="text" class="form-control"
-                               th:field="*{name}" required maxlength="255" aria-label="name">
+                               th:field="*{name}" required maxlength="255">
                     </div>
                     <div class="col-md-5 form-group">
                         <label for="project-company">Компания</label>
                         <input id="project-company" type="text" class="form-control"
-                               th:field="*{company}" required maxlength="255" aria-label="company">
+                               th:field="*{company}" required maxlength="255">
                     </div>
                 </div>
 
                 <div class="form-group mb-3">
                     <label for="project-description">Описание проекта</label>
                     <textarea id="project-description" class="form-control"
-                              rows="4" th:field="*{description}" readonly aria-label="description"></textarea>
+                              rows="4" th:field="*{description}" readonly></textarea>
                     <small class="form-text text-muted">
                         Описание формируется автоматически по составу проекта.
                     </small>
@@ -74,26 +74,26 @@
 
                 <div class="form-row project-editor__metadata mb-0">
                     <div class="col-md-3 form-group">
-                        <label for="field">Создал</label>
-                        <input id="field" type="text" class="form-control"
+                        <label for="project-created-by">Создал</label>
+                        <input id="project-created-by" type="text" class="form-control"
                                th:value="${project.createdBy != null
                                          ? project.createdBy.firstName + ' ' + project.createdBy.lastName
-                                         : ''}" readonly aria-label="field">
+                                         : ''}" readonly>
                     </div>
                     <div class="col-md-3 form-group">
                         <label for="createdAt">Дата создания</label>
-                        <input id="createdAt" type="text" class="form-control" th:field="*{createdAt}" readonly aria-label="createdAt">
+                        <input id="createdAt" type="text" class="form-control" th:field="*{createdAt}" readonly>
                     </div>
                     <div class="col-md-3 form-group">
-                        <label for="field">Изменил</label>
-                        <input id="field" type="text" class="form-control"
+                        <label for="project-updated-by">Изменил</label>
+                        <input id="project-updated-by" type="text" class="form-control"
                                th:value="${project.updatedBy != null
                                          ? project.updatedBy.firstName + ' ' + project.updatedBy.lastName
-                                         : ''}" readonly aria-label="field">
+                                         : ''}" readonly>
                     </div>
                     <div class="col-md-3 form-group">
                         <label for="updatedAt">Дата изменения</label>
-                        <input id="updatedAt" type="text" class="form-control" th:field="*{updatedAt}" readonly aria-label="updatedAt">
+                        <input id="updatedAt" type="text" class="form-control" th:field="*{updatedAt}" readonly>
                     </div>
                 </div>
             </div>
