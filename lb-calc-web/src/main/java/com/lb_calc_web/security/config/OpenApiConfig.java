@@ -290,6 +290,7 @@ public class OpenApiConfig {
             bounds.getDoorThicknessMin(),
             bounds.getDoorThicknessMax());
         setRange(schemas, dto, "countCells", bounds.getCountCellsMin(), bounds.getCountCellsMax());
+        setRange(schemas, dto, "heightCell", bounds.getHeightCellMin(), null);
         setRange(schemas, dto, "depthCell", bounds.getDepthCellMin(), bounds.getDepthCellMax());
       }
       setRange(schemas, "LBDTO", "widthCell", bounds.getWidthCellMin(), null);
