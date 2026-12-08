@@ -20,6 +20,13 @@ public class HttpNotificationSender implements NotificationSender {
   private final RestClient client;
   private final String bearerToken;
 
+  /**
+   * Создаёт отправитель для указанного канала.
+   *
+   * @param channel канал доставки
+   * @param builder построитель HTTP-клиента
+   * @param settings настройки канала
+   */
   public HttpNotificationSender(
       NotificationChannel channel,
       RestClient.Builder builder,
