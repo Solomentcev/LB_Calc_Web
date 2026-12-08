@@ -50,7 +50,7 @@ public class AuthRestController {
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "400", ref = "#/components/responses/BadRequest")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
-      responseCode = "401", ref = "#/components/responses/Unauthorized")
+      responseCode = "401", ref = "#/components/responses/InvalidCredentials")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "415", ref = "#/components/responses/UnsupportedMediaType")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
@@ -112,7 +112,7 @@ public class AuthRestController {
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "400", ref = "#/components/responses/BadRequest")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
-      responseCode = "401", ref = "#/components/responses/Unauthorized")
+      responseCode = "401", ref = "#/components/responses/InvalidRefreshToken")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
