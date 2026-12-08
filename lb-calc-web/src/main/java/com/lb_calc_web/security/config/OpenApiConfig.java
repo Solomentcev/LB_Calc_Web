@@ -17,6 +17,8 @@ import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.media.StringSchema;
 import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
+import com.lb_calc_web.domain.configuration.SizeBounds;
+import java.math.BigDecimal;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
 import java.lang.reflect.WildcardType;
@@ -251,6 +253,56 @@ public class OpenApiConfig {
    * Формирует отдельную схему ApiResponse для каждой операции по фактическому generic-типу,
    * объявленному в сигнатуре метода контроллера.
    */
+  @Bean
+  public OpenApiCustomizer geometryBoundsSchemas(SizeBounds bounds) {
+    return openApi -> {
+      if (openApi.getComponents() == null || openApi.getComponents().getSchemas() == null) {
+        return;
+      }
+      Map<String, Schema> schemas = openApi.getComponents().getSchemas();
+      setRange(schemas, "ALSDTO", "height", bounds.getHeightMin(), bounds.getHeightMax());
+      setRange(schemas, "ALSDTO", "depth", bounds.getDepthMin(), bounds.getDepthMax());
+      setRange(schemas, "ALSDTO", "upperFrame", bounds.getUpperFrameMin(), bounds.getUpperFrameMax());
+      setRange(schemas, "ALSDTO", "bottomFrame", bounds.getBottomFrameMin(), bounds.getBottomFrameMax());
+
+      for (String dto : List.of("LBDTO", "LBCDTO")) {
+        setRange(schemas, dto, "height", bounds.getHeightMin(), bounds.getHeightMax());
+        setRange(schemas, dto, "width", bounds.getWidthMin(), bounds.getWidthMax());
+        setRange(schemas, dto, "depth", bounds.getDepthMin(), bounds.getDepthMax());
+        setRange(schemas, dto, "upperFrame", bounds.getUpperFrameMin(), bounds.getUpperFrameMax());
+        setRange(schemas, dto, "bottomFrame", bounds.getBottomFrameMin(), bounds.getBottomFrameMax());
+        setRange(schemas, dto, "doorThickness", bounds.getDoorThicknessMin(), bounds.getDoorThicknessMax());
+        setRange(schemas, dto, "countCells", bounds.getCountCellsMin(), bounds.getCountCellsMax());
+        setRange(schemas, dto, "depthCell", bounds.getDepthCellMin(), bounds.getDepthCellMax());
+      }
+      setRange(schemas, "LBDTO", "widthCell", bounds.getWidthCellMin(), null);
+      setRange(schemas, "LBCDTO", "widthCell", bounds.getLbcStorageCellMinWidth(), null);
+      setRange(schemas, "LCDTO", "height", bounds.getHeightLcMin(), bounds.getHeightMax());
+      setRange(schemas, "LCDTO", "depth", bounds.getDepthMin(), bounds.getDepthMax());
+      setRange(schemas, "LCDTO", "upperFrame", bounds.getUpperFrameMin(), bounds.getUpperFrameMax());
+      setRange(schemas, "LCDTO", "bottomFrame", bounds.getBottomFrameMin(), bounds.getBottomFrameMax());
+    };
+  }
+
+  private static void setRange(
+      Map<String, Schema> schemas, String dtoName, String field, Integer min, Integer max) {
+    Schema dto = schemas.get(dtoName);
+    if (dto == null || dto.getProperties() == null) {
+      return;
+    }
+    Object value = dto.getProperties().get(field);
+    if (!(value instanceof Schema)) {
+      return;
+    }
+    Schema property = (Schema) value;
+    if (min != null) {
+      property.setMinimum(BigDecimal.valueOf(min));
+    }
+    if (max != null) {
+      property.setMaximum(BigDecimal.valueOf(max));
+    }
+  }
+
   @Bean
   public OperationCustomizer typedSuccessResponseSchemas() {
     return (operation, handlerMethod) -> {
