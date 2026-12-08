@@ -47,6 +47,18 @@ public class AuthRestController {
       description = "Проверяет учётные данные и возвращает access- и refresh-токены.")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "400", ref = "#/components/responses/BadRequest")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "401", ref = "#/components/responses/Unauthorized")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "415", ref = "#/components/responses/UnsupportedMediaType")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "406", ref = "#/components/responses/NotAcceptable")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "500", ref = "#/components/responses/InternalServerError")
   @PostMapping("/login")
   public ResponseEntity<ApiResponse<JwtResponse>> login(
       @RequestBody @Valid LoginRequest loginRequest) throws AuthException {
@@ -64,6 +76,18 @@ public class AuthRestController {
       description = "Создаёт учётную запись с ролью по умолчанию.")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "201", description = "Ресурс успешно создан.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "400", ref = "#/components/responses/BadRequest")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "409", ref = "#/components/responses/Conflict")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "415", ref = "#/components/responses/UnsupportedMediaType")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "406", ref = "#/components/responses/NotAcceptable")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "500", ref = "#/components/responses/InternalServerError")
   @PostMapping("/registration")
   public ResponseEntity<ApiResponse<EmployeeDTO>> registration(
       @RequestBody @Valid RegistrationDTO registrationDTO) {
@@ -86,6 +110,16 @@ public class AuthRestController {
       description = "Выдаёт новую пару токенов по обязательному заголовку Refresh-Token.")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "400", ref = "#/components/responses/BadRequest")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "401", ref = "#/components/responses/Unauthorized")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "406", ref = "#/components/responses/NotAcceptable")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "500", ref = "#/components/responses/InternalServerError")
   @PostMapping("/refresh")
   public ResponseEntity<ApiResponse<JwtResponse>> refresh(
       @Parameter(
@@ -109,6 +143,12 @@ public class AuthRestController {
   @Operation(summary = "Выйти из системы", description = "Очищает клиентские cookie с токенами.")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "406", ref = "#/components/responses/NotAcceptable")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "500", ref = "#/components/responses/InternalServerError")
   @PostMapping("/logout")
   public ResponseEntity<ApiResponse<Void>> logout(HttpServletResponse response) {
     jwtService.clearTokenCookies(response);
