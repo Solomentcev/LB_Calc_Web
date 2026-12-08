@@ -185,12 +185,6 @@ public class OpenApiConfig {
                       .readOperationsMap()
                       .forEach(
                           (method, operation) -> {
-                            for (String status :
-                                List.of(
-                                    "400", "401", "403", "404", "405",
-                                    "406", "409", "415", "500")) {
-                              operation.getResponses().remove(status);
-                            }
                             addRequestExample(path, method.name(), operation);
                             documentEquipmentCatalogRequest(path, method.name(), operation);
                             documentOperationDescription(path, method.name(), operation);
@@ -236,14 +230,16 @@ public class OpenApiConfig {
                             for (String status :
                                 applicableErrors(
                                     path, method.name(), operation.getRequestBody() != null)) {
-                              operation
-                                  .getResponses()
-                                  .addApiResponse(
-                                      status,
-                                      new ApiResponse()
-                                          .$ref(
-                                              "#/components/responses/"
-                                                  + responseName(status, path)));
+                              if (!operation.getResponses().containsKey(status)) {
+                                operation
+                                    .getResponses()
+                                    .addApiResponse(
+                                        status,
+                                        new ApiResponse()
+                                            .$ref(
+                                                "#/components/responses/"
+                                                    + responseName(status, path)));
+                              }
                             }
                           }));
       // Удаляем generic-схему, в которой тип data зависит от первого обработанного DTO.
