@@ -17,6 +17,7 @@ import com.lb_calc_web.controller.api.LCRestController;
 import com.lb_calc_web.controller.api.ProjectRestController;
 import io.swagger.v3.oas.annotations.Operation;
 import java.lang.reflect.Method;
+import java.util.Arrays;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
@@ -73,11 +74,15 @@ class LbCalcWebApplicationTests {
         assertTrue(
             method.isAnnotationPresent(Operation.class),
             operation + ": отсутствует собственная @Operation");
-        assertTrue(
+        var responses =
             method.getAnnotationsByType(
-                    io.swagger.v3.oas.annotations.responses.ApiResponse.class)
-                .length > 0,
-            operation + ": отсутствует собственная @ApiResponse");
+                io.swagger.v3.oas.annotations.responses.ApiResponse.class);
+        assertTrue(
+            Arrays.stream(responses).anyMatch(response -> response.responseCode().startsWith("2")),
+            operation + ": отсутствует собственный успешный @ApiResponse");
+        assertTrue(
+            Arrays.stream(responses).anyMatch(response -> !response.responseCode().startsWith("2")),
+            operation + ": отсутствуют собственные ответы ошибок @ApiResponse");
       }
     }
   }
