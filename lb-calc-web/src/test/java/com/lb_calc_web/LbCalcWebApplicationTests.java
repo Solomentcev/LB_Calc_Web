@@ -595,7 +595,8 @@ class LbCalcWebApplicationTests {
                 .value(org.hamcrest.Matchers.containsString("Тело запроса не передаётся")))
         .andExpect(
             jsonPath(
-                "$.paths['/api/v1/projects/{projectId}/als/{alsId}/replace-lc'].post.responses['404']")
+                "$.paths['/api/v1/projects/{projectId}/als/{alsId}/replace-lc']"
+                    + ".post.responses['404']")
                 .exists());
   }
 
