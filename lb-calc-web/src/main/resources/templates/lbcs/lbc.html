@@ -34,7 +34,14 @@
         <input type="hidden" th:field="*{id}">
         <input type="hidden" th:field="*{name}">
 
-        <button type="submit" hidden formnovalidate data-form-refresh th:formaction="${pageContext == 'CATALOG'} ? @{/lbcs/refresh} : (${pageContext == 'ALS_CATALOG'} ? @{/alss/{alsId}/lbcs/{lbcId}/refresh(alsId=${als.id},lbcId=${lbc.id})} : @{/projects/{projectId}/alss/{alsId}/lbcs/{lbcId}/refresh(projectId=${projectId},alsId=${alsId},lbcId=${lbcId})})"></button>
+        <button type="submit" hidden formnovalidate data-form-refresh
+                th:if="${pageContext == 'CATALOG'}" th:formaction="@{/lbcs/refresh}"></button>
+        <button type="submit" hidden formnovalidate data-form-refresh
+                th:if="${pageContext == 'ALS_CATALOG'}"
+                th:formaction="@{/alss/{alsId}/lbcs/{lbcId}/refresh(alsId=${als.id},lbcId=${lbc.id})}"></button>
+        <button type="submit" hidden formnovalidate data-form-refresh
+                th:if="${pageContext == 'PROJECT'}"
+                th:formaction="@{/projects/{projectId}/alss/{alsId}/lbcs/{lbcId}/refresh(projectId=${projectId},alsId=${alsId},lbcId=${lbcId})}"></button>
 <div th:if="${errors != null}" class="alert alert-danger" role="alert">
             <div th:each="error : ${errors}" th:text="${error}">Ошибка</div>
         </div>
