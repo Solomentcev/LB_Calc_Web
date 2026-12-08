@@ -144,6 +144,8 @@ public class ProjectRestController {
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "201", description = "Ресурс успешно создан.")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "404", ref = "#/components/responses/NotFound")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "400", ref = "#/components/responses/BadRequest")
