@@ -3,6 +3,8 @@ package com.lb_calc_web.dto;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
+import jakarta.validation.groups.ConvertGroup;
+import jakarta.validation.groups.Default;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
@@ -102,6 +104,7 @@ public class LCDTO {
 
   /** Выбранные модели с названиями и характеристиками для отображения в форме. */
   @Valid
+  @ConvertGroup(from = Default.class, to = EquipmentDTO.Selection.class)
   @Schema(description = "Выбранные модели физического оборудования и их количество.")
   private List<EquipmentDTO> selectedEquipment = new ArrayList<>();
 
