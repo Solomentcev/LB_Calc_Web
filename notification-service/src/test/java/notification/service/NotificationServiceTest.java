@@ -1,64 +1,46 @@
 package notification.service;
-
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.verify;
-
-import java.util.stream.Stream;
+import static org.mockito.Mockito.verifyNoInteractions;
+import java.util.List;
+import notification.channel.NotificationChannel;
+import notification.channel.NotificationMessage;
+import notification.config.NotificationProperties;
 import notification.event.UserEvent;
 import notification.event.UserEventType;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
-
-/** Проверяет выбор уведомления для каждого типа события пользователя. */
-@ExtendWith(MockitoExtension.class)
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+/** Проверяет выбор каналов и адресов получателей. */
 class NotificationServiceTest {
-
-  private static final String EMAIL = "user@example.com";
-
-  @Mock private EmailNotificationService emailNotificationService;
-
-  @InjectMocks private NotificationService notificationService;
-
-  @ParameterizedTest
-  @MethodSource("notificationCases")
-  void process_shouldSendExpectedNotification(
-      UserEventType eventType, String expectedSubject, String expectedMessage) {
-    UserEvent event = new UserEvent(eventType, 42L, EMAIL);
-
-    notificationService.process(event);
-
-    verify(emailNotificationService).send(EMAIL, expectedSubject, expectedMessage);
+  @Test
+  void process_shouldDispatchEmail() {
+    NotificationProperties properties = new NotificationProperties();
+    properties.setEnabledChannels(List.of(NotificationChannel.EMAIL));
+    NotificationDispatcher dispatcher = org.mockito.Mockito.mock(NotificationDispatcher.class);
+    NotificationService service = new NotificationService(new NotificationTemplateService(),
+        dispatcher, properties);
+    UserEvent event = new UserEvent(UserEventType.USER_REGISTERED, 7L, "user@example.com");
+    service.process(event);
+    ArgumentCaptor<NotificationMessage> captor = ArgumentCaptor.forClass(NotificationMessage.class);
+    verify(dispatcher).dispatch(captor.capture());
+    assertEquals(NotificationChannel.EMAIL, captor.getValue().channel());
+    assertEquals("user@example.com", captor.getValue().recipient());
+    assertEquals(event.getEventId(), captor.getValue().eventId());
   }
-
-  private static Stream<Arguments> notificationCases() {
-    return Stream.of(
-        Arguments.of(
-            UserEventType.USER_REGISTERED, "Регистрация", "Вы успешно зарегистрировались."),
-        Arguments.of(
-            UserEventType.USER_LOGGED_IN, "Вход в систему", "Выполнен вход в вашу учетную запись."),
-        Arguments.of(
-            UserEventType.USER_LOGGED_OUT,
-            "Выход из системы",
-            "Выполнен выход из вашей учетной записи."),
-        Arguments.of(
-            UserEventType.PASSWORD_CHANGED,
-            "Пароль изменён",
-            "Пароль вашей учетной записи был изменён."),
-        Arguments.of(
-            UserEventType.PASSWORD_RESET_REQUESTED,
-            "Сброс пароля",
-            "Получен запрос на сброс пароля."),
-        Arguments.of(
-            UserEventType.EMPLOYEE_CREATED,
-            "Создана учетная запись",
-            "Для вас была создана учетная запись сотрудника."),
-        Arguments.of(
-            UserEventType.EMPLOYEE_UPDATED,
-            "Изменение данных",
-            "Данные вашей учетной записи сотрудника были изменены."));
+  @Test
+  void process_shouldSkipMissingChannelRecipient() {
+    NotificationProperties properties = new NotificationProperties();
+    properties.setEnabledChannels(List.of(NotificationChannel.TELEGRAM));
+    NotificationDispatcher dispatcher = org.mockito.Mockito.mock(NotificationDispatcher.class);
+    new NotificationService(new NotificationTemplateService(), dispatcher, properties)
+        .process(new UserEvent(UserEventType.USER_REGISTERED, 7L, "user@example.com"));
+    verifyNoInteractions(dispatcher);
+  }
+  @Test
+  void process_shouldSkipWhenNoChannelsEnabled() {
+    NotificationDispatcher dispatcher = org.mockito.Mockito.mock(NotificationDispatcher.class);
+    new NotificationService(new NotificationTemplateService(), dispatcher, new NotificationProperties())
+        .process(new UserEvent(UserEventType.USER_REGISTERED, 7L, "user@example.com"));
+    verifyNoInteractions(dispatcher);
   }
 }

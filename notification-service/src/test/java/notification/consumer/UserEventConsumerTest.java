@@ -1,30 +1,24 @@
 package notification.consumer;
-
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.verify;
-
 import notification.event.UserEvent;
 import notification.event.UserEventType;
 import notification.service.NotificationService;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
-
-/** Проверяет передачу Kafka-событий в сервис уведомлений. */
-@ExtendWith(MockitoExtension.class)
+/** Проверяет валидацию и передачу Kafka-событий. */
 class UserEventConsumerTest {
-
-  @Mock private NotificationService notificationService;
-
-  @InjectMocks private UserEventConsumer userEventConsumer;
-
   @Test
-  void consume_shouldDelegateEventToNotificationService() {
+  void consume_shouldDelegateValidEvent() {
+    NotificationService service = org.mockito.Mockito.mock(NotificationService.class);
+    UserEventConsumer consumer = new UserEventConsumer(service);
     UserEvent event = new UserEvent(UserEventType.USER_REGISTERED, 42L, "user@example.com");
-
-    userEventConsumer.consume(event);
-
-    verify(notificationService).process(event);
+    consumer.consume(event);
+    verify(service).process(event);
+  }
+  @Test
+  void consume_shouldRejectNullEvent() {
+    UserEventConsumer consumer = new UserEventConsumer(
+        org.mockito.Mockito.mock(NotificationService.class));
+    assertThrows(IllegalArgumentException.class, () -> consumer.consume(null));
   }
 }

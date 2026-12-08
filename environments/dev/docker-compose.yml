@@ -18,7 +18,6 @@ services:
       interval: 5s
       timeout: 5s
       retries: 20
-
   kafka:
     image: apache/kafka:4.0.0
     container_name: lb-calc-dev-kafka
@@ -48,7 +47,6 @@ services:
       timeout: 10s
       retries: 20
       start_period: 30s
-
   lb-calc-web:
     build:
       context: ../..
@@ -72,11 +70,8 @@ services:
     ports:
       - "${WEB_PORT}:8081"
     depends_on:
-      mysql:
-        condition: service_healthy
-      kafka:
-        condition: service_healthy
-
+      mysql: {condition: service_healthy}
+      kafka: {condition: service_healthy}
   notification-service:
     build:
       context: ../..
@@ -90,12 +85,23 @@ services:
       KAFKA_BOOTSTRAP_SERVERS: "kafka:9092"
       KAFKA_TOPIC_USER_EVENTS: ${KAFKA_TOPIC_USER_EVENTS}
       KAFKA_TOPIC_USER_EVENTS_PARTITIONS: ${KAFKA_TOPIC_USER_EVENTS_PARTITIONS:-3}
+      NOTIFICATION_CHANNELS: ${NOTIFICATION_CHANNELS:-}
+      NOTIFICATION_EMAIL_ENABLED: ${NOTIFICATION_EMAIL_ENABLED:-false}
+      NOTIFICATION_EMAIL_ENDPOINT: ${NOTIFICATION_EMAIL_ENDPOINT:-}
+      NOTIFICATION_EMAIL_TOKEN: ${NOTIFICATION_EMAIL_TOKEN:-}
+      NOTIFICATION_SMS_ENABLED: ${NOTIFICATION_SMS_ENABLED:-false}
+      NOTIFICATION_SMS_ENDPOINT: ${NOTIFICATION_SMS_ENDPOINT:-}
+      NOTIFICATION_SMS_TOKEN: ${NOTIFICATION_SMS_TOKEN:-}
+      NOTIFICATION_TELEGRAM_ENABLED: ${NOTIFICATION_TELEGRAM_ENABLED:-false}
+      NOTIFICATION_TELEGRAM_ENDPOINT: ${NOTIFICATION_TELEGRAM_ENDPOINT:-}
+      NOTIFICATION_TELEGRAM_TOKEN: ${NOTIFICATION_TELEGRAM_TOKEN:-}
+      NOTIFICATION_MAX_ENABLED: ${NOTIFICATION_MAX_ENABLED:-false}
+      NOTIFICATION_MAX_ENDPOINT: ${NOTIFICATION_MAX_ENDPOINT:-}
+      NOTIFICATION_MAX_TOKEN: ${NOTIFICATION_MAX_TOKEN:-}
     ports:
       - "${NOTIFICATION_PORT}:8082"
     depends_on:
-      kafka:
-        condition: service_healthy
-
+      kafka: {condition: service_healthy}
 volumes:
   dev_mysql_data:
     name: dev_mysql_data
