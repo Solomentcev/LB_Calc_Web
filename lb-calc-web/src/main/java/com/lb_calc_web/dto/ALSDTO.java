@@ -288,6 +288,80 @@ public class ALSDTO {
     return (lc == null) != (lbc == null);
   }
 
+  /** Проверяет соответствие физического порядка фактическому составу модулей ALS. */
+  @AssertTrue(message = "Физический порядок должен содержать каждый LB и ровно один управляющий модуль")
+  @JsonIgnore
+  @Schema(hidden = true)
+  public boolean isModuleOrderValid() {
+    if ((lc == null) == (lbc == null)) {
+      return true;
+    }
+
+    if (lc != null && lbList.isEmpty()) {
+      return false;
+    }
+
+    if (moduleOrder == null) {
+      return !(lbList.size() == 1 && "CENTER".equals(positionControlModule));
+    }
+
+    boolean[] usedLbIndexes = new boolean[lbList.size()];
+    int controlIndex = -1;
+
+    for (ALSModuleOrderDTO item : moduleOrder) {
+      if (item == null || item.getType() == null || item.getIndex() == null) {
+        return false;
+      }
+
+      switch (item.getType()) {
+        case "LB" -> {
+          int index = item.getIndex();
+          if (index < 0 || index >= usedLbIndexes.length || usedLbIndexes[index]) {
+            return false;
+          }
+          usedLbIndexes[index] = true;
+        }
+        case "LC" -> {
+          if (controlIndex >= 0 || item.getIndex() != 0 || lc == null) {
+            return false;
+          }
+          controlIndex = moduleOrder.indexOf(item);
+        }
+        case "LBC" -> {
+          if (controlIndex >= 0 || item.getIndex() != 0 || lbc == null) {
+            return false;
+          }
+          controlIndex = moduleOrder.indexOf(item);
+        }
+        default -> {
+          return false;
+        }
+      }
+    }
+
+    if (controlIndex < 0) {
+      return false;
+    }
+    for (boolean used : usedLbIndexes) {
+      if (!used) {
+        return false;
+      }
+    }
+
+    int rightCount = moduleOrder.size() - controlIndex - 1;
+    if (controlIndex > 0 && rightCount > 0 && Math.abs(controlIndex - rightCount) > 1) {
+      return false;
+    }
+
+    String expectedPosition =
+        moduleOrder.size() == 1
+            ? "CENTER"
+            : controlIndex == 0
+                ? "LEFT"
+                : controlIndex == moduleOrder.size() - 1 ? "RIGHT" : "CENTER";
+    return positionControlModule == null || positionControlModule.equals(expectedPosition);
+  }
+
   public FunctionalConfigurationDTO getFunctionalConfiguration() {
     return functionalConfiguration;
   }

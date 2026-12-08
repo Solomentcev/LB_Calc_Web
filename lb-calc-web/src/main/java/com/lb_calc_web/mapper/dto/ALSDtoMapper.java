@@ -104,21 +104,15 @@ public final class ALSDtoMapper {
             ? restoreLegacyOrder(dto, bounds)
             : restoreExplicitOrder(dto, bounds);
 
-    ALS domain;
-    try {
-      domain =
-          new ALS(
-              dto.getHeight(),
-              dto.getDepth(),
-              dto.getUpperFrame(),
-              dto.getBottomFrame(),
-              com.lb_calc_web.domain.attributes.Colors.valueOf(dto.getColorBody()),
-              com.lb_calc_web.domain.attributes.Colors.valueOf(dto.getColorDoor()),
-              modules);
-    } catch (IllegalStateException exception) {
-      throw new IllegalArgumentException(
-          "Некорректная структура ALS: " + exception.getMessage(), exception);
-    }
+    ALS domain =
+        new ALS(
+            dto.getHeight(),
+            dto.getDepth(),
+            dto.getUpperFrame(),
+            dto.getBottomFrame(),
+            com.lb_calc_web.domain.attributes.Colors.valueOf(dto.getColorBody()),
+            com.lb_calc_web.domain.attributes.Colors.valueOf(dto.getColorDoor()),
+            modules);
     domain.setId(dto.getId() == null || dto.getId() <= 0 ? null : dto.getId());
 
     if (dto.getFunctionalConfiguration() != null) {
@@ -132,13 +126,6 @@ public final class ALSDtoMapper {
               functional.getPrinter() == null ? current.getPrinter() : functional.getPrinter()));
     }
 
-    if (dto.getModuleOrder() != null
-        && dto.getPositionControlModule() != null
-        && !dto.getPositionControlModule().isBlank()
-        && !domain.getPositionControlModule().name().equals(dto.getPositionControlModule())) {
-      throw new IllegalArgumentException(
-          "positionControlModule не соответствует физическому порядку moduleOrder");
-    }
     return domain;
   }
 
@@ -146,9 +133,6 @@ public final class ALSDtoMapper {
     List<LBDTO> lbDtos = dto.getLbList() == null ? List.of() : dto.getLbList();
     List<Module> modules = new ArrayList<>();
     for (LBDTO lbDto : lbDtos) {
-      if (lbDto == null) {
-        throw new IllegalArgumentException("Список LB содержит пустой элемент");
-      }
       modules.add(LBDtoMapper.toDomain(lbDto, bounds));
     }
 
@@ -160,55 +144,17 @@ public final class ALSDtoMapper {
   }
 
   private static List<Module> restoreExplicitOrder(ALSDTO dto, SizeBounds bounds) {
-    List<LBDTO> lbDtos = dto.getLbList() == null ? List.of() : dto.getLbList();
-    boolean[] usedLbIndexes = new boolean[lbDtos.size()];
-    boolean controlModuleUsed = false;
+    List<LBDTO> lbDtos = dto.getLbList();
     List<Module> modules = new ArrayList<>();
 
     for (ALSModuleOrderDTO item : dto.getModuleOrder()) {
-      if (item == null || item.getType() == null || item.getIndex() < 0) {
-        throw new IllegalArgumentException("moduleOrder содержит некорректную ссылку на модуль");
-      }
       switch (item.getType()) {
-        case "LB" -> {
-          int index = item.getIndex();
-          if (index >= lbDtos.size() || usedLbIndexes[index]) {
-            throw new IllegalArgumentException(
-                "moduleOrder содержит недопустимый или повторный индекс LB");
-          }
-          LBDTO lbDto = lbDtos.get(index);
-          if (lbDto == null) {
-            throw new IllegalArgumentException("Список LB содержит пустой элемент");
-          }
-          usedLbIndexes[index] = true;
-          modules.add(LBDtoMapper.toDomain(lbDto, bounds));
+        case "LB" -> modules.add(LBDtoMapper.toDomain(lbDtos.get(item.getIndex()), bounds));
+        case "LC" -> modules.add(LCDtoMapper.toDomain(dto.getLC(), bounds));
+        case "LBC" -> modules.add(LBCDtoMapper.toDomain(dto.getLBC(), bounds));
+        default -> {
+          // Допустимые типы и ссылки проверяются Bean Validation до вызова маппера.
         }
-        case "LC" -> {
-          if (item.getIndex() != 0 || dto.getLC() == null || controlModuleUsed) {
-            throw new IllegalArgumentException("moduleOrder содержит недопустимую ссылку на LC");
-          }
-          controlModuleUsed = true;
-          modules.add(LCDtoMapper.toDomain(dto.getLC(), bounds));
-        }
-        case "LBC" -> {
-          if (item.getIndex() != 0 || dto.getLBC() == null || controlModuleUsed) {
-            throw new IllegalArgumentException("moduleOrder содержит недопустимую ссылку на LBC");
-          }
-          controlModuleUsed = true;
-          modules.add(LBCDtoMapper.toDomain(dto.getLBC(), bounds));
-        }
-        default ->
-            throw new IllegalArgumentException(
-                "Неизвестный тип модуля в moduleOrder: " + item.getType());
-      }
-    }
-
-    if (!controlModuleUsed) {
-      throw new IllegalArgumentException("moduleOrder не содержит управляющий модуль");
-    }
-    for (boolean used : usedLbIndexes) {
-      if (!used) {
-        throw new IllegalArgumentException("moduleOrder не содержит ссылку на каждый LB из lbList");
       }
     }
     return modules;
@@ -219,30 +165,18 @@ public final class ALSDtoMapper {
     List<Module> modules = new ArrayList<>(storageModules);
     PositionControlModule controlPosition =
         PositionControlModule.valueOf(
-            position == null || position.isBlank()
+            position == null
                 ? (modules.size() == 1
                     ? PositionControlModule.LEFT.name()
                     : PositionControlModule.CENTER.name())
                 : position);
 
-    int index;
-    switch (controlPosition) {
-      case LEFT:
-        index = 0;
-        break;
-      case RIGHT:
-        index = modules.size();
-        break;
-      case CENTER:
-        if (modules.size() == 1) {
-          throw new IllegalArgumentException("Положение CENTER недопустимо для ALS с одним LB");
-        }
-        index = modules.size() / 2;
-        break;
-      default:
-        throw new IllegalArgumentException(
-            "Неизвестное положение управляющего модуля: " + controlPosition);
-    }
+    int index =
+        switch (controlPosition) {
+          case LEFT -> 0;
+          case RIGHT -> modules.size();
+          case CENTER -> modules.size() / 2;
+        };
     modules.add(index, controlModule);
     return modules;
   }

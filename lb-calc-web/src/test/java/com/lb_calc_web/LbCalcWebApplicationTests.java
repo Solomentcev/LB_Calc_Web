@@ -312,6 +312,9 @@ class LbCalcWebApplicationTests {
         !schemas.path("ALSDTO").path("properties").has("controlModuleSpecifiedExactlyOnce"),
         "Внутренний валидатор управляющего модуля не должен попадать в схему ALSDTO");
     assertTrue(
+        !schemas.path("ALSDTO").path("properties").has("moduleOrderValid"),
+        "Внутренняя проверка физического порядка не должна попадать в схему ALSDTO");
+    assertTrue(
         !schemas.path("RegistrationDTO").path("properties").has("passwordConfirmationValid"),
         "Внутренний валидатор паролей не должен попадать в схему RegistrationDTO");
     assertTrue(

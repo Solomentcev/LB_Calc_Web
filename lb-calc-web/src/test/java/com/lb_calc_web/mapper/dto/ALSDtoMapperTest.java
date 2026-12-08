@@ -1,7 +1,7 @@
 package com.lb_calc_web.mapper.dto;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.lb_calc_web.TestDataFactory;
 import com.lb_calc_web.domain.attributes.PositionControlModule;
@@ -10,6 +10,9 @@ import com.lb_calc_web.domain.model.LB;
 import com.lb_calc_web.dto.ALSDTO;
 import com.lb_calc_web.dto.ALSModuleOrderDTO;
 import java.util.List;
+import jakarta.validation.Validation;
+import jakarta.validation.Validator;
+import jakarta.validation.ValidatorFactory;
 import org.junit.jupiter.api.Test;
 
 class ALSDtoMapperTest {
@@ -130,7 +133,7 @@ class ALSDtoMapperTest {
             new ALSModuleOrderDTO("LC", 0),
             new ALSModuleOrderDTO("LB", 0)));
 
-    assertThrows(IllegalArgumentException.class, () -> TestDataFactory.restoreALS(dto));
+    assertTrue(hasModuleOrderValidationError(dto));
   }
 
   @Test
@@ -138,7 +141,7 @@ class ALSDtoMapperTest {
     ALSDTO dto = TestDataFactory.validALSDTO(4L);
     dto.setModuleOrder(List.of(new ALSModuleOrderDTO("LB", 0), new ALSModuleOrderDTO("LC", 0)));
 
-    assertThrows(IllegalArgumentException.class, () -> TestDataFactory.restoreALS(dto));
+    assertTrue(hasModuleOrderValidationError(dto));
   }
 
   @Test
@@ -163,7 +166,7 @@ class ALSDtoMapperTest {
     dto.setModuleOrder(null);
     dto.setPositionControlModule(null);
 
-    assertThrows(IllegalArgumentException.class, () -> TestDataFactory.restoreALS(dto));
+    assertTrue(hasModuleOrderValidationError(dto));
   }
 
 }

@@ -106,6 +106,30 @@ class RestDtoValidationTest {
   }
 
   @Test
+  void als_shouldValidateModuleOrderReferencesBeforeMapping() {
+    ALSDTO dto = com.lb_calc_web.TestDataFactory.validALSDTO(31L);
+    dto.setModuleOrder(
+        List.of(
+            new ALSModuleOrderDTO("LB", 0),
+            new ALSModuleOrderDTO("LC", 0),
+            new ALSModuleOrderDTO("LB", 0)));
+
+    assertTrue(
+        validator.validate(dto).stream()
+            .anyMatch(error -> error.getPropertyPath().toString().equals("moduleOrderValid")));
+  }
+
+  @Test
+  void als_shouldRejectControlModuleWithoutRequiredStorageModule() {
+    ALSDTO dto = new ALSDTO();
+    dto.setLC(new LCDTO());
+
+    assertTrue(
+        validator.validate(dto).stream()
+            .anyMatch(error -> error.getPropertyPath().toString().equals("moduleOrderValid")));
+  }
+
+  @Test
   void als_shouldRejectNonPositiveGeometry() {
     ALSDTO dto = new ALSDTO();
     dto.setHeight(0);
