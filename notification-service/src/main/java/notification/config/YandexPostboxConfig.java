@@ -18,6 +18,7 @@ import software.amazon.awssdk.services.sesv2.SesV2Client;
         + "and '${app.notifications.channels.email.provider:http}' == 'yandex-postbox'")
 public class YandexPostboxConfig {
 
+  /** Создаёт AWS SESv2-клиент для доступа к Yandex Cloud Postbox. */
   @Bean(destroyMethod = "close")
   public SesV2Client yandexPostboxClient(YandexPostboxProperties properties) {
     requireValue(properties.getAccessKeyId(),
@@ -34,6 +35,7 @@ public class YandexPostboxConfig {
         .build();
   }
 
+  /** Создаёт отправитель электронной почты через Postbox. */
   @Bean
   public NotificationSender yandexPostboxSender(SesV2Client client,
       YandexPostboxProperties properties) {
