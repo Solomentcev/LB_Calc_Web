@@ -128,8 +128,7 @@ public class LCRestController {
   @Operation(
       summary = "Создать LC",
       description = "Проверяет и создаёт конфигурацию модуля управления LC")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
-      responseCode = "201", description = "Ресурс успешно создан.")
+  
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "404", ref = "#/components/responses/NotFound")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
