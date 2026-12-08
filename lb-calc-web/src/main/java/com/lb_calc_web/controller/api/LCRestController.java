@@ -57,7 +57,8 @@ public class LCRestController {
   @Operation(
       summary = "Получить все LC",
       description = "Возвращает список всех модулей управления LC")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200", description = "Операция успешно выполнена.")
   public ResponseEntity<ApiResponse<List<LCDTO>>> getAllLC() {
     logger.debug("GET /api/v1/lcs");
     List<LCDTO> lcList = LCDtoMapper.toDtoList(lcService.findAll());
@@ -69,7 +70,8 @@ public class LCRestController {
   @Operation(
       summary = "Получить LC по ID",
       description = "Возвращает модуль управления LC по идентификатору")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200", description = "Операция успешно выполнена.")
   public ResponseEntity<ApiResponse<LCDTO>> getLCById(
       @Parameter(description = "Идентификатор LC", example = "1") @PathVariable @Positive Long id) {
     logger.debug("GET /api/v1/lcs/{}", id);
@@ -82,7 +84,8 @@ public class LCRestController {
   @Operation(
       summary = "Создать шаблон LC",
       description = "Возвращает LC с параметрами по умолчанию без сохранения в БД")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200", description = "Операция успешно выполнена.")
   public ResponseEntity<ApiResponse<LCDTO>> createLC() {
     logger.debug("GET /api/v1/lcs/create");
     LCDTO lc = LCDtoMapper.toDto(lcService.createLC());
@@ -97,7 +100,8 @@ public class LCRestController {
   @Operation(
       summary = "Создать LC",
       description = "Проверяет и создаёт конфигурацию модуля управления LC")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "Ресурс успешно создан.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "201", description = "Ресурс успешно создан.")
   public ResponseEntity<ApiResponse<LCDTO>> saveLC(@RequestBody @Valid LCDTO dto) {
     if (dto == null) {
       throw new IllegalArgumentException("Тело запроса LC обязательно");
@@ -118,7 +122,8 @@ public class LCRestController {
   /** Обновляет существующую конфигурацию LC. */
   @PutMapping("/{id}")
   @Operation(summary = "Обновить LC")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200", description = "Операция успешно выполнена.")
   public ResponseEntity<ApiResponse<LCDTO>> updateLC(
       @PathVariable @Positive Long id, @RequestBody @Valid LCDTO dto) {
     if (dto == null) {
@@ -135,7 +140,8 @@ public class LCRestController {
   @Operation(
       summary = "Удалить LC",
       description = "Удаляет LC, не связанный ни с одной конфигурацией ALS")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200", description = "Операция успешно выполнена.")
   public ResponseEntity<ApiResponse<Void>> deleteLC(@PathVariable @Positive Long id) {
     lcService.deleteLC(id);
     return ResponseEntity.ok(ApiResponse.success("LC удалён"));
