@@ -342,7 +342,7 @@ class BusinessRestControllerContractTest {
                 .content(
                     """
                     {
-                      "height":1940,"width":500,"depth":500,
+                      "height":1940,"depth":500,
                       "upperFrame":50,"bottomFrame":50,
                       "colorBody":"Blue","colorDoor":"White",
                       "functionalConfiguration":{
