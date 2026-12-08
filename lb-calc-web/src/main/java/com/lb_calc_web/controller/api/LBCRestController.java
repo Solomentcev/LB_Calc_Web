@@ -126,8 +126,7 @@ public class LBCRestController {
       responseCode = "201",
       description = "Модуль LBC создан")
   @Operation(summary = "Создать LBC")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
-      responseCode = "201", description = "Ресурс успешно создан.")
+  
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "404", ref = "#/components/responses/NotFound")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
