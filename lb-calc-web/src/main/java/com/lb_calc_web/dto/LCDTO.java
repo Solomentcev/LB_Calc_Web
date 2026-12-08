@@ -36,8 +36,9 @@ public class LCDTO {
   @Positive(message = "Высота должна быть больше нуля")
   private int height;
 
-  @Schema(description = "Ширина модуля LC, мм.")
-  @Positive(message = "Ширина должна быть больше нуля")
+  @Schema(
+      description = "Расчётная ширина модуля LC, мм.",
+      accessMode = Schema.AccessMode.READ_ONLY)
   private int width;
 
   @Schema(description = "Глубина модуля LC, мм.")
