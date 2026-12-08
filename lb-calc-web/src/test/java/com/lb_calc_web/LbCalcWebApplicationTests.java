@@ -108,7 +108,8 @@ class LbCalcWebApplicationTests {
         .andExpect(
             jsonPath(
                 "$['paths']['/api/v1/projects/{id}/export'].post.responses['200']"
-                    + ".content['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']"
+                    + ".content['application/vnd.openxmlformats-officedocument."
+                    + "spreadsheetml.sheet']"
                     + ".schema.format")
                 .value("binary"))
         .andExpect(
