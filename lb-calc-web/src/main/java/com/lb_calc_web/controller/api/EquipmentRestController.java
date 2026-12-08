@@ -67,7 +67,8 @@ public class EquipmentRestController {
       description = "Модель оборудования создана")
   @Operation(
       summary = "Добавить модель оборудования",
-      description = "Для каталожной модели обязательны функциональный тип, назначение, категория и название.")
+      description =
+          "Для каталожной модели обязательны функциональный тип, назначение, категория и название.")
   public ResponseEntity<ApiResponse<EquipmentDTO>> create(@Valid @RequestBody EquipmentDTO dto) {
     Equipment saved = equipmentService.save(EquipmentDtoMapper.toDomain(dto, null));
     return ResponseEntity.status(HttpStatus.CREATED)
