@@ -735,19 +735,7 @@ public class ProjectRestController {
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
-      responseCode = "200",
-      description = "Excel-файл проекта",
-      content =
-          @io.swagger.v3.oas.annotations.media.Content(
-              mediaType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-              schema =
-                  @io.swagger.v3.oas.annotations.media.Schema(type = "string", format = "binary")),
-      headers =
-          @io.swagger.v3.oas.annotations.headers.Header(
-              name = "Content-Disposition",
-              description = "Имя XLSX-файла для скачивания.",
-              schema = @io.swagger.v3.oas.annotations.media.Schema(type = "string")))
+  
   public ResponseEntity<InputStreamResource> exportProjectToExcel(
       @PathVariable @Positive Long id) {
 
