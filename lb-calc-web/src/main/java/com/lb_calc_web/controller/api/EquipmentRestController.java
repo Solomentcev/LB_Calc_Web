@@ -65,7 +65,9 @@ public class EquipmentRestController {
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "201",
       description = "Модель оборудования создана")
-  @Operation(summary = "Добавить модель оборудования")
+  @Operation(
+      summary = "Добавить модель оборудования",
+      description = "Для каталожной модели обязательны функциональный тип, назначение, категория и название.")
   public ResponseEntity<ApiResponse<EquipmentDTO>> create(@Valid @RequestBody EquipmentDTO dto) {
     Equipment saved = equipmentService.save(EquipmentDtoMapper.toDomain(dto, null));
     return ResponseEntity.status(HttpStatus.CREATED)
@@ -74,7 +76,9 @@ public class EquipmentRestController {
 
   /** Обновляет существующую модель оборудования. */
   @PutMapping("/{id}")
-  @Operation(summary = "Изменить модель оборудования")
+  @Operation(
+      summary = "Изменить модель оборудования",
+      description = "Для каталожной модели обязательны функциональный тип, назначение, категория и название.")
   public ResponseEntity<ApiResponse<EquipmentDTO>> update(
       @PathVariable @Positive Long id, @Valid @RequestBody EquipmentDTO dto) {
     Equipment saved = equipmentService.save(EquipmentDtoMapper.toDomain(dto, id));
