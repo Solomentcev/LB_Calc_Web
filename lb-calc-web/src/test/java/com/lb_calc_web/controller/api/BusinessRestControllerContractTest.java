@@ -56,6 +56,76 @@ class BusinessRestControllerContractTest {
   @MockitoBean private EmployeeUserDetailsService employeeUserDetailsService;
 
   @Test
+  void als_shouldReturnSuccessEnvelopeWithArrayData() throws Exception {
+    when(alsService.findAll()).thenReturn(List.of());
+
+    mockMvc
+        .perform(get("/api/v1/alss"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status").value("success"))
+        .andExpect(jsonPath("$.data").isArray())
+        .andExpect(jsonPath("$.data").isEmpty())
+        .andExpect(jsonPath("$.timestamp").exists())
+        .andExpect(jsonPath("$.errors").doesNotExist());
+  }
+
+  @Test
+  void lb_shouldReturnSuccessEnvelopeWithArrayData() throws Exception {
+    when(lbService.findAll()).thenReturn(List.of());
+
+    mockMvc
+        .perform(get("/api/v1/lbs"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status").value("success"))
+        .andExpect(jsonPath("$.data").isArray())
+        .andExpect(jsonPath("$.data").isEmpty())
+        .andExpect(jsonPath("$.timestamp").exists())
+        .andExpect(jsonPath("$.errors").doesNotExist());
+  }
+
+  @Test
+  void lc_shouldReturnSuccessEnvelopeWithArrayData() throws Exception {
+    when(lcService.findAll()).thenReturn(List.of());
+
+    mockMvc
+        .perform(get("/api/v1/lcs"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status").value("success"))
+        .andExpect(jsonPath("$.data").isArray())
+        .andExpect(jsonPath("$.data").isEmpty())
+        .andExpect(jsonPath("$.timestamp").exists())
+        .andExpect(jsonPath("$.errors").doesNotExist());
+  }
+
+  @Test
+  void lbc_shouldReturnSuccessEnvelopeWithArrayData() throws Exception {
+    when(lbcService.findAll()).thenReturn(List.of());
+
+    mockMvc
+        .perform(get("/api/v1/lbcs"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status").value("success"))
+        .andExpect(jsonPath("$.data").isArray())
+        .andExpect(jsonPath("$.data").isEmpty())
+        .andExpect(jsonPath("$.timestamp").exists())
+        .andExpect(jsonPath("$.errors").doesNotExist());
+  }
+
+  @Test
+  void projects_shouldReturnSuccessEnvelopeWithArrayData() throws Exception {
+    when(projectService.findAll()).thenReturn(List.of());
+
+    mockMvc
+        .perform(get("/api/v1/projects"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status").value("success"))
+        .andExpect(jsonPath("$.data").isArray())
+        .andExpect(jsonPath("$.data").isEmpty())
+        .andExpect(jsonPath("$.timestamp").exists())
+        .andExpect(jsonPath("$.errors").doesNotExist());
+  }
+
+  @Test
   void alsLB_shouldReturn400ForInvalidGeometry() throws Exception {
     assertInvalidUpdate(
         "/api/v1/alss/1/lb/2",
