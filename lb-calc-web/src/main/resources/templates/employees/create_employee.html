@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru" xmlns="http://www.w3.org/1999/xhtml"
       xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/common :: head('Создание сотрудника')}"></head>
+<head th:replace="~{fragments/common :: head('Создание сотрудника')}"><title>Создание сотрудника</title></head>
 <body>
 <div th:replace="~{header :: header}"></div>
 <div class="container">
@@ -13,37 +13,37 @@
     <form th:action="@{/employees/save}"
           th:object="${employee}" method="post">
         <div class="form-group">
-            <label>Имя</label>
-            <input type="text" class="form-control" th:field="*{firstName}" required>
+            <label for="firstName">Имя</label>
+            <input id="firstName" type="text" class="form-control" th:field="*{firstName}" required aria-label="firstName">
             <span class="text-danger" th:if="${#fields.hasErrors('firstName')}" th:errors="*{firstName}"></span>
         </div>
 
         <div class="form-group">
-            <label>Фамилия</label>
-            <input type="text" class="form-control" th:field="*{lastName}" required>
+            <label for="lastName">Фамилия</label>
+            <input id="lastName" type="text" class="form-control" th:field="*{lastName}" required aria-label="lastName">
             <span class="text-danger" th:if="${#fields.hasErrors('lastName')}" th:errors="*{lastName}"></span>
         </div>
 
         <div class="form-group" >
-            <label>Электронная почта</label>
-            <input type="email" class="form-control" th:field="*{email}" required>
+            <label for="email">Электронная почта</label>
+            <input id="email" type="email" class="form-control" th:field="*{email}" required aria-label="email">
             <span class="text-danger" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></span>
             <span class="text-danger" th:if="${employeeExists}">Пользователь с таким email уже зарегистрирован</span>
         </div>
 
         <div class="form-group" >
-            <label>Пароль</label>
-            <input type="password" class="form-control" th:field="*{password}" required>
+            <label for="password">Пароль</label>
+            <input id="password" type="password" class="form-control" th:field="*{password}" required aria-label="password">
             <span class="text-danger" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></span>
         </div>
         <div class="form-group">
-            <label>Повторите пароль</label>
-            <input type="password" class="form-control" th:field="*{confirmPassword}" required>
+            <label for="confirmPassword">Повторите пароль</label>
+            <input id="confirmPassword" type="password" class="form-control" th:field="*{confirmPassword}" required aria-label="confirmPassword">
             <span class="text-danger" th:if="${#fields.hasErrors('confirmPassword')}" th:errors="*{confirmPassword}"></span>
         </div>
         <div class="form-group">
-                <label>Роль</label>
-                <select class="form-control" th:field="*{role}" required>
+                <label for="role">Роль</label>
+                <select id="role" class="form-control" th:field="*{role}" required aria-label="role">
                     <option th:each="role : ${roles}"
                             th:value="${role}"
                             th:text="${role}"
