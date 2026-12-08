@@ -46,7 +46,7 @@ public class EquipmentDTO {
   @NotNull(message = "Укажите категорию оборудования")
   @Schema(
       description =
-          "Категория физической модели. В каталоге обязательна; в выбранной комплектации определяется сервером.",
+          "Категория физической модели. В каталоге обязательна; в комплектации определяется сервером.",
       requiredMode = Schema.RequiredMode.NOT_REQUIRED)
   private EquipmentCategory category;
 
