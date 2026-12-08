@@ -209,8 +209,6 @@ public class EmployeeRestController {
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "404", ref = "#/components/responses/NotFound")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
-      responseCode = "409", ref = "#/components/responses/Conflict")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
@@ -235,8 +233,6 @@ public class EmployeeRestController {
       responseCode = "400", ref = "#/components/responses/BadRequest")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "404", ref = "#/components/responses/NotFound")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
-      responseCode = "409", ref = "#/components/responses/Conflict")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
@@ -324,8 +320,6 @@ public class EmployeeRestController {
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "400", ref = "#/components/responses/BadRequest")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
-      responseCode = "409", ref = "#/components/responses/Conflict")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "415", ref = "#/components/responses/UnsupportedMediaType")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
@@ -354,8 +348,6 @@ public class EmployeeRestController {
       responseCode = "400", ref = "#/components/responses/BadRequest")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "404", ref = "#/components/responses/NotFound")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
-      responseCode = "409", ref = "#/components/responses/Conflict")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "415", ref = "#/components/responses/UnsupportedMediaType")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
