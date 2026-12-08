@@ -152,6 +152,9 @@ public final class ALSDtoMapper {
         case "LB" -> modules.add(LBDtoMapper.toDomain(lbDtos.get(item.getIndex()), bounds));
         case "LC" -> modules.add(LCDtoMapper.toDomain(dto.getLC(), bounds));
         case "LBC" -> modules.add(LBCDtoMapper.toDomain(dto.getLBC(), bounds));
+        default ->
+            throw new IllegalStateException(
+                "Тип модуля не поддерживается после валидации входного DTO");
       }
     }
     return modules;

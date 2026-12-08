@@ -238,7 +238,10 @@ class RestDtoValidationTest {
         validator.validate(dto).stream()
             .anyMatch(
                 error ->
-                    error.getPropertyPath().toString().equals("selectedEquipment[0].purposeValid")));
+                    error
+                        .getPropertyPath()
+                        .toString()
+                        .equals("selectedEquipment[0].purposeValid")));
   }
 
   @Test

@@ -451,26 +451,6 @@ class LbCalcWebApplicationTests {
   private static void assertRequiredFields(
       JsonNode schema, List<String> fields, String schemaName) {
     for (String field : fields) {
-      assertTrue(isRequired(schema, field), schemaName + ": поле " + field + " должно быть обязательным");
-    }
-  }
-
-  private static boolean isRequired(JsonNode schema, String field) {
-    JsonNode required = schema.path("required");
-    if (!required.isArray()) {
-      return false;
-    }
-    for (JsonNode requiredField : required) {
-      if (field.equals(requiredField.asText())) {
-        return true;
-      }
-    }
-    return false;
-  }
-
-  private static void assertRequiredFields(
-      JsonNode schema, List<String> fields, String schemaName) {
-    for (String field : fields) {
       assertTrue(
           isRequired(schema, field),
           schemaName + ": поле " + field + " должно быть обязательным");
