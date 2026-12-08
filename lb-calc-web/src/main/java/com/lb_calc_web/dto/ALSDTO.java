@@ -307,9 +307,9 @@ public class ALSDTO {
     }
 
     if (positionControlModule != null
-        && !positionControlModule.equals("LEFT")
-        && !positionControlModule.equals("CENTER")
-        && !positionControlModule.equals("RIGHT")) {
+        && !("LEFT".equals(positionControlModule)
+            || "CENTER".equals(positionControlModule)
+            || "RIGHT".equals(positionControlModule))) {
       return true;
     }
 

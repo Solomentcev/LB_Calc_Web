@@ -85,6 +85,35 @@ class LbCalcWebApplicationTests {
                     "$.paths['/api/v1/projects'].post.responses['201'].content['*/*']."
                         + "schema.properties.data.$ref")
                 .value("#/components/schemas/ProjectDTO"))
+        .andExpect(jsonPath("$.paths['/api/v1/alss'].post.responses['201']").exists())
+        .andExpect(jsonPath("$.paths['/api/v1/alss/{alsId}/lb'].post.responses['201']").exists())
+        .andExpect(jsonPath("$.paths['/api/v1/lbs'].post.responses['201']").exists())
+        .andExpect(jsonPath("$.paths['/api/v1/lcs'].post.responses['201']").exists())
+        .andExpect(jsonPath("$.paths['/api/v1/lbcs'].post.responses['201']").exists())
+        .andExpect(jsonPath("$.paths['/api/v1/projects/{projectId}/als'].post.responses['201']").exists())
+        .andExpect(
+            jsonPath(
+                "$.paths['/api/v1/projects/{projectId}/als/{alsId}/lb'].post.responses['201']")
+                .exists())
+        .andExpect(jsonPath("$.paths['/api/v1/employees'].post.responses['201']").exists())
+        .andExpect(jsonPath("$.paths['/api/v1/registration'].post.responses['201']").exists())
+        .andExpect(
+            jsonPath(
+                "$['paths']['/api/v1/projects/{id}/export'].post.responses['200']"
+                    + ".content['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']"
+                    + ".schema.type")
+                .value("string"))
+        .andExpect(
+            jsonPath(
+                "$['paths']['/api/v1/projects/{id}/export'].post.responses['200']"
+                    + ".content['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']"
+                    + ".schema.format")
+                .value("binary"))
+        .andExpect(
+            jsonPath(
+                "$['paths']['/api/v1/projects/{id}/export'].post.responses['200']"
+                    + ".headers['Content-Disposition'].description")
+                .value("Имя XLSX-файла для скачивания."))
         .andExpect(jsonPath("$.paths['/api/v1/equipment'].post.responses['400']").exists())
         .andExpect(jsonPath("$.paths['/api/v1/equipment'].post.responses['401']").exists())
         .andExpect(jsonPath("$.paths['/api/v1/equipment'].post.responses['403']").exists())
