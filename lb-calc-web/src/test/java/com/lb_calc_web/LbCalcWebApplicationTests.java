@@ -549,7 +549,51 @@ class LbCalcWebApplicationTests {
         .andExpect(
             jsonPath("$.components.schemas.EquipmentDTO.properties.name.maxLength").value(255))
         .andExpect(
-            jsonPath("$.components.schemas.EquipmentDTO.properties.purpose.maxLength").value(50));
+            jsonPath("$.components.schemas.EquipmentDTO.properties.purpose.maxLength").value(50))
+        .andExpect(
+            jsonPath("$.components.schemas.ALSDTO.properties.height.minimum").value(125))
+        .andExpect(
+            jsonPath("$.components.schemas.ALSDTO.properties.height.maximum").value(2300))
+        .andExpect(
+            jsonPath("$.components.schemas.LBDTO.properties.depth.minimum").value(170))
+        .andExpect(
+            jsonPath("$.components.schemas.LBDTO.properties.depth.maximum").value(900))
+        .andExpect(
+            jsonPath("$.components.schemas.LBDTO.properties.doorThickness.minimum").value(5))
+        .andExpect(
+            jsonPath("$.components.schemas.LBCDTO.properties.widthCell.minimum").value(200))
+        .andExpect(
+            jsonPath("$.components.schemas.LCDTO.properties.height.minimum").value(600))
+        .andExpect(
+            jsonPath("$.components.schemas.LBDTO.properties.height.default").doesNotExist());
+  }
+
+  @Test
+  void openApi_shouldDescribeLbcToLcOperationsWithoutRequestBodies() throws Exception {
+    mockMvc
+        .perform(get("/v3/api-docs"))
+        .andExpect(status().isOk())
+        .andExpect(
+            jsonPath("$.paths['/api/v1/alss/{alsId}/replace-lc'].post.requestBody")
+                .doesNotExist())
+        .andExpect(
+            jsonPath("$.paths['/api/v1/alss/{alsId}/replace-lc'].post.description")
+                .value(org.hamcrest.Matchers.containsString("Тело запроса не передаётся")))
+        .andExpect(
+            jsonPath("$.paths['/api/v1/alss/{alsId}/replace-lc'].post.responses['404']")
+                .exists())
+        .andExpect(
+            jsonPath("$.paths['/api/v1/alss/{alsId}/replace-lc'].post.parameters[0].schema.minimum")
+                .value(1))
+        .andExpect(
+            jsonPath("$.paths['/api/v1/projects/{projectId}/als/{alsId}/replace-lc'].post.requestBody")
+                .doesNotExist())
+        .andExpect(
+            jsonPath("$.paths['/api/v1/projects/{projectId}/als/{alsId}/replace-lc'].post.description")
+                .value(org.hamcrest.Matchers.containsString("Тело запроса не передаётся")))
+        .andExpect(
+            jsonPath("$.paths['/api/v1/projects/{projectId}/als/{alsId}/replace-lc'].post.responses['404']")
+                .exists());
   }
 
   private static void assertRequiredFields(
