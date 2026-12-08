@@ -7,6 +7,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import jakarta.validation.groups.Default;
 
 /** Данные физической модели оборудования для интерфейса и REST API. */
 @Schema(
@@ -15,48 +16,70 @@ import jakarta.validation.constraints.Size;
             + " габариты.")
 public class EquipmentDTO {
 
+  /** Группа проверок строки выбора оборудования во вложенной комплектации LC/LBC. */
+  public interface Selection {}
+
   @Schema(description = "Идентификатор модели оборудования в каталоге.")
   private Long id;
 
-  @NotNull(message = "Укажите функциональный тип оборудования")
+  @NotNull(
+      message = "Укажите функциональный тип оборудования",
+      groups = {Default.class, Selection.class})
   @Schema(
       description = "Функциональный тип оборудования.",
       requiredMode = Schema.RequiredMode.REQUIRED)
   private EquipmentFunctionalType functionalType;
 
-  @NotBlank(message = "Укажите назначение оборудования")
-  @Size(max = 50, message = "Назначение не должно превышать 50 символов")
+  @NotBlank(
+      message = "Укажите назначение оборудования",
+      groups = {Default.class, Selection.class})
+  @Size(
+      max = 50,
+      message = "Назначение не должно превышать 50 символов",
+      groups = {Default.class, Selection.class})
   @Schema(
       description = "Назначение оборудования, не более 50 символов.",
       example = "Оплата",
       requiredMode = Schema.RequiredMode.REQUIRED)
   private String purpose;
 
-  @Schema(
-      description =
-          "Категория оборудования. При отсутствии определяется по функциональному типу и назначению.")
+  @NotNull(message = "Укажите категорию оборудования")
+  @Schema(description = "Категория физической модели оборудования.", requiredMode = Schema.RequiredMode.REQUIRED)
   private EquipmentCategory category;
 
+  @NotBlank(message = "Название оборудования не должно быть пустым")
   @Size(max = 255, message = "Название не должно превышать 255 символов")
   @Schema(
-      description =
-          "Название модели оборудования. Если не передано, сервер формирует его по идентификатору.",
-      example = "Терминал оплаты")
+      description = "Название модели оборудования, не более 255 символов.",
+      example = "Терминал оплаты",
+      requiredMode = Schema.RequiredMode.REQUIRED)
   private String name;
 
-  @Size(max = 4000, message = "Описание не должно превышать 4000 символов")
+  @Size(
+      max = 4000,
+      message = "Описание не должно превышать 4000 символов",
+      groups = {Default.class, Selection.class})
   @Schema(description = "Описание модели оборудования, не более 4000 символов.")
   private String description = "";
 
-  @Min(value = 0, message = "Ширина не может быть отрицательной")
+  @Min(
+      value = 0,
+      message = "Ширина не может быть отрицательной",
+      groups = {Default.class, Selection.class})
   @Schema(description = "Ширина оборудования, мм.")
   private int width;
 
-  @Min(value = 0, message = "Высота не может быть отрицательной")
+  @Min(
+      value = 0,
+      message = "Высота не может быть отрицательной",
+      groups = {Default.class, Selection.class})
   @Schema(description = "Высота оборудования, мм.")
   private int height;
 
-  @Min(value = 0, message = "Глубина не может быть отрицательной")
+  @Min(
+      value = 0,
+      message = "Глубина не может быть отрицательной",
+      groups = {Default.class, Selection.class})
   @Schema(description = "Глубина оборудования, мм.")
   private int depth;
 
@@ -65,7 +88,10 @@ public class EquipmentDTO {
       description =
           "Количество экземпляров оборудования в выбранной комплектации. Поле используется для"
               + " отображения и выбора оборудования.")
-  @Min(value = 1, message = "Количество оборудования должно быть не меньше 1")
+  @Min(
+      value = 1,
+      message = "Количество оборудования должно быть не меньше 1",
+      groups = {Default.class, Selection.class})
   private Integer quantity;
 
   public Long getId() {
