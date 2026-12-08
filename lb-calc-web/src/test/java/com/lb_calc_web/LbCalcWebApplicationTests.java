@@ -90,7 +90,8 @@ class LbCalcWebApplicationTests {
         .andExpect(jsonPath("$.paths['/api/v1/lbs'].post.responses['201']").exists())
         .andExpect(jsonPath("$.paths['/api/v1/lcs'].post.responses['201']").exists())
         .andExpect(jsonPath("$.paths['/api/v1/lbcs'].post.responses['201']").exists())
-        .andExpect(jsonPath("$.paths['/api/v1/projects/{projectId}/als'].post.responses['201']").exists())
+        .andExpect(
+            jsonPath("$.paths['/api/v1/projects/{projectId}/als'].post.responses['201']").exists())
         .andExpect(
             jsonPath(
                 "$.paths['/api/v1/projects/{projectId}/als/{alsId}/lb'].post.responses['201']")
@@ -100,7 +101,8 @@ class LbCalcWebApplicationTests {
         .andExpect(
             jsonPath(
                 "$['paths']['/api/v1/projects/{id}/export'].post.responses['200']"
-                    + ".content['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']"
+                    + ".content['application/vnd.openxmlformats-officedocument."
+                    + "spreadsheetml.sheet']"
                     + ".schema.type")
                 .value("string"))
         .andExpect(
