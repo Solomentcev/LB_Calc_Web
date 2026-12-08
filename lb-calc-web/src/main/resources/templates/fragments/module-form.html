@@ -1,6 +1,3 @@
-<!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
-<body>
 <section th:fragment="functionalConfiguration" class="module-section">
     <div class="module-section__header">
         <h2>Функциональные назначения</h2>
@@ -20,17 +17,22 @@
                     <option th:each="purpose : ${paymentPurposes}" th:value="${purpose}" th:text="${purpose}"></option>
                 </select>
             </div>
-            <div class="col-sm-6 module-field">
-                <label class="module-field-label">Способы доступа</label>
-                <input type="hidden" name="_functionalConfiguration.access" value="on">
-                <div class="module-access-options" role="group" aria-label="Способы доступа">
-                    <label th:each="purpose : ${accessPurposes}">
-                        <input type="checkbox" th:field="*{functionalConfiguration.access}"
-                               th:value="${purpose}" th:attr="data-access-purpose=${purpose}">
-                        <span th:text="${purpose}">Способ доступа</span>
-                    </label>
-                </div>
-                <small class="module-field-hint">Можно выбрать несколько способов доступа.</small>
+            <div class="col-sm-6">
+                <fieldset class="module-field module-access-fieldset">
+                    <legend class="module-field-label">Способы доступа</legend>
+                    <input type="hidden" name="_functionalConfiguration.access" value="on">
+                    <div class="module-access-options">
+                        <label th:each="purpose, purposeStat : ${accessPurposes}"
+                               th:for="|access-purpose-${purposeStat.index}|">
+                            <input type="checkbox"
+                                   th:id="|access-purpose-${purposeStat.index}|"
+                                   th:field="*{functionalConfiguration.access}"
+                                   th:value="${purpose}" th:attr="data-access-purpose=${purpose}">
+                            <span th:text="${purpose}">Способ доступа</span>
+                        </label>
+                    </div>
+                    <small class="module-field-hint">Можно выбрать несколько способов доступа.</small>
+                </fieldset>
             </div>
             <div class="col-sm-6 module-field">
                 <label for="module-printer">Печать</label>
@@ -78,5 +80,3 @@
         <small class="module-field-hint">Список моделей ограничен тем же функциональным типом и назначением. PIN не требует отдельного физического оборудования.</small>
     </div>
 </section>
-</body>
-</html>
