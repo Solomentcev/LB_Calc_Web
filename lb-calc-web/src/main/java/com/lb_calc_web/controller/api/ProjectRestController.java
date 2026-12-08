@@ -76,6 +76,14 @@ public class ProjectRestController {
   @Operation(summary = "Получить список проектов")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "401", ref = "#/components/responses/Unauthorized")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "406", ref = "#/components/responses/NotAcceptable")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "500", ref = "#/components/responses/InternalServerError")
   public ResponseEntity<ApiResponse<List<ProjectDTO>>> getAllProjects() {
 
     List<ProjectDTO> projects = ProjectDtoMapper.toDtoList(projectService.findAll());
@@ -88,6 +96,18 @@ public class ProjectRestController {
   @Operation(summary = "Получить проект по ID")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "401", ref = "#/components/responses/Unauthorized")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "400", ref = "#/components/responses/BadRequest")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "404", ref = "#/components/responses/NotFound")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "406", ref = "#/components/responses/NotAcceptable")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "500", ref = "#/components/responses/InternalServerError")
   public ResponseEntity<ApiResponse<ProjectDTO>> getProjectById(@PathVariable @Positive Long id) {
 
     return ResponseEntity.ok(
@@ -99,6 +119,14 @@ public class ProjectRestController {
   @Operation(summary = "Получить шаблон нового проекта")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "401", ref = "#/components/responses/Unauthorized")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "406", ref = "#/components/responses/NotAcceptable")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "500", ref = "#/components/responses/InternalServerError")
   public ResponseEntity<ApiResponse<ProjectDTO>> createProject(
       @AuthenticationPrincipal EmployeePrincipal principal) {
 
@@ -115,6 +143,20 @@ public class ProjectRestController {
   @Operation(summary = "Создать проект")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "201", description = "Ресурс успешно создан.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "401", ref = "#/components/responses/Unauthorized")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "400", ref = "#/components/responses/BadRequest")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "409", ref = "#/components/responses/Conflict")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "415", ref = "#/components/responses/UnsupportedMediaType")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "406", ref = "#/components/responses/NotAcceptable")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "500", ref = "#/components/responses/InternalServerError")
   public ResponseEntity<ApiResponse<ProjectDTO>> createProject(
       @RequestBody @Valid ProjectDTO project,
       @AuthenticationPrincipal EmployeePrincipal principal) {
@@ -136,6 +178,24 @@ public class ProjectRestController {
   @Operation(summary = "Обновить проект")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "401", ref = "#/components/responses/Unauthorized")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "403", ref = "#/components/responses/Forbidden")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "400", ref = "#/components/responses/BadRequest")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "404", ref = "#/components/responses/NotFound")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "409", ref = "#/components/responses/Conflict")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "415", ref = "#/components/responses/UnsupportedMediaType")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "406", ref = "#/components/responses/NotAcceptable")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "500", ref = "#/components/responses/InternalServerError")
   public ResponseEntity<ApiResponse<ProjectDTO>> updateProject(
       @PathVariable @Positive Long id,
       @RequestBody @Valid ProjectDTO project,
@@ -157,6 +217,22 @@ public class ProjectRestController {
   @Operation(summary = "Удалить проект")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "401", ref = "#/components/responses/Unauthorized")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "403", ref = "#/components/responses/Forbidden")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "400", ref = "#/components/responses/BadRequest")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "404", ref = "#/components/responses/NotFound")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "409", ref = "#/components/responses/Conflict")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "406", ref = "#/components/responses/NotAcceptable")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "500", ref = "#/components/responses/InternalServerError")
   public ResponseEntity<ApiResponse<Void>> deleteProject(
       @PathVariable @Positive Long id, @AuthenticationPrincipal EmployeePrincipal principal) {
 
@@ -170,6 +246,18 @@ public class ProjectRestController {
   @Operation(summary = "Получить ALS проекта")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "401", ref = "#/components/responses/Unauthorized")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "400", ref = "#/components/responses/BadRequest")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "404", ref = "#/components/responses/NotFound")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "406", ref = "#/components/responses/NotAcceptable")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "500", ref = "#/components/responses/InternalServerError")
   public ResponseEntity<ApiResponse<ALSDTO>> getALS(
       @PathVariable @Positive Long projectId, @PathVariable @Positive Long alsId) {
 
@@ -185,6 +273,22 @@ public class ProjectRestController {
   @Operation(summary = "Добавить ALS в проект")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "201", description = "Ресурс успешно создан.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "401", ref = "#/components/responses/Unauthorized")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "403", ref = "#/components/responses/Forbidden")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "400", ref = "#/components/responses/BadRequest")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "404", ref = "#/components/responses/NotFound")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "409", ref = "#/components/responses/Conflict")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "406", ref = "#/components/responses/NotAcceptable")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "500", ref = "#/components/responses/InternalServerError")
   public ResponseEntity<ApiResponse<ProjectDTO>> addALS(
       @PathVariable @Positive Long projectId,
       @AuthenticationPrincipal EmployeePrincipal principal) {
@@ -202,6 +306,24 @@ public class ProjectRestController {
   @Operation(summary = "Обновить ALS в проекте")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "401", ref = "#/components/responses/Unauthorized")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "403", ref = "#/components/responses/Forbidden")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "400", ref = "#/components/responses/BadRequest")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "404", ref = "#/components/responses/NotFound")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "409", ref = "#/components/responses/Conflict")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "415", ref = "#/components/responses/UnsupportedMediaType")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "406", ref = "#/components/responses/NotAcceptable")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "500", ref = "#/components/responses/InternalServerError")
   public ResponseEntity<ApiResponse<ALSDTO>> updateALS(
       @PathVariable @Positive Long projectId,
       @PathVariable @Positive Long alsId,
@@ -222,6 +344,22 @@ public class ProjectRestController {
   @Operation(summary = "Удалить ALS из проекта")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "401", ref = "#/components/responses/Unauthorized")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "403", ref = "#/components/responses/Forbidden")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "400", ref = "#/components/responses/BadRequest")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "404", ref = "#/components/responses/NotFound")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "409", ref = "#/components/responses/Conflict")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "406", ref = "#/components/responses/NotAcceptable")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "500", ref = "#/components/responses/InternalServerError")
   public ResponseEntity<ApiResponse<ProjectDTO>> deleteALS(
       @PathVariable @Positive Long projectId,
       @PathVariable @Positive Long alsId,
@@ -239,6 +377,18 @@ public class ProjectRestController {
   @Operation(summary = "Получить LC ALS проекта")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "401", ref = "#/components/responses/Unauthorized")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "400", ref = "#/components/responses/BadRequest")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "404", ref = "#/components/responses/NotFound")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "406", ref = "#/components/responses/NotAcceptable")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "500", ref = "#/components/responses/InternalServerError")
   public ResponseEntity<ApiResponse<LCDTO>> getLC(
       @PathVariable @Positive Long projectId,
       @PathVariable @Positive Long alsId,
@@ -254,6 +404,24 @@ public class ProjectRestController {
   @Operation(summary = "Обновить LC ALS проекта")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "401", ref = "#/components/responses/Unauthorized")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "403", ref = "#/components/responses/Forbidden")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "400", ref = "#/components/responses/BadRequest")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "404", ref = "#/components/responses/NotFound")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "409", ref = "#/components/responses/Conflict")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "415", ref = "#/components/responses/UnsupportedMediaType")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "406", ref = "#/components/responses/NotAcceptable")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "500", ref = "#/components/responses/InternalServerError")
   public ResponseEntity<ApiResponse<LCDTO>> updateLC(
       @PathVariable @Positive Long projectId,
       @PathVariable @Positive Long alsId,
@@ -276,6 +444,22 @@ public class ProjectRestController {
   @Operation(summary = "Заменить control-модуль ALS на LBC")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "401", ref = "#/components/responses/Unauthorized")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "403", ref = "#/components/responses/Forbidden")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "400", ref = "#/components/responses/BadRequest")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "404", ref = "#/components/responses/NotFound")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "409", ref = "#/components/responses/Conflict")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "406", ref = "#/components/responses/NotAcceptable")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "500", ref = "#/components/responses/InternalServerError")
   public ResponseEntity<ApiResponse<ALSDTO>> replaceLBC(
       @PathVariable @Positive Long projectId,
       @PathVariable @Positive Long alsId,
@@ -294,6 +478,22 @@ public class ProjectRestController {
       description = "Тело запроса не передаётся. Укажите положительные projectId и alsId. Преобразование выполняется только для выбранного экземпляра ALS проекта. В ALS должен быть установлен LBC; он заменяется на LC, встроенная часть хранения удаляется. Если проект, ALS или LBC не найдены, возвращается 404.")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "401", ref = "#/components/responses/Unauthorized")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "403", ref = "#/components/responses/Forbidden")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "400", ref = "#/components/responses/BadRequest")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "404", ref = "#/components/responses/NotFound")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "409", ref = "#/components/responses/Conflict")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "406", ref = "#/components/responses/NotAcceptable")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "500", ref = "#/components/responses/InternalServerError")
   public ResponseEntity<ApiResponse<ALSDTO>> replaceLC(
       @PathVariable @Positive Long projectId,
       @PathVariable @Positive Long alsId,
@@ -310,6 +510,18 @@ public class ProjectRestController {
   @Operation(summary = "Получить LBC ALS проекта")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "401", ref = "#/components/responses/Unauthorized")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "400", ref = "#/components/responses/BadRequest")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "404", ref = "#/components/responses/NotFound")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "406", ref = "#/components/responses/NotAcceptable")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "500", ref = "#/components/responses/InternalServerError")
   public ResponseEntity<ApiResponse<LBCDTO>> getLBC(
       @PathVariable @Positive Long projectId,
       @PathVariable @Positive Long alsId,
@@ -325,6 +537,24 @@ public class ProjectRestController {
   @Operation(summary = "Обновить LBC ALS проекта")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "401", ref = "#/components/responses/Unauthorized")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "403", ref = "#/components/responses/Forbidden")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "400", ref = "#/components/responses/BadRequest")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "404", ref = "#/components/responses/NotFound")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "409", ref = "#/components/responses/Conflict")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "415", ref = "#/components/responses/UnsupportedMediaType")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "406", ref = "#/components/responses/NotAcceptable")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "500", ref = "#/components/responses/InternalServerError")
   public ResponseEntity<ApiResponse<LBCDTO>> updateLBC(
       @PathVariable @Positive Long projectId,
       @PathVariable @Positive Long alsId,
@@ -347,6 +577,18 @@ public class ProjectRestController {
   @Operation(summary = "Получить LB ALS проекта")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "401", ref = "#/components/responses/Unauthorized")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "400", ref = "#/components/responses/BadRequest")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "404", ref = "#/components/responses/NotFound")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "406", ref = "#/components/responses/NotAcceptable")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "500", ref = "#/components/responses/InternalServerError")
   public ResponseEntity<ApiResponse<LBDTO>> getLB(
       @PathVariable @Positive Long projectId,
       @PathVariable @Positive Long alsId,
@@ -362,6 +604,24 @@ public class ProjectRestController {
   @Operation(summary = "Обновить LB ALS проекта")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "401", ref = "#/components/responses/Unauthorized")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "403", ref = "#/components/responses/Forbidden")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "400", ref = "#/components/responses/BadRequest")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "404", ref = "#/components/responses/NotFound")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "409", ref = "#/components/responses/Conflict")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "415", ref = "#/components/responses/UnsupportedMediaType")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "406", ref = "#/components/responses/NotAcceptable")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "500", ref = "#/components/responses/InternalServerError")
   public ResponseEntity<ApiResponse<LBDTO>> updateLB(
       @PathVariable @Positive Long projectId,
       @PathVariable @Positive Long alsId,
@@ -396,6 +656,22 @@ public class ProjectRestController {
   @Operation(summary = "Добавить LB в ALS проекта")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "201", description = "Ресурс успешно создан.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "401", ref = "#/components/responses/Unauthorized")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "403", ref = "#/components/responses/Forbidden")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "400", ref = "#/components/responses/BadRequest")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "404", ref = "#/components/responses/NotFound")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "409", ref = "#/components/responses/Conflict")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "406", ref = "#/components/responses/NotAcceptable")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "500", ref = "#/components/responses/InternalServerError")
   public ResponseEntity<ApiResponse<ALSDTO>> addLB(
       @PathVariable @Positive Long projectId,
       @PathVariable @Positive Long alsId,
@@ -412,6 +688,22 @@ public class ProjectRestController {
   @Operation(summary = "Удалить LB из ALS проекта")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "401", ref = "#/components/responses/Unauthorized")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "403", ref = "#/components/responses/Forbidden")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "400", ref = "#/components/responses/BadRequest")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "404", ref = "#/components/responses/NotFound")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "409", ref = "#/components/responses/Conflict")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "406", ref = "#/components/responses/NotAcceptable")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "500", ref = "#/components/responses/InternalServerError")
   public ResponseEntity<ApiResponse<ALSDTO>> deleteLB(
       @PathVariable @Positive Long projectId,
       @PathVariable @Positive Long alsId,
@@ -431,6 +723,18 @@ public class ProjectRestController {
       description = "Формирует и возвращает Excel-файл проекта в формате XLSX.")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "401", ref = "#/components/responses/Unauthorized")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "400", ref = "#/components/responses/BadRequest")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "404", ref = "#/components/responses/NotFound")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "406", ref = "#/components/responses/NotAcceptable")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "500", ref = "#/components/responses/InternalServerError")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "200",
       description = "Excel-файл проекта",
