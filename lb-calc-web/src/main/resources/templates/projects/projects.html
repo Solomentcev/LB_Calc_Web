@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ru" xmlns="http://www.w3.org/1999/xhtml" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/common :: head('Проекты')}"></head>
+<head th:replace="~{fragments/common :: head('Проекты')}"><title>Проекты</title></head>
 <body>
 <div th:replace="~{header :: header}"></div>
 <div class="container">
@@ -34,7 +34,7 @@
         <input type="hidden" name="updatedAtFrom" th:value="${filters.updatedAtFrom}">
         <input type="hidden" name="updatedAtTo" th:value="${filters.updatedAtTo}">
         <label class="mr-2" for="project-sort">Сортировка</label>
-        <select id="project-sort" class="form-control form-control-sm mr-2" name="sort">
+        <select id="project-sort" class="form-control form-control-sm mr-2" name="sort" aria-label="sort">
             <option value="id" th:selected="${sort == 'id'}">ID</option>
             <option value="name" th:selected="${sort == 'name'}">Название</option>
             <option value="company" th:selected="${sort == 'company'}">Компания</option>
@@ -44,12 +44,12 @@
             <option value="updatedBy" th:selected="${sort == 'updatedBy'}">Последний редактор</option>
             <option value="updatedAt" th:selected="${sort == 'updatedAt'}">Дата изменения</option>
         </select>
-        <select class="form-control form-control-sm mr-2" name="direction" aria-label="Направление сортировки">
+        <select class="form-control form-control-sm mr-2" name="direction" aria-label="Направление сортировки" id="direction">
             <option value="asc" th:selected="${direction == 'asc'}">По возрастанию</option>
             <option value="desc" th:selected="${direction == 'desc'}">По убыванию</option>
         </select>
         <label class="mr-2" for="project-size">Строк</label>
-        <select id="project-size" class="form-control form-control-sm mr-2" name="size">
+        <select id="project-size" class="form-control form-control-sm mr-2" name="size" aria-label="size">
             <option value="10" th:selected="${size == 10}">10</option>
             <option value="20" th:selected="${size == 20}">20</option>
             <option value="50" th:selected="${size == 50}">50</option>
@@ -65,34 +65,34 @@
                 <col style="width:14%"><col style="width:12%"><col style="width:10%">
                 <col style="width:12%"><col style="width:9%"><col style="width:13%">
             </colgroup>
-            <thead>
+            <th scope="col"ead>
             <tr>
-                <th>ID</th><th>Название</th><th>Компания</th><th>Описание</th>
-                <th>Создатель</th><th>Дата создания</th><th>Последний редактор</th>
-                <th>Дата изменения</th><th>Действия</th>
+                <th scope="col">ID</th><th scope="col">Название</th><th scope="col">Компания</th><th scope="col">Описание</th>
+                <th scope="col">Создатель</th><th scope="col">Дата создания</th><th scope="col">Последний редактор</th>
+                <th scope="col">Дата изменения</th><th scope="col">Действия</th>
             </tr>
             <tr>
-                <th><input form="project-filter-form" class="form-control form-control-sm" type="number" min="1" name="id" th:value="${filters.id}" placeholder="ID"></th>
-                <th><input form="project-filter-form" class="form-control form-control-sm" type="text" name="name" th:value="${filters.name}" placeholder="Содержит"></th>
-                <th><input form="project-filter-form" class="form-control form-control-sm" type="text" name="company" th:value="${filters.company}" placeholder="Содержит"></th>
-                <th><input form="project-filter-form" class="form-control form-control-sm" type="text" name="description" th:value="${filters.description}" placeholder="Содержит"></th>
-                <th>
-                    <input form="project-filter-form" class="form-control form-control-sm" type="text" name="createdByFirstName" th:value="${filters.createdByFirstName}" placeholder="Имя">
-                    <input form="project-filter-form" class="form-control form-control-sm mt-1" type="text" name="createdByLastName" th:value="${filters.createdByLastName}" placeholder="Фамилия">
+                <th scope="col"><input form="project-filter-form" class="form-control form-control-sm" type="number" min="1" name="id" th:value="${filters.id}" placeholder="ID" id="id" aria-label="ID"></th>
+                <th scope="col"><input form="project-filter-form" class="form-control form-control-sm" type="text" name="name" th:value="${filters.name}" placeholder="Содержит" id="name" aria-label="Содержит"></th>
+                <th scope="col"><input form="project-filter-form" class="form-control form-control-sm" type="text" name="company" th:value="${filters.company}" placeholder="Содержит" id="company" aria-label="Содержит"></th>
+                <th scope="col"><input form="project-filter-form" class="form-control form-control-sm" type="text" name="description" th:value="${filters.description}" placeholder="Содержит" id="description" aria-label="Содержит"></th>
+                <th scope="col">
+                    <input form="project-filter-form" class="form-control form-control-sm" type="text" name="createdByFirstName" th:value="${filters.createdByFirstName}" placeholder="Имя" id="createdByFirstName" aria-label="Имя">
+                    <input form="project-filter-form" class="form-control form-control-sm mt-1" type="text" name="createdByLastName" th:value="${filters.createdByLastName}" placeholder="Фамилия" id="createdByLastName" aria-label="Фамилия">
                 </th>
-                <th>
-                    <input form="project-filter-form" class="form-control form-control-sm" type="date" name="createdAtFrom" th:value="${filters.createdAtFrom}" aria-label="Дата создания от">
-                    <input form="project-filter-form" class="form-control form-control-sm mt-1" type="date" name="createdAtTo" th:value="${filters.createdAtTo}" aria-label="Дата создания до">
+                <th scope="col">
+                    <input form="project-filter-form" class="form-control form-control-sm" type="date" name="createdAtFrom" th:value="${filters.createdAtFrom}" aria-label="Дата создания от" id="createdAtFrom">
+                    <input form="project-filter-form" class="form-control form-control-sm mt-1" type="date" name="createdAtTo" th:value="${filters.createdAtTo}" aria-label="Дата создания до" id="createdAtTo">
                 </th>
-                <th>
-                    <input form="project-filter-form" class="form-control form-control-sm" type="text" name="updatedByFirstName" th:value="${filters.updatedByFirstName}" placeholder="Имя">
-                    <input form="project-filter-form" class="form-control form-control-sm mt-1" type="text" name="updatedByLastName" th:value="${filters.updatedByLastName}" placeholder="Фамилия">
+                <th scope="col">
+                    <input form="project-filter-form" class="form-control form-control-sm" type="text" name="updatedByFirstName" th:value="${filters.updatedByFirstName}" placeholder="Имя" id="updatedByFirstName" aria-label="Имя">
+                    <input form="project-filter-form" class="form-control form-control-sm mt-1" type="text" name="updatedByLastName" th:value="${filters.updatedByLastName}" placeholder="Фамилия" id="updatedByLastName" aria-label="Фамилия">
                 </th>
-                <th>
-                    <input form="project-filter-form" class="form-control form-control-sm" type="date" name="updatedAtFrom" th:value="${filters.updatedAtFrom}" aria-label="Дата изменения от">
-                    <input form="project-filter-form" class="form-control form-control-sm mt-1" type="date" name="updatedAtTo" th:value="${filters.updatedAtTo}" aria-label="Дата изменения до">
+                <th scope="col">
+                    <input form="project-filter-form" class="form-control form-control-sm" type="date" name="updatedAtFrom" th:value="${filters.updatedAtFrom}" aria-label="Дата изменения от" id="updatedAtFrom">
+                    <input form="project-filter-form" class="form-control form-control-sm mt-1" type="date" name="updatedAtTo" th:value="${filters.updatedAtTo}" aria-label="Дата изменения до" id="updatedAtTo">
                 </th>
-                <th></th>
+                <th scope="col"></th>
             </tr>
             </thead>
             <tbody>
