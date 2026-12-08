@@ -4,8 +4,6 @@ import com.lb_calc_web.domain.equipment.EquipmentCategory;
 import com.lb_calc_web.domain.equipment.EquipmentFunctionalType;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 /** Данные физической модели оборудования для интерфейса и REST API. */
@@ -32,16 +30,14 @@ public class EquipmentDTO {
       requiredMode = Schema.RequiredMode.REQUIRED)
   private String purpose;
 
-  @NotNull(message = "Укажите категорию оборудования")
-  @Schema(description = "Категория оборудования.", requiredMode = Schema.RequiredMode.REQUIRED)
+  @Schema(description = "Категория оборудования. При отсутствии определяется по функциональному типу и назначению.")
   private EquipmentCategory category;
 
-  @NotBlank(message = "Название оборудования не должно быть пустым")
   @Size(max = 255, message = "Название не должно превышать 255 символов")
   @Schema(
-      description = "Название модели оборудования, не более 255 символов.",
-      example = "Терминал оплаты",
-      requiredMode = Schema.RequiredMode.REQUIRED)
+      description =
+          "Название модели оборудования. Если не передано, сервер формирует его по идентификатору.",
+      example = "Терминал оплаты")
   private String name;
 
   @Size(max = 4000, message = "Описание не должно превышать 4000 символов")
