@@ -48,6 +48,16 @@ public class EquipmentRestController {
   @Operation(summary = "Получить каталог оборудования")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "401", ref = "#/components/responses/Unauthorized")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "403", ref = "#/components/responses/Forbidden")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "406", ref = "#/components/responses/NotAcceptable")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "500", ref = "#/components/responses/InternalServerError")
   public ResponseEntity<ApiResponse<List<EquipmentDTO>>> findAll() {
     List<EquipmentDTO> result =
         equipmentService.findAll().stream().map(EquipmentDtoMapper::toDto).toList();
@@ -59,6 +69,20 @@ public class EquipmentRestController {
   @Operation(summary = "Получить модель оборудования по ID")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "401", ref = "#/components/responses/Unauthorized")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "403", ref = "#/components/responses/Forbidden")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "400", ref = "#/components/responses/BadRequest")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "404", ref = "#/components/responses/NotFound")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "406", ref = "#/components/responses/NotAcceptable")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "500", ref = "#/components/responses/InternalServerError")
   public ResponseEntity<ApiResponse<EquipmentDTO>> findById(@PathVariable @Positive Long id) {
     return ResponseEntity.ok(
         ApiResponse.success(EquipmentDtoMapper.toDto(equipmentService.findById(id))));
@@ -75,6 +99,22 @@ public class EquipmentRestController {
           "Для каталожной модели обязательны функциональный тип, назначение, категория и название.")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "201", description = "Ресурс успешно создан.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "401", ref = "#/components/responses/Unauthorized")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "403", ref = "#/components/responses/Forbidden")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "400", ref = "#/components/responses/BadRequest")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "409", ref = "#/components/responses/Conflict")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "415", ref = "#/components/responses/UnsupportedMediaType")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "406", ref = "#/components/responses/NotAcceptable")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "500", ref = "#/components/responses/InternalServerError")
   public ResponseEntity<ApiResponse<EquipmentDTO>> create(@Valid @RequestBody EquipmentDTO dto) {
     Equipment saved = equipmentService.save(EquipmentDtoMapper.toDomain(dto, null));
     return ResponseEntity.status(HttpStatus.CREATED)
@@ -88,6 +128,24 @@ public class EquipmentRestController {
       description = "Категория и название обязательны для каталожной модели.")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "401", ref = "#/components/responses/Unauthorized")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "403", ref = "#/components/responses/Forbidden")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "400", ref = "#/components/responses/BadRequest")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "404", ref = "#/components/responses/NotFound")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "409", ref = "#/components/responses/Conflict")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "415", ref = "#/components/responses/UnsupportedMediaType")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "406", ref = "#/components/responses/NotAcceptable")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "500", ref = "#/components/responses/InternalServerError")
   public ResponseEntity<ApiResponse<EquipmentDTO>> update(
       @PathVariable @Positive Long id, @Valid @RequestBody EquipmentDTO dto) {
     Equipment saved = equipmentService.save(EquipmentDtoMapper.toDomain(dto, id));
@@ -100,6 +158,22 @@ public class EquipmentRestController {
   @Operation(summary = "Удалить модель оборудования")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "401", ref = "#/components/responses/Unauthorized")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "403", ref = "#/components/responses/Forbidden")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "400", ref = "#/components/responses/BadRequest")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "404", ref = "#/components/responses/NotFound")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "409", ref = "#/components/responses/Conflict")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "406", ref = "#/components/responses/NotAcceptable")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "500", ref = "#/components/responses/InternalServerError")
   public ResponseEntity<ApiResponse<Void>> delete(@PathVariable @Positive Long id) {
     equipmentService.delete(id);
     return ResponseEntity.ok(ApiResponse.success("Модель оборудования удалена"));
