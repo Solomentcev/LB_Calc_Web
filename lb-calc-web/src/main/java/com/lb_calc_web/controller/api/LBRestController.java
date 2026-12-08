@@ -137,8 +137,7 @@ public class LBRestController {
   @Operation(
       summary = "Создать LB",
       description = "Проверяет и создаёт конфигурацию модуля хранения LB")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
-      responseCode = "201", description = "Ресурс успешно создан.")
+  
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "404", ref = "#/components/responses/NotFound")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
