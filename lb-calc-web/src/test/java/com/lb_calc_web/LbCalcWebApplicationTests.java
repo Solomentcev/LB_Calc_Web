@@ -188,6 +188,33 @@ class LbCalcWebApplicationTests {
                 || pathEntry.getKey().equals("/api/v1/refresh")
                 || pathEntry.getKey().equals("/api/v1/logout");
         JsonNode responses = operation.path("responses");
+        Iterator<Map.Entry<String, JsonNode>> responseIterator = responses.fields();
+        while (responseIterator.hasNext()) {
+          Map.Entry<String, JsonNode> responseEntry = responseIterator.next();
+          if (responseEntry.getKey().startsWith("2")) {
+            continue;
+          }
+          String responseReference = responseEntry.getValue().path("$ref").asText();
+          assertTrue(
+              responseReference.startsWith("#/components/responses/"),
+              endpoint + ": ошибка " + responseEntry.getKey() + " не использует общую схему");
+          String componentName =
+              responseReference.substring(responseReference.lastIndexOf('/') + 1);
+          String errorSchemaReference =
+              specification
+                  .path("components")
+                  .path("responses")
+                  .path(componentName)
+                  .path("content")
+                  .path("application/json")
+                  .path("schema")
+                  .path("$ref")
+                  .asText();
+          assertTrue(
+              "#/components/schemas/ApiErrorResponse".equals(errorSchemaReference),
+              endpoint + ": ошибка " + responseEntry.getKey() + " имеет неверную схему");
+        }
+
         for (String statusCode : List.of("405", "406", "500")) {
           assertTrue(
               responses.has(statusCode),
@@ -371,10 +398,41 @@ class LbCalcWebApplicationTests {
             "doorThickness", "countCells", "directionDoorOpening", "colorDoor", "colorBody"),
         "LBCDTO");
 
+    assertRequiredFields(
+        schemas.path("LoginRequest"), List.of("email", "password"), "LoginRequest");
+    assertRequiredFields(
+        schemas.path("RegistrationDTO"),
+        List.of("firstName", "lastName", "email", "password", "confirmPassword"),
+        "RegistrationDTO");
+    assertRequiredFields(
+        schemas.path("CreateEmployeeDTO"),
+        List.of("firstName", "lastName", "email", "role", "password", "confirmPassword"),
+        "CreateEmployeeDTO");
+    assertRequiredFields(
+        schemas.path("ChangePasswordDTO"),
+        List.of("password", "confirmPassword"),
+        "ChangePasswordDTO");
+    assertRequiredFields(
+        schemas.path("ProfileDTO"),
+        List.of("firstName", "lastName", "email", "role"),
+        "ProfileDTO");
+    assertRequiredFields(
+        schemas.path("ProjectDTO"), List.of("name", "company"), "ProjectDTO");
+    assertRequiredFields(
+        schemas.path("ALSModuleOrderDTO"), List.of("type", "index"), "ALSModuleOrderDTO");
+
     JsonNode equipmentSchema = schemas.path("EquipmentDTO");
     assertRequiredFields(equipmentSchema, List.of("functionalType", "purpose"), "EquipmentDTO");
     assertTrue(!isRequired(equipmentSchema, "category"));
     assertTrue(!isRequired(equipmentSchema, "name"));
+    assertTrue(
+        equipmentSchema
+            .path("properties")
+            .path("purpose")
+            .path("description")
+            .asText()
+            .contains("ACCESS — RFID"),
+        "Допустимые назначения оборудования должны быть описаны в схеме");
 
     JsonNode catalogRequest =
         specification
@@ -391,6 +449,20 @@ class LbCalcWebApplicationTests {
         "Для каталога оборудования должна быть отдельная схема запроса");
     assertTrue(isRequired(catalogRequest.get(1), "category"));
     assertTrue(isRequired(catalogRequest.get(1), "name"));
+    JsonNode catalogUpdateRequest =
+        specification
+            .path("paths")
+            .path("/api/v1/equipment/{id}")
+            .path("put")
+            .path("requestBody")
+            .path("content")
+            .path("application/json")
+            .path("schema")
+            .path("allOf");
+    assertTrue(catalogUpdateRequest.isArray());
+    assertTrue(isRequired(catalogUpdateRequest.get(1), "category"));
+    assertTrue(isRequired(catalogUpdateRequest.get(1), "name"));
+
 
     Iterator<Map.Entry<String, JsonNode>> schemaIterator = schemas.fields();
     while (schemaIterator.hasNext()) {

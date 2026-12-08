@@ -245,6 +245,27 @@ class RestDtoValidationTest {
   }
 
   @Test
+  void equipmentSelection_shouldRejectPurposeWithoutPhysicalEquipmentCategory() {
+    EquipmentDTO equipment = new EquipmentDTO();
+    equipment.setId(503L);
+    equipment.setFunctionalType(com.lb_calc_web.domain.equipment.EquipmentFunctionalType.ACCESS);
+    equipment.setPurpose("PIN");
+    equipment.setQuantity(1);
+
+    LCDTO dto = new LCDTO();
+    dto.setSelectedEquipment(List.of(equipment));
+
+    assertTrue(
+        validator.validate(dto).stream()
+            .anyMatch(
+                error ->
+                    error
+                        .getPropertyPath()
+                        .toString()
+                        .equals("selectedEquipment[0].purposeValid")));
+  }
+
+  @Test
   void equipmentSelection_shouldRejectIncompatibleCategory() {
     EquipmentDTO equipment = new EquipmentDTO();
     equipment.setId(502L);

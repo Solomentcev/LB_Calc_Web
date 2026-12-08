@@ -306,6 +306,13 @@ public class ALSDTO {
       return true;
     }
 
+    if (positionControlModule != null
+        && !positionControlModule.equals("LEFT")
+        && !positionControlModule.equals("CENTER")
+        && !positionControlModule.equals("RIGHT")) {
+      return true;
+    }
+
     if (lc != null && lbList.isEmpty()) {
       return false;
     }
@@ -319,8 +326,11 @@ public class ALSDTO {
 
     for (int orderIndex = 0; orderIndex < moduleOrder.size(); orderIndex++) {
       ALSModuleOrderDTO item = moduleOrder.get(orderIndex);
-      if (item == null || item.getType() == null || item.getIndex() == null) {
-        return false;
+      if (item == null
+          || item.getType() == null
+          || item.getIndex() == null
+          || item.getIndex() < 0) {
+        return true;
       }
 
       switch (item.getType()) {
@@ -344,7 +354,7 @@ public class ALSDTO {
           controlIndex = orderIndex;
         }
         default -> {
-          return false;
+          return true;
         }
       }
     }

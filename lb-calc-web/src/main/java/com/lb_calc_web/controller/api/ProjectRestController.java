@@ -394,7 +394,12 @@ public class ProjectRestController {
           @io.swagger.v3.oas.annotations.media.Content(
               mediaType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
               schema =
-                  @io.swagger.v3.oas.annotations.media.Schema(type = "string", format = "binary")))
+                  @io.swagger.v3.oas.annotations.media.Schema(type = "string", format = "binary")),
+      headers =
+          @io.swagger.v3.oas.annotations.headers.Header(
+              name = "Content-Disposition",
+              description = "Имя XLSX-файла для скачивания.",
+              schema = @io.swagger.v3.oas.annotations.media.Schema(type = "string")))
   public ResponseEntity<InputStreamResource> exportProjectToExcel(
       @PathVariable @Positive Long id) {
 

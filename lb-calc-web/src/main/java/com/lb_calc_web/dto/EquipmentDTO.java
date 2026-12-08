@@ -37,6 +37,7 @@ public class EquipmentDTO {
       groups = {Default.class, Selection.class})
   @Schema(
       description = "Функциональный тип оборудования.",
+      example = "ACCESS",
       requiredMode = Schema.RequiredMode.REQUIRED)
   private EquipmentFunctionalType functionalType;
 
@@ -49,8 +50,10 @@ public class EquipmentDTO {
       groups = {Default.class, Selection.class})
   @Schema(
       description =
-          "Назначение оборудования, допустимое для выбранного функционального типа, "
-              + "не более 50 символов.",
+          "Допустимые назначения: DISPLAY — INCH_10, INCH_17, INCH_19, CUSTOM; "
+              + "ACCESS — RFID, BAR_CODE, QR_CODE; PAYMENT — CARDS, CASH, CARDS_AND_CASH; "
+              + "PRINTER — PRESENT, OTHER; SYSTEM — COMPUTER, LOCK_CONTROL, POWER_SUPPLY, "
+              + "BACKUP_POWER. Значение зависит от functionalType.",
       example = "RFID",
       maxLength = 50,
       requiredMode = Schema.RequiredMode.REQUIRED)
@@ -140,7 +143,7 @@ public class EquipmentDTO {
       return true;
     }
     try {
-      functionalType.parsePurpose(purpose);
+      EquipmentCategory.forPurpose(functionalType, functionalType.parsePurpose(purpose));
       return true;
     } catch (IllegalArgumentException exception) {
       return false;
