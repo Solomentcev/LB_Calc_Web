@@ -58,6 +58,14 @@ public class LBRestController {
       description = "Возвращает список всех модулей хранения LB")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "401", ref = "#/components/responses/Unauthorized")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "406", ref = "#/components/responses/NotAcceptable")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "500", ref = "#/components/responses/InternalServerError")
   public ResponseEntity<ApiResponse<List<LBDTO>>> getAllLB() {
 
     logger.debug("GET /api/v1/lbs");
@@ -75,6 +83,18 @@ public class LBRestController {
       description = "Возвращает модуль хранения LB по идентификатору")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "401", ref = "#/components/responses/Unauthorized")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "400", ref = "#/components/responses/BadRequest")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "404", ref = "#/components/responses/NotFound")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "406", ref = "#/components/responses/NotAcceptable")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "500", ref = "#/components/responses/InternalServerError")
   public ResponseEntity<ApiResponse<LBDTO>> getLBById(
       @Parameter(description = "Идентификатор LB", example = "1") @PathVariable @Positive Long id) {
 
@@ -92,6 +112,14 @@ public class LBRestController {
       description = "Возвращает LB с параметрами по умолчанию без сохранения в БД")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "401", ref = "#/components/responses/Unauthorized")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "406", ref = "#/components/responses/NotAcceptable")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "500", ref = "#/components/responses/InternalServerError")
   public ResponseEntity<ApiResponse<LBDTO>> createLB() {
 
     logger.debug("GET /api/v1/lbs/create");
@@ -111,6 +139,20 @@ public class LBRestController {
       description = "Проверяет и создаёт конфигурацию модуля хранения LB")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "201", description = "Ресурс успешно создан.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "401", ref = "#/components/responses/Unauthorized")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "400", ref = "#/components/responses/BadRequest")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "409", ref = "#/components/responses/Conflict")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "415", ref = "#/components/responses/UnsupportedMediaType")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "406", ref = "#/components/responses/NotAcceptable")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "500", ref = "#/components/responses/InternalServerError")
   public ResponseEntity<ApiResponse<LBDTO>> saveLB(@RequestBody @Valid LBDTO dto) {
     if (dto == null) {
       throw new IllegalArgumentException("Тело запроса LB обязательно");
@@ -130,6 +172,22 @@ public class LBRestController {
   @Operation(summary = "Обновить LB")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "401", ref = "#/components/responses/Unauthorized")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "400", ref = "#/components/responses/BadRequest")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "404", ref = "#/components/responses/NotFound")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "409", ref = "#/components/responses/Conflict")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "415", ref = "#/components/responses/UnsupportedMediaType")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "406", ref = "#/components/responses/NotAcceptable")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "500", ref = "#/components/responses/InternalServerError")
   public ResponseEntity<ApiResponse<LBDTO>> updateLB(
       @PathVariable @Positive Long id, @RequestBody @Valid LBDTO dto) {
     if (dto == null) {
@@ -148,6 +206,20 @@ public class LBRestController {
       description = "Удаляет LB, не связанный ни с одной конфигурацией ALS")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "200", description = "Операция успешно выполнена.")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "401", ref = "#/components/responses/Unauthorized")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "400", ref = "#/components/responses/BadRequest")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "404", ref = "#/components/responses/NotFound")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "409", ref = "#/components/responses/Conflict")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "406", ref = "#/components/responses/NotAcceptable")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "500", ref = "#/components/responses/InternalServerError")
   public ResponseEntity<ApiResponse<Void>> deleteLB(@PathVariable @Positive Long id) {
     lbService.deleteLB(id);
     return ResponseEntity.ok(ApiResponse.success("LB удалён"));
