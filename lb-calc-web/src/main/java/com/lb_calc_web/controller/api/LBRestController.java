@@ -56,6 +56,7 @@ public class LBRestController {
   @Operation(
       summary = "Получить все LB",
       description = "Возвращает список всех модулей хранения LB")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Операция успешно выполнена.")
   public ResponseEntity<ApiResponse<List<LBDTO>>> getAllLB() {
 
     logger.debug("GET /api/v1/lbs");
@@ -71,6 +72,7 @@ public class LBRestController {
   @Operation(
       summary = "Получить LB по ID",
       description = "Возвращает модуль хранения LB по идентификатору")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Операция успешно выполнена.")
   public ResponseEntity<ApiResponse<LBDTO>> getLBById(
       @Parameter(description = "Идентификатор LB", example = "1") @PathVariable @Positive Long id) {
 
@@ -86,6 +88,7 @@ public class LBRestController {
   @Operation(
       summary = "Создать шаблон LB",
       description = "Возвращает LB с параметрами по умолчанию без сохранения в БД")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Операция успешно выполнена.")
   public ResponseEntity<ApiResponse<LBDTO>> createLB() {
 
     logger.debug("GET /api/v1/lbs/create");
@@ -103,6 +106,7 @@ public class LBRestController {
   @Operation(
       summary = "Создать LB",
       description = "Проверяет и создаёт конфигурацию модуля хранения LB")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "Ресурс успешно создан.")
   public ResponseEntity<ApiResponse<LBDTO>> saveLB(@RequestBody @Valid LBDTO dto) {
     if (dto == null) {
       throw new IllegalArgumentException("Тело запроса LB обязательно");
@@ -120,6 +124,7 @@ public class LBRestController {
   /** Обновляет существующую конфигурацию LB. */
   @PutMapping("/{id}")
   @Operation(summary = "Обновить LB")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Операция успешно выполнена.")
   public ResponseEntity<ApiResponse<LBDTO>> updateLB(
       @PathVariable @Positive Long id, @RequestBody @Valid LBDTO dto) {
     if (dto == null) {
@@ -136,6 +141,7 @@ public class LBRestController {
   @Operation(
       summary = "Удалить LB",
       description = "Удаляет LB, не связанный ни с одной конфигурацией ALS")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Операция успешно выполнена.")
   public ResponseEntity<ApiResponse<Void>> deleteLB(@PathVariable @Positive Long id) {
     lbService.deleteLB(id);
     return ResponseEntity.ok(ApiResponse.success("LB удалён"));
