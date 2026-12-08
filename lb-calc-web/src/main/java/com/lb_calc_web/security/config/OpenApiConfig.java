@@ -851,7 +851,8 @@ public class OpenApiConfig {
   }
 
   /**
-   * Определяет операции, в теле которых передаются идентификаторы существующих моделей оборудования.
+   * Определяет операции, в теле которых передаются идентификаторы существующих моделей
+   * оборудования.
    */
   private static boolean mayReferenceEquipment(String path, String method, boolean hasRequestBody) {
     if (!hasRequestBody || !List.of("POST", "PUT").contains(method)) {
