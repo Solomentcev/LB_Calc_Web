@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru" xmlns="http://www.w3.org/1999/xhtml"
       xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/common :: head('Проект')}"></head>
+<head th:replace="~{fragments/common :: head('Проект')}"><title>Проект</title></head>
 <body>
 <div th:replace="~{header :: header}"></div>
 
@@ -49,24 +49,24 @@
                 <div class="form-row">
                     <div class="col-md-2 form-group">
                         <label for="project-id">ID</label>
-                        <input id="project-id" type="number" class="form-control" th:field="*{id}" readonly>
+                        <input id="project-id" type="number" class="form-control" th:field="*{id}" readonly aria-label="id">
                     </div>
                     <div class="col-md-5 form-group">
                         <label for="project-name">Название проекта</label>
                         <input id="project-name" type="text" class="form-control"
-                               th:field="*{name}" required maxlength="255">
+                               th:field="*{name}" required maxlength="255" aria-label="name">
                     </div>
                     <div class="col-md-5 form-group">
                         <label for="project-company">Компания</label>
                         <input id="project-company" type="text" class="form-control"
-                               th:field="*{company}" required maxlength="255">
+                               th:field="*{company}" required maxlength="255" aria-label="company">
                     </div>
                 </div>
 
                 <div class="form-group mb-3">
                     <label for="project-description">Описание проекта</label>
                     <textarea id="project-description" class="form-control"
-                              rows="4" th:field="*{description}" readonly></textarea>
+                              rows="4" th:field="*{description}" readonly aria-label="description"></textarea>
                     <small class="form-text text-muted">
                         Описание формируется автоматически по составу проекта.
                     </small>
@@ -74,26 +74,26 @@
 
                 <div class="form-row project-editor__metadata mb-0">
                     <div class="col-md-3 form-group">
-                        <label>Создал</label>
-                        <input type="text" class="form-control"
+                        <label for="field">Создал</label>
+                        <input id="field" type="text" class="form-control"
                                th:value="${project.createdBy != null
                                          ? project.createdBy.firstName + ' ' + project.createdBy.lastName
-                                         : ''}" readonly>
+                                         : ''}" readonly aria-label="field">
                     </div>
                     <div class="col-md-3 form-group">
-                        <label>Дата создания</label>
-                        <input type="text" class="form-control" th:field="*{createdAt}" readonly>
+                        <label for="createdAt">Дата создания</label>
+                        <input id="createdAt" type="text" class="form-control" th:field="*{createdAt}" readonly aria-label="createdAt">
                     </div>
                     <div class="col-md-3 form-group">
-                        <label>Изменил</label>
-                        <input type="text" class="form-control"
+                        <label for="field">Изменил</label>
+                        <input id="field" type="text" class="form-control"
                                th:value="${project.updatedBy != null
                                          ? project.updatedBy.firstName + ' ' + project.updatedBy.lastName
-                                         : ''}" readonly>
+                                         : ''}" readonly aria-label="field">
                     </div>
                     <div class="col-md-3 form-group">
-                        <label>Дата изменения</label>
-                        <input type="text" class="form-control" th:field="*{updatedAt}" readonly>
+                        <label for="updatedAt">Дата изменения</label>
+                        <input id="updatedAt" type="text" class="form-control" th:field="*{updatedAt}" readonly aria-label="updatedAt">
                     </div>
                 </div>
             </div>
