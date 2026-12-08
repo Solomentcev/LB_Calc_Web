@@ -133,6 +133,45 @@ class RestDtoValidationTest {
     assertInvalid(dto, "countCells");
   }
 
+
+  @Test
+  void equipmentSelection_shouldAllowMissingCatalogPresentationFields() {
+    EquipmentDTO equipment = new EquipmentDTO();
+    equipment.setId(502L);
+    equipment.setFunctionalType(com.lb_calc_web.domain.equipment.EquipmentFunctionalType.ACCESS);
+    equipment.setPurpose("RFID");
+    equipment.setQuantity(2);
+
+    LCDTO dto = new LCDTO();
+    dto.setHeight(1940);
+    dto.setWidth(500);
+    dto.setDepth(500);
+    dto.setUpperFrame(50);
+    dto.setBottomFrame(50);
+    dto.setColorBody("Blue");
+    dto.setColorDoor("White");
+    dto.setSelectedEquipment(List.of(equipment));
+
+    assertTrue(
+        validator.validate(dto).stream()
+            .noneMatch(
+                error ->
+                    error.getPropertyPath().toString().equals("selectedEquipment[0].category")
+                        || error.getPropertyPath().toString().equals("selectedEquipment[0].name")));
+  }
+
+  @Test
+  void equipmentCatalog_shouldRequireCategoryAndName() {
+    EquipmentDTO dto = new EquipmentDTO();
+
+    assertTrue(
+        validator.validate(dto).stream()
+            .anyMatch(error -> error.getPropertyPath().toString().equals("category")));
+    assertTrue(
+        validator.validate(dto).stream()
+            .anyMatch(error -> error.getPropertyPath().toString().equals("name")));
+  }
+
   @Test
   void registration_shouldReturnSingleLocalizedViolationForMissingFields() {
     RegistrationDTO dto = new RegistrationDTO();
