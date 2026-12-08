@@ -725,7 +725,18 @@ public class ProjectRestController {
       summary = "Экспортировать проект в Excel",
       description = "Формирует и возвращает Excel-файл проекта в формате XLSX.")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
-      responseCode = "200", description = "Операция успешно выполнена.")
+      responseCode = "200",
+      description = "Файл проекта в формате XLSX.",
+      content =
+          @io.swagger.v3.oas.annotations.media.Content(
+              mediaType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+              schema =
+                  @io.swagger.v3.oas.annotations.media.Schema(type = "string", format = "binary")),
+      headers =
+          @io.swagger.v3.oas.annotations.headers.Header(
+              name = "Content-Disposition",
+              description = "Имя XLSX-файла для скачивания.",
+              schema = @io.swagger.v3.oas.annotations.media.Schema(type = "string")))
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
