@@ -15,35 +15,35 @@
           th:object="${employee}" method="post">
         <div th:if="${id!=null}" class="form-group">
             <label for="id">ID</label>
-            <input id="id" type="text" class="form-control" th:field="*{id}"  readonly="readonly"/ aria-label="id">
+            <input id="id" type="text" class="form-control" th:field="*{id}"  readonly="readonly"/>
         </div>
         <div class="form-group">
             <label for="firstName">Имя</label>
-            <input id="firstName" type="text" class="form-control" th:field="*{firstName}" required aria-label="firstName">
+            <input id="firstName" type="text" class="form-control" th:field="*{firstName}" required>
             <span class="text-danger" th:if="${#fields.hasErrors('firstName')}" th:errors="*{firstName}"></span>
         </div>
 
         <div class="form-group">
             <label for="lastName">Фамилия</label>
-            <input id="lastName" type="text" class="form-control" th:field="*{lastName}" required aria-label="lastName">
+            <input id="lastName" type="text" class="form-control" th:field="*{lastName}" required>
             <span class="text-danger" th:if="${#fields.hasErrors('lastName')}" th:errors="*{lastName}"></span>
         </div>
 
         <div class="form-group" >
             <label for="email">Электронная почта</label>
-            <input id="email" type="email" class="form-control" th:field="*{email}" required aria-label="email">
+            <input id="email" type="email" class="form-control" th:field="*{email}" required>
             <span class="text-danger" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></span>
         </div>
 
         <div class="form-group">
             <label for="registrationDate">Дата регистрации</label>
-            <input id="registrationDate" type="text" class="form-control" th:field="*{registrationDate}" required readonly="readonly"/ aria-label="registrationDate">
+            <input id="registrationDate" type="text" class="form-control" th:field="*{registrationDate}" required readonly="readonly"/>
             <span class="text-danger" th:if="${#fields.hasErrors('registrationDate')}" th:errors="*{registrationDate}"></span>
         </div>
 
         <div class="form-group">
             <label for="role">Роль</label>
-            <select id="role" class="form-control" th:field="*{role}" required aria-label="role">
+            <select id="role" class="form-control" th:field="*{role}" required>
                 <option th:each="role : ${roles}"
                         th:value="${role}"
                         th:text="${role == T(com.lb_calc_web.domain.attributes.Role).ROLE_ADMIN ? 'Администратор' : 'Менеджер'}"
