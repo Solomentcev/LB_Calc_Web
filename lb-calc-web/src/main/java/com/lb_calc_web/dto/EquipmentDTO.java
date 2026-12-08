@@ -51,7 +51,10 @@ public class EquipmentDTO {
   private EquipmentCategory category;
 
   @NotBlank(message = "Название оборудования не должно быть пустым")
-  @Size(max = 255, message = "Название не должно превышать 255 символов")
+  @Size(
+      max = 255,
+      message = "Название не должно превышать 255 символов",
+      groups = {Default.class, Selection.class})
   @Schema(
       description =
           "Название модели, не более 255 символов. В каталоге обязательно; "
