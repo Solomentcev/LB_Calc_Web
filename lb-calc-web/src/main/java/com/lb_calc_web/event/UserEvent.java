@@ -13,7 +13,9 @@ public class UserEvent {
   private String telegramChatId;
   private String maxRecipientId;
 
-  /** Конструктор для десериализации. */
+  /**
+   * Создаёт пустое событие для последующего заполнения при десериализации.
+   */
   public UserEvent() {
   }
 
