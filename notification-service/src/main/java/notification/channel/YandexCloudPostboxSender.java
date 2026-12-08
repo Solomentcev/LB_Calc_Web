@@ -21,6 +21,12 @@ public class YandexCloudPostboxSender implements NotificationSender {
   private final SesV2Client client;
   private final String fromAddress;
 
+  /**
+   * Создаёт отправитель через Yandex Cloud Postbox.
+   *
+   * @param client клиент SESv2
+   * @param fromAddress адрес отправителя
+   */
   public YandexCloudPostboxSender(SesV2Client client, String fromAddress) {
     this.client = client;
     this.fromAddress = fromAddress;
