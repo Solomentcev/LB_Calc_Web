@@ -1,7 +1,7 @@
 package com.lb_calc_web.security.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.lb_calc_web.controller.api.response.ApiResponse;
+import com.lb_calc_web.controller.api.response.ApiResult;
 import com.lb_calc_web.security.jwt.JwtAuthentificationFilter;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -101,7 +101,7 @@ public class SecurityConfiguration {
       throws IOException {
     response.setStatus(status.value());
     response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-    objectMapper.writeValue(response.getOutputStream(), ApiResponse.error(message));
+    objectMapper.writeValue(response.getOutputStream(), ApiResult.error(message));
   }
 
   /** Предоставляет BCrypt-кодировщик паролей для сервисов аутентификации. */

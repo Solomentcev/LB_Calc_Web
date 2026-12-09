@@ -1,7 +1,7 @@
 package com.lb_calc_web.handler;
 
 import com.lb_calc_web.controller.ValidationErrorFormatter;
-import com.lb_calc_web.controller.api.response.ApiResponse;
+import com.lb_calc_web.controller.api.response.ApiResult;
 import com.lb_calc_web.service.validation.ValidationSizeException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
@@ -51,7 +51,7 @@ public class LBCalcExceptionHandler {
       NoResourceFoundException exception, HttpServletRequest request) {
     String message = "Запрашиваемый ресурс не найден";
     if (request.getRequestURI().startsWith("/api/")) {
-      return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiResponse.error(message));
+      return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiResult.error(message));
     }
     return error(HttpStatus.NOT_FOUND, message + ".");
   }
@@ -94,7 +94,7 @@ public class LBCalcExceptionHandler {
       HttpRequestMethodNotSupportedException exception, HttpServletRequest request) {
     String message = "HTTP-метод не поддерживается";
     if (request.getRequestURI().startsWith("/api/")) {
-      return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED).body(ApiResponse.error(message));
+      return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED).body(ApiResult.error(message));
     }
     return error(HttpStatus.METHOD_NOT_ALLOWED, message + ".");
   }
