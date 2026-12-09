@@ -4,6 +4,9 @@
  <modelVersion>4.0.0</modelVersion>
  <parent><groupId>ru.lbcalc</groupId><artifactId>LB_Calc_Web</artifactId><version>${revision}</version></parent>
  <artifactId>notification-service</artifactId>
+ <properties>
+  <skipQualityReportCollection>false</skipQualityReportCollection>
+ </properties>
  <name>notification-service</name>
  <description>Сервис многоканальной доставки уведомлений</description>
  <dependencies>
