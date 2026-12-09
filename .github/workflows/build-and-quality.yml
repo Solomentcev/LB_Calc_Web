@@ -169,6 +169,7 @@ jobs:
             -Dpmd.skip=true \
             -Dspotbugs.skip=true \
             -DskipUnitTests=true
+            -DskipIntegrationTests=false
 
       - name: "14. Сформировать отчёты тестов и покрытия (JaCoCo)"
         run: |

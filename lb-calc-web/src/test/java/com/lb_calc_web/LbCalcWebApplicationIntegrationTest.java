@@ -43,7 +43,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 /** Проверяет доступность приложения и ключевые контракты сгенерированной OpenAPI-спецификации. */
 @SpringBootTest
 @AutoConfigureMockMvc
-class LbCalcWebApplicationTests {
+class LbCalcWebApplicationIntegrationTest {
 
   @Autowired private MockMvc mockMvc;
 
