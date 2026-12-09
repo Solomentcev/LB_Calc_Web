@@ -53,7 +53,7 @@ bash scripts/quality/verify.sh
 mvn --batch-mode --no-transfer-progress clean package -DskipTests
 ```
 
-Checkstyle подключён к Maven lifecycle и использует `config/checkstyle.xml`, основанный на Google Java Style и адаптированный к соглашениям проекта. Проверка включает тестовые исходники и блокирует сборку (`failOnViolation=true`). PMD 7.17.0 использует quickstart ruleset с исключениями `GuardLogStatement` и `UnnecessaryConstructor`, а также точечными подавлениями для отдельных классов. SpotBugs 4.10.5.0 выполняет блокирующий анализ байткода с точечными исключениями в `config/spotbugs-exclude.xml`; предупреждения о разыменовании null не исключаются. JaCoCo 0.8.13 формирует отчёт покрытия на фазе `verify`; порог покрытия не установлен.
+Checkstyle подключён к Maven lifecycle и использует `config/checkstyle.xml`, основанный на Google Java Style и адаптированный к соглашениям проекта. Проверка включает тестовые исходники и блокирует сборку (`failOnViolation=true`). Maven PMD Plugin 3.28.0 использует quickstart ruleset с исключениями `GuardLogStatement` и `UnnecessaryConstructor`, а также точечными подавлениями для отдельных классов. SpotBugs 4.10.5.0 выполняет блокирующий анализ байткода с точечными исключениями в `config/spotbugs-exclude.xml`; предупреждения о разыменовании null не исключаются. JaCoCo 0.8.13 формирует отчёт покрытия на фазе `verify`; порог покрытия не установлен.
 
 Основные каталоги отчётов:
 
@@ -87,7 +87,7 @@ Checkstyle подключён к Maven lifecycle и использует `config
 | [Доменная модель](docs/03-Доменная_модель.md) | Сущности, связи и инварианты |
 | [Состояние реализации](docs/04-Бизнес-логика_и_состояние_реализации.md) | Фактическое поведение и известные ограничения |
 | [Архитектура](docs/05-Архитектура_и_техническое_проектирование.md) | Слои, API, безопасность, БД и технические решения |
-| [Качество и CI/CD](docs/06-Проверки_качества_и_CI-CD.md) | Checkstyle, PMD, SpotBugs, JaCoCo, GitHub Actions и SonarQube |
+| [Качество и CI/CD](docs/06-Проверки_качества_и_CI-CD.md) | Checkstyle, PMD, SpotBugs, JaCoCo, GitHub Actions и локальный SonarJava |
 | [Инфраструктура](infrastructure/README.md) | Универсальные инструкции по локальному запуску и эксплуатации |
 
 ## Правила изменения проекта

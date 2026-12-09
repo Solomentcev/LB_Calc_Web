@@ -32,6 +32,8 @@ create_test_index() {
     local test_directory="$REPORT_ROOT/tests/$module"
     local index_file="$test_directory/index.html"
 
+    mkdir -p "$test_directory"
+
     {
         cat <<'HTML'
 <!DOCTYPE html>
