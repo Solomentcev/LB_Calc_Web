@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -uo pipefail
 
-PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd)"
 cd "$PROJECT_ROOT"
 
 if [[ "${1:-}" == "--maven-only" ]]; then
@@ -17,7 +18,7 @@ maven_status=0
 mvn --batch-mode --no-transfer-progress clean verify || maven_status=$?
 
 report_status=0
-bash "$PROJECT_ROOT/.github/scripts/quality/collect-reports.sh" || report_status=$?
+bash "$SCRIPT_DIR/collect-reports.sh" || report_status=$?
 
 if [[ "$maven_status" -ne 0 ]]; then
     exit "$maven_status"
