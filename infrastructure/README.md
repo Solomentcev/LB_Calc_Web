@@ -319,7 +319,7 @@ Docker tag TEST содержит релизную версию и номер Jen
 
 ## 8. GitHub Actions и Jenkins: разделение ответственности
 
-Workflow `.github/workflows/java-ci.yml` выполняет CI-проверки на GitHub Actions: проверку PR и Maven build/test. Он не развёртывает приложения.
+Workflow `.github/workflows/build-and-quality.yml` выполняет CI-проверки на GitHub Actions: проверку PR и Maven build/test. Он не развёртывает приложения.
 
 Jenkins отвечает за развёртывание:
 - DEV — только `master`, ручной запуск;
