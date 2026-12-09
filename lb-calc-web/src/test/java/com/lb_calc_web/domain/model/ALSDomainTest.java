@@ -90,7 +90,7 @@ class ALSDomainTest {
             .map(LB.class::cast)
             .findFirst()
             .orElseThrow();
-    LC expectedLC = als.getLC();
+    final LC expectedLC = als.getLC();
 
     assertEquals(expectedLB, als.findModule(expectedLB.getId(), LB.class));
 
