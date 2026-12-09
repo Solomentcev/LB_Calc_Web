@@ -12,6 +12,7 @@ import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.PathItem;
 import io.swagger.v3.oas.models.Paths;
+import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.media.Content;
 import io.swagger.v3.oas.models.media.IntegerSchema;
 import io.swagger.v3.oas.models.media.MediaType;
@@ -64,7 +65,10 @@ class OpenApiConfigTest {
 
   @Test
   void securedOperations_shouldDocumentBearerAndCookieAuthentication() {
-    final Operation securedOperation = new Operation().responses(new ApiResponses());
+    final Operation securedOperation =
+        new Operation()
+            .responses(new ApiResponses())
+            .addSecurityItem(new SecurityRequirement().addList("bearerAuth"));
     final Operation loginOperation = new Operation().responses(new ApiResponses());
     final Paths paths = new Paths();
     paths.addPathItem("/api/v1/projects", new PathItem().get(securedOperation));
