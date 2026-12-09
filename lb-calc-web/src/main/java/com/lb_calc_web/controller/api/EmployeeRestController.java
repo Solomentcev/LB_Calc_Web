@@ -57,17 +57,17 @@ public class EmployeeRestController {
 
   /** Возвращает список учётных записей сотрудников. */
   @Operation(summary = "Получить список сотрудников")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "200", description = "Операция успешно выполнена.")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "403", ref = "#/components/responses/Forbidden")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   @GetMapping
   public ResponseEntity<ApiResult<List<EmployeeDTO>>> getAllEmployees() {
@@ -79,17 +79,17 @@ public class EmployeeRestController {
 
   /** Получить состояние активности учётных записей сотрудников. */
   @Operation(summary = "Получить статусы сотрудников")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "200", description = "Операция успешно выполнена.")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "403", ref = "#/components/responses/Forbidden")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   @GetMapping("/statuses")
   public ResponseEntity<ApiResult<Map<Long, Boolean>>> getEmployeeStatuses() {
@@ -98,21 +98,21 @@ public class EmployeeRestController {
 
   /** Возвращает сотрудника по идентификатору. */
   @Operation(summary = "Получить сотрудника по идентификатору")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "200", description = "Операция успешно выполнена.")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "403", ref = "#/components/responses/Forbidden")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "400", ref = "#/components/responses/BadRequest")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "404", ref = "#/components/responses/NotFound")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   @GetMapping("/{id}")
   public ResponseEntity<ApiResult<EmployeeDTO>> getEmployeeById(@PathVariable @Positive Long id) {
@@ -123,26 +123,26 @@ public class EmployeeRestController {
   }
 
   /** Создаёт учётную запись сотрудника. */
-  @ApiResult(
+  @ApiResponse(
       responseCode = "201",
       description = "Сотрудник создан")
   @Operation(summary = "Создать сотрудника")
   
-  @ApiResult(
+  @ApiResponse(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "403", ref = "#/components/responses/Forbidden")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "400", ref = "#/components/responses/BadRequest")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "409", ref = "#/components/responses/Conflict")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "415", ref = "#/components/responses/UnsupportedMediaType")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   @PostMapping
   public ResponseEntity<ApiResult<EmployeeDTO>> createEmployee(
@@ -163,25 +163,25 @@ public class EmployeeRestController {
 
   /** Обновляет данные учётной записи сотрудника. */
   @Operation(summary = "Обновить данные сотрудника")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "200", description = "Операция успешно выполнена.")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "403", ref = "#/components/responses/Forbidden")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "400", ref = "#/components/responses/BadRequest")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "404", ref = "#/components/responses/NotFound")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "409", ref = "#/components/responses/Conflict")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "415", ref = "#/components/responses/UnsupportedMediaType")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   @PutMapping("/{id}")
   public ResponseEntity<ApiResult<EmployeeDTO>> updateEmployee(
@@ -201,21 +201,21 @@ public class EmployeeRestController {
 
   /** Активирует учётную запись сотрудника. */
   @Operation(summary = "Активировать сотрудника")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "200", description = "Операция успешно выполнена.")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "403", ref = "#/components/responses/Forbidden")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "400", ref = "#/components/responses/BadRequest")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "404", ref = "#/components/responses/NotFound")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   @PostMapping("/{id}/activate")
   public ResponseEntity<ApiResult<Void>> activateEmployee(@PathVariable @Positive Long id) {
@@ -226,21 +226,21 @@ public class EmployeeRestController {
 
   /** Деактивирует или удаляет учётную запись сотрудника согласно правилам сервиса. */
   @Operation(summary = "Деактивировать сотрудника")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "200", description = "Операция успешно выполнена.")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "403", ref = "#/components/responses/Forbidden")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "400", ref = "#/components/responses/BadRequest")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "404", ref = "#/components/responses/NotFound")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   @DeleteMapping("/{id}")
   public ResponseEntity<ApiResult<Void>> deleteEmployee(@PathVariable @Positive Long id) {
@@ -252,15 +252,15 @@ public class EmployeeRestController {
 
   /** Получить профиль текущего сотрудника. */
   @Operation(summary = "Получить свой профиль")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "200", description = "Операция успешно выполнена.")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   @GetMapping("/me")
   @PreAuthorize("isAuthenticated()")
@@ -273,15 +273,15 @@ public class EmployeeRestController {
 
   /** Получить список профилей сотрудников. */
   @Operation(summary = "Получить список профилей")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "200", description = "Операция успешно выполнена.")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   @GetMapping("/profiles")
   @PreAuthorize("isAuthenticated()")
@@ -292,19 +292,19 @@ public class EmployeeRestController {
 
   /** Получить профиль сотрудника по ID. */
   @Operation(summary = "Получить профиль по идентификатору")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "200", description = "Операция успешно выполнена.")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "400", ref = "#/components/responses/BadRequest")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "404", ref = "#/components/responses/NotFound")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   @GetMapping("/profiles/{id}")
   @PreAuthorize("isAuthenticated()")
@@ -316,19 +316,19 @@ public class EmployeeRestController {
 
   /** Изменить пароль текущего сотрудника. */
   @Operation(summary = "Изменить свой пароль")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "200", description = "Операция успешно выполнена.")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "400", ref = "#/components/responses/BadRequest")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "415", ref = "#/components/responses/UnsupportedMediaType")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   @PutMapping("/me/password")
   @PreAuthorize("isAuthenticated()")
@@ -341,23 +341,23 @@ public class EmployeeRestController {
 
   /** Изменить пароль сотрудника от имени администратора. */
   @Operation(summary = "Изменить пароль сотрудника")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "200", description = "Операция успешно выполнена.")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "403", ref = "#/components/responses/Forbidden")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "400", ref = "#/components/responses/BadRequest")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "404", ref = "#/components/responses/NotFound")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "415", ref = "#/components/responses/UnsupportedMediaType")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   @PutMapping("/{id}/password")
   public ResponseEntity<ApiResult<Void>> changeEmployeePassword(

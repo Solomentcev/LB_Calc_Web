@@ -47,17 +47,17 @@ public class EquipmentRestController {
   /** Возвращает список моделей оборудования. */
   @GetMapping
   @Operation(summary = "Получить каталог оборудования")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "200", description = "Операция успешно выполнена.")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "403", ref = "#/components/responses/Forbidden")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   public ResponseEntity<ApiResult<List<EquipmentDTO>>> findAll() {
     List<EquipmentDTO> result =
@@ -68,21 +68,21 @@ public class EquipmentRestController {
   /** Возвращает модель оборудования по идентификатору. */
   @GetMapping("/{id}")
   @Operation(summary = "Получить модель оборудования по ID")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "200", description = "Операция успешно выполнена.")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "403", ref = "#/components/responses/Forbidden")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "400", ref = "#/components/responses/BadRequest")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "404", ref = "#/components/responses/NotFound")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   public ResponseEntity<ApiResult<EquipmentDTO>> findById(@PathVariable @Positive Long id) {
     return ResponseEntity.ok(
@@ -91,7 +91,7 @@ public class EquipmentRestController {
 
   /** Создаёт модель оборудования. */
   @PostMapping
-  @ApiResult(
+  @ApiResponse(
       responseCode = "201",
       description = "Модель оборудования создана")
   @Operation(
@@ -99,21 +99,21 @@ public class EquipmentRestController {
       description =
           "Для каталожной модели обязательны функциональный тип, назначение, категория и название.")
   
-  @ApiResult(
+  @ApiResponse(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "403", ref = "#/components/responses/Forbidden")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "400", ref = "#/components/responses/BadRequest")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "409", ref = "#/components/responses/Conflict")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "415", ref = "#/components/responses/UnsupportedMediaType")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   public ResponseEntity<ApiResult<EquipmentDTO>> create(@Valid @RequestBody EquipmentDTO dto) {
     Equipment saved = equipmentService.save(EquipmentDtoMapper.toDomain(dto, null));
@@ -126,25 +126,25 @@ public class EquipmentRestController {
   @Operation(
       summary = "Изменить модель оборудования",
       description = "Категория и название обязательны для каталожной модели.")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "200", description = "Операция успешно выполнена.")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "403", ref = "#/components/responses/Forbidden")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "400", ref = "#/components/responses/BadRequest")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "404", ref = "#/components/responses/NotFound")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "409", ref = "#/components/responses/Conflict")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "415", ref = "#/components/responses/UnsupportedMediaType")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   public ResponseEntity<ApiResult<EquipmentDTO>> update(
       @PathVariable @Positive Long id, @Valid @RequestBody EquipmentDTO dto) {
@@ -156,23 +156,23 @@ public class EquipmentRestController {
   /** Удаляет модель оборудования по идентификатору. */
   @DeleteMapping("/{id}")
   @Operation(summary = "Удалить модель оборудования")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "200", description = "Операция успешно выполнена.")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "403", ref = "#/components/responses/Forbidden")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "400", ref = "#/components/responses/BadRequest")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "404", ref = "#/components/responses/NotFound")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "409", ref = "#/components/responses/Conflict")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   public ResponseEntity<ApiResult<Void>> delete(@PathVariable @Positive Long id) {
     equipmentService.delete(id);

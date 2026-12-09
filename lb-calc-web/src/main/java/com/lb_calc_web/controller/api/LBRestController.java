@@ -59,15 +59,15 @@ public class LBRestController {
   @Operation(
       summary = "Получить все LB",
       description = "Возвращает список всех модулей хранения LB")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "200", description = "Операция успешно выполнена.")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   public ResponseEntity<ApiResult<List<LBDTO>>> getAllLB() {
 
@@ -84,19 +84,19 @@ public class LBRestController {
   @Operation(
       summary = "Получить LB по ID",
       description = "Возвращает модуль хранения LB по идентификатору")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "200", description = "Операция успешно выполнена.")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "400", ref = "#/components/responses/BadRequest")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "404", ref = "#/components/responses/NotFound")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   public ResponseEntity<ApiResult<LBDTO>> getLBById(
       @Parameter(description = "Идентификатор LB", example = "1") @PathVariable @Positive Long id) {
@@ -113,15 +113,15 @@ public class LBRestController {
   @Operation(
       summary = "Создать шаблон LB",
       description = "Возвращает LB с параметрами по умолчанию без сохранения в БД")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "200", description = "Операция успешно выполнена.")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   public ResponseEntity<ApiResult<LBDTO>> createLB() {
 
@@ -134,28 +134,28 @@ public class LBRestController {
 
   /** Создать конфигурацию LB в каталоге. */
   @PostMapping
-  @ApiResult(
+  @ApiResponse(
       responseCode = "201",
       description = "Модуль LB создан")
   @Operation(
       summary = "Создать LB",
       description = "Проверяет и создаёт конфигурацию модуля хранения LB")
   
-  @ApiResult(
+  @ApiResponse(
       responseCode = "404", ref = "#/components/responses/NotFound")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "400", ref = "#/components/responses/BadRequest")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "409", ref = "#/components/responses/Conflict")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "415", ref = "#/components/responses/UnsupportedMediaType")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   public ResponseEntity<ApiResult<LBDTO>> saveLB(@RequestBody @Valid LBDTO dto) {
     if (dto == null) {
@@ -174,23 +174,23 @@ public class LBRestController {
   /** Обновляет существующую конфигурацию LB. */
   @PutMapping("/{id}")
   @Operation(summary = "Обновить LB")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "200", description = "Операция успешно выполнена.")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "400", ref = "#/components/responses/BadRequest")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "404", ref = "#/components/responses/NotFound")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "409", ref = "#/components/responses/Conflict")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "415", ref = "#/components/responses/UnsupportedMediaType")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   public ResponseEntity<ApiResult<LBDTO>> updateLB(
       @PathVariable @Positive Long id, @RequestBody @Valid LBDTO dto) {
@@ -208,21 +208,21 @@ public class LBRestController {
   @Operation(
       summary = "Удалить LB",
       description = "Удаляет LB, не связанный ни с одной конфигурацией ALS")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "200", description = "Операция успешно выполнена.")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "400", ref = "#/components/responses/BadRequest")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "404", ref = "#/components/responses/NotFound")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "409", ref = "#/components/responses/Conflict")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   public ResponseEntity<ApiResult<Void>> deleteLB(@PathVariable @Positive Long id) {
     lbService.deleteLB(id);

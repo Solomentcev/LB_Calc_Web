@@ -60,15 +60,15 @@ public class LCRestController {
   @Operation(
       summary = "Получить все LC",
       description = "Возвращает список всех модулей управления LC")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "200", description = "Операция успешно выполнена.")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   public ResponseEntity<ApiResult<List<LCDTO>>> getAllLC() {
     logger.debug("GET /api/v1/lcs");
@@ -81,19 +81,19 @@ public class LCRestController {
   @Operation(
       summary = "Получить LC по ID",
       description = "Возвращает модуль управления LC по идентификатору")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "200", description = "Операция успешно выполнена.")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "400", ref = "#/components/responses/BadRequest")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "404", ref = "#/components/responses/NotFound")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   public ResponseEntity<ApiResult<LCDTO>> getLCById(
       @Parameter(description = "Идентификатор LC", example = "1") @PathVariable @Positive Long id) {
@@ -107,15 +107,15 @@ public class LCRestController {
   @Operation(
       summary = "Создать шаблон LC",
       description = "Возвращает LC с параметрами по умолчанию без сохранения в БД")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "200", description = "Операция успешно выполнена.")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   public ResponseEntity<ApiResult<LCDTO>> createLC() {
     logger.debug("GET /api/v1/lcs/create");
@@ -125,28 +125,28 @@ public class LCRestController {
 
   /** Создать конфигурацию LC в каталоге. */
   @PostMapping
-  @ApiResult(
+  @ApiResponse(
       responseCode = "201",
       description = "Модуль LC создан")
   @Operation(
       summary = "Создать LC",
       description = "Проверяет и создаёт конфигурацию модуля управления LC")
   
-  @ApiResult(
+  @ApiResponse(
       responseCode = "404", ref = "#/components/responses/NotFound")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "400", ref = "#/components/responses/BadRequest")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "409", ref = "#/components/responses/Conflict")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "415", ref = "#/components/responses/UnsupportedMediaType")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   public ResponseEntity<ApiResult<LCDTO>> saveLC(@RequestBody @Valid LCDTO dto) {
     if (dto == null) {
@@ -168,23 +168,23 @@ public class LCRestController {
   /** Обновляет существующую конфигурацию LC. */
   @PutMapping("/{id}")
   @Operation(summary = "Обновить LC")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "200", description = "Операция успешно выполнена.")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "400", ref = "#/components/responses/BadRequest")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "404", ref = "#/components/responses/NotFound")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "409", ref = "#/components/responses/Conflict")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "415", ref = "#/components/responses/UnsupportedMediaType")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   public ResponseEntity<ApiResult<LCDTO>> updateLC(
       @PathVariable @Positive Long id, @RequestBody @Valid LCDTO dto) {
@@ -202,21 +202,21 @@ public class LCRestController {
   @Operation(
       summary = "Удалить LC",
       description = "Удаляет LC, не связанный ни с одной конфигурацией ALS")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "200", description = "Операция успешно выполнена.")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "400", ref = "#/components/responses/BadRequest")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "404", ref = "#/components/responses/NotFound")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "409", ref = "#/components/responses/Conflict")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   public ResponseEntity<ApiResult<Void>> deleteLC(@PathVariable @Positive Long id) {
     lcService.deleteLC(id);

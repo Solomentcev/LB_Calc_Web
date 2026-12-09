@@ -48,19 +48,19 @@ public class AuthRestController {
   @Operation(
       summary = "Войти в систему",
       description = "Проверяет учётные данные и возвращает access- и refresh-токены.")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "200", description = "Операция успешно выполнена.")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "400", ref = "#/components/responses/BadRequest")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "401", ref = "#/components/responses/InvalidCredentials")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "415", ref = "#/components/responses/UnsupportedMediaType")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   @PostMapping("/login")
   public ResponseEntity<ApiResult<JwtResponse>> login(
@@ -71,24 +71,24 @@ public class AuthRestController {
   }
 
   /** Регистрирует пользователя с ролью по умолчанию. */
-  @ApiResult(
+  @ApiResponse(
       responseCode = "201",
       description = "Пользователь зарегистрирован")
   @Operation(
       summary = "Зарегистрировать пользователя",
       description = "Создаёт учётную запись с ролью по умолчанию.")
   
-  @ApiResult(
+  @ApiResponse(
       responseCode = "400", ref = "#/components/responses/BadRequest")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "409", ref = "#/components/responses/Conflict")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "415", ref = "#/components/responses/UnsupportedMediaType")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   @PostMapping("/registration")
   public ResponseEntity<ApiResult<EmployeeDTO>> registration(
@@ -110,17 +110,17 @@ public class AuthRestController {
   @Operation(
       summary = "Обновить токены",
       description = "Выдаёт новую пару токенов по обязательному заголовку Refresh-Token.")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "200", description = "Операция успешно выполнена.")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "400", ref = "#/components/responses/BadRequest")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "401", ref = "#/components/responses/InvalidRefreshToken")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   @PostMapping("/refresh")
   public ResponseEntity<ApiResult<JwtResponse>> refresh(
@@ -143,13 +143,13 @@ public class AuthRestController {
 
   /** Завершает клиентскую сессию, удаляя access- и refresh-cookie. */
   @Operation(summary = "Выйти из системы", description = "Очищает клиентские cookie с токенами.")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "200", description = "Операция успешно выполнена.")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @ApiResult(
+  @ApiResponse(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   @PostMapping("/logout")
   public ResponseEntity<ApiResult<Void>> logout(HttpServletResponse response) {
