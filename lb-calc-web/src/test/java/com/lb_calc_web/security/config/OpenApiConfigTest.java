@@ -25,7 +25,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.method.HandlerMethod;
 
-/** Проверяет соответствие схемы успешного ответа фактическому типу результата операции. */
+/** Проверяет схемы успешных ответов, геометрические ограничения и авторизацию REST API. */
 class OpenApiConfigTest {
 
   @Test
@@ -69,10 +69,16 @@ class OpenApiConfigTest {
         new Operation()
             .responses(new ApiResponses())
             .addSecurityItem(new SecurityRequirement().addList("bearerAuth"));
-    final Operation loginOperation = new Operation().responses(new ApiResponses());
+    final Map<String, Operation> publicOperations =
+        Map.of(
+            "/api/v1/login", new Operation().responses(new ApiResponses()),
+            "/api/v1/registration", new Operation().responses(new ApiResponses()),
+            "/api/v1/refresh", new Operation().responses(new ApiResponses()),
+            "/api/v1/logout", new Operation().responses(new ApiResponses()));
     final Paths paths = new Paths();
     paths.addPathItem("/api/v1/projects", new PathItem().get(securedOperation));
-    paths.addPathItem("/api/v1/login", new PathItem().post(loginOperation));
+    publicOperations.forEach(
+        (path, operation) -> paths.addPathItem(path, new PathItem().post(operation)));
 
     final OpenAPI openApi = new OpenAPI();
     openApi.setPaths(paths);
@@ -85,7 +91,9 @@ class OpenApiConfigTest {
     assertTrue(
         securedOperation.getSecurity().stream()
             .anyMatch(requirement -> requirement.containsKey("jwtAccessCookie")));
-    assertTrue(loginOperation.getSecurity() == null || loginOperation.getSecurity().isEmpty());
+    publicOperations.values().forEach(
+        operation ->
+            assertTrue(operation.getSecurity() == null || operation.getSecurity().isEmpty()));
   }
 
   @Test

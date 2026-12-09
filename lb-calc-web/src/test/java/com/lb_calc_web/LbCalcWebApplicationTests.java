@@ -217,7 +217,15 @@ class LbCalcWebApplicationTests {
             jsonPath("$.components.securitySchemes.jwtAccessCookie.description")
                 .value(org.hamcrest.Matchers.containsString("jwt.cookie.secure")))
         .andExpect(
+            jsonPath("$.components.securitySchemes.bearerAuth.type").value("http"))
+        .andExpect(
+            jsonPath("$.paths['/api/v1/employees'].get.security[0].bearerAuth").exists())
+        .andExpect(
             jsonPath("$.paths['/api/v1/employees'].get.security[1].jwtAccessCookie").exists())
+        .andExpect(jsonPath("$.paths['/api/v1/login'].post.security").doesNotExist())
+        .andExpect(jsonPath("$.paths['/api/v1/registration'].post.security").doesNotExist())
+        .andExpect(jsonPath("$.paths['/api/v1/refresh'].post.security").doesNotExist())
+        .andExpect(jsonPath("$.paths['/api/v1/logout'].post.security").doesNotExist())
         .andExpect(
             jsonPath(
                     "$.paths['/api/v1/employees'].get.responses['200'].headers.Authorization")
