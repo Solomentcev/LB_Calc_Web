@@ -200,7 +200,7 @@ jobs:
 
       - name: "19. Собрать отчёты, включая результаты до сбоя"
         if: always()
-        run: bash scripts/quality/collect-reports.sh
+        run: bash .github/scripts/quality/collect-reports.sh
 
       - name: "20. Опубликовать сводку проверок"
         if: always()
