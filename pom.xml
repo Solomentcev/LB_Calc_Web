@@ -28,7 +28,7 @@
         <checkstyle.version>10.21.2</checkstyle.version>
         <jacoco.version>0.8.13</jacoco.version>
         <skipUnitTests>false</skipUnitTests>
-        <skipIntegrationTests>false</skipIntegrationTests>
+        <skipIntegrationTests>true</skipIntegrationTests>
         <skipQualityReportCollection>true</skipQualityReportCollection>
     </properties>
 

@@ -161,9 +161,9 @@ jobs:
             -Dspotbugs.skip=true \
             -DskipIntegrationTests=true
 
-      - name: "13. Интеграционные тесты lb-calc-web (Failsafe)"
+      - name: "13. Интеграционные тесты обоих сервисов (Failsafe)"
         run: |
-          mvn --batch-mode --no-transfer-progress -pl lb-calc-web \
+          mvn --batch-mode --no-transfer-progress -pl lb-calc-web,notification-service \
             integration-test failsafe:verify \
             -Dcheckstyle.skip=true \
             -Dpmd.skip=true \
