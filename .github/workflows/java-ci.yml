@@ -139,19 +139,23 @@ jobs:
           -Dpmd.skip=true
           -Dspotbugs.skip=true
 
-      - name: "10. Выполнить статический анализ — PMD"
+      - name: "10. Сформировать отчёт покрытия — JaCoCo"
+        if: always() && !cancelled()
+        run: mvn --batch-mode --no-transfer-progress jacoco:report
+
+      - name: "11. Выполнить статический анализ — PMD"
         if: always() && !cancelled()
         run: mvn --batch-mode --no-transfer-progress pmd:pmd pmd:check
 
-      - name: "11. Проверить байткод — SpotBugs"
+      - name: "12. Проверить байткод — SpotBugs"
         if: always() && !cancelled()
         run: mvn --batch-mode --no-transfer-progress spotbugs:spotbugs spotbugs:check
 
-      - name: "12. Собрать доступные отчёты"
+      - name: "13. Собрать доступные отчёты"
         if: always()
         run: bash scripts/quality/collect-reports.sh
 
-      - name: "13. Опубликовать отчёты"
+      - name: "14. Опубликовать отчёты"
         if: always()
         uses: actions/upload-artifact@v6
         with:
