@@ -9,10 +9,13 @@ MODULES = ("lb-calc-web", "notification-service")
 
 
 def parse_xml(path):
+    if not path.is_file():
+        return None
+
     try:
         return ET.parse(path).getroot()
-    except (ET.ParseError, OSError):
-        return None
+    except (ET.ParseError, OSError) as error:
+        raise RuntimeError(f"Не удалось прочитать XML-отчёт {path}: {error}") from error
 
 
 def count_findings(path, tag):
