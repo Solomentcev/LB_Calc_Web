@@ -3,6 +3,7 @@ package notification.service;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import java.util.Map;
 import notification.event.UserEvent;
 import notification.event.UserEventType;
 import org.junit.jupiter.api.Test;
@@ -25,4 +26,24 @@ class NotificationTemplateServiceTest {
   void create_shouldRejectEventWithoutType() {
     assertThrows(IllegalArgumentException.class, () -> service.create(new UserEvent()));
   }
+  @Test
+  void create_shouldReturnTemplatesForEveryEventType() {
+    Map<UserEventType, String> expectedSubjects =
+        Map.of(
+            UserEventType.USER_REGISTERED, "Регистрация",
+            UserEventType.USER_LOGGED_IN, "Вход в систему",
+            UserEventType.USER_LOGGED_OUT, "Выход из системы",
+            UserEventType.PASSWORD_CHANGED, "Пароль изменён",
+            UserEventType.PASSWORD_RESET_REQUESTED, "Сброс пароля",
+            UserEventType.EMPLOYEE_CREATED, "Создана учётная запись",
+            UserEventType.EMPLOYEE_UPDATED, "Изменение данных");
+
+    expectedSubjects.forEach(
+        (type, subject) -> {
+          var result = service.create(new UserEvent(type, 1L, "user@example.com"));
+          assertEquals(subject, result.subject());
+          org.junit.jupiter.api.Assertions.assertFalse(result.text().isBlank());
+        });
+  }
+
 }

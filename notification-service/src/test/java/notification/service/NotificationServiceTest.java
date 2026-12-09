@@ -5,6 +5,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 import java.util.List;
+import java.util.Map;
 import notification.channel.NotificationChannel;
 import notification.channel.NotificationMessage;
 import notification.config.NotificationProperties;
@@ -85,4 +86,35 @@ class NotificationServiceTest {
 
     verifyNoInteractions(dispatcher);
   }
+  @Test
+  void process_shouldResolveRecipientForEveryChannel() {
+    UserEvent event = new UserEvent(UserEventType.USER_REGISTERED, 8L, "email@example.com");
+    event.setPhone("+79990000008");
+    event.setTelegramChatId("telegram-8");
+    event.setMaxRecipientId("max-8");
+
+    Map<NotificationChannel, String> recipients =
+        Map.of(
+            NotificationChannel.EMAIL, "email@example.com",
+            NotificationChannel.SMS, "+79990000008",
+            NotificationChannel.TELEGRAM, "telegram-8",
+            NotificationChannel.MAX, "max-8");
+
+    recipients.forEach(
+        (channel, recipient) -> {
+          NotificationProperties properties = new NotificationProperties();
+          properties.setEnabledChannels(List.of(channel));
+          NotificationDispatcher dispatcher = Mockito.mock(NotificationDispatcher.class);
+
+          new NotificationService(new NotificationTemplateService(), dispatcher, properties)
+              .process(event);
+
+          ArgumentCaptor<NotificationMessage> captor =
+              ArgumentCaptor.forClass(NotificationMessage.class);
+          verify(dispatcher).dispatch(captor.capture());
+          assertEquals(channel, captor.getValue().channel());
+          assertEquals(recipient, captor.getValue().recipient());
+        });
+  }
+
 }
