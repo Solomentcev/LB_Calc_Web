@@ -30,7 +30,9 @@ public class YandexCloudPostboxSender implements NotificationSender {
    */
   @SuppressFBWarnings(
       value = "EI_EXPOSE_REP2",
-      justification = "Клиент AWS SDK потокобезопасен и внедряется как общая зависимость; его копирование не предусмотрено.")
+      justification =
+          "Клиент AWS SDK потокобезопасен и внедряется как общая зависимость; "
+              + "его копирование не предусмотрено.")
   public YandexCloudPostboxSender(SesV2Client client, String fromAddress) {
     this.client = client;
     this.fromAddress = fromAddress;
