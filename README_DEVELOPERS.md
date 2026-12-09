@@ -7,7 +7,7 @@
 Репозиторий содержит два Spring Boot-приложения:
 
 - `lb-calc-web` — основное web-приложение: интерфейс, REST API, бизнес-сценарии проектирования и расчёта.
-- `notification-service` — обработчик пользовательских событий и отправка уведомлений.
+- `notification-service` — обработчик пользовательских событий Kafka и подготовка содержимого уведомлений; фактическая отправка email пока не реализована.
 
 Инфраструктурные конфигурации находятся в `environments/` и `infrastructure/`. Документация по предметной области, требованиям и архитектуре — в каталоге `docs/`.
 
@@ -33,7 +33,7 @@
 
 Команды выполняются из корня репозитория.
 
-Проверить формат и статические правила:
+Проверить стиль исходного и тестового Java-кода (Checkstyle):
 
 ```bash
 mvn --batch-mode --no-transfer-progress validate
@@ -42,7 +42,7 @@ mvn --batch-mode --no-transfer-progress validate
 Собрать проект, выполнить все проверки и сформировать единый локальный каталог отчётов:
 
 ```bash
-bash scripts/quality/verify.sh
+bash .github/scripts/quality/verify.sh
 ```
 
 После выполнения открыть `.quality-reports/latest/index.html` в браузере. Каталог находится внутри рабочей копии проекта, но исключён из Git через `.gitignore`. Скрипт собирает доступные отчёты обоих Maven-модулей даже в случае ошибки Maven-проверки.
@@ -53,7 +53,7 @@ bash scripts/quality/verify.sh
 mvn --batch-mode --no-transfer-progress clean package -DskipTests
 ```
 
-Checkstyle подключён к Maven lifecycle и использует `config/checkstyle.xml`, основанный на Google Java Style и адаптированный к соглашениям проекта. Проверка включает тестовые исходники и блокирует сборку (`failOnViolation=true`). Maven PMD Plugin 3.28.0 использует quickstart ruleset с исключениями `GuardLogStatement` и `UnnecessaryConstructor`, а также точечными подавлениями для отдельных классов. SpotBugs 4.10.5.0 выполняет блокирующий анализ байткода с точечными исключениями в `config/spotbugs-exclude.xml`; предупреждения о разыменовании null не исключаются. JaCoCo 0.8.13 формирует отчёт покрытия на фазе `verify`; порог покрытия не установлен.
+Checkstyle подключён к Maven lifecycle и использует `config/quality/checkstyle.xml`, основанный на Google Java Style и адаптированный к соглашениям проекта. Проверка включает тестовые исходники и блокирует сборку (`failOnViolation=true`). Maven PMD Plugin 3.28.0 использует quickstart ruleset с исключениями `GuardLogStatement` и `UnnecessaryConstructor`, а также точечными подавлениями для отдельных классов. SpotBugs 4.10.5.0 выполняет блокирующий анализ байткода с точечными исключениями в `config/quality/spotbugs-exclude.xml`; предупреждения о разыменовании null не исключаются. JaCoCo 0.8.13 формирует отчёт покрытия на фазе `verify`; порог покрытия не установлен.
 
 Основные каталоги отчётов:
 
@@ -70,9 +70,9 @@ Checkstyle подключён к Maven lifecycle и использует `config
 
 ## CI/CD
 
-- GitHub Actions запускает тот же скрипт `scripts/quality/verify.sh`, что и локальная разработка.
+- GitHub Actions запускает проверки отдельными Maven-шагами в `.github/workflows/build-and-quality.yml`; локальный сценарий дополнительно собирает HTML-дашборд.
 - GitHub Actions публикует каталог `.quality-reports/latest/` единым artifact `java-quality-reports` на 14 дней.
-- Jenkins pipelines отвечают за развёртывание DEV/TEST и выполняют Maven-проверки через `mvn clean verify`.
+- Jenkins pipelines отвечают за сборку Docker-образов и развёртывание DEV/TEST; перед сборкой выполняют Maven-проверки через `mvn clean verify`.
 - Отдельный SonarQube Server в проекте не используется. Для локального анализа правилами SonarJava применяется SonarQube for IDE.
 
 Подробности: [проверки качества и CI/CD](docs/06-Проверки_качества_и_CI-CD.md).
