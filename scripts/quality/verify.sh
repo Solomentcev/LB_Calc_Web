@@ -16,6 +16,11 @@ fi
 maven_status=0
 mvn --batch-mode --no-transfer-progress clean verify || maven_status=$?
 
-bash scripts/quality/collect-reports.sh
+report_status=0
+bash "$PROJECT_ROOT/.github/scripts/quality/collect-reports.sh" || report_status=$?
 
-exit "$maven_status"
+if [[ "$maven_status" -ne 0 ]]; then
+    exit "$maven_status"
+fi
+
+exit "$report_status"
