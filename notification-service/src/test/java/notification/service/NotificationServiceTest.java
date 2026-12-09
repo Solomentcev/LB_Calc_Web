@@ -86,6 +86,7 @@ class NotificationServiceTest {
 
     verifyNoInteractions(dispatcher);
   }
+
   @Test
   void process_shouldResolveRecipientForEveryChannel() {
     UserEvent event = new UserEvent(UserEventType.USER_REGISTERED, 8L, "email@example.com");
@@ -116,5 +117,4 @@ class NotificationServiceTest {
           assertEquals(recipient, captor.getValue().recipient());
         });
   }
-
 }
