@@ -57,7 +57,6 @@ jobs:
           KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
           KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
           KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
-          KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
           KAFKA_NUM_PARTITIONS: 3
         options: >-
           --health-cmd="/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list"
@@ -122,48 +121,76 @@ jobs:
       - name: "06. Очистить результаты предыдущей сборки"
         run: mvn --batch-mode --no-transfer-progress clean
 
-      - name: "07. Проверить стиль кода (Checkstyle)"
-        run: mvn --batch-mode --no-transfer-progress validate
+      - name: "07. Checkstyle — исходный и тестовый код lb-calc-web"
+        run: |
+          mvn --batch-mode --no-transfer-progress -pl lb-calc-web validate
 
-      - name: "08. Выполнить статический анализ (PMD)"
+      - name: "08. Checkstyle — исходный и тестовый код notification-service"
+        run: |
+          mvn --batch-mode --no-transfer-progress -pl notification-service validate
+
+      - name: "09. PMD — статический анализ исходного кода"
         run: |
           mvn --batch-mode --no-transfer-progress process-sources \
             -Dcheckstyle.skip=true
 
-      - name: "09. Скомпилировать приложение и тесты"
+      - name: "10. Компиляция основного исходного кода"
+        run: |
+          mvn --batch-mode --no-transfer-progress compile \
+            -Dcheckstyle.skip=true \
+            -Dpmd.skip=true
+
+      - name: "11. Компиляция тестового исходного кода"
         run: |
           mvn --batch-mode --no-transfer-progress test-compile \
             -Dcheckstyle.skip=true \
             -Dpmd.skip=true
 
-      - name: "10. Проверить байткод (SpotBugs)"
+      - name: "12. SpotBugs — анализ байткода приложения"
         run: |
-          mvn --batch-mode --no-transfer-progress process-classes \
+          mvn --batch-mode --no-transfer-progress spotbugs:spotbugs \
             -Dcheckstyle.skip=true \
             -Dpmd.skip=true
 
-      - name: "11. Выполнить модульные тесты (Surefire)"
+      - name: "13. SpotBugs — проверка результатов анализа"
         run: |
-          mvn --batch-mode --no-transfer-progress test \
+          mvn --batch-mode --no-transfer-progress spotbugs:check \
+            -Dcheckstyle.skip=true \
+            -Dpmd.skip=true
+
+      - name: "14. Модульные тесты lb-calc-web (Surefire)"
+        run: |
+          mvn --batch-mode --no-transfer-progress -pl lb-calc-web test \
             -Dcheckstyle.skip=true \
             -Dpmd.skip=true \
             -Dspotbugs.skip=true \
             -DskipIntegrationTests=true
 
-      - name: "12. Выполнить интеграционные тесты (Failsafe)"
+      - name: "15. Модульные тесты notification-service (Surefire)"
         run: |
-          mvn --batch-mode --no-transfer-progress integration-test \
+          mvn --batch-mode --no-transfer-progress -pl notification-service test \
             -Dcheckstyle.skip=true \
             -Dpmd.skip=true \
             -Dspotbugs.skip=true \
-            -DskipUnitTests=true
-          mvn --batch-mode --no-transfer-progress failsafe:verify \
+            -DskipIntegrationTests=true
+
+      - name: "16. Интеграционные тесты lb-calc-web (Failsafe)"
+        run: |
+          mvn --batch-mode --no-transfer-progress -pl lb-calc-web integration-test \
             -Dcheckstyle.skip=true \
             -Dpmd.skip=true \
             -Dspotbugs.skip=true \
             -DskipUnitTests=true
 
-      - name: "13. Сформировать отчёты тестов и покрытия (JaCoCo)"
+      - name: "17. Проверить результаты интеграционных тестов (Failsafe)"
+        run: |
+          mvn --batch-mode --no-transfer-progress -pl lb-calc-web failsafe:verify \
+            -Dcheckstyle.skip=true \
+            -Dpmd.skip=true \
+            -Dspotbugs.skip=true \
+            -DskipUnitTests=true
+
+      - name: "18. Сформировать отчёты тестов и покрытия (JaCoCo)"
         run: |
           mvn --batch-mode --no-transfer-progress \
             -pl lb-calc-web,notification-service \
@@ -171,11 +198,11 @@ jobs:
             surefire-report:report-only \
             surefire-report:failsafe-report-only
 
-      - name: "14. Собрать отчёты, включая результаты до сбоя"
+      - name: "19. Собрать отчёты, включая результаты до сбоя"
         if: always()
         run: bash scripts/quality/collect-reports.sh
 
-      - name: "15. Опубликовать сводку проверок"
+      - name: "20. Опубликовать сводку проверок"
         if: always()
         run: |
           if [[ -f .quality-reports/latest/summary.md ]]; then
@@ -185,7 +212,7 @@ jobs:
             echo "Сводный отчёт не сформирован. Проверьте журнал Maven и артефакты." >> "$GITHUB_STEP_SUMMARY"
           fi
 
-      - name: "16. Опубликовать отчёты"
+      - name: "21. Опубликовать отчёты"
         if: always()
         uses: actions/upload-artifact@v6
         with:
