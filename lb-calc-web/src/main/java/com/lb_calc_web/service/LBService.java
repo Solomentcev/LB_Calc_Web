@@ -230,6 +230,7 @@ public class LBService {
   /** Удаляет LB, если он не используется ни в одной конфигурации ALS. */
   @Transactional
   public void deleteLB(Long id) {
+    logger.debug("Удаление LB: id={}", id);
     if (id == null || id <= 0) {
       throw new NoSuchElementException("LB с id=" + id + " не найден");
     }

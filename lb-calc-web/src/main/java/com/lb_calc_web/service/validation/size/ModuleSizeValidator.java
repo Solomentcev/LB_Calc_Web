@@ -192,6 +192,7 @@ public class ModuleSizeValidator {
   /** Проверяет, помещается ли физический дисплей LC между рамами с учётом заданного положения. */
   private void validateLCDisplayHeight(
       ValidationResult result, LC lc, int height, int upperFrame, int bottomFrame) {
+    logger.debug("Проверка размещения дисплея LC по высоте: lcId={}", lc.getId());
     Equipment display = lc.getDisplay();
     if (display == null || display.getHeight() <= 0) {
       return;

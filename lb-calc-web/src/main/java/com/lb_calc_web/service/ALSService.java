@@ -182,6 +182,7 @@ public class ALSService {
   /** Создаёт доменную конфигурацию ALS с параметрами по умолчанию. */
   @Transactional
   public ALS createALS() {
+    logger.debug("Создание новой конфигурации ALS со значениями по умолчанию");
     int height = sizeBounds.getHeightDefault();
     int depth = sizeBounds.getDepthDefault();
     int upperFrame = sizeBounds.getUpperFrameDefault();

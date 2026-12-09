@@ -331,6 +331,7 @@ public class LBCService {
   /** Удаляет LBC, если он не используется ни в одной конфигурации ALS. */
   @Transactional
   public void deleteLBC(Long id) {
+    logger.debug("Удаление LBC: id={}", id);
     if (id == null || id <= 0) {
       throw new NoSuchElementException("LBC с id=" + id + " не найден");
     }

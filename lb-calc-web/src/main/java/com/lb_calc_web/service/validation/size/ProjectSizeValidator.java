@@ -33,6 +33,7 @@ public class ProjectSizeValidator {
    * уникальная ALS проверяется один раз.
    */
   public List<ValidationResult> validateProject(Project project) {
+    logger.debug("Проверка геометрии проекта: projectId={}", project == null ? null : project.getId());
     List<ValidationResult> results = new ArrayList<>();
 
     if (project == null) {

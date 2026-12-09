@@ -309,6 +309,7 @@ public class LCService {
   /** Удаляет LC, если он не используется ни в одной конфигурации ALS. */
   @Transactional
   public void deleteLC(Long id) {
+    logger.debug("Удаление LC: id={}", id);
     if (id == null || id <= 0) {
       throw new NoSuchElementException("LC с id=" + id + " не найден");
     }
