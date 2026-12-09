@@ -20,6 +20,7 @@ import org.springframework.kafka.core.KafkaTemplate;
 
 /** Проверяет полный путь события от Kafka до отправителя уведомлений. */
 @SpringBootTest(
+    webEnvironment = SpringBootTest.WebEnvironment.NONE,
     properties = {
       "spring.kafka.bootstrap-servers=${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}",
       "spring.kafka.consumer.group-id=notification-service-integration-${random.uuid}",
