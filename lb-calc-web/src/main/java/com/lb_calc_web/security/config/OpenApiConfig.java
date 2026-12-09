@@ -203,6 +203,8 @@ public class OpenApiConfig {
                             documentPathParameters(operation);
                             if (!isPublicAuthenticationEndpoint(path)) {
                               operation.addSecurityItem(
+                                  new SecurityRequirement().addList("bearerAuth"));
+                              operation.addSecurityItem(
                                   new SecurityRequirement().addList("jwtAccessCookie"));
                               operation
                                   .getResponses()

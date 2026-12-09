@@ -10,6 +10,8 @@ import com.lb_calc_web.controller.api.response.ApiResponse;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
+import io.swagger.v3.oas.models.PathItem;
+import io.swagger.v3.oas.models.Paths;
 import io.swagger.v3.oas.models.media.Content;
 import io.swagger.v3.oas.models.media.IntegerSchema;
 import io.swagger.v3.oas.models.media.MediaType;
@@ -58,6 +60,27 @@ class OpenApiConfigTest {
 
     assertFalse(schema.getProperties().containsKey("data"));
     assertFalse(schema.getRequired() != null && schema.getRequired().contains("data"));
+  }
+
+  @Test
+  void securedOperations_shouldDocumentBearerAndCookieAuthentication() {
+    final Operation securedOperation = new Operation().responses(new ApiResponses());
+    final Operation loginOperation = new Operation().responses(new ApiResponses());
+    final Paths paths = new Paths();
+    paths.addPathItem("/api/v1/projects", new PathItem().get(securedOperation));
+    paths.addPathItem("/api/v1/login", new PathItem().post(loginOperation));
+
+    final OpenAPI openApi = new OpenAPI();
+    openApi.setPaths(paths);
+
+    new OpenApiConfig().restApiErrorResponses().customise(openApi);
+
+    assertTrue(
+        securedOperation.getSecurity().stream().anyMatch(requirement -> requirement.containsKey("bearerAuth")));
+    assertTrue(
+        securedOperation.getSecurity().stream()
+            .anyMatch(requirement -> requirement.containsKey("jwtAccessCookie")));
+    assertTrue(loginOperation.getSecurity() == null || loginOperation.getSecurity().isEmpty());
   }
 
   @Test
