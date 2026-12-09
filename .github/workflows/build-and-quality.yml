@@ -1,4 +1,4 @@
-name: LB_Calc_Web — Тесты и качество кода
+name: LB_Calc_Web — Build & Quality Checks
 
 on:
   push:
