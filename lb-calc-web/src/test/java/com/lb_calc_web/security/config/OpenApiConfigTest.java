@@ -1,15 +1,23 @@
 package com.lb_calc_web.security.config;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.lb_calc_web.TestDataFactory;
 import com.lb_calc_web.controller.api.response.ApiResponse;
+import io.swagger.v3.oas.models.Components;
+import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.media.Content;
+import io.swagger.v3.oas.models.media.IntegerSchema;
 import io.swagger.v3.oas.models.media.MediaType;
+import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.responses.ApiResponses;
 import java.lang.reflect.Method;
+import java.math.BigDecimal;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.method.HandlerMethod;
@@ -50,6 +58,55 @@ class OpenApiConfigTest {
 
     assertFalse(schema.getProperties().containsKey("data"));
     assertFalse(schema.getRequired() != null && schema.getRequired().contains("data"));
+  }
+
+  @Test
+  void geometryBoundsSchemas_shouldUseConfiguredSizeBounds() {
+    var bounds =
+        TestDataFactory.createSizeBounds(
+            Map.of(
+                "size.height.min", "130",
+                "size.height.max", "2200",
+                "size.count.cells.max", "18"));
+
+    OpenAPI openApi = new OpenAPI();
+    Components components = new Components();
+    components.addSchemas("ALSDTO", schema("height", "depth", "upperFrame", "bottomFrame"));
+    components.addSchemas(
+        "LBDTO",
+        schema(
+            "height", "width", "depth", "upperFrame", "bottomFrame",
+            "doorThickness", "countCells", "heightCell", "depthCell", "widthCell"));
+    components.addSchemas(
+        "LBCDTO",
+        schema(
+            "height", "width", "depth", "upperFrame", "bottomFrame",
+            "doorThickness", "countCells", "heightCell", "depthCell", "widthCell"));
+    components.addSchemas("LCDTO", schema("height", "depth", "upperFrame", "bottomFrame"));
+    openApi.setComponents(components);
+
+    new OpenApiConfig().geometryBoundsSchemas(bounds).customise(openApi);
+
+    assertEquals(
+        BigDecimal.valueOf(130), property(openApi, "ALSDTO", "height").getMinimum());
+    assertEquals(
+        BigDecimal.valueOf(2200), property(openApi, "LBDTO", "height").getMaximum());
+    assertEquals(
+        BigDecimal.valueOf(18), property(openApi, "LBCDTO", "countCells").getMaximum());
+    assertEquals(
+        BigDecimal.valueOf(600), property(openApi, "LCDTO", "height").getMinimum());
+  }
+
+  private static Schema<?> schema(String... properties) {
+    Schema<Object> schema = new Schema<>();
+    for (String property : properties) {
+      schema.addProperty(property, new IntegerSchema());
+    }
+    return schema;
+  }
+
+  private static Schema<?> property(OpenAPI openApi, String dto, String field) {
+    return (Schema<?>) openApi.getComponents().getSchemas().get(dto).getProperties().get(field);
   }
 
   private Operation customize(String methodName) throws Exception {
