@@ -333,29 +333,21 @@ PY
 HTML
 
     for report in checkstyle pmd spotbugs jacoco tests; do
-        printf '<tr><th>%s</th>' "$report"
+        case "$report" in
+            checkstyle) label="Checkstyle — стиль кода" ;;
+            pmd) label="PMD — статический анализ" ;;
+            spotbugs) label="SpotBugs — анализ байткода" ;;
+            jacoco) label="JaCoCo — покрытие тестами" ;;
+            tests) label="Surefire / Failsafe — тесты" ;;
+        esac
+        printf '<tr><th>%s</th>' "$label"
         for module in lb-calc-web notification-service; do
             case "$report" in
-                checkstyle)
-                    label="Checkstyle — стиль кода"
-                    file="checkstyle/$module.html"
-                    ;;
-                pmd)
-                    label="PMD — статический анализ"
-                    file="pmd/$module.html"
-                    ;;
-                spotbugs)
-                    label="SpotBugs — анализ байткода"
-                    file="spotbugs/$module.html"
-                    ;;
-                jacoco)
-                    label="JaCoCo — покрытие тестами"
-                    file="jacoco/$module/index.html"
-                    ;;
-                tests)
-                    label="Surefire / Failsafe — тесты"
-                    file="tests/$module/index.html"
-                    ;;
+                checkstyle) file="checkstyle/$module.html" ;;
+                pmd) file="pmd/$module.html" ;;
+                spotbugs) file="spotbugs/$module.html" ;;
+                jacoco) file="jacoco/$module/index.html" ;;
+                tests) file="tests/$module/index.html" ;;
             esac
 
             if [[ -f "$REPORT_ROOT/$file" ]]; then
