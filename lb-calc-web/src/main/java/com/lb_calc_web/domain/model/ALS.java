@@ -535,7 +535,6 @@ public class ALS {
    * @throws NoSuchElementException если LB не найден
    * @throws IllegalArgumentException если каталожный ID неоднозначен
    */
-
   public int findLBIndexByInstanceId(Long lbInstanceId) {
     Objects.requireNonNull(lbInstanceId, "ID вхождения LB не должен быть null");
 
