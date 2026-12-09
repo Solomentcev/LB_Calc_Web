@@ -123,14 +123,11 @@ jobs:
       - name: "06. Очистить результаты предыдущей сборки"
         run: mvn --batch-mode --no-transfer-progress clean
 
-      - name: "07. Проверить стиль кода — Checkstyle"
-        run: mvn --batch-mode --no-transfer-progress checkstyle:check
-
-      - name: "08. Выполнить модульные тесты — Surefire"
+      - name: "07. Выполнить модульные тесты — Surefire"
         if: always() && !cancelled()
         run: mvn --batch-mode --no-transfer-progress test -Dcheckstyle.skip=true
 
-      - name: "09. Выполнить интеграционные тесты — Failsafe и сформировать покрытие — JaCoCo"
+      - name: "08. Выполнить интеграционные тесты — Failsafe"
         if: always() && !cancelled()
         run: >-
           mvn --batch-mode --no-transfer-progress verify
@@ -139,9 +136,13 @@ jobs:
           -Dpmd.skip=true
           -Dspotbugs.skip=true
 
-      - name: "10. Сформировать отчёт покрытия — JaCoCo"
+      - name: "09. Сформировать отчёт покрытия — JaCoCo"
         if: always() && !cancelled()
         run: mvn --batch-mode --no-transfer-progress jacoco:report
+
+      - name: "10. Проверить стиль кода — Checkstyle"
+        if: always() && !cancelled()
+        run: mvn --batch-mode --no-transfer-progress checkstyle:check
 
       - name: "11. Выполнить статический анализ — PMD"
         if: always() && !cancelled()
