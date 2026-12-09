@@ -127,9 +127,11 @@ jobs:
         run: mvn --batch-mode --no-transfer-progress checkstyle:check
 
       - name: "08. Выполнить модульные тесты — Surefire"
+        if: always() && !cancelled()
         run: mvn --batch-mode --no-transfer-progress test -Dcheckstyle.skip=true
 
-      - name: "09. Выполнить интеграционные тесты — Failsafe"
+      - name: "09. Выполнить интеграционные тесты — Failsafe и сформировать покрытие — JaCoCo"
+        if: always() && !cancelled()
         run: >-
           mvn --batch-mode --no-transfer-progress verify
           -DskipUnitTests=true
@@ -138,19 +140,18 @@ jobs:
           -Dspotbugs.skip=true
 
       - name: "10. Выполнить статический анализ — PMD"
+        if: always() && !cancelled()
         run: mvn --batch-mode --no-transfer-progress pmd:pmd pmd:check
 
       - name: "11. Проверить байткод — SpotBugs"
+        if: always() && !cancelled()
         run: mvn --batch-mode --no-transfer-progress spotbugs:spotbugs spotbugs:check
 
-      - name: "12. Сформировать отчёт покрытия — JaCoCo"
-        run: mvn --batch-mode --no-transfer-progress jacoco:report
-
-      - name: "13. Собрать доступные отчёты"
+      - name: "12. Собрать доступные отчёты"
         if: always()
         run: bash scripts/quality/collect-reports.sh
 
-      - name: "14. Опубликовать отчёты"
+      - name: "13. Опубликовать отчёты"
         if: always()
         uses: actions/upload-artifact@v6
         with:
