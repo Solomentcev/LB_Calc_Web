@@ -59,9 +59,10 @@ HTML
         while IFS= read -r report; do
             [[ -n "$report" ]] || continue
             found=true
+            relative_report="${report#"$test_directory"/}"
             printf '<tr><td><a href="%s">%s</a></td><td>XML</td></tr>\n' \
-                "$(basename "$report")" "$(basename "$report")"
-        done < <(find "$test_directory" -maxdepth 1 -type f -name 'TEST-*.xml' -print | sort)
+                "$relative_report" "$relative_report"
+        done < <(find "$test_directory" -type f -name 'TEST-*.xml' -print | sort)
         if [[ "$found" == false ]]; then
             printf '<tr><td colspan="2">XML-отчёты тестов не сформированы.</td></tr>\n'
         fi
@@ -90,9 +91,13 @@ for module in lb-calc-web notification-service; do
     copy_directory "$target/site/jacoco" \
         "$REPORT_ROOT/jacoco/$module"
     copy_directory "$target/surefire-reports" \
-        "$REPORT_ROOT/tests/$module"
+        "$REPORT_ROOT/tests/$module/unit"
+    copy_directory "$target/failsafe-reports" \
+        "$REPORT_ROOT/tests/$module/integration"
     copy_file "$target/site/surefire-report.html" \
         "$REPORT_ROOT/tests/$module/surefire-report.html"
+    copy_file "$target/site/failsafe-report.html" \
+        "$REPORT_ROOT/tests/$module/failsafe-report.html"
 
     create_test_index "$module"
 done
