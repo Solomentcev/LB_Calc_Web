@@ -50,7 +50,7 @@ bash .github/scripts/quality/verify.sh
 Для проверки только компиляции и упаковки без тестов:
 
 ```bash
-mvn --batch-mode --no-transfer-progress clean package -DskipTests
+mvn --batch-mode --no-transfer-progress clean package -DskipUnitTests=true -DskipIntegrationTests=true
 ```
 
 Checkstyle подключён к Maven lifecycle и использует `config/quality/checkstyle.xml`, основанный на Google Java Style и адаптированный к соглашениям проекта. Проверка включает тестовые исходники и блокирует сборку (`failOnViolation=true`). Maven PMD Plugin 3.28.0 использует quickstart ruleset с исключениями `GuardLogStatement` и `UnnecessaryConstructor`, а также точечными подавлениями для отдельных классов. SpotBugs 4.10.5.0 выполняет блокирующий анализ байткода с точечными исключениями в `config/quality/spotbugs-exclude.xml`; предупреждения о разыменовании null не исключаются. JaCoCo 0.8.13 формирует отчёт покрытия на фазе `verify`; порог покрытия не установлен.
