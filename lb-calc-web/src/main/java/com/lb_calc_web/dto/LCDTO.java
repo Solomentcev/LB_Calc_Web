@@ -33,7 +33,11 @@ public class LCDTO {
       accessMode = Schema.AccessMode.READ_ONLY)
   private String description;
 
-  @Schema(description = "Высота модуля LC, мм.", requiredMode = Schema.RequiredMode.REQUIRED)
+  @Schema(
+      description =
+          "Высота модуля LC, мм. Фактический минимум учитывает верхнюю и нижнюю рамы "
+              + "и минимальную высоту панели управления.",
+      requiredMode = Schema.RequiredMode.REQUIRED)
   @Positive(message = "Высота должна быть больше нуля")
   private int height;
 

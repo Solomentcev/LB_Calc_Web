@@ -37,11 +37,19 @@ public class LBDTO {
       message = "Укажите допустимый тип модуля")
   private String type;
 
-  @Schema(description = "Высота модуля LB, мм.", requiredMode = Schema.RequiredMode.REQUIRED)
+  @Schema(
+      description =
+          "Высота модуля LB, мм. Фактический минимум учитывает верхнюю и нижнюю рамы "
+              + "и минимальную высоту ячейки.",
+      requiredMode = Schema.RequiredMode.REQUIRED)
   @Positive(message = "Высота должна быть больше нуля")
   private int height;
 
-  @Schema(description = "Ширина модуля LB, мм.", requiredMode = Schema.RequiredMode.REQUIRED)
+  @Schema(
+      description =
+          "Ширина модуля LB, мм. Фактический минимум зависит от конструктивного типа, "
+              + "ширины ячейки и сервисной зоны.",
+      requiredMode = Schema.RequiredMode.REQUIRED)
   @Positive(message = "Ширина должна быть больше нуля")
   private int width;
 
@@ -62,7 +70,9 @@ public class LBDTO {
   private int doorThickness;
 
   @Schema(
-      description = "Количество ячеек хранения.",
+      description =
+          "Количество ячеек хранения. Допустимое значение дополнительно ограничивается "
+              + "доступной высотой, рамами и толщиной полок.",
       minimum = "1",
       requiredMode = Schema.RequiredMode.REQUIRED)
   @Positive(message = "Количество ячеек должно быть больше нуля")

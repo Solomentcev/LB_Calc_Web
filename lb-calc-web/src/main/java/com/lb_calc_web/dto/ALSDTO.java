@@ -33,7 +33,11 @@ public class ALSDTO {
       accessMode = Schema.AccessMode.READ_ONLY)
   private String description;
 
-  @Schema(description = "Высота ALS, мм.", requiredMode = Schema.RequiredMode.REQUIRED)
+  @Schema(
+      description =
+          "Высота ALS, мм. Фактический минимум зависит от типа управляющего модуля "
+              + "и геометрии входящих ячеек; окончательная проверка выполняется сервером.",
+      requiredMode = Schema.RequiredMode.REQUIRED)
   @Positive(message = "Высота должна быть больше нуля")
   private int height;
 
