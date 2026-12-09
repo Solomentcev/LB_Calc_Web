@@ -106,6 +106,9 @@
                     <groupId>org.jacoco</groupId>
                     <artifactId>jacoco-maven-plugin</artifactId>
                     <version>${jacoco.version}</version>
+                    <configuration>
+                        <append>true</append>
+                    </configuration>
                     <executions>
                         <execution>
                             <id>подключение-агента-покрытия</id>
