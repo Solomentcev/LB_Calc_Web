@@ -1000,8 +1000,7 @@ class PersistenceIntegrationTest {
     changedConfiguration.setCountCells(changedConfiguration.getCountCells() + 1);
     int expectedCellCount = secondOccurrence.getCountCells() + 1;
     assertEquals(expectedCellCount, changedConfiguration.getCountCells());
-    LB replacedConfiguration =
-        alsService.replaceLBAndSaveALS(restored.getId(), secondInstanceId, changedConfiguration);
+    alsService.replaceLBAndSaveALS(restored.getId(), secondInstanceId, changedConfiguration);
     ALS replaced = alsService.findById(restored.getId());
     List<LB> afterReplacement =
         replaced.getStorageModules().stream()
