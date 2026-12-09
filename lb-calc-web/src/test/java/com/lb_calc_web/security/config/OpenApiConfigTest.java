@@ -62,14 +62,14 @@ class OpenApiConfigTest {
 
   @Test
   void geometryBoundsSchemas_shouldUseConfiguredSizeBounds() {
-    var bounds =
+    final var bounds =
         TestDataFactory.createSizeBounds(
             Map.of(
                 "size.height.min", "130",
                 "size.height.max", "2200",
                 "size.count.cells.max", "18"));
 
-    OpenAPI openApi = new OpenAPI();
+    final OpenAPI openApi = new OpenAPI();
     Components components = new Components();
     components.addSchemas("ALSDTO", schema("height", "depth", "upperFrame", "bottomFrame"));
     components.addSchemas(
