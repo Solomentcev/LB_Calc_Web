@@ -19,6 +19,9 @@ import org.junit.jupiter.api.Test;
 
 
 
+
+
+
 class LCDtoMapperTest {
 
 
@@ -79,7 +82,7 @@ class LCDtoMapperTest {
 
   @Test
   void toDomain_shouldRestoreSelectedEquipmentFromFormFields() {
-    LCDTO dto = TestDataFactory.validLCDTO(10L);
+    final LCDTO dto = TestDataFactory.validLCDTO(10L);
     EquipmentDTO selected = new EquipmentDTO();
     selected.setId(502L);
     selected.setQuantity(2);

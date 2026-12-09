@@ -58,6 +58,9 @@ import org.springframework.data.jpa.domain.Specification;
 
 
 
+
+
+
 class LCServiceTest {
 
   private FindOrCreateLockService lockService;
@@ -178,7 +181,7 @@ class LCServiceTest {
 
   @Test
   void mapper_shouldTreatMissingAccessInProvidedFunctionalConfigurationAsEmpty() {
-    LCDTO dto = TestDataFactory.validLCDTO(20L);
+    final LCDTO dto = TestDataFactory.validLCDTO(20L);
     var functional = new FunctionalConfigurationDTO();
     functional.setDisplay(DisplayPurpose.INCH_19);
     functional.setPayment(PaymentPurpose.NONE);

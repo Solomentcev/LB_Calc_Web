@@ -30,6 +30,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 
 
+
+
+
 /** Проверки управления активностью учётных записей сотрудников. */
 @ExtendWith(MockitoExtension.class)
 class EmployeeServiceTest {
@@ -75,7 +78,7 @@ class EmployeeServiceTest {
 
   @Test
   void create_shouldPersistDomainEmployeeAndEncodedPassword() {
-    Employee domain =
+    final Employee domain =
         new Employee(
             "Иван",
             "Иванов",

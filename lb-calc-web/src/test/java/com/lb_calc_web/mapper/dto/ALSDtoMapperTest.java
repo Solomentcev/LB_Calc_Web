@@ -26,11 +26,14 @@ import org.junit.jupiter.api.Test;
 
 
 
+
+
+
 class ALSDtoMapperTest {
 
   @Test
   void toDomain_shouldApplyAlsFunctionalConfigurationToControlModule() {
-    ALSDTO dto = TestDataFactory.validALSDTO(7L);
+    final ALSDTO dto = TestDataFactory.validALSDTO(7L);
     FunctionalConfigurationDTO functional =
         new FunctionalConfigurationDTO();
     functional.setDisplay(DisplayPurpose.INCH_17);
