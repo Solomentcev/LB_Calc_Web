@@ -1,17 +1,20 @@
 package com.lb_calc_web.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.lb_calc_web.event.UserEvent;
 import com.lb_calc_web.event.UserEventType;
+import com.lb_calc_web.security.EmployeeUserDetailsService;
+import com.lb_calc_web.security.jwt.JwtService;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Properties;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import org.apache.kafka.clients.admin.AdminClient;
@@ -27,6 +30,7 @@ import org.mockito.Mockito;
 import org.springframework.kafka.core.DefaultKafkaProducerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.support.serializer.JsonSerializer;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 /** Проверяет публикацию события AuthService в реальный Kafka-топик. */
 class KafkaEventPublisherIntegrationTest {
@@ -71,11 +75,9 @@ class KafkaEventPublisherIntegrationTest {
           AuthService authService =
               new AuthService(
                   Mockito.mock(EmployeeService.class),
-                  Mockito.mock(
-                      com.lb_calc_web.security.EmployeeUserDetailsService.class),
-                  Mockito.mock(
-                      org.springframework.security.crypto.password.PasswordEncoder.class),
-                  Mockito.mock(com.lb_calc_web.security.jwt.JwtService.class),
+                  Mockito.mock(EmployeeUserDetailsService.class),
+                  Mockito.mock(PasswordEncoder.class),
+                  Mockito.mock(JwtService.class),
                   kafkaTemplate,
                   topic);
 
