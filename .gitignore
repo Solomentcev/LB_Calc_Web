@@ -1,7 +1,5 @@
 # Maven
 target/
-!**/src/main/**/target/
-!**/src/test/**/target/
 
 # Maven Wrapper
 .mvn/wrapper/maven-wrapper.jar
@@ -43,7 +41,7 @@ environments/.secrets/
 .classpath
 .factorypath
 .project
-.settings/
+.settings
 .springBeans
 .sts4-cache
 
