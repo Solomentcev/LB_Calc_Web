@@ -1,86 +1,111 @@
 # Проверки качества и CI/CD
 
-## Проверки Maven
+## Общая схема
 
-Проверки качества подключены в корневом `pom.xml` и наследуются обоими Maven-модулями:
+Проверки качества централизованы в корневом `pom.xml` и выполняются для двух Maven-модулей:
 
 - `lb-calc-web`;
 - `notification-service`.
 
-### Checkstyle
-
-Используется проектная конфигурация `config/checkstyle.xml`, основанная на Google Java Style. Она адаптирована к именам пакетов и сокращениям предметной области (ALS, LB, LC, DTO, REST, JWT и др.); максимальная длина строки — 100 символов. Конфигурация также задаёт правила отступов, импортов, порядка объявлений и Javadoc.
-
-Версии: Maven Checkstyle Plugin 3.6.0, Checkstyle 10.21.2. Проверяются форматирование, длина строк, импорты, модификаторы, порядок объявлений, имена и Javadoc.
-
-Проверка выполняется на фазе `validate` и включает основные и тестовые исходники. Параметры `failsOnError=true` и `failOnViolation=true`: ошибки конфигурации и найденные нарушения Checkstyle блокируют Maven-сборку.
+Локально и в GitHub Actions используется один сценарий:
 
 ```bash
-mvn --batch-mode --no-transfer-progress validate
+bash scripts/quality/verify.sh
 ```
 
-XML-отчёт: `target/checkstyle-result.xml` каждого модуля.
+Сценарий выполняет `mvn clean verify`, затем собирает доступные отчёты обоих модулей в единый каталог `.quality-reports/latest/`. Сбор отчётов выполняется и при неуспешном Maven-запуске, чтобы сохранить диагностику этапов, которые успели завершиться.
+
+Локальная точка входа: `.quality-reports/latest/index.html`. Каталог находится внутри рабочей копии проекта, но исключён из Git через корневой `.gitignore`. Он пересоздаётся при каждом запуске сценария; история локальных запусков не хранится.
+
+## Анализаторы и тестирование
+
+### Checkstyle
+
+- Maven Checkstyle Plugin: 3.6.0.
+- Checkstyle engine: 10.21.2.
+- Конфигурация: `config/checkstyle.xml`, основана на Google Java Style и адаптирована к соглашениям проекта.
+- Проверяются основные и тестовые Java-исходники.
+- Максимальная длина строки Java-кода — 100 символов.
+- Проверка подключена к фазе `validate`; нарушения блокируют Maven-сборку.
+- XML-отчёт каждого модуля: `target/checkstyle-result.xml`.
 
 ### PMD
 
-Подключены Maven PMD Plugin 3.28.0 и PMD 7.17.0. В основе используется стандартный набор `rulesets/java/quickstart.xml`, подключённый через `config/pmd-ruleset.xml`. В конфигурации явно исключены два правила: `GuardLogStatement` (параметризованное логирование SLF4J) и `UnnecessaryConstructor` (пустые конструкторы DTO и JPA-сущностей, необходимые для Jackson/JPA). Дополнительно точечно подавляются `PMD.UseUtilityClass` для точки входа Spring Boot, `PMD.DataClass` для Kafka DTO и `PMD.UncommentedEmptyConstructor` для пустого конструктора `UserEvent`, необходимого для десериализации. Остальные правила quickstart остаются включёнными.
+- Maven PMD Plugin: 3.28.0.
+- Набор правил: `config/pmd-ruleset.xml`, основан на `rulesets/java/quickstart.xml`.
+- Исключены правила `GuardLogStatement` и `UnnecessaryConstructor`.
+- Проверка и формирование XML-отчёта подключены к фазе `verify`.
+- XML-отчёт каждого модуля: `target/pmd.xml`.
 
-PMD анализирует исходный Java-код и ищет распространённые проблемные конструкции: потенциальные ошибки, избыточность, неудачные практики и проблемы сопровождения.
+Версия самого PMD engine отдельно в корневом POM не зафиксирована; её не следует считать закреплённой до отдельного решения по dependency management.
 
-На фазе `verify` формируются отчёт и проверка нарушений. Найденные нарушения блокируют Maven-сборку.
+### SpotBugs
 
-```bash
-mvn --batch-mode --no-transfer-progress pmd:pmd pmd:check
-```
+- SpotBugs Maven Plugin: 4.10.5.0.
+- Анализируется скомпилированный байткод.
+- Исключения ограничены конфигурацией `config/spotbugs-exclude.xml`.
+- Анализ и проверка подключены к фазе `verify`.
+- XML-отчёт каждого модуля: `target/spotbugsXml.xml`.
 
-Отчёт: `target/pmd.xml` и HTML-отчёт в `target/site/pmd.html`.
-
-### SpotBugs (замена FindBugs)
-
-FindBugs больше не развивается как актуальный анализатор; вместо него используется SpotBugs — его поддерживаемый преемник.
-
-Подключён SpotBugs Maven Plugin 4.10.5.0 со стандартными детекторами. Файл `config/spotbugs-exclude.xml` содержит исключения только для конкретных классов и шаблонов: `CT_CONSTRUCTOR_THROW` для конструкторов доменных моделей и сервисов, проверяющих инварианты или обязательные зависимости; `EI_EXPOSE_REP` и `EI_EXPOSE_REP2` для изменяемых DTO и связей JPA-сущностей; `EI_EXPOSE_REP2` для конструкторов конкретных Spring-компонентов, сохраняющих внедрённые зависимости. Предупреждения о возможном разыменовании null не исключаются; остальные детекторы остаются включёнными. Анализ выполняется по скомпилированному байткоду.
-
-На фазе `verify` запускаются анализ и проверка найденных дефектов.
-
-```bash
-mvn --batch-mode --no-transfer-progress spotbugs:spotbugs spotbugs:check
-```
-
-Отчёт: `target/spotbugsXml.xml` и HTML-отчёт в `target/site/spotbugs.html`.
 ### JaCoCo
 
-Подключён JaCoCo 0.8.13. Агент подключается к тестам, отчёт формируется на фазе `verify`. Порог покрытия и блокирующий Quality Gate в Maven не заданы: процент покрытия публикуется как диагностический показатель и не влияет на результат сборки.
+- JaCoCo: 0.8.13.
+- Агент подключается к тестам.
+- HTML/XML-отчёт покрытия формируется на фазе `verify` в `target/site/jacoco/`.
+- Порог покрытия и блокирующий coverage gate пока не настроены.
 
-### Отчёты тестирования
+### JUnit / Surefire
 
-Maven Surefire формирует XML-результаты в `target/surefire-reports/` и HTML-отчёт `target/site/surefire-report.html`.
+Maven Surefire выполняет автоматические тесты и сохраняет XML-результаты в `target/surefire-reports/`. HTML-отчёт формируется в `target/site/surefire-report.html`, если соответствующий report goal успешно выполнен.
+
+## Единый локальный каталог отчётов
+
+Скрипты:
+
+- `scripts/quality/verify.sh` — единая команда проверки и последующей сборки отчётов;
+- `scripts/quality/collect-reports.sh` — сбор доступных отчётов из `target/` обоих модулей и генерация HTML-индекса.
+
+Результат:
+
+```text
+.quality-reports/
+└── latest/
+    ├── index.html
+    ├── checkstyle/
+    ├── pmd/
+    ├── spotbugs/
+    ├── jacoco/
+    └── tests/
+```
+
+Открыть dashboard в Linux:
+
+```bash
+xdg-open .quality-reports/latest/index.html
+```
+
+Исходные Maven-отчёты в `target/` не изменяются. Dashboard содержит ссылки на доступные отчёты по каждому модулю; отсутствующий отчёт обозначается как не сформированный, например если сборка остановилась на более раннем этапе.
 
 ## GitHub Actions
 
 Workflow: `.github/workflows/java-ci.yml`.
 
-При каждом push в любую ветку и при изменениях PR в `master` выполняются:
+- Запуск выполняется при каждом push в любую ветку, при PR в `master` и вручную.
+- Проверки Docker Compose остаются для DEV и TEST окружений.
+- Проверки SonarQube Compose удалены: отдельный сервер SonarQube не используется.
+- Maven-проверки запускаются через `bash scripts/quality/verify.sh`, то есть тем же сценарием, что и локально.
+- Каталог `.quality-reports/latest/` публикуется единым artifact `java-quality-reports` на 14 дней, в том числе при ошибке Maven, если отчёты успели сформироваться.
 
-1. Проверка конфигураций Docker Compose для DEV, TEST и SonarQube.
-2. Checkstyle по проектной конфигурации на основе Google Java Style; нарушения блокируют сборку.
-3. PMD по quickstart ruleset с двумя исключёнными правилами и точечными подавлениями.
-4. SpotBugs со стандартными детекторами и точечным exclude-файлом.
-5. Компиляция, автоматические тесты и Maven verify.
-6. Генерация отчётов JaCoCo, PMD, SpotBugs и Surefire.
+Артефакт доступен на странице конкретного workflow run в разделе Artifacts. Отчёты не коммитятся в ветку и не публикуются в GitHub Pages.
 
-Отчёты Checkstyle, PMD, SpotBugs, Surefire и JaCoCo публикуются как artifact `java-quality-reports` (срок хранения — 14 дней). Artifact загружается и при неуспешной сборке, если отчёты успели сформироваться.
+## SonarJava локально
+
+Для дополнительного анализа правилами SonarJava используется плагин SonarQube for IDE (ранее SonarLint) в IntelliJ IDEA. Он работает локально без SonarQube Server, Cloud, токена и контейнеров. SonarJava не включён в Maven lifecycle или GitHub Actions: автономного поддерживаемого CLI-режима этого движка без серверной части нет.
 
 ## Jenkins CI/CD
 
-DEV и TEST pipelines выполняют `mvn clean verify` до сборки Docker-образов и развёртывания. Поскольку Checkstyle, PMD, SpotBugs и JaCoCo подключены к Maven lifecycle в родительском POM, они запускаются и в Jenkins без дублирования конфигурации в Jenkinsfile. Нарушения Checkstyle, PMD, SpotBugs и ошибки тестов блокируют pipeline.
+DEV и TEST pipelines выполняют `mvn clean verify` до сборки Docker-образов и развёртывания. Maven-анализаторы подключены к lifecycle в корневом POM, поэтому Jenkins использует те же версии и правила без отдельной конфигурации анализаторов в Jenkinsfile.
 
-## SonarQube
+## Критерий подтверждения
 
-Compose-конфигурация отдельного SonarQube и PostgreSQL находится в `infrastructure/sonarqube/`. Сервер не развёрнут, так как запуск на DEV-хосте отложен.
-
-До развёртывания сервера, создания CI-токена и настройки сетевой доступности SonarQube analysis и Quality Gate не выполняются. Не считать SonarQube проверку пройденной и не использовать фиктивный успешный статус. После подготовки сервера подключить анализ в Jenkins либо через self-hosted GitHub Actions runner, затем сделать Quality Gate обязательным условием сборки и деплоя.
-
-## Подтверждение результата
-
-Статус качества считается подтверждённым только по завершённому GitHub Actions run для конкретного commit SHA. Успех отдельного Maven шага или предыдущего commit не подтверждает качество текущего состояния ветки.
+Результат считается подтверждённым только по завершённому GitHub Actions run для конкретного commit SHA. Локальный dashboard показывает результаты локального запуска и не подменяет статус CI.

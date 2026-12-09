@@ -39,11 +39,13 @@
 mvn --batch-mode --no-transfer-progress validate
 ```
 
-Собрать проект и выполнить тесты:
+Собрать проект, выполнить все проверки и сформировать единый локальный каталог отчётов:
 
 ```bash
-mvn --batch-mode --no-transfer-progress clean verify
+bash scripts/quality/verify.sh
 ```
+
+После выполнения открыть `.quality-reports/latest/index.html` в браузере. Каталог находится внутри рабочей копии проекта, но исключён из Git через `.gitignore`. Скрипт собирает доступные отчёты обоих Maven-модулей даже в случае ошибки Maven-проверки.
 
 Для проверки только компиляции и упаковки без тестов:
 
@@ -68,10 +70,10 @@ Checkstyle подключён к Maven lifecycle и использует `config
 
 ## CI/CD
 
-- GitHub Actions выполняет проверки конфигураций Docker Compose, Checkstyle, PMD, SpotBugs, сборку и автоматические тесты.
-- Jenkins pipelines отвечают за развёртывание DEV/TEST.
-- Проверки Maven должны завершиться успешно до сборки образов и развёртывания.
-- SonarQube конфигурация подготовлена отдельно; анализ и Quality Gate подключаются после развёртывания сервера и настройки защищённого токена.
+- GitHub Actions запускает тот же скрипт `scripts/quality/verify.sh`, что и локальная разработка.
+- GitHub Actions публикует каталог `.quality-reports/latest/` единым artifact `java-quality-reports` на 14 дней.
+- Jenkins pipelines отвечают за развёртывание DEV/TEST и выполняют Maven-проверки через `mvn clean verify`.
+- Отдельный SonarQube Server в проекте не используется. Для локального анализа правилами SonarJava применяется SonarQube for IDE.
 
 Подробности: [проверки качества и CI/CD](docs/06-Проверки_качества_и_CI-CD.md).
 
