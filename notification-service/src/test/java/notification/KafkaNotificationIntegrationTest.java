@@ -93,7 +93,7 @@ class KafkaNotificationIntegrationTest {
       dltConsumer.subscribe(List.of(topic + ".DLT"));
       dltConsumer.poll(Duration.ofMillis(200));
 
-      kafkaTemplate.send(TOPIC, event.getEventId(), event);
+      kafkaTemplate.send(topic, event.getEventId(), event);
 
       ConsumerRecord<String, UserEvent> deadLetterRecord = null;
       long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20);
