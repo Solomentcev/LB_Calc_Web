@@ -150,7 +150,7 @@ public class ALSEntity {
    *
    * <p>Список отсортирован по физическому расположению модулей слева направо.
    */
-  @org.hibernate.annotations.BatchSize(size = 50)
+  @BatchSize(size = 50)
   @BatchSize(size = 50)
   @OneToMany(mappedBy = "als", cascade = CascadeType.ALL, orphanRemoval = true)
   @OrderBy("moduleOrder ASC")
