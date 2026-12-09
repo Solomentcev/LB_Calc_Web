@@ -80,19 +80,19 @@ jobs:
       LOGGING_LEVEL_COM_LB_CALC_WEB: INFO
 
     steps:
-      - name: Получить исходный код
-        uses: actions/checkout@v4
+      - name: "01. Получить исходный код"
+        uses: actions/checkout@v5
 
-      - name: Настроить Java 17
+      - name: "02. Настроить JDK 17 и кеш Maven"
         uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
           cache: maven
 
-      - name: Проверить метку версии PR
+      - name: "03. Проверить метку версии PR"
         if: github.event_name == 'pull_request'
-        uses: actions/github-script@v7
+        uses: actions/github-script@v8
         with:
           script: |
             const allowedLabels = [
@@ -111,18 +111,26 @@ jobs:
               );
             }
 
-      - name: Проверить Docker Compose конфигурации
+      - name: "04. Проверить Docker Compose DEV"
         run: |
           docker compose --env-file environments/dev/.env.example \
             -f environments/dev/docker-compose.yml config -q
+
+      - name: "05. Проверить Docker Compose TEST"
+        run: |
           docker compose --env-file environments/test/.env.example \
             -f environments/test/docker-compose.yml config -q
-      - name: Выполнить проверки качества и сформировать сводный отчёт
-        run: bash scripts/quality/verify.sh
 
-      - name: Сохранить отчёты качества и тестирования
+      - name: "06. Maven clean verify — сборка, тесты и анализ качества"
+        run: bash scripts/quality/verify.sh --maven-only
+
+      - name: "07. Собрать доступные отчёты качества"
         if: always()
-        uses: actions/upload-artifact@v4
+        run: bash scripts/quality/collect-reports.sh
+
+      - name: "08. Опубликовать отчёты качества"
+        if: always()
+        uses: actions/upload-artifact@v6
         with:
           name: java-quality-reports
           if-no-files-found: warn
