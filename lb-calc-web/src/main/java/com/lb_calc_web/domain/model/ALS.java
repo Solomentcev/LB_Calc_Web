@@ -488,18 +488,6 @@ public class ALS {
   }
 
   /**
-   * Находит физическую позицию LB по идентификатору вхождения.
-   *
-   * <p>Для новой ALS без сохранённых вхождений допускается однозначный поиск по каталожному ID
-   * модуля.
-   *
-   * @param lbInstanceId идентификатор вхождения LB
-   * @return индекс LB в физическом порядке модулей
-   * @throws NullPointerException если идентификатор равен null
-   * @throws NoSuchElementException если LB не найден
-   * @throws IllegalArgumentException если каталожный ID неоднозначен
-   */
-  /**
    * Находит модуль внутри агрегата по идентификатору вхождения или сохранённой сущности.
    *
    * <p>Для сохранённого LB используется {@code instanceId}; для новой ALS без назначенных
@@ -534,6 +522,19 @@ public class ALS {
                         + " не найден в ALS "
                         + id));
   }
+
+  /**
+   * Находит физическую позицию LB по идентификатору вхождения.
+   *
+   * <p>Для новой ALS без сохранённых вхождений допускается однозначный поиск по каталожному ID
+   * модуля.
+   *
+   * @param lbInstanceId идентификатор вхождения LB
+   * @return индекс LB в физическом порядке модулей
+   * @throws NullPointerException если идентификатор равен null
+   * @throws NoSuchElementException если LB не найден
+   * @throws IllegalArgumentException если каталожный ID неоднозначен
+   */
 
   public int findLBIndexByInstanceId(Long lbInstanceId) {
     Objects.requireNonNull(lbInstanceId, "ID вхождения LB не должен быть null");
