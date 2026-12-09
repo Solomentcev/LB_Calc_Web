@@ -336,17 +336,32 @@ HTML
         printf '<tr><th>%s</th>' "$report"
         for module in lb-calc-web notification-service; do
             case "$report" in
-                checkstyle) file="checkstyle/$module.html" ;;
-                pmd) file="pmd/$module.html"; [[ -f "$REPORT_ROOT/$file" ]] || file="pmd/$module.xml" ;;
-                spotbugs) file="spotbugs/$module.html"; [[ -f "$REPORT_ROOT/$file" ]] || file="spotbugs/$module.xml" ;;
-                jacoco) file="jacoco/$module/index.html" ;;
-                tests) file="tests/$module/index.html" ;;
+                checkstyle)
+                    label="Checkstyle — стиль кода"
+                    file="checkstyle/$module.html"
+                    ;;
+                pmd)
+                    label="PMD — статический анализ"
+                    file="pmd/$module.html"
+                    ;;
+                spotbugs)
+                    label="SpotBugs — анализ байткода"
+                    file="spotbugs/$module.html"
+                    ;;
+                jacoco)
+                    label="JaCoCo — покрытие тестами"
+                    file="jacoco/$module/index.html"
+                    ;;
+                tests)
+                    label="Surefire / Failsafe — тесты"
+                    file="tests/$module/index.html"
+                    ;;
             esac
 
             if [[ -f "$REPORT_ROOT/$file" ]]; then
-                printf '<td><a href="%s">Открыть отчёт</a></td>' "$file"
+                printf '<td><a href="%s">Открыть HTML-отчёт</a></td>' "$file"
             else
-                printf '<td>Отчёт не сформирован</td>'
+                printf '<td>HTML-отчёт не сформирован</td>'
             fi
         done
         printf '</tr>\n'
