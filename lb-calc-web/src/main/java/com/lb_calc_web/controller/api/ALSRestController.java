@@ -278,7 +278,7 @@ public class ALSRestController {
       @PathVariable @Positive Long alsId, @PathVariable @Positive Long lbId) {
 
     ALS als = alsService.findById(alsId);
-    LB lb = alsService.findModuleInALS(als, lbId, LB.class);
+    LB lb = als.findModule(lbId, LB.class);
     return ResponseEntity.ok(ApiResponse.success(LBDtoMapper.toDto(lb)));
   }
 
@@ -318,8 +318,7 @@ public class ALSRestController {
 
     lb.setInstanceId(lbId);
     LB replacement = LBDtoMapper.toDomain(lb, sizeBounds);
-    ALS saved = alsService.replaceLBAndSaveALS(alsId, lbId, replacement);
-    LB savedLB = alsService.findModuleInALS(saved, lbId, LB.class);
+    LB savedLB = alsService.replaceLBAndSaveALS(alsId, lbId, replacement);
     return ResponseEntity.ok(ApiResponse.success(LBDtoMapper.toDto(savedLB)));
   }
 
@@ -350,7 +349,7 @@ public class ALSRestController {
       @PathVariable @Positive Long alsId, @PathVariable @Positive Long lcId) {
 
     ALS als = alsService.findById(alsId);
-    LC lc = alsService.findModuleInALS(als, lcId, LC.class);
+    LC lc = als.findModule(lcId, LC.class);
     return ResponseEntity.ok(ApiResponse.success(LCDtoMapper.toDto(lc)));
   }
 
@@ -425,7 +424,7 @@ public class ALSRestController {
     return ResponseEntity.ok(
         ApiResponse.success(
             LBCDtoMapper.toDto(
-                alsService.findModuleInALS(als, lbcId, LBC.class),
+                als.findModule(lbcId, LBC.class),
                 null)));
   }
 

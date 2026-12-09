@@ -395,37 +395,6 @@ public class ALSService {
     return als;
   }
 
-  /** Находит модуль указанного типа внутри конфигурации ALS. */
-  public <T extends Module> T findModuleInALS(ALS als, Long moduleId, Class<T> moduleType) {
-    logger.debug(
-        "Поиск модуля в АКХ: alsId={}, moduleId={}, type={}",
-        als.getId(),
-        moduleId,
-        moduleType == null ? null : moduleType.getSimpleName());
-
-    Objects.requireNonNull(als, "ALS не должен быть null");
-    Objects.requireNonNull(moduleId, "Идентификатор модуля не должен быть null");
-    Objects.requireNonNull(moduleType, "Тип модуля не должен быть null");
-
-    if (moduleType == LB.class) {
-      return moduleType.cast(als.getModules().get(als.findLBIndexByInstanceId(moduleId)));
-    }
-
-    return als.getModules().stream()
-        .filter(moduleType::isInstance)
-        .map(moduleType::cast)
-        .filter(module -> Objects.equals(module.getId(), moduleId))
-        .findFirst()
-        .orElseThrow(
-            () ->
-                new NoSuchElementException(
-                    moduleType.getSimpleName()
-                        + " с id "
-                        + moduleId
-                        + " не найден в ALS "
-                        + als.getId()));
-  }
-
   /** Заменяет модуль управления ALS, проверяя его тип и идентификатор. */
   public ALS replaceControlModule(ALS als, ControlModule replacement) {
     logger.debug(
@@ -527,11 +496,12 @@ public class ALSService {
 
   /** Заменяет выбранный LB в сохранённой ALS и сохраняет результат. */
   @Transactional
-  public ALS replaceLBAndSaveALS(Long alsId, Long lbId, LB replacement) {
+  public LB replaceLBAndSaveALS(Long alsId, Long lbId, LB replacement) {
     logger.debug("Замена LB с сохранением АКХ: alsId={}, lbId={}", alsId, lbId);
 
     Objects.requireNonNull(replacement, "Новый LB не должен быть null");
-    return updateExistingALS(alsId, als -> replaceLB(als, lbId, replacement));
+    ALS saved = updateExistingALS(alsId, als -> replaceLB(als, lbId, replacement));
+    return saved.findModule(lbId, LB.class);
   }
 
   /**

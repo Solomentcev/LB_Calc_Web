@@ -499,6 +499,40 @@ public class ALS {
    * @throws NoSuchElementException если LB не найден
    * @throws IllegalArgumentException если каталожный ID неоднозначен
    */
+  /**
+   * Находит модуль внутри агрегата по идентификатору вхождения или сохранённой сущности.
+   *
+   * <p>Для LB используется {@code instanceId}, для LC и LBC — идентификатор сохранённой модели.
+   *
+   * @param moduleId идентификатор модуля
+   * @param moduleType ожидаемый тип модуля
+   * @param <T> конкретный тип модуля
+   * @return найденный модуль
+   * @throws NoSuchElementException если модуль не входит в ALS
+   */
+  public <T extends Module> T findModule(Long moduleId, Class<T> moduleType) {
+    Objects.requireNonNull(moduleId, "Идентификатор модуля не должен быть null");
+    Objects.requireNonNull(moduleType, "Тип модуля не должен быть null");
+
+    if (moduleType == LB.class) {
+      return moduleType.cast(modules.get(findLBIndexByInstanceId(moduleId)));
+    }
+
+    return modules.stream()
+        .filter(moduleType::isInstance)
+        .map(moduleType::cast)
+        .filter(module -> Objects.equals(module.getId(), moduleId))
+        .findFirst()
+        .orElseThrow(
+            () ->
+                new NoSuchElementException(
+                    moduleType.getSimpleName()
+                        + " с id "
+                        + moduleId
+                        + " не найден в ALS "
+                        + id));
+  }
+
   public int findLBIndexByInstanceId(Long lbInstanceId) {
     Objects.requireNonNull(lbInstanceId, "ID вхождения LB не должен быть null");
 

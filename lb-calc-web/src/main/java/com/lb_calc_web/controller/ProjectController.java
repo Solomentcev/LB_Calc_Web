@@ -363,7 +363,7 @@ public class ProjectController extends BaseCatalogController {
     ALS domainALS = domain.findALSById(alsId);
     ProjectDTO project = ProjectDtoMapper.toDto(domain, null);
     ALSDTO als = ALSDtoMapper.toDto(domainALS, null);
-    LC lcDomain = alsService.findModuleInALS(domainALS, lcId, LC.class);
+    LC lcDomain = domainALS.findModule(lcId, LC.class);
 
     model.addAttribute("project", project);
     model.addAttribute("als", als);
@@ -467,7 +467,7 @@ public class ProjectController extends BaseCatalogController {
     ALS domainALS = domain.findALSById(alsId);
     ProjectDTO project = ProjectDtoMapper.toDto(domain, null);
     ALSDTO als = ALSDtoMapper.toDto(domainALS, null);
-    LBC lbcDomain = alsService.findModuleInALS(domainALS, lbcId, LBC.class);
+    LBC lbcDomain = domainALS.findModule(lbcId, LBC.class);
 
     model.addAttribute("project", project);
     model.addAttribute("als", als);
@@ -567,7 +567,7 @@ public class ProjectController extends BaseCatalogController {
     ALS domainALS = domain.findALSById(alsId);
     ProjectDTO project = ProjectDtoMapper.toDto(domain, null);
     ALSDTO als = ALSDtoMapper.toDto(domainALS, null);
-    LB lbDomain = alsService.findModuleInALS(domainALS, lbId, LB.class);
+    LB lbDomain = domainALS.findModule(lbId, LB.class);
     LBDTO lb = LBDtoMapper.toDto(lbDomain, sizeBounds);
 
     model.addAttribute("project", project);

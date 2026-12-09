@@ -133,7 +133,7 @@ public class ALSController extends BaseCatalogController {
   public String editLB(@PathVariable Long alsId, @PathVariable Long lbId, Model model) {
     model.addAttribute("pageContext", "ALS_CATALOG");
     ALS als = alsService.findById(alsId);
-    LB lb = alsService.findModuleInALS(als, lbId, LB.class);
+    LB lb = als.findModule(lbId, LB.class);
 
     model.addAttribute("als", ALSDtoMapper.toDto(als, sizeBounds));
     model.addAttribute("lb", LBDtoMapper.toDto(lb, sizeBounds));
@@ -178,8 +178,8 @@ public class ALSController extends BaseCatalogController {
     try {
       lb.setInstanceId(lbId);
       LB replacement = LBDtoMapper.toDomain(lb, sizeBounds);
-      ALS saved = alsService.replaceLBAndSaveALS(alsId, lbId, replacement);
-      return "redirect:/alss/" + saved.getId();
+      alsService.replaceLBAndSaveALS(alsId, lbId, replacement);
+      return "redirect:/alss/" + alsId;
     } catch (ValidationSizeException exception) {
       model.addAttribute(
           "errors", ValidationErrorFormatter.format(exception.getValidationResult()));
@@ -199,7 +199,7 @@ public class ALSController extends BaseCatalogController {
   public String editLC(@PathVariable Long alsId, @PathVariable Long lcId, Model model) {
     model.addAttribute("pageContext", "ALS_CATALOG");
     ALS domain = alsService.findById(alsId);
-    LC lc = alsService.findModuleInALS(domain, lcId, LC.class);
+    LC lc = domain.findModule(lcId, LC.class);
 
     model.addAttribute("als", ALSDtoMapper.toDto(domain, sizeBounds));
     model.addAttribute("lc", LCDtoMapper.toDto(lc, sizeBounds));
@@ -278,7 +278,7 @@ public class ALSController extends BaseCatalogController {
     model.addAttribute("als", als);
     model.addAttribute(
         "lbc",
-        LBCDtoMapper.toDto(alsService.findModuleInALS(domain, lbcId, LBC.class), sizeBounds));
+        LBCDtoMapper.toDto(domain.findModule(lbcId, LBC.class), sizeBounds));
     addEquipmentList(model, equipmentService);
     return "lbcs/lbc";
   }

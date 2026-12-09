@@ -82,6 +82,25 @@ class ALSDomainTest {
   }
 
   @Test
+  void findModule_shouldResolveModulesByTheirDomainIdentifiers() {
+    ALS als = TestDataFactory.validALS(1L);
+    LB expectedLB =
+        als.getStorageModules().stream()
+            .filter(LB.class::isInstance)
+            .map(LB.class::cast)
+            .findFirst()
+            .orElseThrow();
+    LC expectedLC = als.getLC();
+
+    assertEquals(expectedLB, als.findModule(expectedLB.getInstanceId(), LB.class));
+    assertEquals(expectedLC, als.findModule(expectedLC.getId(), LC.class));
+
+    ALS lbcALS = TestDataFactory.restoreALS(TestDataFactory.validLBCALSDTO(2L));
+    LBC expectedLBC = lbcALS.getLBC();
+    assertEquals(expectedLBC, lbcALS.findModule(expectedLBC.getId(), LBC.class));
+  }
+
+  @Test
   void copy_shouldPreserveEqualityAndHashCodeContract() {
     ALS original = TestDataFactory.validALS(1L);
     ALS copy = original.copy();

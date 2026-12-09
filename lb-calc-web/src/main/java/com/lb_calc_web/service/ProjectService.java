@@ -405,7 +405,7 @@ public class ProjectService {
   public LC findLCInProject(Long projectId, Long alsId, Long lcId) {
     logger.debug("Поиск LC в проекте: projectId={}, alsId={}, lcId={}", projectId, alsId, lcId);
 
-    return alsService.findModuleInALS(findALSInProject(projectId, alsId), lcId, LC.class);
+    return findALSInProject(projectId, alsId).findModule(lcId, LC.class);
   }
 
   /** Находит LBC внутри конкретного ALS конкретного проекта. */
@@ -413,7 +413,7 @@ public class ProjectService {
   public LBC findLBCInProject(Long projectId, Long alsId, Long lbcId) {
     logger.debug("Поиск LBC в проекте: projectId={}, alsId={}, lbcId={}", projectId, alsId, lbcId);
 
-    return alsService.findModuleInALS(findALSInProject(projectId, alsId), lbcId, LBC.class);
+    return findALSInProject(projectId, alsId).findModule(lbcId, LBC.class);
   }
 
   /** Находит LB внутри конкретного ALS конкретного проекта. */
@@ -421,7 +421,7 @@ public class ProjectService {
   public LB findLBInProject(Long projectId, Long alsId, Long lbId) {
     logger.debug("Поиск LB в проекте: projectId={}, alsId={}, lbId={}", projectId, alsId, lbId);
 
-    return alsService.findModuleInALS(findALSInProject(projectId, alsId), lbId, LB.class);
+    return findALSInProject(projectId, alsId).findModule(lbId, LB.class);
   }
 
   /**
