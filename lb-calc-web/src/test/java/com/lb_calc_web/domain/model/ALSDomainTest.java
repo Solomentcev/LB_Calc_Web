@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.lb_calc_web.TestDataFactory;
 import java.lang.reflect.Field;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -95,8 +96,16 @@ class ALSDomainTest {
     assertEquals(expectedLB, als.findModule(expectedLB.getId(), LB.class));
 
     ALS persistedALS = TestDataFactory.validALS(3L);
+    List<Module> persistedModules = persistedALS.getModules();
+    List<Long> instanceIds = new ArrayList<>(persistedModules.size());
+    long nextInstanceId = 9001L;
+    for (Module module : persistedModules) {
+      instanceIds.add(module instanceof LB ? nextInstanceId++ : null);
+    }
+    persistedALS.restoreModuleIdentities(
+        persistedModules.stream().map(Module::getId).toList(), instanceIds);
     LB persistedLB =
-        persistedALS.getStorageModules().stream()
+        persistedModules.stream()
             .filter(LB.class::isInstance)
             .map(LB.class::cast)
             .findFirst()
