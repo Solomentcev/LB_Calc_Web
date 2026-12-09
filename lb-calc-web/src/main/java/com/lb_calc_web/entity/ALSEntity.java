@@ -151,7 +151,6 @@ public class ALSEntity {
    * <p>Список отсортирован по физическому расположению модулей слева направо.
    */
   @BatchSize(size = 50)
-  @BatchSize(size = 50)
   @OneToMany(mappedBy = "als", cascade = CascadeType.ALL, orphanRemoval = true)
   @OrderBy("moduleOrder ASC")
   private List<ALSModuleEntity> modules = new ArrayList<>();
