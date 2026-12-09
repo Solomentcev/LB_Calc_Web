@@ -21,6 +21,9 @@ import com.lb_calc_web.security.EmployeePrincipal;
 import com.lb_calc_web.service.ProjectService;
 import com.lb_calc_web.service.export.ProjectExcelExportService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.headers.Header;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -728,15 +731,15 @@ public class ProjectRestController {
       responseCode = "200",
       description = "Файл проекта в формате XLSX.",
       content =
-          @io.swagger.v3.oas.annotations.media.Content(
+          @Content(
               mediaType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
               schema =
-                  @io.swagger.v3.oas.annotations.media.Schema(type = "string", format = "binary")),
+                  @Schema(type = "string", format = "binary")),
       headers =
-          @io.swagger.v3.oas.annotations.headers.Header(
+          @Header(
               name = "Content-Disposition",
               description = "Имя XLSX-файла для скачивания.",
-              schema = @io.swagger.v3.oas.annotations.media.Schema(type = "string")))
+              schema = @Schema(type = "string")))
   @io.swagger.v3.oas.annotations.responses.ApiResponse(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
   @io.swagger.v3.oas.annotations.responses.ApiResponse(

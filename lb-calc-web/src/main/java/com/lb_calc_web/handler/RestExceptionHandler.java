@@ -1,7 +1,7 @@
 package com.lb_calc_web.handler;
 
 import com.lb_calc_web.controller.ValidationErrorFormatter;
-import com.lb_calc_web.controller.api.response.ApiResponse;
+import com.lb_calc_web.controller.api.response.ApiResult;
 import com.lb_calc_web.service.validation.ValidationSizeException;
 import io.jsonwebtoken.JwtException;
 import jakarta.security.auth.message.AuthException;
@@ -39,31 +39,31 @@ public class RestExceptionHandler {
 
   /** Возвращает безопасный ответ при ошибке аутентификации. */
   @ExceptionHandler(AuthException.class)
-  public ResponseEntity<ApiResponse<Void>> handleAuthenticationFailure(AuthException exception) {
+  public ResponseEntity<ApiResult<Void>> handleAuthenticationFailure(AuthException exception) {
     return response(HttpStatus.UNAUTHORIZED, "Неверные учётные данные");
   }
 
   /** Возвращает безопасный ответ при недействительном JWT. */
   @ExceptionHandler(JwtException.class)
-  public ResponseEntity<ApiResponse<Void>> handleInvalidToken(JwtException exception) {
+  public ResponseEntity<ApiResult<Void>> handleInvalidToken(JwtException exception) {
     return response(HttpStatus.UNAUTHORIZED, "Недействительный или просроченный токен");
   }
 
   /** Не раскрывает существование учётной записи при ошибке входа. */
   @ExceptionHandler(UsernameNotFoundException.class)
-  public ResponseEntity<ApiResponse<Void>> handleUnknownUser(UsernameNotFoundException exception) {
+  public ResponseEntity<ApiResult<Void>> handleUnknownUser(UsernameNotFoundException exception) {
     return response(HttpStatus.UNAUTHORIZED, "Недействительные учётные данные");
   }
 
   /** Преобразует отсутствие объекта в 404 без раскрытия внутренних идентификаторов и деталей. */
   @ExceptionHandler(NoSuchElementException.class)
-  public ResponseEntity<ApiResponse<Void>> handleNotFound(NoSuchElementException exception) {
+  public ResponseEntity<ApiResult<Void>> handleNotFound(NoSuchElementException exception) {
     return response(HttpStatus.NOT_FOUND, "Запрашиваемый объект не найден");
   }
 
   /** Возвращает подробные, предназначенные пользователю ошибки геометрической проверки. */
   @ExceptionHandler(ValidationSizeException.class)
-  public ResponseEntity<ApiResponse<Void>> handleValidationSize(ValidationSizeException exception) {
+  public ResponseEntity<ApiResult<Void>> handleValidationSize(ValidationSizeException exception) {
     return response(
         HttpStatus.BAD_REQUEST,
         "Ошибка проверки размеров",
@@ -81,7 +81,7 @@ public class RestExceptionHandler {
     MethodArgumentNotValidException.class,
     BindException.class
   })
-  public ResponseEntity<ApiResponse<Void>> handleBadRequest(Exception exception) {
+  public ResponseEntity<ApiResult<Void>> handleBadRequest(Exception exception) {
     List<String> errors;
     if (exception instanceof BindException bindException) {
       errors =
@@ -105,7 +105,7 @@ public class RestExceptionHandler {
 
   /** Преобразует конфликт состояния или ограничений хранения данных в 409. */
   @ExceptionHandler({IllegalStateException.class, DataIntegrityViolationException.class})
-  public ResponseEntity<ApiResponse<Void>> handleConflict(Exception exception) {
+  public ResponseEntity<ApiResult<Void>> handleConflict(Exception exception) {
     LOGGER.warn("Конфликт при обработке REST-запроса", exception);
     return response(
         HttpStatus.CONFLICT, "Операцию невозможно выполнить из-за текущего состояния данных");
@@ -113,27 +113,27 @@ public class RestExceptionHandler {
 
   /** Преобразует отказ в доступе в 403. */
   @ExceptionHandler(AccessDeniedException.class)
-  public ResponseEntity<ApiResponse<Void>> handleAccessDenied(AccessDeniedException exception) {
+  public ResponseEntity<ApiResult<Void>> handleAccessDenied(AccessDeniedException exception) {
     return response(HttpStatus.FORBIDDEN, "Недостаточно прав для выполнения операции");
   }
 
   /** Преобразует неподдерживаемый HTTP-метод в 405. */
   @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
-  public ResponseEntity<ApiResponse<Void>> handleMethodNotSupported(
+  public ResponseEntity<ApiResult<Void>> handleMethodNotSupported(
       HttpRequestMethodNotSupportedException exception) {
     return response(HttpStatus.METHOD_NOT_ALLOWED, "HTTP-метод не поддерживается");
   }
 
   /** Преобразует отсутствие приемлемого формата ответа в 406. */
   @ExceptionHandler(HttpMediaTypeNotAcceptableException.class)
-  public ResponseEntity<ApiResponse<Void>> handleNotAcceptable(
+  public ResponseEntity<ApiResult<Void>> handleNotAcceptable(
       HttpMediaTypeNotAcceptableException exception) {
     return response(HttpStatus.NOT_ACCEPTABLE, "Формат ответа не поддерживается");
   }
 
   /** Преобразует неподдерживаемый формат содержимого запроса в 415. */
   @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
-  public ResponseEntity<ApiResponse<Void>> handleUnsupportedMediaType(
+  public ResponseEntity<ApiResult<Void>> handleUnsupportedMediaType(
       HttpMediaTypeNotSupportedException exception) {
     return response(
         HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Формат содержимого запроса не поддерживается");
@@ -141,17 +141,17 @@ public class RestExceptionHandler {
 
   /** Регистрирует непредвиденную ошибку и возвращает клиенту безопасный ответ 500. */
   @ExceptionHandler(Exception.class)
-  public ResponseEntity<ApiResponse<Void>> handleUnexpected(Exception exception) {
+  public ResponseEntity<ApiResult<Void>> handleUnexpected(Exception exception) {
     LOGGER.error("Непредвиденная ошибка REST API", exception);
     return response(HttpStatus.INTERNAL_SERVER_ERROR, "Внутренняя ошибка сервера");
   }
 
-  private ResponseEntity<ApiResponse<Void>> response(HttpStatus status, String message) {
-    return ResponseEntity.status(status).body(ApiResponse.error(message));
+  private ResponseEntity<ApiResult<Void>> response(HttpStatus status, String message) {
+    return ResponseEntity.status(status).body(ApiResult.error(message));
   }
 
-  private ResponseEntity<ApiResponse<Void>> response(
+  private ResponseEntity<ApiResult<Void>> response(
       HttpStatus status, String message, List<String> errors) {
-    return ResponseEntity.status(status).body(ApiResponse.error(message, errors));
+    return ResponseEntity.status(status).body(ApiResult.error(message, errors));
   }
 }

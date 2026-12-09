@@ -8,7 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.lb_calc_web.controller.api.response.ApiResponse;
+import com.lb_calc_web.controller.api.response.ApiResult;
 import com.lb_calc_web.handler.RestExceptionHandler;
 import com.lb_calc_web.security.EmployeeUserDetailsService;
 import com.lb_calc_web.security.jwt.JwtService;
@@ -176,7 +176,7 @@ class EquipmentRestControllerSecurityTest {
         throws IOException {
       response.setStatus(status);
       response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-      objectMapper.writeValue(response.getOutputStream(), ApiResponse.error(message));
+      objectMapper.writeValue(response.getOutputStream(), ApiResult.error(message));
     }
   }
 }

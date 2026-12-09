@@ -1,6 +1,6 @@
 package com.lb_calc_web.controller.api;
 
-import com.lb_calc_web.controller.api.response.ApiResponse;
+import com.lb_calc_web.controller.api.response.ApiResult;
 import com.lb_calc_web.dto.ChangePasswordDTO;
 import com.lb_calc_web.dto.CreateEmployeeDTO;
 import com.lb_calc_web.dto.EmployeeDTO;
@@ -10,6 +10,7 @@ import com.lb_calc_web.security.EmployeePrincipal;
 import com.lb_calc_web.service.AuthService;
 import com.lb_calc_web.service.EmployeeService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -53,95 +54,95 @@ public class EmployeeRestController {
 
   /** Возвращает список учётных записей сотрудников. */
   @Operation(summary = "Получить список сотрудников")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "200", description = "Операция успешно выполнена.")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "403", ref = "#/components/responses/Forbidden")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   @GetMapping
-  public ResponseEntity<ApiResponse<List<EmployeeDTO>>> getAllEmployees() {
+  public ResponseEntity<ApiResult<List<EmployeeDTO>>> getAllEmployees() {
 
     List<EmployeeDTO> employees = EmployeeDtoMapper.toDtoList(employeeService.findAll());
 
-    return ResponseEntity.ok(ApiResponse.success(employees));
+    return ResponseEntity.ok(ApiResult.success(employees));
   }
 
   /** Получить состояние активности учётных записей сотрудников. */
   @Operation(summary = "Получить статусы сотрудников")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "200", description = "Операция успешно выполнена.")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "403", ref = "#/components/responses/Forbidden")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   @GetMapping("/statuses")
-  public ResponseEntity<ApiResponse<java.util.Map<Long, Boolean>>> getEmployeeStatuses() {
-    return ResponseEntity.ok(ApiResponse.success(employeeService.getActiveStatuses()));
+  public ResponseEntity<ApiResult<java.util.Map<Long, Boolean>>> getEmployeeStatuses() {
+    return ResponseEntity.ok(ApiResult.success(employeeService.getActiveStatuses()));
   }
 
   /** Возвращает сотрудника по идентификатору. */
   @Operation(summary = "Получить сотрудника по идентификатору")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "200", description = "Операция успешно выполнена.")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "403", ref = "#/components/responses/Forbidden")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "400", ref = "#/components/responses/BadRequest")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "404", ref = "#/components/responses/NotFound")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   @GetMapping("/{id}")
-  public ResponseEntity<ApiResponse<EmployeeDTO>> getEmployeeById(@PathVariable @Positive Long id) {
+  public ResponseEntity<ApiResult<EmployeeDTO>> getEmployeeById(@PathVariable @Positive Long id) {
 
     EmployeeDTO employee = EmployeeDtoMapper.toDto(employeeService.findById(id));
 
-    return ResponseEntity.ok(ApiResponse.success(employee));
+    return ResponseEntity.ok(ApiResult.success(employee));
   }
 
   /** Создаёт учётную запись сотрудника. */
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "201",
       description = "Сотрудник создан")
   @Operation(summary = "Создать сотрудника")
   
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "403", ref = "#/components/responses/Forbidden")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "400", ref = "#/components/responses/BadRequest")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "409", ref = "#/components/responses/Conflict")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "415", ref = "#/components/responses/UnsupportedMediaType")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   @PostMapping
-  public ResponseEntity<ApiResponse<EmployeeDTO>> createEmployee(
+  public ResponseEntity<ApiResult<EmployeeDTO>> createEmployee(
       @RequestBody @Valid CreateEmployeeDTO createEmployeeDTO) {
 
     EmployeeDTO employee =
@@ -154,33 +155,33 @@ public class EmployeeRestController {
                 createEmployeeDTO.getPassword(),
                 createEmployeeDTO.getConfirmPassword()));
 
-    return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success(employee));
+    return ResponseEntity.status(HttpStatus.CREATED).body(ApiResult.success(employee));
   }
 
   /** Обновляет данные учётной записи сотрудника. */
   @Operation(summary = "Обновить данные сотрудника")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "200", description = "Операция успешно выполнена.")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "403", ref = "#/components/responses/Forbidden")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "400", ref = "#/components/responses/BadRequest")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "404", ref = "#/components/responses/NotFound")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "409", ref = "#/components/responses/Conflict")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "415", ref = "#/components/responses/UnsupportedMediaType")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   @PutMapping("/{id}")
-  public ResponseEntity<ApiResponse<EmployeeDTO>> updateEmployee(
+  public ResponseEntity<ApiResult<EmployeeDTO>> updateEmployee(
       @PathVariable @Positive Long id, @RequestBody @Valid ProfileDTO employeeUpd) {
 
     EmployeeDTO saved =
@@ -192,173 +193,173 @@ public class EmployeeRestController {
                 employeeUpd.getEmail(),
                 employeeUpd.getRole()));
 
-    return ResponseEntity.ok(ApiResponse.success(saved));
+    return ResponseEntity.ok(ApiResult.success(saved));
   }
 
   /** Активирует учётную запись сотрудника. */
   @Operation(summary = "Активировать сотрудника")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "200", description = "Операция успешно выполнена.")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "403", ref = "#/components/responses/Forbidden")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "400", ref = "#/components/responses/BadRequest")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "404", ref = "#/components/responses/NotFound")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   @PostMapping("/{id}/activate")
-  public ResponseEntity<ApiResponse<Void>> activateEmployee(@PathVariable @Positive Long id) {
+  public ResponseEntity<ApiResult<Void>> activateEmployee(@PathVariable @Positive Long id) {
 
     employeeService.activateById(id);
-    return ResponseEntity.ok(ApiResponse.success("Учётная запись сотрудника активирована"));
+    return ResponseEntity.ok(ApiResult.success("Учётная запись сотрудника активирована"));
   }
 
   /** Деактивирует или удаляет учётную запись сотрудника согласно правилам сервиса. */
   @Operation(summary = "Деактивировать сотрудника")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "200", description = "Операция успешно выполнена.")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "403", ref = "#/components/responses/Forbidden")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "400", ref = "#/components/responses/BadRequest")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "404", ref = "#/components/responses/NotFound")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   @DeleteMapping("/{id}")
-  public ResponseEntity<ApiResponse<Void>> deleteEmployee(@PathVariable @Positive Long id) {
+  public ResponseEntity<ApiResult<Void>> deleteEmployee(@PathVariable @Positive Long id) {
 
     employeeService.deactivateById(id);
 
-    return ResponseEntity.ok(ApiResponse.success("Учётная запись сотрудника деактивирована"));
+    return ResponseEntity.ok(ApiResult.success("Учётная запись сотрудника деактивирована"));
   }
 
   /** Получить профиль текущего сотрудника. */
   @Operation(summary = "Получить свой профиль")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "200", description = "Операция успешно выполнена.")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   @GetMapping("/me")
   @PreAuthorize("isAuthenticated()")
-  public ResponseEntity<ApiResponse<EmployeeDTO>> getCurrentProfile(
+  public ResponseEntity<ApiResult<EmployeeDTO>> getCurrentProfile(
       @AuthenticationPrincipal EmployeePrincipal principal) {
 
     return ResponseEntity.ok(
-        ApiResponse.success(EmployeeDtoMapper.toDto(employeeService.findById(principal.getId()))));
+        ApiResult.success(EmployeeDtoMapper.toDto(employeeService.findById(principal.getId()))));
   }
 
   /** Получить список профилей сотрудников. */
   @Operation(summary = "Получить список профилей")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "200", description = "Операция успешно выполнена.")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   @GetMapping("/profiles")
   @PreAuthorize("isAuthenticated()")
-  public ResponseEntity<ApiResponse<List<ProfileDTO>>> getAllProfiles() {
+  public ResponseEntity<ApiResult<List<ProfileDTO>>> getAllProfiles() {
     return ResponseEntity.ok(
-        ApiResponse.success(EmployeeDtoMapper.toProfileDtoList(employeeService.findAllProfiles())));
+        ApiResult.success(EmployeeDtoMapper.toProfileDtoList(employeeService.findAllProfiles())));
   }
 
   /** Получить профиль сотрудника по ID. */
   @Operation(summary = "Получить профиль по идентификатору")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "200", description = "Операция успешно выполнена.")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "400", ref = "#/components/responses/BadRequest")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "404", ref = "#/components/responses/NotFound")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   @GetMapping("/profiles/{id}")
   @PreAuthorize("isAuthenticated()")
-  public ResponseEntity<ApiResponse<ProfileDTO>> getProfileById(@PathVariable @Positive Long id) {
+  public ResponseEntity<ApiResult<ProfileDTO>> getProfileById(@PathVariable @Positive Long id) {
 
     return ResponseEntity.ok(
-        ApiResponse.success(EmployeeDtoMapper.toProfileDto(employeeService.findById(id))));
+        ApiResult.success(EmployeeDtoMapper.toProfileDto(employeeService.findById(id))));
   }
 
   /** Изменить пароль текущего сотрудника. */
   @Operation(summary = "Изменить свой пароль")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "200", description = "Операция успешно выполнена.")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "400", ref = "#/components/responses/BadRequest")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "415", ref = "#/components/responses/UnsupportedMediaType")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   @PutMapping("/me/password")
   @PreAuthorize("isAuthenticated()")
-  public ResponseEntity<ApiResponse<Void>> changeCurrentPassword(
+  public ResponseEntity<ApiResult<Void>> changeCurrentPassword(
       @RequestBody @Valid ChangePasswordDTO passwordDTO,
       @AuthenticationPrincipal EmployeePrincipal principal) {
     authService.changePassword(principal.getId(), passwordDTO.getPassword());
-    return ResponseEntity.ok(ApiResponse.success("Пароль успешно изменён"));
+    return ResponseEntity.ok(ApiResult.success("Пароль успешно изменён"));
   }
 
   /** Изменить пароль сотрудника от имени администратора. */
   @Operation(summary = "Изменить пароль сотрудника")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "200", description = "Операция успешно выполнена.")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "403", ref = "#/components/responses/Forbidden")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "400", ref = "#/components/responses/BadRequest")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "404", ref = "#/components/responses/NotFound")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "415", ref = "#/components/responses/UnsupportedMediaType")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   @PutMapping("/{id}/password")
-  public ResponseEntity<ApiResponse<Void>> changeEmployeePassword(
+  public ResponseEntity<ApiResult<Void>> changeEmployeePassword(
       @PathVariable @Positive Long id, @RequestBody @Valid ChangePasswordDTO passwordDTO) {
     authService.changePassword(id, passwordDTO.getPassword());
-    return ResponseEntity.ok(ApiResponse.success("Пароль успешно изменён"));
+    return ResponseEntity.ok(ApiResult.success("Пароль успешно изменён"));
   }
 }

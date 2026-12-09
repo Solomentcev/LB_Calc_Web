@@ -1,6 +1,6 @@
 package com.lb_calc_web.controller.api;
 
-import com.lb_calc_web.controller.api.response.ApiResponse;
+import com.lb_calc_web.controller.api.response.ApiResult;
 import com.lb_calc_web.domain.configuration.SizeBounds;
 import com.lb_calc_web.domain.model.ALS;
 import com.lb_calc_web.domain.model.LB;
@@ -16,6 +16,7 @@ import com.lb_calc_web.mapper.dto.LBDtoMapper;
 import com.lb_calc_web.mapper.dto.LCDtoMapper;
 import com.lb_calc_web.service.ALSService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -59,46 +60,46 @@ public class ALSRestController {
   /** Возвращает список конфигураций ALS. */
   @GetMapping
   @Operation(summary = "Получить список ALS")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "200", description = "Операция успешно выполнена.")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   
   
   
   
-  public ResponseEntity<ApiResponse<List<ALSDTO>>> getAllALS() {
+  public ResponseEntity<ApiResult<List<ALSDTO>>> getAllALS() {
 
     List<ALSDTO> alsList =
         alsService.findAll().stream()
             .map(domain -> ALSDtoMapper.toDto(domain, sizeBounds))
             .toList();
 
-    return ResponseEntity.ok(ApiResponse.success("Список ALS получен", alsList));
+    return ResponseEntity.ok(ApiResult.success("Список ALS получен", alsList));
   }
 
   /** Возвращает конфигурацию ALS по идентификатору. */
   @GetMapping("/{id}")
   @Operation(summary = "Получить ALS по ID")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "200", description = "Операция успешно выполнена.")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "400", ref = "#/components/responses/BadRequest")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "404", ref = "#/components/responses/NotFound")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   
   
@@ -106,58 +107,58 @@ public class ALSRestController {
   
   
   
-  public ResponseEntity<ApiResponse<ALSDTO>> getALSById(@PathVariable @Positive Long id) {
+  public ResponseEntity<ApiResult<ALSDTO>> getALSById(@PathVariable @Positive Long id) {
 
     ALSDTO als = ALSDtoMapper.toDto(alsService.findById(id), sizeBounds);
 
-    return ResponseEntity.ok(ApiResponse.success(als));
+    return ResponseEntity.ok(ApiResult.success(als));
   }
 
   /** Возвращает шаблон новой конфигурации ALS. */
   @GetMapping("/create")
   @Operation(summary = "Получить шаблон ALS")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "200", description = "Операция успешно выполнена.")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   
   
   
   
-  public ResponseEntity<ApiResponse<ALSDTO>> createALS() {
+  public ResponseEntity<ApiResult<ALSDTO>> createALS() {
 
     return ResponseEntity.ok(
-        ApiResponse.success(ALSDtoMapper.toDto(alsService.createALS(), sizeBounds)));
+        ApiResult.success(ALSDtoMapper.toDto(alsService.createALS(), sizeBounds)));
   }
 
   /** Создаёт конфигурацию ALS из переданных данных. */
   @PostMapping
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "201",
       description = "ALS создана")
   @Operation(summary = "Создать ALS")
   
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "404", ref = "#/components/responses/NotFound")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "400", ref = "#/components/responses/BadRequest")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "409", ref = "#/components/responses/Conflict")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "415", ref = "#/components/responses/UnsupportedMediaType")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   
   
@@ -166,7 +167,7 @@ public class ALSRestController {
   
   
   
-  public ResponseEntity<ApiResponse<ALSDTO>> createALS(@RequestBody @Valid ALSDTO dto) {
+  public ResponseEntity<ApiResult<ALSDTO>> createALS(@RequestBody @Valid ALSDTO dto) {
 
     dto.setId(0L);
 
@@ -174,29 +175,29 @@ public class ALSRestController {
     ALS savedDomain = alsService.saveALS(restored);
     ALSDTO saved = ALSDtoMapper.toDto(savedDomain, sizeBounds);
 
-    return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success(saved));
+    return ResponseEntity.status(HttpStatus.CREATED).body(ApiResult.success(saved));
   }
 
   /** Обновляет сохранённую конфигурацию ALS. */
   @PutMapping("/{id}")
   @Operation(summary = "Обновить ALS")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "200", description = "Операция успешно выполнена.")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "400", ref = "#/components/responses/BadRequest")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "404", ref = "#/components/responses/NotFound")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "409", ref = "#/components/responses/Conflict")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "415", ref = "#/components/responses/UnsupportedMediaType")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   
   
@@ -206,7 +207,7 @@ public class ALSRestController {
   
   
   
-  public ResponseEntity<ApiResponse<ALSDTO>> updateALS(
+  public ResponseEntity<ApiResult<ALSDTO>> updateALS(
       @PathVariable @Positive Long id, @RequestBody @Valid ALSDTO dto) {
 
     dto.setId(id);
@@ -215,27 +216,27 @@ public class ALSRestController {
     ALS savedDomain = alsService.saveALS(restored);
     ALSDTO saved = ALSDtoMapper.toDto(savedDomain, sizeBounds);
 
-    return ResponseEntity.ok(ApiResponse.success(saved));
+    return ResponseEntity.ok(ApiResult.success(saved));
   }
 
   /** Удаляет конфигурацию ALS по идентификатору. */
   @DeleteMapping("/{id}")
   @Operation(summary = "Удалить ALS")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "200", description = "Операция успешно выполнена.")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "400", ref = "#/components/responses/BadRequest")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "404", ref = "#/components/responses/NotFound")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "409", ref = "#/components/responses/Conflict")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   
   
@@ -244,29 +245,29 @@ public class ALSRestController {
   
   
   
-  public ResponseEntity<ApiResponse<Void>> deleteALS(@PathVariable @Positive Long id) {
+  public ResponseEntity<ApiResult<Void>> deleteALS(@PathVariable @Positive Long id) {
 
     alsService.deleteALS(id);
 
-    return ResponseEntity.ok(ApiResponse.success("ALS удалена"));
+    return ResponseEntity.ok(ApiResult.success("ALS удалена"));
   }
 
   /** Получить LB, входящий в ALS. */
   @GetMapping("/{alsId}/lb/{lbId}")
   @Operation(summary = "Получить LB ALS")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "200", description = "Операция успешно выполнена.")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "400", ref = "#/components/responses/BadRequest")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "404", ref = "#/components/responses/NotFound")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   
   
@@ -274,34 +275,34 @@ public class ALSRestController {
   
   
   
-  public ResponseEntity<ApiResponse<LBDTO>> getLB(
+  public ResponseEntity<ApiResult<LBDTO>> getLB(
       @PathVariable @Positive Long alsId, @PathVariable @Positive Long lbId) {
 
     ALS als = alsService.findById(alsId);
     LB lb = als.findModule(lbId, LB.class);
-    return ResponseEntity.ok(ApiResponse.success(LBDtoMapper.toDto(lb)));
+    return ResponseEntity.ok(ApiResult.success(LBDtoMapper.toDto(lb)));
   }
 
   /** Обновить LB внутри ALS. */
   @PutMapping("/{alsId}/lb/{lbId}")
   @Operation(summary = "Обновить LB ALS")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "200", description = "Операция успешно выполнена.")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "400", ref = "#/components/responses/BadRequest")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "404", ref = "#/components/responses/NotFound")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "409", ref = "#/components/responses/Conflict")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "415", ref = "#/components/responses/UnsupportedMediaType")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   
   
@@ -311,7 +312,7 @@ public class ALSRestController {
   
   
   
-  public ResponseEntity<ApiResponse<LBDTO>> updateLB(
+  public ResponseEntity<ApiResult<LBDTO>> updateLB(
       @PathVariable @Positive Long alsId,
       @PathVariable @Positive Long lbId,
       @RequestBody @Valid LBDTO lb) {
@@ -319,25 +320,25 @@ public class ALSRestController {
     lb.setInstanceId(lbId);
     LB replacement = LBDtoMapper.toDomain(lb, sizeBounds);
     LB savedLB = alsService.replaceLBAndSaveALS(alsId, lbId, replacement);
-    return ResponseEntity.ok(ApiResponse.success(LBDtoMapper.toDto(savedLB)));
+    return ResponseEntity.ok(ApiResult.success(LBDtoMapper.toDto(savedLB)));
   }
 
   /** Получить LC, входящий в ALS. */
   @GetMapping("/{alsId}/lc/{lcId}")
   @Operation(summary = "Получить LC ALS")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "200", description = "Операция успешно выполнена.")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "400", ref = "#/components/responses/BadRequest")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "404", ref = "#/components/responses/NotFound")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   
   
@@ -345,34 +346,34 @@ public class ALSRestController {
   
   
   
-  public ResponseEntity<ApiResponse<LCDTO>> getLC(
+  public ResponseEntity<ApiResult<LCDTO>> getLC(
       @PathVariable @Positive Long alsId, @PathVariable @Positive Long lcId) {
 
     ALS als = alsService.findById(alsId);
     LC lc = als.findModule(lcId, LC.class);
-    return ResponseEntity.ok(ApiResponse.success(LCDtoMapper.toDto(lc)));
+    return ResponseEntity.ok(ApiResult.success(LCDtoMapper.toDto(lc)));
   }
 
   /** Обновить LC внутри ALS. */
   @PutMapping("/{alsId}/lc/{lcId}")
   @Operation(summary = "Обновить LC ALS")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "200", description = "Операция успешно выполнена.")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "400", ref = "#/components/responses/BadRequest")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "404", ref = "#/components/responses/NotFound")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "409", ref = "#/components/responses/Conflict")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "415", ref = "#/components/responses/UnsupportedMediaType")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   
   
@@ -382,7 +383,7 @@ public class ALSRestController {
   
   
   
-  public ResponseEntity<ApiResponse<LCDTO>> updateLC(
+  public ResponseEntity<ApiResult<LCDTO>> updateLC(
       @PathVariable @Positive Long alsId,
       @PathVariable @Positive Long lcId,
       @RequestBody @Valid LCDTO lc) {
@@ -391,25 +392,25 @@ public class ALSRestController {
     LC replacement = LCDtoMapper.toDomain(lc, sizeBounds);
     ALS saved = alsService.replaceControlModuleAndSaveALS(alsId, replacement);
     LC savedLC = (LC) saved.getControlModule();
-    return ResponseEntity.ok(ApiResponse.success(LCDtoMapper.toDto(savedLC)));
+    return ResponseEntity.ok(ApiResult.success(LCDtoMapper.toDto(savedLC)));
   }
 
   /** Получить LBC, входящий в ALS. */
   @GetMapping("/{alsId}/lbc/{lbcId}")
   @Operation(summary = "Получить LBC ALS")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "200", description = "Операция успешно выполнена.")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "400", ref = "#/components/responses/BadRequest")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "404", ref = "#/components/responses/NotFound")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   
   
@@ -417,12 +418,12 @@ public class ALSRestController {
   
   
   
-  public ResponseEntity<ApiResponse<LBCDTO>> getLBC(
+  public ResponseEntity<ApiResult<LBCDTO>> getLBC(
       @PathVariable @Positive Long alsId, @PathVariable @Positive Long lbcId) {
 
     ALS als = alsService.findById(alsId);
     return ResponseEntity.ok(
-        ApiResponse.success(
+        ApiResult.success(
             LBCDtoMapper.toDto(
                 als.findModule(lbcId, LBC.class),
                 null)));
@@ -431,23 +432,23 @@ public class ALSRestController {
   /** Обновить LBC внутри ALS. */
   @PutMapping("/{alsId}/lbc/{lbcId}")
   @Operation(summary = "Обновить LBC ALS")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "200", description = "Операция успешно выполнена.")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "400", ref = "#/components/responses/BadRequest")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "404", ref = "#/components/responses/NotFound")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "409", ref = "#/components/responses/Conflict")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "415", ref = "#/components/responses/UnsupportedMediaType")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   
   
@@ -457,7 +458,7 @@ public class ALSRestController {
   
   
   
-  public ResponseEntity<ApiResponse<LBCDTO>> updateLBC(
+  public ResponseEntity<ApiResult<LBCDTO>> updateLBC(
       @PathVariable @Positive Long alsId,
       @PathVariable @Positive Long lbcId,
       @RequestBody @Valid LBCDTO lbc) {
@@ -469,27 +470,27 @@ public class ALSRestController {
     LBC savedLBC =
         (LBC) saved.getControlModule();
     return ResponseEntity.ok(
-        ApiResponse.success(LBCDtoMapper.toDto(savedLBC, null)));
+        ApiResult.success(LBCDtoMapper.toDto(savedLBC, null)));
   }
 
   /** Заменить управляющий модуль ALS новым LBC. */
   @PostMapping("/{alsId}/replace-lbc")
   @Operation(summary = "Заменить управляющий модуль ALS на новый LBC")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "200", description = "Операция успешно выполнена.")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "400", ref = "#/components/responses/BadRequest")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "404", ref = "#/components/responses/NotFound")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "409", ref = "#/components/responses/Conflict")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   
   
@@ -498,10 +499,10 @@ public class ALSRestController {
   
   
   
-  public ResponseEntity<ApiResponse<ALSDTO>> replaceWithNewLBC(@PathVariable @Positive Long alsId) {
+  public ResponseEntity<ApiResult<ALSDTO>> replaceWithNewLBC(@PathVariable @Positive Long alsId) {
 
     ALS saved = alsService.replaceWithNewLBCAndSaveALS(alsId);
-    return ResponseEntity.ok(ApiResponse.success(ALSDtoMapper.toDto(saved, sizeBounds)));
+    return ResponseEntity.ok(ApiResult.success(ALSDtoMapper.toDto(saved, sizeBounds)));
   }
 
   /** Преобразовать LBC в LC и отдельный LB в конфигурации ALS. */
@@ -513,21 +514,21 @@ public class ALSRestController {
               + "уже был установлен модуль LBC; он заменяется модулем LC с сохранением управляющей "
               + "конфигурации и удалением встроенной части хранения. Если LBC отсутствует, "
               + "возвращается 404.")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "200", description = "Операция успешно выполнена.")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "400", ref = "#/components/responses/BadRequest")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "404", ref = "#/components/responses/NotFound")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "409", ref = "#/components/responses/Conflict")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   
   
@@ -536,32 +537,32 @@ public class ALSRestController {
   
   
   
-  public ResponseEntity<ApiResponse<ALSDTO>> replaceWithNewLC(@PathVariable @Positive Long alsId) {
+  public ResponseEntity<ApiResult<ALSDTO>> replaceWithNewLC(@PathVariable @Positive Long alsId) {
 
     ALS saved = alsService.replaceWithNewLCAndSaveALS(alsId);
-    return ResponseEntity.ok(ApiResponse.success(ALSDtoMapper.toDto(saved, sizeBounds)));
+    return ResponseEntity.ok(ApiResult.success(ALSDtoMapper.toDto(saved, sizeBounds)));
   }
 
   /** Добавить LB в ALS. */
   @PostMapping("/{alsId}/lb")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "201",
       description = "Модуль LB добавлен")
   @Operation(summary = "Добавить LB в ALS")
   
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "400", ref = "#/components/responses/BadRequest")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "404", ref = "#/components/responses/NotFound")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "409", ref = "#/components/responses/Conflict")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   
   
@@ -570,30 +571,30 @@ public class ALSRestController {
   
   
   
-  public ResponseEntity<ApiResponse<ALSDTO>> addLB(@PathVariable @Positive Long alsId) {
+  public ResponseEntity<ApiResult<ALSDTO>> addLB(@PathVariable @Positive Long alsId) {
 
     ALSDTO saved = ALSDtoMapper.toDto(alsService.addNewLBAndSaveALS(alsId), sizeBounds);
-    return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success(saved));
+    return ResponseEntity.status(HttpStatus.CREATED).body(ApiResult.success(saved));
   }
 
   /** Удалить LB из ALS. */
   @DeleteMapping("/{alsId}/lb/{lbId}")
   @Operation(summary = "Удалить LB из ALS")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "200", description = "Операция успешно выполнена.")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "400", ref = "#/components/responses/BadRequest")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "404", ref = "#/components/responses/NotFound")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "409", ref = "#/components/responses/Conflict")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   
   
@@ -602,10 +603,10 @@ public class ALSRestController {
   
   
   
-  public ResponseEntity<ApiResponse<ALSDTO>> deleteLB(
+  public ResponseEntity<ApiResult<ALSDTO>> deleteLB(
       @PathVariable @Positive Long alsId, @PathVariable @Positive Long lbId) {
 
     ALS saved = alsService.deleteLBAndSaveALS(alsId, lbId);
-    return ResponseEntity.ok(ApiResponse.success(ALSDtoMapper.toDto(saved, sizeBounds)));
+    return ResponseEntity.ok(ApiResult.success(ALSDtoMapper.toDto(saved, sizeBounds)));
   }
 }

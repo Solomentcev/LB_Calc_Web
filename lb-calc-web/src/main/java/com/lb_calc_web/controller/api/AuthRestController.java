@@ -1,6 +1,6 @@
 package com.lb_calc_web.controller.api;
 
-import com.lb_calc_web.controller.api.response.ApiResponse;
+import com.lb_calc_web.controller.api.response.ApiResult;
 import com.lb_calc_web.dto.EmployeeDTO;
 import com.lb_calc_web.dto.JwtResponse;
 import com.lb_calc_web.dto.LoginRequest;
@@ -10,6 +10,7 @@ import com.lb_calc_web.security.jwt.AuthTokens;
 import com.lb_calc_web.security.jwt.JwtService;
 import com.lb_calc_web.service.AuthService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.security.auth.message.AuthException;
@@ -45,50 +46,50 @@ public class AuthRestController {
   @Operation(
       summary = "Войти в систему",
       description = "Проверяет учётные данные и возвращает access- и refresh-токены.")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "200", description = "Операция успешно выполнена.")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "400", ref = "#/components/responses/BadRequest")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "401", ref = "#/components/responses/InvalidCredentials")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "415", ref = "#/components/responses/UnsupportedMediaType")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   @PostMapping("/login")
-  public ResponseEntity<ApiResponse<JwtResponse>> login(
+  public ResponseEntity<ApiResult<JwtResponse>> login(
       @RequestBody @Valid LoginRequest loginRequest) throws AuthException {
     AuthTokens tokens = authService.login(loginRequest.getEmail(), loginRequest.getPassword());
     JwtResponse response = new JwtResponse(tokens.accessToken(), tokens.refreshToken());
-    return ResponseEntity.ok(ApiResponse.success("Вход выполнен успешно", response));
+    return ResponseEntity.ok(ApiResult.success("Вход выполнен успешно", response));
   }
 
   /** Регистрирует пользователя с ролью по умолчанию. */
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "201",
       description = "Пользователь зарегистрирован")
   @Operation(
       summary = "Зарегистрировать пользователя",
       description = "Создаёт учётную запись с ролью по умолчанию.")
   
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "400", ref = "#/components/responses/BadRequest")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "409", ref = "#/components/responses/Conflict")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "415", ref = "#/components/responses/UnsupportedMediaType")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   @PostMapping("/registration")
-  public ResponseEntity<ApiResponse<EmployeeDTO>> registration(
+  public ResponseEntity<ApiResult<EmployeeDTO>> registration(
       @RequestBody @Valid RegistrationDTO registrationDTO) {
     EmployeeDTO employee =
         EmployeeDtoMapper.toDto(
@@ -98,8 +99,8 @@ public class AuthRestController {
                 registrationDTO.getEmail(),
                 registrationDTO.getPassword(),
                 registrationDTO.getConfirmPassword()));
-    ApiResponse<EmployeeDTO> response =
-        ApiResponse.success("Регистрация завершена успешно", employee);
+    ApiResult<EmployeeDTO> response =
+        ApiResult.success("Регистрация завершена успешно", employee);
     return ResponseEntity.status(HttpStatus.CREATED).body(response);
   }
 
@@ -107,20 +108,20 @@ public class AuthRestController {
   @Operation(
       summary = "Обновить токены",
       description = "Выдаёт новую пару токенов по обязательному заголовку Refresh-Token.")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "200", description = "Операция успешно выполнена.")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "400", ref = "#/components/responses/BadRequest")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "401", ref = "#/components/responses/InvalidRefreshToken")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   @PostMapping("/refresh")
-  public ResponseEntity<ApiResponse<JwtResponse>> refresh(
+  public ResponseEntity<ApiResult<JwtResponse>> refresh(
       @Parameter(
               name = "Refresh-Token",
               description =
@@ -134,24 +135,24 @@ public class AuthRestController {
 
     AuthTokens tokens = authService.refresh(refreshToken);
     JwtResponse response = new JwtResponse(tokens.accessToken(), tokens.refreshToken());
-    ApiResponse<JwtResponse> body = ApiResponse.success("Токены обновлены успешно", response);
+    ApiResult<JwtResponse> body = ApiResult.success("Токены обновлены успешно", response);
     return ResponseEntity.ok(body);
   }
 
   /** Завершает клиентскую сессию, удаляя access- и refresh-cookie. */
   @Operation(summary = "Выйти из системы", description = "Очищает клиентские cookie с токенами.")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "200", description = "Операция успешно выполнена.")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   @PostMapping("/logout")
-  public ResponseEntity<ApiResponse<Void>> logout(HttpServletResponse response) {
+  public ResponseEntity<ApiResult<Void>> logout(HttpServletResponse response) {
     jwtService.clearTokenCookies(response);
-    ApiResponse<Void> responseBody = ApiResponse.success("Выход выполнен успешно");
+    ApiResult<Void> responseBody = ApiResult.success("Выход выполнен успешно");
 
     return ResponseEntity.ok(responseBody);
   }

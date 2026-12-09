@@ -1,12 +1,13 @@
 package com.lb_calc_web.controller.api;
 
-import com.lb_calc_web.controller.api.response.ApiResponse;
+import com.lb_calc_web.controller.api.response.ApiResult;
 import com.lb_calc_web.domain.configuration.SizeBounds;
 import com.lb_calc_web.domain.model.LBC;
 import com.lb_calc_web.dto.LBCDTO;
 import com.lb_calc_web.mapper.dto.LBCDtoMapper;
 import com.lb_calc_web.service.LBCService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -54,19 +55,19 @@ public class LBCRestController {
    */
   @GetMapping
   @Operation(summary = "Получить все LBC")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "200", description = "Операция успешно выполнена.")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
-  public ResponseEntity<ApiResponse<List<LBCDTO>>> getAllLBC() {
+  public ResponseEntity<ApiResult<List<LBCDTO>>> getAllLBC() {
     List<LBCDTO> modules = LBCDtoMapper.toDtoList(lbcService.findAll());
-    return ResponseEntity.ok(ApiResponse.success(modules));
+    return ResponseEntity.ok(ApiResult.success(modules));
   }
 
   /** Возвращает модуль LBC по идентификатору.
@@ -76,24 +77,24 @@ public class LBCRestController {
    */
   @GetMapping("/{id}")
   @Operation(summary = "Получить LBC по ID")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "200", description = "Операция успешно выполнена.")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "400", ref = "#/components/responses/BadRequest")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "404", ref = "#/components/responses/NotFound")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
-  public ResponseEntity<ApiResponse<LBCDTO>> getLBCById(
+  public ResponseEntity<ApiResult<LBCDTO>> getLBCById(
       @Parameter(description = "Идентификатор LBC") @PathVariable @Positive Long id) {
     return ResponseEntity.ok(
-        ApiResponse.success(LBCDtoMapper.toDto(lbcService.findById(id), null)));
+        ApiResult.success(LBCDtoMapper.toDto(lbcService.findById(id), null)));
   }
 
   /** Возвращает шаблон нового модуля LBC.
@@ -102,18 +103,18 @@ public class LBCRestController {
    */
   @GetMapping("/create")
   @Operation(summary = "Получить шаблон LBC")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "200", description = "Операция успешно выполнена.")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
-  public ResponseEntity<ApiResponse<LBCDTO>> createLBC() {
-    return ResponseEntity.ok(ApiResponse.success(LBCDtoMapper.toDto(lbcService.createLBC(), null)));
+  public ResponseEntity<ApiResult<LBCDTO>> createLBC() {
+    return ResponseEntity.ok(ApiResult.success(LBCDtoMapper.toDto(lbcService.createLBC(), null)));
   }
 
   /** Создаёт модуль LBC из переданных данных.
@@ -122,63 +123,63 @@ public class LBCRestController {
    * @return REST-ответ с сохранённым модулем
    */
   @PostMapping
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "201",
       description = "Модуль LBC создан")
   @Operation(summary = "Создать LBC")
   
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "404", ref = "#/components/responses/NotFound")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "400", ref = "#/components/responses/BadRequest")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "409", ref = "#/components/responses/Conflict")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "415", ref = "#/components/responses/UnsupportedMediaType")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
-  public ResponseEntity<ApiResponse<LBCDTO>> saveLBC(@RequestBody @Valid LBCDTO dto) {
+  public ResponseEntity<ApiResult<LBCDTO>> saveLBC(@RequestBody @Valid LBCDTO dto) {
     dto.setId(0L);
     LBC domain = LBCDtoMapper.toDomain(dto, sizeBounds);
     LBCDTO saved = LBCDtoMapper.toDto(lbcService.saveLBC(domain), null);
     return ResponseEntity.status(HttpStatus.CREATED)
-        .body(ApiResponse.success("LBC успешно создан", saved));
+        .body(ApiResult.success("LBC успешно создан", saved));
   }
 
   /** Обновляет существующую конфигурацию LBC. */
   @PutMapping("/{id}")
   @Operation(summary = "Обновить LBC")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "200", description = "Операция успешно выполнена.")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "400", ref = "#/components/responses/BadRequest")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "404", ref = "#/components/responses/NotFound")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "409", ref = "#/components/responses/Conflict")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "415", ref = "#/components/responses/UnsupportedMediaType")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
-  public ResponseEntity<ApiResponse<LBCDTO>> updateLBC(
+  public ResponseEntity<ApiResult<LBCDTO>> updateLBC(
       @PathVariable @Positive Long id, @RequestBody @Valid LBCDTO dto) {
 
     dto.setId(id);
     LBC domain = LBCDtoMapper.toDomain(dto, sizeBounds);
     LBCDTO saved = LBCDtoMapper.toDto(lbcService.saveLBC(domain), null);
-    return ResponseEntity.ok(ApiResponse.success("LBC успешно обновлён", saved));
+    return ResponseEntity.ok(ApiResult.success("LBC успешно обновлён", saved));
   }
 
   /** Удаляет LBC из каталога, если он не используется в ALS. */
@@ -186,24 +187,24 @@ public class LBCRestController {
   @Operation(
       summary = "Удалить LBC",
       description = "Удаляет LBC, не связанный ни с одной конфигурацией ALS")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "200", description = "Операция успешно выполнена.")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "401", ref = "#/components/responses/Unauthorized")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "400", ref = "#/components/responses/BadRequest")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "404", ref = "#/components/responses/NotFound")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "409", ref = "#/components/responses/Conflict")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "406", ref = "#/components/responses/NotAcceptable")
-  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+  @ApiResult(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
-  public ResponseEntity<ApiResponse<Void>> deleteLBC(@PathVariable @Positive Long id) {
+  public ResponseEntity<ApiResult<Void>> deleteLBC(@PathVariable @Positive Long id) {
     lbcService.deleteLBC(id);
-    return ResponseEntity.ok(ApiResponse.success("LBC удалён"));
+    return ResponseEntity.ok(ApiResult.success("LBC удалён"));
   }
 }

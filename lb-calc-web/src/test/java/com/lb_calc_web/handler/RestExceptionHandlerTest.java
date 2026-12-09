@@ -12,6 +12,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.HttpMediaTypeNotAcceptableException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 
 /** Проверяет классификацию REST-ошибок и отсутствие утечки внутренних сообщений. */
@@ -87,7 +88,7 @@ class RestExceptionHandlerTest {
   void methodNotSupported_shouldReturn405() {
     var response =
         handler.handleMethodNotSupported(
-            new org.springframework.web.HttpRequestMethodNotSupportedException("PUT"));
+            new HttpRequestMethodNotSupportedException("PUT"));
 
     assertEquals(HttpStatus.METHOD_NOT_ALLOWED, response.getStatusCode());
     assertEquals("HTTP-метод не поддерживается", response.getBody().getMessage());

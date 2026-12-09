@@ -13,7 +13,7 @@ import java.util.List;
     description =
         "Единый формат REST-ответа. В успешном ответе заполняется data, в ответе с ошибкой —"
             + " message и при необходимости errors.")
-public final class ApiResponse<T> {
+public final class ApiResult<T> {
 
   @Schema(
       description = "Результат обработки запроса.",
@@ -41,7 +41,7 @@ public final class ApiResponse<T> {
       requiredMode = Schema.RequiredMode.REQUIRED)
   private LocalDate timestamp;
 
-  private ApiResponse() {}
+  private ApiResult() {}
 
   public String getStatus() {
     return status;
@@ -83,8 +83,8 @@ public final class ApiResponse<T> {
     this.timestamp = timestamp;
   }
 
-  private static <T> ApiResponse<T> base(String status) {
-    ApiResponse<T> r = new ApiResponse<>();
+  private static <T> ApiResult<T> base(String status) {
+    ApiResult<T> r = new ApiResult<>();
     r.status = status;
     r.timestamp = LocalDate.now();
     return r;
@@ -96,8 +96,8 @@ public final class ApiResponse<T> {
    * @param <T> тип данных ответа
    * @return успешный ответ
    */
-  public static <T> ApiResponse<T> success(T data) {
-    ApiResponse<T> r = base("success");
+  public static <T> ApiResult<T> success(T data) {
+    ApiResult<T> r = base("success");
     r.data = data;
     return r;
   }
@@ -109,8 +109,8 @@ public final class ApiResponse<T> {
    * @param <T> тип данных ответа
    * @return успешный ответ
    */
-  public static <T> ApiResponse<T> success(String message, T data) {
-    ApiResponse<T> r = base("success");
+  public static <T> ApiResult<T> success(String message, T data) {
+    ApiResult<T> r = base("success");
     r.message = message;
     r.data = data;
     return r;
@@ -122,8 +122,8 @@ public final class ApiResponse<T> {
    * @param <T> тип данных ответа
    * @return успешный ответ
    */
-  public static <T> ApiResponse<T> success(String message) {
-    ApiResponse<T> r = base("success");
+  public static <T> ApiResult<T> success(String message) {
+    ApiResult<T> r = base("success");
     r.message = message;
     return r;
   }
@@ -133,8 +133,8 @@ public final class ApiResponse<T> {
    * @param message описание ошибки
    * @return ответ об ошибке
    */
-  public static ApiResponse<Void> error(String message) {
-    ApiResponse<Void> r = base("error");
+  public static ApiResult<Void> error(String message) {
+    ApiResult<Void> r = base("error");
     r.message = message;
     return r;
   }
@@ -145,8 +145,8 @@ public final class ApiResponse<T> {
    * @param <T> тип данных ответа
    * @return ответ об ошибке
    */
-  public static <T> ApiResponse<T> error(T data) {
-    ApiResponse<T> r = base("error");
+  public static <T> ApiResult<T> error(T data) {
+    ApiResult<T> r = base("error");
     r.data = data;
     return r;
   }
@@ -156,8 +156,8 @@ public final class ApiResponse<T> {
    * @param errors список сообщений об ошибках
    * @return ответ с ошибками валидации
    */
-  public static ApiResponse<Void> error(List<String> errors) {
-    ApiResponse<Void> r = base("error");
+  public static ApiResult<Void> error(List<String> errors) {
+    ApiResult<Void> r = base("error");
     r.setErrors(errors);
     return r;
   }
@@ -168,8 +168,8 @@ public final class ApiResponse<T> {
    * @param errors список сообщений об ошибках
    * @return ответ с сообщением и деталями ошибки
    */
-  public static ApiResponse<Void> error(String message, List<String> errors) {
-    ApiResponse<Void> r = error(message);
+  public static ApiResult<Void> error(String message, List<String> errors) {
+    ApiResult<Void> r = error(message);
     r.setErrors(errors);
     return r;
   }
@@ -181,8 +181,8 @@ public final class ApiResponse<T> {
    * @param <T> тип данных ответа
    * @return ответ об ошибке
    */
-  public static <T> ApiResponse<T> error(String message, T data) {
-    ApiResponse<T> r = base("error");
+  public static <T> ApiResult<T> error(String message, T data) {
+    ApiResult<T> r = base("error");
     r.message = message;
     r.data = data;
     return r;
