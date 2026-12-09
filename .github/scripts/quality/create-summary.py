@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Формирование сводки Maven-проверок для GitHub Actions и локальных отчётов."""
+"""Формирование краткой сводки Maven-проверок для GitHub Actions."""
 from pathlib import Path
 import sys
 import xml.etree.ElementTree as ET
@@ -24,13 +24,16 @@ def count_findings(path, tag):
 
 def test_totals(module, test_type):
     directory = REPORT_ROOT / "tests" / module / test_type
+    files = sorted(directory.glob("TEST-*.xml")) if directory.exists() else []
+    if not files:
+        return None
+
     totals = {"tests": 0, "failures": 0, "errors": 0, "skipped": 0}
-    if directory.exists():
-        for path in sorted(directory.glob("TEST-*.xml")):
-            root = parse_xml(path)
-            if root is not None:
-                for key in totals:
-                    totals[key] += int(root.attrib.get(key, 0))
+    for path in files:
+        root = parse_xml(path)
+        if root is not None:
+            for key in totals:
+                totals[key] += int(root.attrib.get(key, 0))
     return totals
 
 
@@ -47,18 +50,19 @@ def coverage(module, counter_type):
     return None
 
 
-def show(value):
+def findings_text(value):
     return "отчёт отсутствует" if value is None else str(value)
 
 
-def report_link(relative_path, label="Открыть HTML"):
-    if (REPORT_ROOT / relative_path).is_file():
-        return f"[{label}]({relative_path})"
-    return "не сформирован"
+def test_text(values):
+    if values is None:
+        return "отчёт отсутствует"
 
-
-def xml_source(relative_path):
-    return relative_path if (REPORT_ROOT / relative_path).exists() else "нет данных"
+    passed = values["tests"] - values["failures"] - values["errors"] - values["skipped"]
+    return (
+        f"{passed} пройдено, {values['failures']} failures, "
+        f"{values['errors']} errors, {values['skipped']} skipped"
+    )
 
 
 lines = [
@@ -67,16 +71,17 @@ lines = [
     "| Проверка | lb-calc-web | notification-service |",
     "|---|---:|---:|",
 ]
+
 for title, folder, tag in (
     ("Checkstyle — нарушения", "checkstyle", "error"),
     ("PMD — замечания", "pmd", "violation"),
     ("SpotBugs — ошибки", "spotbugs", "BugInstance"),
 ):
     values = [
-        show(count_findings(REPORT_ROOT / folder / (module + ".xml"), tag))
+        findings_text(count_findings(REPORT_ROOT / folder / (module + ".xml"), tag))
         for module in MODULES
     ]
-    lines.append("| " + title + " | " + values[0] + " | " + values[1] + " |")
+    lines.append(f"| {title} | {values[0]} | {values[1]} |")
 
 lines.extend([
     "",
@@ -85,90 +90,63 @@ lines.extend([
     "| Модуль | Модульные тесты | Интеграционные тесты | Всего |",
     "|---|---:|---:|---:|",
 ])
+
 overall = {"tests": 0, "failures": 0, "errors": 0, "skipped": 0}
+has_test_reports = False
+
 for module in MODULES:
     unit = test_totals(module, "unit")
     integration = test_totals(module, "integration")
-    combined = {key: unit[key] + integration[key] for key in overall}
+    available = [values for values in (unit, integration) if values is not None]
+    combined = {
+        key: sum(values[key] for values in available)
+        for key in overall
+    }
+
     for key in overall:
         overall[key] += combined[key]
+    has_test_reports = has_test_reports or bool(available)
 
-    def cell(values):
-        passed = values["tests"] - values["failures"] - values["errors"] - values["skipped"]
-        failed = values["failures"] + values["errors"]
-        return (
-            str(passed) + " пройдено, " + str(failed) + " ошибок, "
-            + str(values["skipped"]) + " пропущено"
-        )
-
+    total_text = str(combined["tests"]) if available else "нет данных"
     lines.append(
-        "| " + module + " | " + cell(unit) + " | " + cell(integration)
-        + " | " + str(combined["tests"]) + " |"
+        f"| {module} | {test_text(unit)} | {test_text(integration)} | {total_text} |"
     )
 
+lines.append("")
+
+if has_test_reports:
+    passed = overall["tests"] - overall["failures"] - overall["errors"] - overall["skipped"]
+    lines.append(
+        f"**Всего по доступным XML-отчётам:** {overall['tests']} тестов; "
+        f"{passed} пройдено, {overall['failures']} failures, "
+        f"{overall['errors']} errors, {overall['skipped']} skipped."
+    )
+else:
+    lines.append("**Результаты тестирования отсутствуют:** XML-отчёты не сформированы.")
+
 lines.extend([
-    "",
-    "**Всего:** " + str(overall["tests"]) + " тестов; "
-    + str(overall["failures"]) + " failures, " + str(overall["errors"])
-    + " errors, " + str(overall["skipped"]) + " skipped.",
     "",
     "### Покрытие JaCoCo",
     "",
     "| Модуль | Строки | Ветвления |",
     "|---|---:|---:|",
 ])
+
 for module in MODULES:
     line_rate = coverage(module, "LINE")
     branch_rate = coverage(module, "BRANCH")
-    line_text = "не сформировано" if line_rate is None else format(line_rate, ".2f") + "%"
-    branch_text = "не сформировано" if branch_rate is None else format(branch_rate, ".2f") + "%"
-    lines.append("| " + module + " | " + line_text + " | " + branch_text + " |")
+    line_text = "не сформировано" if line_rate is None else f"{line_rate:.2f}%"
+    branch_text = "не сформировано" if branch_rate is None else f"{branch_rate:.2f}%"
+    lines.append(f"| {module} | {line_text} | {branch_text} |")
 
 lines.extend([
     "",
-    "### Подробные HTML-отчёты",
-    "",
-    "| Отчёт | lb-calc-web | notification-service |",
-    "|---|---|---|",
-])
-html_reports = (
-    ("Checkstyle", "checkstyle/{module}.html"),
-    ("PMD", "pmd/{module}.html"),
-    ("SpotBugs", "spotbugs/{module}.html"),
-    ("Обзор тестов (Surefire / Failsafe)", "tests/{module}/index.html"),
-    ("JaCoCo", "jacoco/{module}/index.html"),
-)
-for title, path_template in html_reports:
-    cells = [report_link(path_template.format(module=module)) for module in MODULES]
-    lines.append("| " + title + " | " + cells[0] + " | " + cells[1] + " |")
-
-lines.extend([
-    "",
-    "### Исходные данные XML",
-    "",
-    "| Проверка | lb-calc-web | notification-service |",
-    "|---|---|---|",
-])
-for title, path_template in (
-    ("Checkstyle", "checkstyle/{module}.xml"),
-    ("PMD", "pmd/{module}.xml"),
-    ("SpotBugs", "spotbugs/{module}.xml"),
-):
-    cells = [xml_source(path_template.format(module=module)) for module in MODULES]
-    lines.append("| " + title + " | " + cells[0] + " | " + cells[1] + " |")
-
-lines.extend([
-    "",
-    "XML-результаты тестов находятся в tests/<модуль>/unit/ и "
-    "tests/<модуль>/integration/.",
-    "",
-    "### Общая страница",
-    "",
-    report_link("index.html", "Открыть общую HTML-страницу"),
+    "Подробные HTML-отчёты и исходные XML сохранены в артефакте "
+    "**java-quality-reports**. Скачайте артефакт в разделе Artifacts "
+    "этого запуска и откройте файл index.html.",
     "",
     "Отсутствующий отчёт означает, что соответствующий этап не запускался, "
-    "завершился до формирования отчёта или плагин не создал выходной файл. "
-    "Наличие XML-данных не гарантирует наличие отдельного HTML-отчёта.",
+    "завершился до формирования отчёта или плагин не создал выходной файл.",
 ])
 
 (REPORT_ROOT / "summary.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
