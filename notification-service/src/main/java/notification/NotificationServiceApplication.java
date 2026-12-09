@@ -4,11 +4,11 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
 
-/** Точка входа сервиса обработки и доставки уведомлений. */
+/** Точка входа и конфигурационный класс сервиса обработки и доставки уведомлений. */
 @SpringBootApplication
 @ConfigurationPropertiesScan
+@SuppressWarnings("PMD.UseUtilityClass")
 public class NotificationServiceApplication {
-
 
   /**
    * Запускает сервис уведомлений.
