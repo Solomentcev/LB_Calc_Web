@@ -54,6 +54,13 @@ create_test_index() {
 <thead><tr><th>Файл отчёта</th><th>Результат</th></tr></thead>
 <tbody>
 HTML
+        for summary in surefire-report.html failsafe-report.html; do
+            if [[ -f "$test_directory/$summary" ]]; then
+                printf '<tr><td><a href="%s">%s</a></td><td>HTML</td></tr>\n' \
+                    "$summary" "$summary"
+            fi
+        done
+
         local report
         local found=false
         while IFS= read -r report; do
@@ -161,4 +168,7 @@ HTML
 HTML
 } > "$REPORT_ROOT/index.html"
 
+python3 "$PROJECT_ROOT/scripts/quality/create-summary.py" "$REPORT_ROOT"
+
 printf 'Отчёты качества собраны: %s\n' "$REPORT_ROOT/index.html"
+printf 'Сводка CI сформирована: %s\n' "$REPORT_ROOT/summary.md"

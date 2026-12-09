@@ -123,7 +123,21 @@ jobs:
       - name: "06. Выполнить проверки качества и тестирование"
         run: mvn --batch-mode --no-transfer-progress clean verify
 
-      - name: "07. Опубликовать отчёты"
+      - name: "07. Собрать отчёты, включая результаты до сбоя"
+        if: always()
+        run: bash scripts/quality/collect-reports.sh
+
+      - name: "08. Опубликовать сводку проверок"
+        if: always()
+        run: |
+          if [[ -f .quality-reports/latest/summary.md ]]; then
+            cat .quality-reports/latest/summary.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "## Результаты проверок" >> "$GITHUB_STEP_SUMMARY"
+            echo "Сводный отчёт не сформирован. Проверьте журнал Maven и артефакты." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: "09. Опубликовать отчёты"
         if: always()
         uses: actions/upload-artifact@v6
         with:
