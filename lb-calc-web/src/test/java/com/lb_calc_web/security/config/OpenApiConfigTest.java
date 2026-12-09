@@ -76,7 +76,8 @@ class OpenApiConfigTest {
     new OpenApiConfig().restApiErrorResponses().customise(openApi);
 
     assertTrue(
-        securedOperation.getSecurity().stream().anyMatch(requirement -> requirement.containsKey("bearerAuth")));
+        securedOperation.getSecurity().stream()
+            .anyMatch(requirement -> requirement.containsKey("bearerAuth")));
     assertTrue(
         securedOperation.getSecurity().stream()
             .anyMatch(requirement -> requirement.containsKey("jwtAccessCookie")));
