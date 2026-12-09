@@ -9,6 +9,7 @@ import java.util.Properties;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.UUID;
 import notification.channel.NotificationChannel;
 import notification.channel.NotificationMessage;
 import notification.channel.NotificationSender;
@@ -25,6 +26,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.support.serializer.JsonDeserializer;
 
@@ -33,8 +36,6 @@ import org.springframework.kafka.support.serializer.JsonDeserializer;
     webEnvironment = SpringBootTest.WebEnvironment.NONE,
     properties = {
       "spring.kafka.bootstrap-servers=${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}",
-      "spring.kafka.consumer.group-id=notification-service-integration-${random.uuid}",
-      "app.kafka.topic.user-events=notification-service-integration-${random.uuid}",
       "app.kafka.topic.user-events.partitions=1",
       "app.notifications.enabled-channels=EMAIL",
       "app.notifications.channels.email.enabled=true",
@@ -43,6 +44,15 @@ import org.springframework.kafka.support.serializer.JsonDeserializer;
     })
 @Import(KafkaNotificationIntegrationTest.TestSenderConfiguration.class)
 class KafkaNotificationIntegrationTest {
+
+  private static final String TOPIC = "notification-service-integration-" + UUID.randomUUID();
+  private static final String GROUP_ID = "notification-service-integration-" + UUID.randomUUID();
+
+  @DynamicPropertySource
+  static void registerKafkaProperties(DynamicPropertyRegistry registry) {
+    registry.add("app.kafka.topic.user-events", () -> TOPIC);
+    registry.add("spring.kafka.consumer.group-id", () -> GROUP_ID);
+  }
 
   @Value("${app.kafka.topic.user-events}")
   private String topic;
