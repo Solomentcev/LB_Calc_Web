@@ -1,8 +1,11 @@
 package notification.service;
 
+import jakarta.annotation.PostConstruct;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import notification.channel.NotificationChannel;
 import notification.channel.NotificationMessage;
 import notification.channel.NotificationSender;
@@ -18,19 +21,33 @@ public class NotificationDispatcher {
       LoggerFactory.getLogger(NotificationDispatcher.class);
 
   private final Map<NotificationChannel, NotificationSender> senders;
+  private final Set<NotificationChannel> duplicateChannels;
 
   /**
    * Регистрирует отправителей по поддерживаемым каналам.
    *
-   * @param senders доступные отправители
+   * @param availableSenders доступные отправители
    */
-  public NotificationDispatcher(List<NotificationSender> senders) {
-    this.senders = new EnumMap<>(NotificationChannel.class);
-    for (NotificationSender sender : senders) {
-      if (this.senders.put(sender.channel(), sender) != null) {
-        throw new IllegalStateException(
-            "Повторно зарегистрирован канал " + sender.channel());
+  public NotificationDispatcher(List<NotificationSender> availableSenders) {
+    Map<NotificationChannel, NotificationSender> registeredSenders =
+        new EnumMap<>(NotificationChannel.class);
+    Set<NotificationChannel> duplicates = EnumSet.noneOf(NotificationChannel.class);
+    for (NotificationSender sender : availableSenders) {
+      NotificationChannel channel = sender.channel();
+      if (registeredSenders.putIfAbsent(channel, sender) != null) {
+        duplicates.add(channel);
       }
+    }
+    this.senders = Map.copyOf(registeredSenders);
+    this.duplicateChannels = Set.copyOf(duplicates);
+  }
+
+  /** Проверяет уникальность каналов после создания экземпляра. */
+  @PostConstruct
+  void validateSenders() {
+    if (!duplicateChannels.isEmpty()) {
+      throw new IllegalStateException(
+          "Повторно зарегистрированы каналы " + duplicateChannels);
     }
   }
 

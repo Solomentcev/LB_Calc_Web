@@ -1,5 +1,6 @@
 package notification.service;
 
+import java.util.List;
 import notification.channel.NotificationChannel;
 import notification.channel.NotificationMessage;
 import notification.config.NotificationProperties;
@@ -16,7 +17,7 @@ public class NotificationService {
 
   private final NotificationTemplateService templates;
   private final NotificationDispatcher dispatcher;
-  private final NotificationProperties properties;
+  private final List<NotificationChannel> enabledChannels;
 
   /**
    * Создаёт сервис обработки уведомлений.
@@ -31,7 +32,7 @@ public class NotificationService {
       NotificationProperties properties) {
     this.templates = templates;
     this.dispatcher = dispatcher;
-    this.properties = properties;
+    this.enabledChannels = List.copyOf(properties.getEnabledChannels());
   }
 
   /**
@@ -41,14 +42,14 @@ public class NotificationService {
    */
   public void process(UserEvent event) {
     validate(event);
-    if (properties.getEnabledChannels().isEmpty()) {
+    if (enabledChannels.isEmpty()) {
       logger.warn(
           "Каналы уведомлений не включены, событие пропущено: eventId={}",
           event.getEventId());
       return;
     }
     NotificationTemplateService.NotificationTemplate template = templates.create(event);
-    for (NotificationChannel channel : properties.getEnabledChannels()) {
+    for (NotificationChannel channel : enabledChannels) {
       String recipient = resolveRecipient(event, channel);
       if (recipient == null || recipient.isBlank()) {
         logger.warn(

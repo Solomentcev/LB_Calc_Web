@@ -38,6 +38,24 @@ class NotificationServiceTest {
   }
 
   @Test
+  void process_shouldUseChannelConfigurationSnapshot() {
+    NotificationProperties properties = new NotificationProperties();
+    properties.setEnabledChannels(List.of(NotificationChannel.EMAIL));
+    NotificationDispatcher dispatcher =
+        org.mockito.Mockito.mock(NotificationDispatcher.class);
+    NotificationService service =
+        new NotificationService(new NotificationTemplateService(), dispatcher, properties);
+    properties.setEnabledChannels(List.of(NotificationChannel.SMS));
+
+    service.process(new UserEvent(UserEventType.USER_REGISTERED, 7L, "user@example.com"));
+
+    ArgumentCaptor<NotificationMessage> captor =
+        ArgumentCaptor.forClass(NotificationMessage.class);
+    verify(dispatcher).dispatch(captor.capture());
+    assertEquals(NotificationChannel.EMAIL, captor.getValue().channel());
+  }
+
+  @Test
   void process_shouldSkipMissingChannelRecipient() {
     NotificationProperties properties = new NotificationProperties();
     properties.setEnabledChannels(List.of(NotificationChannel.TELEGRAM));

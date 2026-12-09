@@ -1,5 +1,6 @@
 package notification.config;
 
+import java.util.Collections;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -25,9 +26,9 @@ public class NotificationProperties {
     enabledChannels = channels == null ? List.of() : List.copyOf(channels);
   }
 
-  /** Возвращает настройки каналов доставки. */
+  /** Возвращает неизменяемую копию настроек каналов доставки. */
   public Map<NotificationChannel, NotificationChannelSettings> getChannels() {
-    return channels;
+    return Collections.unmodifiableMap(new EnumMap<>(channels));
   }
 
   /** Устанавливает настройки каналов доставки. */

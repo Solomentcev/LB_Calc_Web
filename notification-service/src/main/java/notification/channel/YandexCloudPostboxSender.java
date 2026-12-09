@@ -1,5 +1,6 @@
 package notification.channel;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import software.amazon.awssdk.services.sesv2.SesV2Client;
@@ -24,9 +25,12 @@ public class YandexCloudPostboxSender implements NotificationSender {
   /**
    * Создаёт отправитель через Yandex Cloud Postbox.
    *
-   * @param client клиент SESv2
+   * @param client клиент SESv2, потокобезопасный клиент AWS SDK
    * @param fromAddress адрес отправителя
    */
+  @SuppressFBWarnings(
+      value = "EI_EXPOSE_REP2",
+      justification = "Клиент AWS SDK потокобезопасен и внедряется как общая зависимость; его копирование не предусмотрено.")
   public YandexCloudPostboxSender(SesV2Client client, String fromAddress) {
     this.client = client;
     this.fromAddress = fromAddress;
