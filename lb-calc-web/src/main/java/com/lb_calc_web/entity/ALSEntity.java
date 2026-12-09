@@ -23,6 +23,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import org.hibernate.annotations.BatchSize;
 
 /**
  * JPA-сущность автоматизированной системы хранения ALS.
@@ -32,7 +33,7 @@ import java.util.Set;
  * разным расположением.
  */
 @Entity
-@org.hibernate.annotations.BatchSize(size = 50)
+@BatchSize(size = 50)
 @Table(name = "als")
 public class ALSEntity {
 
@@ -150,6 +151,7 @@ public class ALSEntity {
    * <p>Список отсортирован по физическому расположению модулей слева направо.
    */
   @org.hibernate.annotations.BatchSize(size = 50)
+  @BatchSize(size = 50)
   @OneToMany(mappedBy = "als", cascade = CascadeType.ALL, orphanRemoval = true)
   @OrderBy("moduleOrder ASC")
   private List<ALSModuleEntity> modules = new ArrayList<>();
