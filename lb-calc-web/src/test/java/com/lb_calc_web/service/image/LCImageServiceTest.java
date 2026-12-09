@@ -19,6 +19,9 @@ import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
+
+
+
 class LCImageServiceTest {
 
   @Test
@@ -30,8 +33,8 @@ class LCImageServiceTest {
 
     // При высоте 1400 мм дисплей сдвинут вниз с учётом верхнего зазора.
     assertEquals(Color.GRAY.getRGB(), image.getRGB(23, 22));
-    assertEquals(new java.awt.Color(lc.getColorBody().getRgb()).getRGB(), image.getRGB(23, 2));
-    assertEquals(new java.awt.Color(lc.getColorDoor().getRgb()).getRGB(), image.getRGB(23, 6));
+    assertEquals(new Color(lc.getColorBody().getRgb()).getRGB(), image.getRGB(23, 2));
+    assertEquals(new Color(lc.getColorDoor().getRgb()).getRGB(), image.getRGB(23, 6));
     // Нижняя граница панели совпадает с верхним краем нижней рамы.
     assertEquals(Color.BLACK.getRGB(), image.getRGB(23, 135));
   }

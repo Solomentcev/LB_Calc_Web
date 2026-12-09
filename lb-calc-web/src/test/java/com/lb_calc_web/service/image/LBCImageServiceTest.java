@@ -20,9 +20,13 @@ import com.lb_calc_web.domain.model.LBC;
 import java.awt.Color;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
+import java.util.Map;
 import java.util.Set;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Test;
+
+
+
 
 class LBCImageServiceTest {
 
@@ -32,7 +36,7 @@ class LBCImageServiceTest {
         new ControlConfiguration(
             new FunctionalConfiguration(
                 DisplayPurpose.INCH_10, Set.of(), PaymentPurpose.NONE, PrinterPurpose.ABSENT),
-            java.util.Map.of());
+            Map.of());
 
     LBC lbc =
         new LBC(
@@ -71,7 +75,7 @@ class LBCImageServiceTest {
     // Функциональное назначение дисплея без физического оборудования
     // не должно приводить к отрисовке условного квадрата.
     assertEquals(
-        new java.awt.Color(Colors.White.getRgb()).getRGB(),
+        new Color(Colors.White.getRgb()).getRGB(),
         image.getRGB(technicalCenterX, technicalCenterY));
   }
 
@@ -92,7 +96,7 @@ class LBCImageServiceTest {
         new ControlConfiguration(
             new FunctionalConfiguration(
                 DisplayPurpose.INCH_10, Set.of(), PaymentPurpose.NONE, PrinterPurpose.ABSENT),
-            java.util.Map.of(display, 1));
+            Map.of(display, 1));
     LBC lbc =
         new LBC(
             1940,
@@ -132,7 +136,7 @@ class LBCImageServiceTest {
 
     assertEquals(new Color(Colors.White.getRgb()).getRGB(), leftImage.getRGB(leftSideX, y));
     assertEquals(
-        new java.awt.Color(Colors.Blue.getRgb()).getRGB(), leftImage.getRGB(rightSideX, y));
+        new Color(Colors.Blue.getRgb()).getRGB(), leftImage.getRGB(rightSideX, y));
     assertEquals(new Color(Colors.Blue.getRgb()).getRGB(), rightImage.getRGB(leftSideX, y));
     assertEquals(new Color(Colors.White.getRgb()).getRGB(), rightImage.getRGB(rightSideX, y));
   }
@@ -142,7 +146,7 @@ class LBCImageServiceTest {
         new ControlConfiguration(
             new FunctionalConfiguration(
                 DisplayPurpose.INCH_10, Set.of(), PaymentPurpose.NONE, PrinterPurpose.ABSENT),
-            java.util.Map.of());
+            Map.of());
 
     return new LBC(
         1940,

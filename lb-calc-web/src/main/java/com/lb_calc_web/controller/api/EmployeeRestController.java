@@ -16,6 +16,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
 import java.util.List;
+import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -29,6 +30,8 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+
 
 /** REST-контроллер управления сотрудниками и их профилями. */
 @RestController
@@ -89,7 +92,7 @@ public class EmployeeRestController {
   @ApiResult(
       responseCode = "500", ref = "#/components/responses/InternalServerError")
   @GetMapping("/statuses")
-  public ResponseEntity<ApiResult<java.util.Map<Long, Boolean>>> getEmployeeStatuses() {
+  public ResponseEntity<ApiResult<Map<Long, Boolean>>> getEmployeeStatuses() {
     return ResponseEntity.ok(ApiResult.success(employeeService.getActiveStatuses()));
   }
 

@@ -2,9 +2,13 @@ package com.lb_calc_web.domain.model;
 
 import java.time.LocalDate;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.Objects;
+
+
 
 /**
  * Доменная модель проекта.
@@ -218,7 +222,7 @@ public class Project {
    * @param alsId идентификатор сохранённой конфигурации ALS
    * @return конфигурация ALS проекта
    * @throws NullPointerException если идентификатор равен null
-   * @throws java.util.NoSuchElementException если ALS отсутствует в проекте
+   * @throws NoSuchElementException если ALS отсутствует в проекте
    */
   public ALS findALSById(Long alsId) {
     Objects.requireNonNull(alsId, "Идентификатор ALS не должен быть null");
@@ -229,7 +233,7 @@ public class Project {
         .map(ALS::copy)
         .orElseThrow(
             () ->
-                new java.util.NoSuchElementException(
+                new NoSuchElementException(
                     "ALS с id " + alsId + " не найден в проекте " + id));
   }
 
@@ -389,7 +393,7 @@ public class Project {
     var configurations =
         quantityALS.entrySet().stream()
             .sorted(
-                java.util.Comparator.comparing(
+                Comparator.comparing(
                         (Map.Entry<ALS, Integer> entry) -> entry.getKey().getName())
                     .thenComparing(entry -> entry.getKey().getDescription()))
             .toList();

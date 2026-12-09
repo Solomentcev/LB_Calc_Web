@@ -25,13 +25,18 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletResponse;
+import java.util.Arrays;
 import java.util.Date;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
+
+
+
 
 class JwtAuthentificationFilterTest {
 
@@ -134,7 +139,7 @@ class JwtAuthentificationFilterTest {
 
   @Test
   void publicAuthenticationEndpoints_shouldSkipJwtProcessing() throws Exception {
-    for (String uri : java.util.List.of("/api/v1/login", "/api/v1/registration")) {
+    for (String uri : List.of("/api/v1/login", "/api/v1/registration")) {
       MockHttpServletRequest request = new MockHttpServletRequest("POST", uri);
       final MockHttpServletResponse response = new MockHttpServletResponse();
       request.addHeader("Authorization", "Bearer expired-access");
@@ -227,10 +232,10 @@ class JwtAuthentificationFilterTest {
     Cookie[] cookies = response.getCookies();
 
     assertTrue(
-        java.util.Arrays.stream(cookies).anyMatch(cookie -> "jwtAccess".equals(cookie.getName())));
+        Arrays.stream(cookies).anyMatch(cookie -> "jwtAccess".equals(cookie.getName())));
 
     assertTrue(
-        java.util.Arrays.stream(cookies).anyMatch(cookie -> "jwtRefresh".equals(cookie.getName())));
+        Arrays.stream(cookies).anyMatch(cookie -> "jwtRefresh".equals(cookie.getName())));
 
     assertNull(response.getHeader("Authorization"));
     verify(chain).doFilter(request, response);
@@ -266,7 +271,7 @@ class JwtAuthentificationFilterTest {
 
     assertNull(SecurityContextHolder.getContext().getAuthentication());
     assertTrue(
-        java.util.Arrays.stream(response.getCookies())
+        Arrays.stream(response.getCookies())
             .filter(
                 cookie ->
                     "jwtAccess".equals(cookie.getName()) || "jwtRefresh".equals(cookie.getName()))
@@ -292,7 +297,7 @@ class JwtAuthentificationFilterTest {
     assertNull(SecurityContextHolder.getContext().getAuthentication());
 
     assertTrue(
-        java.util.Arrays.stream(response.getCookies())
+        Arrays.stream(response.getCookies())
             .filter(
                 cookie ->
                     "jwtAccess".equals(cookie.getName()) || "jwtRefresh".equals(cookie.getName()))

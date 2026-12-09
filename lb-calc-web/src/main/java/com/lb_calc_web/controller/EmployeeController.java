@@ -16,6 +16,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -29,6 +30,8 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+
 
 /** MVC-контроллер управления учётными записями сотрудников. */
 @Controller
@@ -245,7 +248,7 @@ public class EmployeeController {
     model.addAttribute(
         "employeeStatuses",
         domainPage.getContent().stream()
-            .collect(java.util.stream.Collectors.toMap(Employee::getId, Employee::isActive)));
+            .collect(Collectors.toMap(Employee::getId, Employee::isActive)));
     CatalogPageSupport.addModelAttributes(model, result, pageable);
     return "employees/employees";
   }

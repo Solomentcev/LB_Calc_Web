@@ -7,8 +7,12 @@ import com.lb_calc_web.TestDataFactory;
 import com.lb_calc_web.domain.model.Project;
 import com.lb_calc_web.dto.ALSDTO;
 import com.lb_calc_web.dto.ProjectDTO;
+import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+
+
+
 
 class ProjectDtoMapperTest {
 
@@ -46,7 +50,7 @@ class ProjectDtoMapperTest {
   void toDto_withBounds_shouldAddImagesWithoutInvalidatingAlsMapKeys() {
     Project project =
         new Project(
-            "Тестовый проект", "Тестовая компания", java.time.LocalDate.of(2026, 12, 3), null);
+            "Тестовый проект", "Тестовая компания", LocalDate.of(2026, 12, 3), null);
     project.addALS(TestDataFactory.validALS(null));
 
     ProjectDTO dto = ProjectDtoMapper.toDto(project, TestDataFactory.createSizeBounds());

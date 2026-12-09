@@ -6,14 +6,18 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import io.jsonwebtoken.JwtException;
 import jakarta.security.auth.message.AuthException;
 import jakarta.validation.ConstraintViolationException;
+import java.util.NoSuchElementException;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.HttpMediaTypeNotAcceptableException;
-import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
+
+
+
 
 /** Проверяет классификацию REST-ошибок и отсутствие утечки внутренних сообщений. */
 class RestExceptionHandlerTest {
@@ -67,7 +71,7 @@ class RestExceptionHandlerTest {
   @Test
   void notFound_shouldReturn404WithoutInternalDetails() {
     var response =
-        handler.handleNotFound(new java.util.NoSuchElementException("Внутренний идентификатор"));
+        handler.handleNotFound(new NoSuchElementException("Внутренний идентификатор"));
 
     assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
     assertEquals("Запрашиваемый объект не найден", response.getBody().getMessage());

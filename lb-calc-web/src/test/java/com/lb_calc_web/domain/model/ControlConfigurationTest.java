@@ -16,9 +16,13 @@ import com.lb_calc_web.domain.equipment.EquipmentPurpose;
 import com.lb_calc_web.domain.equipment.PaymentPurpose;
 import com.lb_calc_web.domain.equipment.PrinterPurpose;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
+
+
+
 
 class ControlConfigurationTest {
 
@@ -471,7 +475,7 @@ class ControlConfigurationTest {
         new ControlConfiguration(functional, Map.of(selectedRfid, 3));
 
     configuration.prepareFunctionalEquipment(
-        null, java.util.List.of(selectedRfid, defaultDisplay, defaultPayment));
+        null, List.of(selectedRfid, defaultDisplay, defaultPayment));
 
     assertEquals(
         Map.of(selectedRfid, 3, defaultDisplay, 1, defaultPayment, 1),
@@ -503,7 +507,7 @@ class ControlConfigurationTest {
 
     assertThrows(
         IllegalArgumentException.class,
-        () -> configuration.prepareFunctionalEquipment(null, java.util.List.of()));
+        () -> configuration.prepareFunctionalEquipment(null, List.of()));
   }
 
   @Test
@@ -554,7 +558,7 @@ class ControlConfigurationTest {
     ControlConfiguration updated = new ControlConfiguration(functional, Map.of(selectedRfid, 1));
 
     updated.prepareFunctionalEquipment(
-        fallback, java.util.List.of(selectedRfid, alternativeDisplay, defaultDisplay));
+        fallback, List.of(selectedRfid, alternativeDisplay, defaultDisplay));
 
     assertEquals(Map.of(selectedRfid, 1, alternativeDisplay, 1), updated.getEquipment());
   }
@@ -574,14 +578,14 @@ class ControlConfigurationTest {
             0,
             true);
 
-    for (PaymentPurpose payment : java.util.List.of(PaymentPurpose.CARDS, PaymentPurpose.CASH)) {
+    for (PaymentPurpose payment : List.of(PaymentPurpose.CARDS, PaymentPurpose.CASH)) {
       ControlConfiguration configuration =
           new ControlConfiguration(
               functionalConfiguration(
                   DisplayPurpose.NONE, Set.of(), payment, PrinterPurpose.ABSENT),
               Map.of());
 
-      configuration.prepareFunctionalEquipment(null, java.util.List.of(combinedPayment));
+      configuration.prepareFunctionalEquipment(null, List.of(combinedPayment));
 
       assertEquals(Map.of(combinedPayment, 1), configuration.getEquipment());
       assertDoesNotThrow(configuration::validateEquipmentRequirements);
@@ -621,7 +625,7 @@ class ControlConfigurationTest {
             Map.of());
 
     configuration.prepareFunctionalEquipment(
-        null, java.util.List.of(combinedPayment, cardsPayment));
+        null, List.of(combinedPayment, cardsPayment));
 
     assertEquals(Map.of(cardsPayment, 1), configuration.getEquipment());
   }
@@ -759,7 +763,7 @@ class ControlConfigurationTest {
 
     assertThrows(
         IllegalArgumentException.class,
-        () -> configuration.prepareFunctionalEquipment(null, java.util.List.of(catalogModel)));
+        () -> configuration.prepareFunctionalEquipment(null, List.of(catalogModel)));
   }
 
 }
