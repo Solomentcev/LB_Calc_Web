@@ -50,7 +50,7 @@ class KafkaNotificationIntegrationTest {
 
   @Autowired private RecordingNotificationSender sender;
 
-  @Value(\"\u0024{spring.kafka.bootstrap-servers}\")
+  @Value("${spring.kafka.bootstrap-servers}")
   private String bootstrapServers;
 
   @Test
@@ -71,7 +71,6 @@ class KafkaNotificationIntegrationTest {
     assertEquals("Регистрация", message.subject());
     assertEquals("Вы успешно зарегистрировались.", message.text());
   }
-
 
   @Test
   void consume_shouldRetryThreeTimesAndPublishFailedEventToDeadLetterTopic() {
@@ -149,7 +148,7 @@ class KafkaNotificationIntegrationTest {
     public void send(NotificationMessage message) {
       invocations.incrementAndGet();
       if (failuresRemaining.getAndUpdate(value -> Math.max(value - 1, 0)) > 0) {
-        throw new IllegalStateException(\"Тестовая ошибка отправки уведомления\");
+        throw new IllegalStateException("Тестовая ошибка отправки уведомления");
       }
       messages.add(message);
     }
