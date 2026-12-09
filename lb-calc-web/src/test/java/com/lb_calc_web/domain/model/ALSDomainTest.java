@@ -92,7 +92,17 @@ class ALSDomainTest {
             .orElseThrow();
     LC expectedLC = als.getLC();
 
-    assertEquals(expectedLB, als.findModule(expectedLB.getInstanceId(), LB.class));
+    assertEquals(expectedLB, als.findModule(expectedLB.getId(), LB.class));
+
+    ALS persistedALS = TestDataFactory.validALS(3L);
+    LB persistedLB =
+        persistedALS.getStorageModules().stream()
+            .filter(LB.class::isInstance)
+            .map(LB.class::cast)
+            .findFirst()
+            .orElseThrow();
+    persistedLB.setInstanceId(9001L);
+    assertEquals(persistedLB, persistedALS.findModule(9001L, LB.class));
     assertEquals(expectedLC, als.findModule(expectedLC.getId(), LC.class));
 
     ALS lbcALS = TestDataFactory.restoreALS(TestDataFactory.validLBCALSDTO(2L));

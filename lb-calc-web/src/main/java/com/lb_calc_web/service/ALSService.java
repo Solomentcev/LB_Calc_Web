@@ -494,7 +494,10 @@ public class ALSService {
     return updateExistingALS(alsId, als -> deleteLB(als, lbId));
   }
 
-  /** Заменяет выбранный LB в сохранённой ALS и сохраняет результат. */
+  /** Заменяет выбранный LB в сохранённой ALS и сохраняет результат.
+   *
+   * @return сохранённая доменная модель LB
+   */
   @Transactional
   public LB replaceLBAndSaveALS(Long alsId, Long lbId, LB replacement) {
     logger.debug("Замена LB с сохранением АКХ: alsId={}, lbId={}", alsId, lbId);
