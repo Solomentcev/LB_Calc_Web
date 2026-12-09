@@ -338,10 +338,18 @@ class LbCalcWebApplicationTests {
         if (pathEntry.getKey().contains("{")) {
           assertTrue(responses.has("404"), endpoint + ": не задокументирован ответ 404");
         }
-        if (!publicEndpoint) {
+        if (publicEndpoint) {
           assertTrue(
-              operation.path("security").toString().contains("bearerAuth"),
-              endpoint + ": не задокументирована JWT-аутентификация");
+              !operation.has("security") || operation.path("security").isEmpty(),
+              endpoint + ": публичная операция не должна требовать JWT");
+        } else {
+          String security = operation.path("security").toString();
+          assertTrue(
+              security.contains("bearerAuth"),
+              endpoint + ": не задокументирована Bearer-аутентификация");
+          assertTrue(
+              security.contains("jwtAccessCookie"),
+              endpoint + ": не задокументирована cookie-аутентификация");
         }
 
         if (operation.has("requestBody")) {

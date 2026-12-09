@@ -5,12 +5,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd)"
 cd "$PROJECT_ROOT"
 
-if [[ "${1:-}" == "--maven-only" ]]; then
-    exec mvn --batch-mode --no-transfer-progress clean verify
-fi
-
 if [[ $# -gt 0 ]]; then
-    printf 'Использование: %s [--maven-only]\n' "$0" >&2
+    printf 'Использование: %s\n' "$0" >&2
     exit 2
 fi
 
