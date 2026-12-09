@@ -16,6 +16,20 @@ class UserEventContractTest {
   private final ObjectMapper objectMapper = new ObjectMapper();
 
   @Test
+  void eventType_shouldMatchSharedContract() {
+    assertEquals(
+        Set.of(
+            UserEventType.USER_REGISTERED,
+            UserEventType.USER_LOGGED_IN,
+            UserEventType.USER_LOGGED_OUT,
+            UserEventType.PASSWORD_CHANGED,
+            UserEventType.PASSWORD_RESET_REQUESTED,
+            UserEventType.EMPLOYEE_CREATED,
+            UserEventType.EMPLOYEE_UPDATED),
+        Set.of(UserEventType.values()));
+  }
+
+  @Test
   void event_shouldSerializeUsingNotificationServiceContract() throws Exception {
     UserEvent event = new UserEvent(UserEventType.USER_REGISTERED, 42L, "user@example.com");
     event.setEventId("contract-event-1");

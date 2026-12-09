@@ -1,7 +1,6 @@
 package notification.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.util.Map;
@@ -30,22 +29,34 @@ class NotificationTemplateServiceTest {
 
   @Test
   void create_shouldReturnTemplatesForEveryEventType() {
-    Map<UserEventType, String> expectedSubjects =
+    Map<UserEventType, NotificationTemplateService.NotificationTemplate> expectedTemplates =
         Map.of(
-            UserEventType.USER_REGISTERED, "Регистрация",
-            UserEventType.USER_LOGGED_IN, "Вход в систему",
-            UserEventType.USER_LOGGED_OUT, "Выход из системы",
-            UserEventType.PASSWORD_CHANGED, "Пароль изменён",
-            UserEventType.PASSWORD_RESET_REQUESTED, "Сброс пароля",
-            UserEventType.EMPLOYEE_CREATED, "Создана учётная запись",
-            UserEventType.EMPLOYEE_UPDATED, "Изменение данных");
+            UserEventType.USER_REGISTERED,
+            new NotificationTemplateService.NotificationTemplate(
+                "Регистрация", "Вы успешно зарегистрировались."),
+            UserEventType.USER_LOGGED_IN,
+            new NotificationTemplateService.NotificationTemplate(
+                "Вход в систему", "Выполнен вход в вашу учётную запись."),
+            UserEventType.USER_LOGGED_OUT,
+            new NotificationTemplateService.NotificationTemplate(
+                "Выход из системы", "Выполнен выход из вашей учётной записи."),
+            UserEventType.PASSWORD_CHANGED,
+            new NotificationTemplateService.NotificationTemplate(
+                "Пароль изменён", "Пароль вашей учётной записи был изменён."),
+            UserEventType.PASSWORD_RESET_REQUESTED,
+            new NotificationTemplateService.NotificationTemplate(
+                "Сброс пароля", "Получен запрос на сброс пароля."),
+            UserEventType.EMPLOYEE_CREATED,
+            new NotificationTemplateService.NotificationTemplate(
+                "Создана учётная запись",
+                "Для вас была создана учётная запись сотрудника."),
+            UserEventType.EMPLOYEE_UPDATED,
+            new NotificationTemplateService.NotificationTemplate(
+                "Изменение данных",
+                "Данные вашей учётной записи сотрудника были изменены."));
 
-    expectedSubjects.forEach(
-        (type, subject) -> {
-          var result = service.create(new UserEvent(type, 1L, "user@example.com"));
-          assertEquals(subject, result.subject());
-          assertFalse(result.text().isBlank());
-        });
+    expectedTemplates.forEach(
+        (type, expected) ->
+            assertEquals(expected, service.create(new UserEvent(type, 1L, "user@example.com"))));
   }
-
 }

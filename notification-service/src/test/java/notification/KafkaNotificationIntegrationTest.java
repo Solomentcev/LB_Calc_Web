@@ -34,7 +34,7 @@ import org.springframework.kafka.support.serializer.JsonDeserializer;
     properties = {
       "spring.kafka.bootstrap-servers=${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}",
       "spring.kafka.consumer.group-id=notification-service-integration-${random.uuid}",
-      "app.kafka.topic.user-events=notification-service-integration-test",
+      "app.kafka.topic.user-events=notification-service-integration-${random.uuid}",
       "app.kafka.topic.user-events.partitions=1",
       "app.notifications.enabled-channels=EMAIL",
       "app.notifications.channels.email.enabled=true",
@@ -44,7 +44,8 @@ import org.springframework.kafka.support.serializer.JsonDeserializer;
 @Import(KafkaNotificationIntegrationTest.TestSenderConfiguration.class)
 class KafkaNotificationIntegrationTest {
 
-  private static final String TOPIC = "notification-service-integration-test";
+  @Value("${app.kafka.topic.user-events}")
+  private String topic;
 
   @Autowired private KafkaTemplate<Object, Object> kafkaTemplate;
 
@@ -59,7 +60,7 @@ class KafkaNotificationIntegrationTest {
         new UserEvent(UserEventType.USER_REGISTERED, 42L, "integration@example.com");
     event.setEventId("notification-integration-event");
 
-    kafkaTemplate.send(TOPIC, event.getEventId(), event).get(10, TimeUnit.SECONDS);
+    kafkaTemplate.send(topic, event.getEventId(), event).get(10, TimeUnit.SECONDS);
 
     NotificationMessage message = sender.messages.poll(15, TimeUnit.SECONDS);
 
@@ -89,7 +90,7 @@ class KafkaNotificationIntegrationTest {
 
     try (KafkaConsumer<String, UserEvent> dltConsumer =
         new KafkaConsumer<>(properties, new StringDeserializer(), valueDeserializer)) {
-      dltConsumer.subscribe(List.of(TOPIC + ".DLT"));
+      dltConsumer.subscribe(List.of(topic + ".DLT"));
       dltConsumer.poll(Duration.ofMillis(200));
 
       kafkaTemplate.send(TOPIC, event.getEventId(), event);
