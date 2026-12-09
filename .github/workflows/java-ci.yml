@@ -1,4 +1,4 @@
-name: LB_Calc_Web — CI
+name: LB_Calc_Web — Тесты и качество кода
 
 on:
   push:
