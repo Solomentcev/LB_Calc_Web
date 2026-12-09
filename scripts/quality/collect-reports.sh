@@ -101,10 +101,27 @@ for module in lb-calc-web notification-service; do
         "$REPORT_ROOT/tests/$module/unit"
     copy_directory "$target/failsafe-reports" \
         "$REPORT_ROOT/tests/$module/integration"
-    copy_file "$target/site/surefire-report.html" \
-        "$REPORT_ROOT/tests/$module/surefire-report.html"
-    copy_file "$target/site/failsafe-report.html" \
-        "$REPORT_ROOT/tests/$module/failsafe-report.html"
+    # Surefire Report Plugin по умолчанию сохраняет HTML в target/reports.
+    # target/site оставлен как резервный путь для конфигураций Maven Site Plugin.
+    for report in surefire-report.html surefire.html; do
+        for directory in "$target/reports" "$target/site"; do
+            if [[ -f "$directory/$report" ]]; then
+                copy_file "$directory/$report" \
+                    "$REPORT_ROOT/tests/$module/surefire-report.html"
+                break 2
+            fi
+        done
+    done
+
+    for report in failsafe-report.html failsafe.html; do
+        for directory in "$target/reports" "$target/site"; do
+            if [[ -f "$directory/$report" ]]; then
+                copy_file "$directory/$report" \
+                    "$REPORT_ROOT/tests/$module/failsafe-report.html"
+                break 2
+            fi
+        done
+    done
 
     create_test_index "$module"
 done

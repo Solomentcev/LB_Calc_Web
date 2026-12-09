@@ -166,6 +166,7 @@ jobs:
       - name: "13. Сформировать отчёты тестов и покрытия (JaCoCo)"
         run: |
           mvn --batch-mode --no-transfer-progress \
+            -pl lb-calc-web,notification-service \
             jacoco:report \
             surefire-report:report-only \
             surefire-report:failsafe-report-only
