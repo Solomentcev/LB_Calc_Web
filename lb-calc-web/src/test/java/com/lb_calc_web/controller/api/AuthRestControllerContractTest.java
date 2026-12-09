@@ -16,6 +16,7 @@ import io.jsonwebtoken.JwtException;
 import jakarta.security.auth.message.AuthException;
 import jakarta.servlet.http.HttpServletResponse;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentMatchers;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -23,6 +24,9 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+
+
+
 
 /** Проверяет HTTP-контракт REST-операций аутентификации и регистрации. */
 @WebMvcTest(AuthRestController.class)
@@ -141,7 +145,7 @@ class AuthRestControllerContractTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.status").value("success"));
     verify(jwtService)
-        .clearTokenCookies(org.mockito.ArgumentMatchers.any(HttpServletResponse.class));
+        .clearTokenCookies(ArgumentMatchers.any(HttpServletResponse.class));
   }
 
   @Test

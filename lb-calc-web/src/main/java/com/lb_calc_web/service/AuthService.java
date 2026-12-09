@@ -5,6 +5,7 @@ import com.lb_calc_web.domain.model.Employee;
 import com.lb_calc_web.event.UserEvent;
 import com.lb_calc_web.event.UserEventType;
 import com.lb_calc_web.security.EmployeePrincipal;
+import com.lb_calc_web.security.EmployeeUserDetailsService;
 import com.lb_calc_web.security.jwt.AuthTokens;
 import com.lb_calc_web.security.jwt.JwtService;
 import io.jsonwebtoken.Claims;
@@ -28,6 +29,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+
+
 /**
  * Реализует аутентификацию, регистрацию сотрудников и управление учётными данными. Публикует
  * события после успешного завершения транзакций.
@@ -38,7 +41,7 @@ public class AuthService {
   private static final Logger logger = LoggerFactory.getLogger(AuthService.class);
 
   private final EmployeeService employeeService;
-  private final com.lb_calc_web.security.EmployeeUserDetailsService employeeUserDetailsService;
+  private final EmployeeUserDetailsService employeeUserDetailsService;
   private final PasswordEncoder passwordEncoder;
   private final JwtService jwtService;
   private final KafkaTemplate<String, UserEvent> kafkaTemplate;
@@ -55,7 +58,7 @@ public class AuthService {
    */
   public AuthService(
       EmployeeService employeeService,
-      com.lb_calc_web.security.EmployeeUserDetailsService employeeUserDetailsService,
+      EmployeeUserDetailsService employeeUserDetailsService,
       PasswordEncoder passwordEncoder,
       JwtService jwtService,
       KafkaTemplate<String, UserEvent> kafkaTemplate,

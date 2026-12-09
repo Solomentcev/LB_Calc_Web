@@ -3,6 +3,7 @@ package com.lb_calc_web.service;
 import com.lb_calc_web.domain.attributes.Colors;
 import com.lb_calc_web.domain.attributes.PositionControlModule;
 import com.lb_calc_web.domain.configuration.SizeBounds;
+import com.lb_calc_web.domain.equipment.AccessPurpose;
 import com.lb_calc_web.domain.equipment.Equipment;
 import com.lb_calc_web.domain.model.ALS;
 import com.lb_calc_web.domain.model.ControlConfiguration;
@@ -12,6 +13,7 @@ import com.lb_calc_web.domain.model.LBC;
 import com.lb_calc_web.domain.model.LC;
 import com.lb_calc_web.domain.model.Module;
 import com.lb_calc_web.entity.ALSEntity;
+import com.lb_calc_web.entity.ALSModuleEntity;
 import com.lb_calc_web.entity.ModuleEntity;
 import com.lb_calc_web.mapper.entity.ALSEntityMapper;
 import com.lb_calc_web.repository.ALSRepository;
@@ -39,6 +41,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+
 
 /** Сервис координации доменных операций с конфигурациями ALS и вложенными модулями. */
 @Service
@@ -317,7 +321,7 @@ public class ALSService {
     if (existing.isPresent()) {
       entity = existing.get();
       List<Long> existingInstanceIds =
-          entity.getModules().stream().map(com.lb_calc_web.entity.ALSModuleEntity::getId).toList();
+          entity.getModules().stream().map(ALSModuleEntity::getId).toList();
       List<Long> requestedInstanceIds =
           domain.getModules().stream().map(Module::getInstanceId).toList();
       if (!existingInstanceIds.equals(requestedInstanceIds)) {
@@ -757,19 +761,19 @@ public class ALSService {
             domain
                 .getFunctionalConfiguration()
                 .getAccess()
-                .contains(com.lb_calc_web.domain.equipment.AccessPurpose.PIN),
+                .contains(AccessPurpose.PIN),
             domain
                 .getFunctionalConfiguration()
                 .getAccess()
-                .contains(com.lb_calc_web.domain.equipment.AccessPurpose.RFID),
+                .contains(AccessPurpose.RFID),
             domain
                 .getFunctionalConfiguration()
                 .getAccess()
-                .contains(com.lb_calc_web.domain.equipment.AccessPurpose.BAR_CODE),
+                .contains(AccessPurpose.BAR_CODE),
             domain
                 .getFunctionalConfiguration()
                 .getAccess()
-                .contains(com.lb_calc_web.domain.equipment.AccessPurpose.QR_CODE),
+                .contains(AccessPurpose.QR_CODE),
             domain.getFunctionalConfiguration().getPayment(),
             domain.getFunctionalConfiguration().getPrinter())
         .stream()

@@ -21,6 +21,8 @@ import com.lb_calc_web.dto.LCDTO;
 import com.lb_calc_web.dto.ProjectDTO;
 import com.lb_calc_web.mapper.dto.ALSDtoMapper;
 import com.lb_calc_web.mapper.dto.LBCDtoMapper;
+import com.lb_calc_web.mapper.dto.LBDtoMapper;
+import com.lb_calc_web.mapper.dto.LCDtoMapper;
 import com.lb_calc_web.service.configuration.SizeBoundsConfiguration;
 import com.lb_calc_web.service.validation.size.ALSSizeValidator;
 import com.lb_calc_web.service.validation.size.ModuleSizeValidator;
@@ -32,8 +34,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
+import java.util.Set;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.core.env.PropertiesPropertySource;
+
+
 
 /** Фабрика тестовых объектов и конфигураций для модульных и интеграционных тестов. */
 public final class TestDataFactory {
@@ -112,7 +117,7 @@ public final class TestDataFactory {
 
     FunctionalConfigurationDTO functional = new FunctionalConfigurationDTO();
     functional.setDisplay(DisplayPurpose.INCH_10);
-    functional.setAccess(java.util.Set.of(AccessPurpose.RFID));
+    functional.setAccess(Set.of(AccessPurpose.RFID));
     functional.setPayment(PaymentPurpose.NONE);
     functional.setPrinter(PrinterPurpose.ABSENT);
     lc.setFunctionalConfiguration(functional);
@@ -126,7 +131,7 @@ public final class TestDataFactory {
    * @return доменная модель LC
    */
   public static LC validLC(Long id) {
-    return com.lb_calc_web.mapper.dto.LCDtoMapper.toDomain(validLCDTO(id), createSizeBounds());
+    return LCDtoMapper.toDomain(validLCDTO(id), createSizeBounds());
   }
 
   /** Создаёт DTO корректного модуля LB.
@@ -168,7 +173,7 @@ public final class TestDataFactory {
 
   /** Восстанавливает LB для теста с типом, заданным в тестовом DTO. */
   public static LB restoreLB(LBDTO dto) {
-    return com.lb_calc_web.mapper.dto.LBDtoMapper.toDomain(dto, createSizeBounds());
+    return LBDtoMapper.toDomain(dto, createSizeBounds());
   }
 
   /** Создаёт DTO корректного комбинированного модуля LBC.
@@ -198,7 +203,7 @@ public final class TestDataFactory {
 
     FunctionalConfigurationDTO functional = new FunctionalConfigurationDTO();
     functional.setDisplay(DisplayPurpose.INCH_10);
-    functional.setAccess(java.util.Set.of(AccessPurpose.RFID));
+    functional.setAccess(Set.of(AccessPurpose.RFID));
     functional.setPayment(PaymentPurpose.NONE);
     functional.setPrinter(PrinterPurpose.ABSENT);
     lbc.setFunctionalConfiguration(functional);

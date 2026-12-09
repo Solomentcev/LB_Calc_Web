@@ -21,6 +21,9 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import org.hibernate.annotations.BatchSize;
+import org.hibernate.annotations.Formula;
+
+
 
 /** JPA-сущность комбинированного модуля LBC. */
 @Entity
@@ -56,7 +59,7 @@ public class LBCEntity extends StorageModuleEntity {
   private boolean accessQrCode;
 
   /** Стабильное строковое представление набора Access для сортировки каталога. */
-  @org.hibernate.annotations.Formula(
+  @Formula(
       "(concat_ws(', ', if(access_pin = 1, 'PIN', null), "
           + "if(access_rfid = 1, 'RFID', null), "
           + "if(access_bar_code = 1, 'BAR_CODE', null), "

@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.lb_calc_web.domain.equipment.AccessPurpose;
 import com.lb_calc_web.domain.equipment.DisplayPurpose;
+import com.lb_calc_web.domain.equipment.Equipment;
+import com.lb_calc_web.domain.equipment.EquipmentCategory;
 import com.lb_calc_web.domain.equipment.EquipmentFunctionalType;
 import com.lb_calc_web.domain.equipment.PaymentPurpose;
 import com.lb_calc_web.domain.equipment.PrinterPurpose;
@@ -15,6 +17,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
+
+
+
 
 class ControlConfigurationDtoMapperTest {
 
@@ -75,12 +80,12 @@ class ControlConfigurationDtoMapperTest {
 
   @Test
   void toEquipmentDetails_shouldNotAddMissingRowsWhenCombinedPaymentModelCoversBothRequirements() {
-    com.lb_calc_web.domain.equipment.Equipment combinedPayment =
-        new com.lb_calc_web.domain.equipment.Equipment(
+    Equipment combinedPayment =
+        new Equipment(
             42L,
             EquipmentFunctionalType.PAYMENT,
             PaymentPurpose.CARDS_AND_CASH,
-            com.lb_calc_web.domain.equipment.EquipmentCategory.PAYMENT_TERMINAL,
+            EquipmentCategory.PAYMENT_TERMINAL,
             "Комбинированный терминал",
             "",
             0,

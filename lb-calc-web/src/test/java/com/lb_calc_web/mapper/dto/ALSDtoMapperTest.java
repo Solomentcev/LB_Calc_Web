@@ -5,36 +5,47 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.lb_calc_web.TestDataFactory;
 import com.lb_calc_web.domain.attributes.PositionControlModule;
+import com.lb_calc_web.domain.equipment.AccessPurpose;
+import com.lb_calc_web.domain.equipment.DisplayPurpose;
+import com.lb_calc_web.domain.equipment.PaymentPurpose;
+import com.lb_calc_web.domain.equipment.PrinterPurpose;
 import com.lb_calc_web.domain.model.ALS;
+import com.lb_calc_web.domain.model.FunctionalConfiguration;
 import com.lb_calc_web.domain.model.LB;
 import com.lb_calc_web.dto.ALSDTO;
 import com.lb_calc_web.dto.ALSModuleOrderDTO;
+import com.lb_calc_web.dto.FunctionalConfigurationDTO;
+import com.lb_calc_web.dto.LBDTO;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import jakarta.validation.ValidatorFactory;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
+
+
+
 
 class ALSDtoMapperTest {
 
   @Test
   void toDomain_shouldApplyAlsFunctionalConfigurationToControlModule() {
     ALSDTO dto = TestDataFactory.validALSDTO(7L);
-    com.lb_calc_web.dto.FunctionalConfigurationDTO functional =
-        new com.lb_calc_web.dto.FunctionalConfigurationDTO();
-    functional.setDisplay(com.lb_calc_web.domain.equipment.DisplayPurpose.INCH_17);
+    FunctionalConfigurationDTO functional =
+        new FunctionalConfigurationDTO();
+    functional.setDisplay(DisplayPurpose.INCH_17);
     functional.setAccess(
-        java.util.Set.of(
-            com.lb_calc_web.domain.equipment.AccessPurpose.RFID,
-            com.lb_calc_web.domain.equipment.AccessPurpose.QR_CODE));
-    functional.setPayment(com.lb_calc_web.domain.equipment.PaymentPurpose.CARDS_AND_CASH);
-    functional.setPrinter(com.lb_calc_web.domain.equipment.PrinterPurpose.PRESENT);
+        Set.of(
+            AccessPurpose.RFID,
+            AccessPurpose.QR_CODE));
+    functional.setPayment(PaymentPurpose.CARDS_AND_CASH);
+    functional.setPrinter(PrinterPurpose.PRESENT);
     dto.setFunctionalConfiguration(functional);
 
     ALS restored = TestDataFactory.restoreALS(dto);
 
     assertEquals(
-        new com.lb_calc_web.domain.model.FunctionalConfiguration(
+        new FunctionalConfiguration(
             functional.getDisplay(),
             functional.getAccess(),
             functional.getPayment(),
@@ -63,7 +74,7 @@ class ALSDtoMapperTest {
     ALSDTO mapped = ALSDtoMapper.toDto(restored);
     assertEquals(
         List.of(801L, 802L),
-        mapped.getLbList().stream().map(com.lb_calc_web.dto.LBDTO::getInstanceId).toList());
+        mapped.getLbList().stream().map(LBDTO::getInstanceId).toList());
     assertEquals(source.getLbList().get(0).getId(), mapped.getLbList().get(0).getId());
     assertEquals(source.getLbList().get(1).getId(), mapped.getLbList().get(1).getId());
   }

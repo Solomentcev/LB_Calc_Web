@@ -7,7 +7,9 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.lb_calc_web.TestDataFactory;
+import com.lb_calc_web.domain.equipment.Equipment;
 import com.lb_calc_web.domain.model.ALS;
+import com.lb_calc_web.domain.model.ControlModule;
 import com.lb_calc_web.domain.model.LB;
 import com.lb_calc_web.domain.model.LBC;
 import com.lb_calc_web.domain.model.LC;
@@ -26,6 +28,9 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
+
+
+
 
 /** Проверяет блокировку Find-or-Create на реальной тестовой БД. */
 @SpringBootTest
@@ -149,7 +154,7 @@ class FindOrCreateLockIntegrationTest {
     LC differentLcDomain = TestDataFactory.validLC(null);
     configureEquipment(differentLcDomain);
     var changedConfiguration = differentLcDomain.getControlConfiguration();
-    Map<com.lb_calc_web.domain.equipment.Equipment, Integer> changedEquipment =
+    Map<Equipment, Integer> changedEquipment =
         new HashMap<>(changedConfiguration.getEquipment());
     var selectedEquipment = changedEquipment.entrySet().iterator().next();
     changedEquipment.put(selectedEquipment.getKey(), selectedEquipment.getValue() + 1);
@@ -222,7 +227,7 @@ class FindOrCreateLockIntegrationTest {
   }
 
   /** Подбирает физические модели каталога для функциональных требований модуля. */
-  private void configureEquipment(com.lb_calc_web.domain.model.ControlModule module) {
+  private void configureEquipment(ControlModule module) {
     var configuration = module.getControlConfiguration();
     configuration.prepareFunctionalEquipment(null, equipmentService.findAll());
     module.setControlConfiguration(configuration);

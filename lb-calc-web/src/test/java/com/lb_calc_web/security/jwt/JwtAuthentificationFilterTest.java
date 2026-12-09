@@ -30,6 +30,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 class JwtAuthentificationFilterTest {
@@ -180,8 +181,7 @@ class JwtAuthentificationFilterTest {
             invocation -> {
               SecurityContextHolder.getContext()
                   .setAuthentication(
-                      new org.springframework.security.authentication
-                          .UsernamePasswordAuthenticationToken(
+                      new UsernamePasswordAuthenticationToken(
                           principal, null, principal.getAuthorities()));
               return new AuthTokens("new-access", "new-refresh");
             });
@@ -211,8 +211,7 @@ class JwtAuthentificationFilterTest {
             invocation -> {
               SecurityContextHolder.getContext()
                   .setAuthentication(
-                      new org.springframework.security.authentication
-                          .UsernamePasswordAuthenticationToken(
+                      new UsernamePasswordAuthenticationToken(
                           principal, null, principal.getAuthorities()));
               return new AuthTokens("new-access", "new-refresh");
             });

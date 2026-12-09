@@ -3,6 +3,8 @@ package com.lb_calc_web.service;
 import com.lb_calc_web.domain.attributes.Colors;
 import com.lb_calc_web.domain.attributes.TypeLb;
 import com.lb_calc_web.domain.configuration.SizeBounds;
+import com.lb_calc_web.domain.equipment.AccessPurpose;
+import com.lb_calc_web.domain.equipment.Equipment;
 import com.lb_calc_web.domain.model.ControlConfiguration;
 import com.lb_calc_web.domain.model.FunctionalConfiguration;
 import com.lb_calc_web.domain.model.LBC;
@@ -17,6 +19,7 @@ import com.lb_calc_web.service.validation.ValidationResult;
 import com.lb_calc_web.service.validation.ValidationSizeException;
 import com.lb_calc_web.service.validation.size.SizeValidator;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -29,7 +32,10 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+
+
 
 /** Сервис создания, восстановления, поиска, проверки и сохранения доменных конфигураций LBC. */
 @Service
@@ -96,7 +102,7 @@ public class LBCService {
   }
 
   /** Создаёт LBC, используя уже загруженный каталог оборудования. */
-  public LBC createLBC(java.util.Collection<com.lb_calc_web.domain.equipment.Equipment> catalog) {
+  public LBC createLBC(Collection<Equipment> catalog) {
     logger.debug(
         "Создание LBC по загруженному каталогу оборудования: count={}",
         catalog == null ? null : catalog.size());
@@ -118,7 +124,7 @@ public class LBCService {
       int bottomFrame,
       Colors colorBody,
       Colors colorDoor,
-      java.util.Collection<com.lb_calc_web.domain.equipment.Equipment> catalog) {
+      Collection<Equipment> catalog) {
     logger.debug("Формирование LBC с подготовленным каталогом: height={}, depth={}", height, depth);
     TypeLb typeLb = sizeBounds.getLbDefaultType();
     FunctionalConfiguration functional = sizeBounds.getLbcDefaultFunctionalConfiguration();
@@ -253,7 +259,7 @@ public class LBCService {
   }
 
   /** Сохраняет уже подготовленный модуль в транзакции с общей блокировкой Find-or-Create. */
-  @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
+  @Transactional(propagation = Propagation.MANDATORY)
   LBC saveLBCWithinLockedTransaction(LBC domain) {
     Objects.requireNonNull(domain, "LBC не должен быть null");
     Optional<LBCEntity> existing =
@@ -284,22 +290,22 @@ public class LBCService {
                     .getControlConfiguration()
                     .getFunctionalConfiguration()
                     .getAccess()
-                    .contains(com.lb_calc_web.domain.equipment.AccessPurpose.PIN),
+                    .contains(AccessPurpose.PIN),
                 domain
                     .getControlConfiguration()
                     .getFunctionalConfiguration()
                     .getAccess()
-                    .contains(com.lb_calc_web.domain.equipment.AccessPurpose.RFID),
+                    .contains(AccessPurpose.RFID),
                 domain
                     .getControlConfiguration()
                     .getFunctionalConfiguration()
                     .getAccess()
-                    .contains(com.lb_calc_web.domain.equipment.AccessPurpose.BAR_CODE),
+                    .contains(AccessPurpose.BAR_CODE),
                 domain
                     .getControlConfiguration()
                     .getFunctionalConfiguration()
                     .getAccess()
-                    .contains(com.lb_calc_web.domain.equipment.AccessPurpose.QR_CODE),
+                    .contains(AccessPurpose.QR_CODE),
                 domain.getControlConfiguration().getFunctionalConfiguration().getPayment(),
                 domain.getControlConfiguration().getFunctionalConfiguration().getPrinter())
             .stream()

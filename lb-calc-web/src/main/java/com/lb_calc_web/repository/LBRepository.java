@@ -2,6 +2,7 @@ package com.lb_calc_web.repository;
 
 import com.lb_calc_web.domain.attributes.Colors;
 import com.lb_calc_web.domain.attributes.DirectionDoorOpening;
+import com.lb_calc_web.domain.attributes.TypeLb;
 import com.lb_calc_web.entity.LBEntity;
 import jakarta.persistence.LockModeType;
 import java.util.List;
@@ -11,6 +12,8 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+
+
 
 /** Репозиторий модулей хранения LB с запросами поиска кандидатов на совпадение конфигурации. */
 public interface LBRepository
@@ -52,7 +55,7 @@ public interface LBRepository
       @Param("depth") int depth,
       @Param("upperFrame") int upperFrame,
       @Param("bottomFrame") int bottomFrame,
-      @Param("type") com.lb_calc_web.domain.attributes.TypeLb type,
+      @Param("type") TypeLb type,
       @Param("doorThickness") int doorThickness,
       @Param("directionDoorOpening") DirectionDoorOpening directionDoorOpening,
       @Param("countCells") int countCells,

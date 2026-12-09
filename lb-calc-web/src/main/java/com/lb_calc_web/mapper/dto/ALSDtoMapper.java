@@ -1,5 +1,6 @@
 package com.lb_calc_web.mapper.dto;
 
+import com.lb_calc_web.domain.attributes.Colors;
 import com.lb_calc_web.domain.attributes.PositionControlModule;
 import com.lb_calc_web.domain.configuration.SizeBounds;
 import com.lb_calc_web.domain.model.ALS;
@@ -18,6 +19,8 @@ import com.lb_calc_web.service.image.LBImageService;
 import com.lb_calc_web.service.image.LCImageService;
 import java.util.ArrayList;
 import java.util.List;
+
+
 
 /** Преобразует транспортную модель ALS в доменную конфигурацию и обратно. */
 public final class ALSDtoMapper {
@@ -110,8 +113,8 @@ public final class ALSDtoMapper {
             dto.getDepth(),
             dto.getUpperFrame(),
             dto.getBottomFrame(),
-            com.lb_calc_web.domain.attributes.Colors.valueOf(dto.getColorBody()),
-            com.lb_calc_web.domain.attributes.Colors.valueOf(dto.getColorDoor()),
+            Colors.valueOf(dto.getColorBody()),
+            Colors.valueOf(dto.getColorDoor()),
             modules);
     domain.setId(dto.getId() == null || dto.getId() <= 0 ? null : dto.getId());
 

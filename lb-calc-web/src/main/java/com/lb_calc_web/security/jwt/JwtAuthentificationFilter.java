@@ -16,8 +16,11 @@ import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+
+
 
 /** Фильтр проверки JWT, восстановления сессии и установки аутентификации в SecurityContext. */
 @Component
@@ -66,7 +69,7 @@ public class JwtAuthentificationFilter extends OncePerRequestFilter {
         try {
           processAccessOrRefresh(accessToken, request, response);
         } catch (JwtException
-            | org.springframework.security.core.userdetails.UsernameNotFoundException exception) {
+            | UsernameNotFoundException exception) {
           logger.debug("JWT отклонён: тип ошибки={}", exception.getClass().getSimpleName());
           clearAuthentication(response);
         } catch (RuntimeException exception) {

@@ -1,6 +1,7 @@
 package notification.config;
 
 import org.apache.kafka.clients.consumer.ConsumerRecord;
+import org.apache.kafka.common.TopicPartition;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -9,6 +10,8 @@ import org.springframework.kafka.listener.DeadLetterPublishingRecoverer;
 import org.springframework.kafka.listener.DefaultErrorHandler;
 import org.springframework.util.backoff.FixedBackOff;
 import org.springframework.web.client.HttpClientErrorException;
+
+
 
 /** Настройка повторной обработки Kafka-событий и DLT. */
 @Configuration
@@ -37,7 +40,7 @@ public class KafkaConsumerConfig {
         new DeadLetterPublishingRecoverer(
             kafkaTemplate,
             (ConsumerRecord<?, ?> record, Exception exception) ->
-                new org.apache.kafka.common.TopicPartition(topic + ".DLT", record.partition()));
+                new TopicPartition(topic + ".DLT", record.partition()));
     DefaultErrorHandler handler =
         new DefaultErrorHandler(recoverer, new FixedBackOff(1000L, 3L));
     handler.addNotRetryableExceptions(

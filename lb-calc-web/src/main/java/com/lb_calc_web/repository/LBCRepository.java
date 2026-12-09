@@ -2,6 +2,10 @@ package com.lb_calc_web.repository;
 
 import com.lb_calc_web.domain.attributes.Colors;
 import com.lb_calc_web.domain.attributes.DirectionDoorOpening;
+import com.lb_calc_web.domain.attributes.TypeLb;
+import com.lb_calc_web.domain.equipment.DisplayPurpose;
+import com.lb_calc_web.domain.equipment.PaymentPurpose;
+import com.lb_calc_web.domain.equipment.PrinterPurpose;
 import com.lb_calc_web.entity.LBCEntity;
 import jakarta.persistence.LockModeType;
 import java.util.List;
@@ -11,6 +15,8 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+
+
 
 /**
  * Репозиторий комбинированных модулей LBC с запросами поиска кандидатов на совпадение конфигурации.
@@ -62,17 +68,17 @@ public interface LBCRepository
       @Param("bottomFrame") int bottomFrame,
       @Param("colorBody") Colors colorBody,
       @Param("colorDoor") Colors colorDoor,
-      @Param("type") com.lb_calc_web.domain.attributes.TypeLb type,
+      @Param("type") TypeLb type,
       @Param("doorThickness") int doorThickness,
       @Param("directionDoorOpening") DirectionDoorOpening directionDoorOpening,
       @Param("countCells") int countCells,
-      @Param("displayPurpose") com.lb_calc_web.domain.equipment.DisplayPurpose displayPurpose,
+      @Param("displayPurpose") DisplayPurpose displayPurpose,
       @Param("accessPin") boolean accessPin,
       @Param("accessRfid") boolean accessRfid,
       @Param("accessBarCode") boolean accessBarCode,
       @Param("accessQrCode") boolean accessQrCode,
-      @Param("paymentPurpose") com.lb_calc_web.domain.equipment.PaymentPurpose paymentPurpose,
-      @Param("printerPurpose") com.lb_calc_web.domain.equipment.PrinterPurpose printerPurpose);
+      @Param("paymentPurpose") PaymentPurpose paymentPurpose,
+      @Param("printerPurpose") PrinterPurpose printerPurpose);
 
   /** Проверяет, используется ли LBC хотя бы в одной конфигурации ALS. */
   @Query(

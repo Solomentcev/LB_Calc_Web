@@ -16,6 +16,9 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+import org.hibernate.annotations.BatchSize;
+
+
 
 /**
  * JPA-сущность проекта.
@@ -90,7 +93,7 @@ public class ProjectEntity {
    * <p>{@code orphanRemoval = true} означает, что связь, удалённая из этой коллекции, должна быть
    * удалена из БД.
    */
-  @org.hibernate.annotations.BatchSize(size = 50)
+  @BatchSize(size = 50)
   @OneToMany(mappedBy = "project", cascade = CascadeType.ALL, orphanRemoval = true)
   private List<ProjectALSEntity> alsEntries = new ArrayList<>();
 

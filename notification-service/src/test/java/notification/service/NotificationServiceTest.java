@@ -12,6 +12,10 @@ import notification.event.UserEvent;
 import notification.event.UserEventType;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.mockito.Mockito;
+
+
+
 
 /** Проверяет выбор каналов и адресов получателей. */
 class NotificationServiceTest {
@@ -21,7 +25,7 @@ class NotificationServiceTest {
     NotificationProperties properties = new NotificationProperties();
     properties.setEnabledChannels(List.of(NotificationChannel.EMAIL));
     NotificationDispatcher dispatcher =
-        org.mockito.Mockito.mock(NotificationDispatcher.class);
+        Mockito.mock(NotificationDispatcher.class);
     NotificationService service =
         new NotificationService(new NotificationTemplateService(), dispatcher, properties);
     UserEvent event =
@@ -42,7 +46,7 @@ class NotificationServiceTest {
     NotificationProperties properties = new NotificationProperties();
     properties.setEnabledChannels(List.of(NotificationChannel.EMAIL));
     NotificationDispatcher dispatcher =
-        org.mockito.Mockito.mock(NotificationDispatcher.class);
+        Mockito.mock(NotificationDispatcher.class);
     NotificationService service =
         new NotificationService(new NotificationTemplateService(), dispatcher, properties);
     properties.setEnabledChannels(List.of(NotificationChannel.SMS));
@@ -60,7 +64,7 @@ class NotificationServiceTest {
     NotificationProperties properties = new NotificationProperties();
     properties.setEnabledChannels(List.of(NotificationChannel.TELEGRAM));
     NotificationDispatcher dispatcher =
-        org.mockito.Mockito.mock(NotificationDispatcher.class);
+        Mockito.mock(NotificationDispatcher.class);
 
     new NotificationService(new NotificationTemplateService(), dispatcher, properties)
         .process(new UserEvent(UserEventType.USER_REGISTERED, 7L, "user@example.com"));
@@ -71,7 +75,7 @@ class NotificationServiceTest {
   @Test
   void process_shouldSkipWhenNoChannelsEnabled() {
     NotificationDispatcher dispatcher =
-        org.mockito.Mockito.mock(NotificationDispatcher.class);
+        Mockito.mock(NotificationDispatcher.class);
 
     new NotificationService(
             new NotificationTemplateService(),

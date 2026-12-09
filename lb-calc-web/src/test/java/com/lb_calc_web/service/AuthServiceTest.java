@@ -16,16 +16,24 @@ import com.lb_calc_web.domain.attributes.Role;
 import com.lb_calc_web.domain.model.Employee;
 import com.lb_calc_web.event.UserEvent;
 import com.lb_calc_web.event.UserEventType;
+import com.lb_calc_web.security.EmployeePrincipal;
+import com.lb_calc_web.security.EmployeeUserDetailsService;
 import com.lb_calc_web.security.jwt.JwtService;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import java.util.concurrent.CompletableFuture;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionSynchronizationUtils;
+
+
+
 
 class AuthServiceTest {
 
@@ -38,7 +46,7 @@ class AuthServiceTest {
     AuthService authService =
         new AuthService(
             employeeService,
-            mock(com.lb_calc_web.security.EmployeeUserDetailsService.class),
+            mock(EmployeeUserDetailsService.class),
             mock(PasswordEncoder.class),
             jwtService,
             mock(KafkaTemplate.class),
@@ -57,12 +65,12 @@ class AuthServiceTest {
   @Test
   void refresh_shouldLoadPrincipalOnceAndSetSecurityContext() {
     EmployeeService employeeService = mock(EmployeeService.class);
-    com.lb_calc_web.security.EmployeeUserDetailsService userDetailsService =
-        mock(com.lb_calc_web.security.EmployeeUserDetailsService.class);
+    EmployeeUserDetailsService userDetailsService =
+        mock(EmployeeUserDetailsService.class);
     JwtService jwtService = mock(JwtService.class);
     Claims claims = mock(Claims.class);
-    com.lb_calc_web.security.EmployeePrincipal principal =
-        new com.lb_calc_web.security.EmployeePrincipal(
+    EmployeePrincipal principal =
+        new EmployeePrincipal(
             42L, "user@example.com", "encoded", Role.ROLE_MANAGER, true);
 
     when(jwtService.getRefreshClaims("refresh-token")).thenReturn(claims);
@@ -82,22 +90,22 @@ class AuthServiceTest {
             "user-events");
 
     try {
-      org.springframework.security.core.context.SecurityContextHolder.clearContext();
-      org.springframework.security.core.context.SecurityContextHolder.getContext()
+      SecurityContextHolder.clearContext();
+      SecurityContextHolder.getContext()
           .setAuthentication(null);
 
       var tokens = authService.refresh("refresh-token");
 
-      org.junit.jupiter.api.Assertions.assertEquals("new-access", tokens.accessToken());
-      org.junit.jupiter.api.Assertions.assertEquals("new-refresh", tokens.refreshToken());
-      org.junit.jupiter.api.Assertions.assertSame(
+      Assertions.assertEquals("new-access", tokens.accessToken());
+      Assertions.assertEquals("new-refresh", tokens.refreshToken());
+      Assertions.assertSame(
           principal,
-          org.springframework.security.core.context.SecurityContextHolder.getContext()
+          SecurityContextHolder.getContext()
               .getAuthentication()
               .getPrincipal());
       verify(userDetailsService, times(1)).loadUserByUsername("user@example.com");
     } finally {
-      org.springframework.security.core.context.SecurityContextHolder.clearContext();
+      SecurityContextHolder.clearContext();
     }
   }
 
@@ -110,7 +118,7 @@ class AuthServiceTest {
     AuthService authService =
         new AuthService(
             mock(EmployeeService.class),
-            mock(com.lb_calc_web.security.EmployeeUserDetailsService.class),
+            mock(EmployeeUserDetailsService.class),
             mock(PasswordEncoder.class),
             mock(JwtService.class),
             kafkaTemplate,
@@ -138,7 +146,7 @@ class AuthServiceTest {
     AuthService authService =
         new AuthService(
             mock(EmployeeService.class),
-            mock(com.lb_calc_web.security.EmployeeUserDetailsService.class),
+            mock(EmployeeUserDetailsService.class),
             mock(PasswordEncoder.class),
             mock(JwtService.class),
             kafkaTemplate,
@@ -150,7 +158,7 @@ class AuthServiceTest {
       authService.publishEvent(UserEventType.USER_REGISTERED, 42L, "user@example.com");
       TransactionSynchronizationUtils.invokeAfterCompletion(
           TransactionSynchronizationManager.getSynchronizations(),
-          org.springframework.transaction.support.TransactionSynchronization.STATUS_ROLLED_BACK);
+          TransactionSynchronization.STATUS_ROLLED_BACK);
       verifyNoInteractions(kafkaTemplate);
     } finally {
       TransactionSynchronizationManager.clearSynchronization();
@@ -165,13 +173,13 @@ class AuthServiceTest {
     AuthService authService =
         new AuthService(
             employeeService,
-            mock(com.lb_calc_web.security.EmployeeUserDetailsService.class),
+            mock(EmployeeUserDetailsService.class),
             mock(PasswordEncoder.class),
             mock(JwtService.class),
             mock(KafkaTemplate.class),
             "user-events");
 
-    org.junit.jupiter.api.Assertions.assertThrows(
+    Assertions.assertThrows(
         IllegalArgumentException.class,
         () -> authService.registration("Иван", "Иванов", "user@example.com", null, null));
 
@@ -184,13 +192,13 @@ class AuthServiceTest {
     AuthService authService =
         new AuthService(
             employeeService,
-            mock(com.lb_calc_web.security.EmployeeUserDetailsService.class),
+            mock(EmployeeUserDetailsService.class),
             mock(PasswordEncoder.class),
             mock(JwtService.class),
             mock(KafkaTemplate.class),
             "user-events");
 
-    org.junit.jupiter.api.Assertions.assertThrows(
+    Assertions.assertThrows(
         IllegalArgumentException.class, () -> authService.changePassword(1L, " "));
 
     verifyNoInteractions(employeeService);
@@ -210,19 +218,19 @@ class AuthServiceTest {
     AuthService authService =
         new AuthService(
             employeeService,
-            mock(com.lb_calc_web.security.EmployeeUserDetailsService.class),
+            mock(EmployeeUserDetailsService.class),
             passwordEncoder,
             mock(JwtService.class),
             kafkaTemplate,
             "user-events");
 
     IllegalStateException exception =
-        org.junit.jupiter.api.Assertions.assertThrows(
+        Assertions.assertThrows(
             IllegalStateException.class,
             () ->
                 authService.registration("Иван", "Иванов", "user@example.com", "secret", "secret"));
 
-    org.junit.jupiter.api.Assertions.assertEquals("Email уже используется", exception.getMessage());
+    Assertions.assertEquals("Email уже используется", exception.getMessage());
     verifyNoInteractions(kafkaTemplate);
   }
 
@@ -235,13 +243,13 @@ class AuthServiceTest {
     AuthService authService =
         new AuthService(
             mock(EmployeeService.class),
-            mock(com.lb_calc_web.security.EmployeeUserDetailsService.class),
+            mock(EmployeeUserDetailsService.class),
             mock(PasswordEncoder.class),
             mock(JwtService.class),
             kafkaTemplate,
             "user-events");
 
-    org.junit.jupiter.api.Assertions.assertDoesNotThrow(
+    Assertions.assertDoesNotThrow(
         () -> authService.publishEvent(UserEventType.USER_REGISTERED, 42L, "user@example.com"));
 
     verify(kafkaTemplate).send(eq("user-events"), eq("42"), any(UserEvent.class));
@@ -260,19 +268,19 @@ class AuthServiceTest {
     AuthService authService =
         new AuthService(
             employeeService,
-            mock(com.lb_calc_web.security.EmployeeUserDetailsService.class),
+            mock(EmployeeUserDetailsService.class),
             passwordEncoder,
             mock(JwtService.class),
             mock(KafkaTemplate.class),
             "user-events");
 
     DataIntegrityViolationException thrown =
-        org.junit.jupiter.api.Assertions.assertThrows(
+        Assertions.assertThrows(
             DataIntegrityViolationException.class,
             () ->
                 authService.createEmployee(
                     "Иван", "Иванов", "user@example.com", Role.ROLE_MANAGER, "secret", "secret"));
 
-    org.junit.jupiter.api.Assertions.assertSame(violation, thrown);
+    Assertions.assertSame(violation, thrown);
   }
 }

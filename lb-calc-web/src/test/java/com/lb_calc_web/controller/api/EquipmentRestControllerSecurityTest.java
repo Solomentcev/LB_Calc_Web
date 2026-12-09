@@ -15,6 +15,7 @@ import com.lb_calc_web.security.jwt.JwtService;
 import com.lb_calc_web.service.AuthService;
 import com.lb_calc_web.service.EmployeeService;
 import com.lb_calc_web.service.EquipmentService;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -32,6 +33,9 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+
+
+
 
 /** Проверяет административное разграничение доступа к каталогу оборудования. */
 @WebMvcTest(EquipmentRestController.class)
@@ -169,7 +173,7 @@ class EquipmentRestControllerSecurityTest {
     }
 
     private void writeApiError(
-        jakarta.servlet.http.HttpServletResponse response,
+        HttpServletResponse response,
         ObjectMapper objectMapper,
         int status,
         String message)

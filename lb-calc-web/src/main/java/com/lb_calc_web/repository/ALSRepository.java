@@ -1,6 +1,9 @@
 package com.lb_calc_web.repository;
 
 import com.lb_calc_web.domain.attributes.Colors;
+import com.lb_calc_web.domain.equipment.DisplayPurpose;
+import com.lb_calc_web.domain.equipment.PaymentPurpose;
+import com.lb_calc_web.domain.equipment.PrinterPurpose;
 import com.lb_calc_web.entity.ALSEntity;
 import jakarta.persistence.LockModeType;
 import java.util.List;
@@ -10,6 +13,8 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+
+
 
 /** Репозиторий доступа к сохранённым конфигурациям автоматизированных камер хранения. */
 public interface ALSRepository
@@ -55,11 +60,11 @@ public interface ALSRepository
       @Param("bottomFrame") int bottomFrame,
       @Param("colorBody") Colors colorBody,
       @Param("colorDoor") Colors colorDoor,
-      @Param("displayPurpose") com.lb_calc_web.domain.equipment.DisplayPurpose displayPurpose,
+      @Param("displayPurpose") DisplayPurpose displayPurpose,
       @Param("accessPin") boolean accessPin,
       @Param("accessRfid") boolean accessRfid,
       @Param("accessBarCode") boolean accessBarCode,
       @Param("accessQrCode") boolean accessQrCode,
-      @Param("paymentPurpose") com.lb_calc_web.domain.equipment.PaymentPurpose paymentPurpose,
-      @Param("printerPurpose") com.lb_calc_web.domain.equipment.PrinterPurpose printerPurpose);
+      @Param("paymentPurpose") PaymentPurpose paymentPurpose,
+      @Param("printerPurpose") PrinterPurpose printerPurpose);
 }

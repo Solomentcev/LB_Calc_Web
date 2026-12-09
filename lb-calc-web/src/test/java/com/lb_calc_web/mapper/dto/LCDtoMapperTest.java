@@ -10,10 +10,14 @@ import com.lb_calc_web.domain.equipment.EquipmentCategory;
 import com.lb_calc_web.domain.equipment.EquipmentFunctionalType;
 import com.lb_calc_web.domain.model.ControlConfiguration;
 import com.lb_calc_web.domain.model.LC;
+import com.lb_calc_web.dto.EquipmentDTO;
 import com.lb_calc_web.dto.LCDTO;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+
+
+
 
 class LCDtoMapperTest {
 
@@ -76,7 +80,7 @@ class LCDtoMapperTest {
   @Test
   void toDomain_shouldRestoreSelectedEquipmentFromFormFields() {
     LCDTO dto = TestDataFactory.validLCDTO(10L);
-    com.lb_calc_web.dto.EquipmentDTO selected = new com.lb_calc_web.dto.EquipmentDTO();
+    EquipmentDTO selected = new EquipmentDTO();
     selected.setId(502L);
     selected.setQuantity(2);
     selected.setFunctionalType(EquipmentFunctionalType.ACCESS);

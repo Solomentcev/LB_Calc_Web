@@ -4,9 +4,17 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.lb_calc_web.TestDataFactory;
+import com.lb_calc_web.domain.attributes.Role;
+import com.lb_calc_web.domain.equipment.DisplayPurpose;
+import com.lb_calc_web.domain.equipment.PaymentPurpose;
+import com.lb_calc_web.domain.equipment.PrinterPurpose;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
+
+
+
 
 /** Проверяет пользовательские названия и описания модулей и агрегатов. */
 class ModuleNamingDescriptionTest {
@@ -121,7 +129,7 @@ class ModuleNamingDescriptionTest {
     FunctionalConfiguration current = als.getFunctionalConfiguration();
     als.setFunctionalConfiguration(
         new FunctionalConfiguration(
-            com.lb_calc_web.domain.equipment.DisplayPurpose.INCH_19,
+            DisplayPurpose.INCH_19,
             current.getAccess(),
             current.getPayment(),
             current.getPrinter()));
@@ -140,7 +148,7 @@ class ModuleNamingDescriptionTest {
             "Тестов",
             "module-description@example.test",
             LocalDate.of(2026, 1, 10),
-            com.lb_calc_web.domain.attributes.Role.ROLE_MANAGER);
+            Role.ROLE_MANAGER);
     ALS als = TestDataFactory.validALS(105L);
     Project project =
         new Project("Тестовый проект", "Компания", LocalDate.of(2026, 1, 10), employee);
@@ -176,10 +184,10 @@ class ModuleNamingDescriptionTest {
     ALS als = TestDataFactory.restoreALS(TestDataFactory.validLBCALSDTO(106L));
     FunctionalConfiguration configuration =
         new FunctionalConfiguration(
-            com.lb_calc_web.domain.equipment.DisplayPurpose.NONE,
-            java.util.Set.of(),
-            com.lb_calc_web.domain.equipment.PaymentPurpose.NONE,
-            com.lb_calc_web.domain.equipment.PrinterPurpose.ABSENT);
+            DisplayPurpose.NONE,
+            Set.of(),
+            PaymentPurpose.NONE,
+            PrinterPurpose.ABSENT);
     als.setFunctionalConfiguration(configuration);
 
     String name = als.getName();

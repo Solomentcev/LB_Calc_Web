@@ -20,12 +20,16 @@ import com.lb_calc_web.domain.attributes.TypeLb;
 import com.lb_calc_web.domain.equipment.AccessPurpose;
 import com.lb_calc_web.domain.equipment.DisplayPurpose;
 import com.lb_calc_web.domain.equipment.Equipment;
+import com.lb_calc_web.domain.equipment.EquipmentCategory;
 import com.lb_calc_web.domain.equipment.EquipmentFunctionalType;
 import com.lb_calc_web.domain.model.ControlConfiguration;
+import com.lb_calc_web.domain.model.FunctionalConfiguration;
 import com.lb_calc_web.domain.model.LBC;
+import com.lb_calc_web.dto.EquipmentDTO;
 import com.lb_calc_web.dto.LBCDTO;
 import com.lb_calc_web.entity.EquipmentEntity;
 import com.lb_calc_web.entity.LBCEntity;
+import com.lb_calc_web.mapper.dto.EquipmentDtoMapper;
 import com.lb_calc_web.mapper.dto.LBCDtoMapper;
 import com.lb_calc_web.mapper.entity.EquipmentEntityMapper;
 import com.lb_calc_web.mapper.entity.LBCEntityMapper;
@@ -35,10 +39,15 @@ import com.lb_calc_web.service.validation.ValidationSizeException;
 import java.lang.reflect.Field;
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+
+
 
 class LBCServiceTest {
 
@@ -74,11 +83,11 @@ class LBCServiceTest {
   @Test
   void createLBC_shouldBuildFunctionalConfigurationAndSelectDefaultEquipment() {
     var display =
-        new com.lb_calc_web.domain.equipment.Equipment(
+        new Equipment(
             7101L,
-            com.lb_calc_web.domain.equipment.EquipmentFunctionalType.DISPLAY,
+            EquipmentFunctionalType.DISPLAY,
             DisplayPurpose.INCH_10,
-            com.lb_calc_web.domain.equipment.EquipmentCategory.DISPLAY,
+            EquipmentCategory.DISPLAY,
             "Дисплей 10",
             "",
             300,
@@ -86,11 +95,11 @@ class LBCServiceTest {
             30,
             true);
     var rfid =
-        new com.lb_calc_web.domain.equipment.Equipment(
+        new Equipment(
             7102L,
-            com.lb_calc_web.domain.equipment.EquipmentFunctionalType.ACCESS,
+            EquipmentFunctionalType.ACCESS,
             AccessPurpose.RFID,
-            com.lb_calc_web.domain.equipment.EquipmentCategory.RFID_READER,
+            EquipmentCategory.RFID_READER,
             "RFID",
             "",
             100,
@@ -118,7 +127,7 @@ class LBCServiceTest {
             72L,
             EquipmentFunctionalType.ACCESS,
             AccessPurpose.RFID,
-            com.lb_calc_web.domain.equipment.EquipmentCategory.RFID_READER,
+            EquipmentCategory.RFID_READER,
             "RFID",
             "",
             100,
@@ -126,8 +135,8 @@ class LBCServiceTest {
             30);
     when(equipmentService.findAll()).thenReturn(List.of(equipment));
     LBCDTO dto = TestDataFactory.validLBCDTO(null);
-    com.lb_calc_web.dto.EquipmentDTO selected =
-        com.lb_calc_web.mapper.dto.EquipmentDtoMapper.toDto(equipment);
+    EquipmentDTO selected =
+        EquipmentDtoMapper.toDto(equipment);
     selected.setQuantity(3);
     dto.setSelectedEquipment(List.of(selected));
     LBC restored = LBCDtoMapper.toDomain(dto, TestDataFactory.createSizeBounds());
@@ -140,11 +149,11 @@ class LBCServiceTest {
     LBC domain = TestDataFactory.validLBC(null);
     var functional = domain.getControlConfiguration().getFunctionalConfiguration();
     var display =
-        new com.lb_calc_web.domain.equipment.Equipment(
+        new Equipment(
             7991L,
-            com.lb_calc_web.domain.equipment.EquipmentFunctionalType.DISPLAY,
+            EquipmentFunctionalType.DISPLAY,
             functional.getDisplay(),
-            com.lb_calc_web.domain.equipment.EquipmentCategory.DISPLAY,
+            EquipmentCategory.DISPLAY,
             "Дисплей",
             "",
             300,
@@ -167,7 +176,7 @@ class LBCServiceTest {
             7042L,
             EquipmentFunctionalType.ACCESS,
             AccessPurpose.RFID,
-            com.lb_calc_web.domain.equipment.EquipmentCategory.RFID_READER,
+            EquipmentCategory.RFID_READER,
             "RFID",
             "",
             100,
@@ -193,7 +202,7 @@ class LBCServiceTest {
             7301L,
             EquipmentFunctionalType.DISPLAY,
             functional.getDisplay(),
-            com.lb_calc_web.domain.equipment.EquipmentCategory.DISPLAY,
+            EquipmentCategory.DISPLAY,
             "Дисплей по умолчанию",
             "",
             300,
@@ -205,7 +214,7 @@ class LBCServiceTest {
             7302L,
             EquipmentFunctionalType.ACCESS,
             AccessPurpose.RFID,
-            com.lb_calc_web.domain.equipment.EquipmentCategory.RFID_READER,
+            EquipmentCategory.RFID_READER,
             "RFID по умолчанию",
             "",
             100,
@@ -231,7 +240,7 @@ class LBCServiceTest {
             7311L,
             EquipmentFunctionalType.DISPLAY,
             current.getDisplay(),
-            com.lb_calc_web.domain.equipment.EquipmentCategory.DISPLAY,
+            EquipmentCategory.DISPLAY,
             "Старый дисплей",
             "",
             300,
@@ -243,7 +252,7 @@ class LBCServiceTest {
             7312L,
             EquipmentFunctionalType.ACCESS,
             AccessPurpose.RFID,
-            com.lb_calc_web.domain.equipment.EquipmentCategory.RFID_READER,
+            EquipmentCategory.RFID_READER,
             "RFID",
             "",
             100,
@@ -254,7 +263,7 @@ class LBCServiceTest {
 
     var updated = fallback.copy();
     updated.setFunctionalConfiguration(
-        new com.lb_calc_web.domain.model.FunctionalConfiguration(
+        new FunctionalConfiguration(
             DisplayPurpose.INCH_17,
             current.getAccess(),
             current.getPayment(),
@@ -264,7 +273,7 @@ class LBCServiceTest {
             7313L,
             EquipmentFunctionalType.DISPLAY,
             DisplayPurpose.INCH_17,
-            com.lb_calc_web.domain.equipment.EquipmentCategory.DISPLAY,
+            EquipmentCategory.DISPLAY,
             "Новый дисплей",
             "",
             400,
@@ -290,24 +299,24 @@ class LBCServiceTest {
     assertEquals(26L, service.findById(26L).getId());
   }
 
-  private List<com.lb_calc_web.domain.equipment.Equipment> configureValidEquipment(LBC domain) {
+  private List<Equipment> configureValidEquipment(LBC domain) {
     var display =
-        new com.lb_calc_web.domain.equipment.Equipment(
+        new Equipment(
             7201L,
-            com.lb_calc_web.domain.equipment.EquipmentFunctionalType.DISPLAY,
+            EquipmentFunctionalType.DISPLAY,
             DisplayPurpose.INCH_10,
-            com.lb_calc_web.domain.equipment.EquipmentCategory.DISPLAY,
+            EquipmentCategory.DISPLAY,
             "Дисплей 10",
             "",
             300,
             180,
             30);
     var rfid =
-        new com.lb_calc_web.domain.equipment.Equipment(
+        new Equipment(
             7202L,
-            com.lb_calc_web.domain.equipment.EquipmentFunctionalType.ACCESS,
+            EquipmentFunctionalType.ACCESS,
             AccessPurpose.RFID,
-            com.lb_calc_web.domain.equipment.EquipmentCategory.RFID_READER,
+            EquipmentCategory.RFID_READER,
             "RFID-считыватель",
             "",
             100,
@@ -320,15 +329,15 @@ class LBCServiceTest {
   }
 
   private Map<Long, EquipmentEntity> equipmentEntities(
-      List<com.lb_calc_web.domain.equipment.Equipment> models) {
+      List<Equipment> models) {
     return models.stream()
         .collect(
-            java.util.stream.Collectors.toMap(
-                com.lb_calc_web.domain.equipment.Equipment::getId,
+            Collectors.toMap(
+                Equipment::getId,
                 model -> equipmentRepository.findById(model.getId()).orElseThrow()));
   }
 
-  private void stubEquipment(List<com.lb_calc_web.domain.equipment.Equipment> models)
+  private void stubEquipment(List<Equipment> models)
       throws Exception {
     Field idField = EquipmentEntity.class.getDeclaredField("id");
     idField.setAccessible(true);
@@ -344,7 +353,7 @@ class LBCServiceTest {
   @Test
   void saveLBC_shouldPersistNewConfiguration() throws Exception {
     LBC domain = TestDataFactory.validLBC(56L);
-    List<com.lb_calc_web.domain.equipment.Equipment> equipment = configureValidEquipment(domain);
+    List<Equipment> equipment = configureValidEquipment(domain);
     stubEquipment(equipment);
     LBCEntity existing = spy(LBCEntityMapper.toEntity(domain, equipmentEntities(equipment)));
     doReturn(56L).when(existing).getId();
@@ -400,7 +409,7 @@ class LBCServiceTest {
             source.getDoorThickness(),
             source.getControlConfiguration(),
             TestDataFactory.createSizeBounds());
-    List<com.lb_calc_web.domain.equipment.Equipment> equipment = configureValidEquipment(domain);
+    List<Equipment> equipment = configureValidEquipment(domain);
     when(equipmentService.findAll()).thenReturn(equipment);
 
     assertThrows(ValidationSizeException.class, () -> service.saveLBC(domain));
@@ -409,9 +418,9 @@ class LBCServiceTest {
 
   @Test
   void deleteLBC_shouldRejectInvalidIdBeforeRepositoryAccess() {
-    assertThrows(java.util.NoSuchElementException.class, () -> service.deleteLBC(null));
-    assertThrows(java.util.NoSuchElementException.class, () -> service.deleteLBC(0L));
-    assertThrows(java.util.NoSuchElementException.class, () -> service.deleteLBC(-1L));
+    assertThrows(NoSuchElementException.class, () -> service.deleteLBC(null));
+    assertThrows(NoSuchElementException.class, () -> service.deleteLBC(0L));
+    assertThrows(NoSuchElementException.class, () -> service.deleteLBC(-1L));
 
     verifyNoInteractions(repository);
   }

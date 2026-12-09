@@ -1,8 +1,13 @@
 package com.lb_calc_web.repository.specification;
 
 import com.lb_calc_web.domain.equipment.AccessPurpose;
+import jakarta.persistence.criteria.Expression;
 import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
 import org.springframework.data.jpa.domain.Specification;
+
+
 
 /** Общие предикаты для фильтрации строковых, числовых и коллекционных полей каталогов. */
 public final class CatalogSpecifications {
@@ -18,10 +23,10 @@ public final class CatalogSpecifications {
     if (value == null || value.isBlank()) {
       return null;
     }
-    String pattern = "%" + value.trim().toLowerCase(java.util.Locale.ROOT) + "%";
+    String pattern = "%" + value.trim().toLowerCase(Locale.ROOT) + "%";
     return (root, query, builder) -> {
       int separator = field.indexOf('.');
-      jakarta.persistence.criteria.Expression<String> path =
+      Expression<String> path =
           separator < 0
               ? root.<String>get(field)
               : root.join(field.substring(0, separator))
@@ -90,7 +95,7 @@ public final class CatalogSpecifications {
   /** Объединяет непустые спецификации логическим AND. */
   public static <T> Specification<T> all(List<Specification<T>> specifications) {
     return specifications.stream()
-        .filter(java.util.Objects::nonNull)
+        .filter(Objects::nonNull)
         .reduce(Specification::and)
         .orElse((root, query, builder) -> builder.conjunction());
   }

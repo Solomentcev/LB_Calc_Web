@@ -6,7 +6,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.lb_calc_web.TestDataFactory;
 import com.lb_calc_web.domain.attributes.Role;
 import java.time.LocalDate;
+import java.util.NoSuchElementException;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+
+
+
 
 /** Проверяет правила состава и производного описания проекта. */
 class ProjectDomainTest {
@@ -52,7 +57,7 @@ class ProjectDomainTest {
     ALS secondResult = project.findALSById(expected.getId());
 
     assertEquals(expected.getId(), firstResult.getId());
-    org.junit.jupiter.api.Assertions.assertNotSame(firstResult, secondResult);
+    Assertions.assertNotSame(firstResult, secondResult);
   }
 
   @Test
@@ -66,8 +71,8 @@ class ProjectDomainTest {
             Role.ROLE_MANAGER);
     Project project = new Project("Проект", "Компания", LocalDate.of(2026, 1, 10), employee);
 
-    org.junit.jupiter.api.Assertions.assertThrows(
-        java.util.NoSuchElementException.class, () -> project.findALSById(15L));
+    Assertions.assertThrows(
+        NoSuchElementException.class, () -> project.findALSById(15L));
   }
 
   @Test

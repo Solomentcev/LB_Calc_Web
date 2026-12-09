@@ -9,13 +9,17 @@ import notification.channel.NotificationChannel;
 import notification.channel.NotificationMessage;
 import notification.channel.NotificationSender;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
+
+
+
 
 /** Проверяет маршрутизацию сообщений к отправителям. */
 class NotificationDispatcherTest {
 
   @Test
   void dispatch_shouldUseSenderForChannel() {
-    NotificationSender sender = org.mockito.Mockito.mock(NotificationSender.class);
+    NotificationSender sender = Mockito.mock(NotificationSender.class);
     when(sender.channel()).thenReturn(NotificationChannel.EMAIL);
     NotificationDispatcher dispatcher = new NotificationDispatcher(List.of(sender));
     dispatcher.validateSenders();
@@ -51,8 +55,8 @@ class NotificationDispatcherTest {
 
   @Test
   void validateSenders_shouldRejectDuplicateChannelsAfterConstruction() {
-    NotificationSender firstSender = org.mockito.Mockito.mock(NotificationSender.class);
-    NotificationSender secondSender = org.mockito.Mockito.mock(NotificationSender.class);
+    NotificationSender firstSender = Mockito.mock(NotificationSender.class);
+    NotificationSender secondSender = Mockito.mock(NotificationSender.class);
     when(firstSender.channel()).thenReturn(NotificationChannel.EMAIL);
     when(secondSender.channel()).thenReturn(NotificationChannel.EMAIL);
     NotificationDispatcher dispatcher =

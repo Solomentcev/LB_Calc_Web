@@ -4,13 +4,20 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.lb_calc_web.TestDataFactory;
+import com.lb_calc_web.domain.equipment.EquipmentCategory;
+import com.lb_calc_web.domain.equipment.EquipmentFunctionalType;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import jakarta.validation.ValidatorFactory;
+import java.util.Arrays;
 import java.util.List;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+
+
+
 
 /** Проверяет каскадную Bean Validation вложенных REST DTO. */
 class RestDtoValidationTest {
@@ -107,7 +114,7 @@ class RestDtoValidationTest {
 
   @Test
   void als_shouldValidateModuleOrderReferencesBeforeMapping() {
-    ALSDTO dto = com.lb_calc_web.TestDataFactory.validALSDTO(31L);
+    ALSDTO dto = TestDataFactory.validALSDTO(31L);
     dto.setModuleOrder(
         List.of(
             new ALSModuleOrderDTO("LB", 0),
@@ -162,7 +169,7 @@ class RestDtoValidationTest {
   void equipmentSelection_shouldAllowMissingCatalogPresentationFields() {
     EquipmentDTO equipment = new EquipmentDTO();
     equipment.setId(502L);
-    equipment.setFunctionalType(com.lb_calc_web.domain.equipment.EquipmentFunctionalType.ACCESS);
+    equipment.setFunctionalType(EquipmentFunctionalType.ACCESS);
     equipment.setPurpose("RFID");
     equipment.setQuantity(2);
 
@@ -189,7 +196,7 @@ class RestDtoValidationTest {
   void lbcEquipmentSelection_shouldAllowMissingCatalogPresentationFields() {
     EquipmentDTO equipment = new EquipmentDTO();
     equipment.setId(502L);
-    equipment.setFunctionalType(com.lb_calc_web.domain.equipment.EquipmentFunctionalType.ACCESS);
+    equipment.setFunctionalType(EquipmentFunctionalType.ACCESS);
     equipment.setPurpose("RFID");
     equipment.setQuantity(2);
 
@@ -227,7 +234,7 @@ class RestDtoValidationTest {
   void equipmentSelection_shouldRejectPurposeOutsideFunctionalType() {
     EquipmentDTO equipment = new EquipmentDTO();
     equipment.setId(502L);
-    equipment.setFunctionalType(com.lb_calc_web.domain.equipment.EquipmentFunctionalType.ACCESS);
+    equipment.setFunctionalType(EquipmentFunctionalType.ACCESS);
     equipment.setPurpose("INCH_10");
     equipment.setQuantity(1);
 
@@ -248,7 +255,7 @@ class RestDtoValidationTest {
   void equipmentSelection_shouldRejectPurposeWithoutPhysicalEquipmentCategory() {
     EquipmentDTO equipment = new EquipmentDTO();
     equipment.setId(503L);
-    equipment.setFunctionalType(com.lb_calc_web.domain.equipment.EquipmentFunctionalType.ACCESS);
+    equipment.setFunctionalType(EquipmentFunctionalType.ACCESS);
     equipment.setPurpose("PIN");
     equipment.setQuantity(1);
 
@@ -269,9 +276,9 @@ class RestDtoValidationTest {
   void equipmentSelection_shouldRejectIncompatibleCategory() {
     EquipmentDTO equipment = new EquipmentDTO();
     equipment.setId(502L);
-    equipment.setFunctionalType(com.lb_calc_web.domain.equipment.EquipmentFunctionalType.ACCESS);
+    equipment.setFunctionalType(EquipmentFunctionalType.ACCESS);
     equipment.setPurpose("RFID");
-    equipment.setCategory(com.lb_calc_web.domain.equipment.EquipmentCategory.PAYMENT_TERMINAL);
+    equipment.setCategory(EquipmentCategory.PAYMENT_TERMINAL);
     equipment.setQuantity(1);
 
     LCDTO dto = new LCDTO();
@@ -291,7 +298,7 @@ class RestDtoValidationTest {
   void equipmentSelection_shouldValidateOptionalNameLengthWhenProvided() {
     EquipmentDTO equipment = new EquipmentDTO();
     equipment.setId(502L);
-    equipment.setFunctionalType(com.lb_calc_web.domain.equipment.EquipmentFunctionalType.ACCESS);
+    equipment.setFunctionalType(EquipmentFunctionalType.ACCESS);
     equipment.setPurpose("RFID");
     equipment.setQuantity(2);
     equipment.setName("x".repeat(256));
@@ -309,7 +316,7 @@ class RestDtoValidationTest {
   void equipmentSelection_shouldRequirePositiveIdWhenProvided() {
     EquipmentDTO equipment = new EquipmentDTO();
     equipment.setId(-502L);
-    equipment.setFunctionalType(com.lb_calc_web.domain.equipment.EquipmentFunctionalType.ACCESS);
+    equipment.setFunctionalType(EquipmentFunctionalType.ACCESS);
     equipment.setPurpose("RFID");
     equipment.setQuantity(1);
 
@@ -326,11 +333,11 @@ class RestDtoValidationTest {
   void equipmentSelection_shouldRequireQuantityOnlyWhenModelIsSelected() {
     EquipmentDTO selected = new EquipmentDTO();
     selected.setId(502L);
-    selected.setFunctionalType(com.lb_calc_web.domain.equipment.EquipmentFunctionalType.ACCESS);
+    selected.setFunctionalType(EquipmentFunctionalType.ACCESS);
     selected.setPurpose("RFID");
 
     EquipmentDTO placeholder = new EquipmentDTO();
-    placeholder.setFunctionalType(com.lb_calc_web.domain.equipment.EquipmentFunctionalType.ACCESS);
+    placeholder.setFunctionalType(EquipmentFunctionalType.ACCESS);
     placeholder.setPurpose("RFID");
 
     LCDTO selectedDto = new LCDTO();
@@ -351,7 +358,7 @@ class RestDtoValidationTest {
   @Test
   void equipmentSelection_shouldRejectNullElements() {
     LCDTO dto = new LCDTO();
-    dto.setSelectedEquipment(java.util.Arrays.asList((EquipmentDTO) null));
+    dto.setSelectedEquipment(Arrays.asList((EquipmentDTO) null));
 
     assertTrue(
         validator.validate(dto).stream()

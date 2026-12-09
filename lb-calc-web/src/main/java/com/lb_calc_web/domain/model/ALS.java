@@ -3,10 +3,14 @@ package com.lb_calc_web.domain.model;
 import com.lb_calc_web.domain.attributes.Colors;
 import com.lb_calc_web.domain.attributes.DirectionDoorOpening;
 import com.lb_calc_web.domain.attributes.PositionControlModule;
+import com.lb_calc_web.domain.equipment.Equipment;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Objects;
+import java.util.function.Consumer;
+
+
 
 /**
  * Автоматизированная система хранения.
@@ -240,7 +244,7 @@ public class ALS {
   }
 
   /** Добавляет оборудование в управляющий модуль и синхронизирует функции ALS. */
-  public void addEquipment(com.lb_calc_web.domain.equipment.Equipment equipment, int quantity) {
+  public void addEquipment(Equipment equipment, int quantity) {
     Objects.requireNonNull(equipment, "Оборудование не должно быть null");
     mutate(
         candidate -> {
@@ -252,7 +256,7 @@ public class ALS {
   }
 
   /** Удаляет оборудование из управляющего модуля и синхронизирует функции ALS. */
-  public void removeEquipment(com.lb_calc_web.domain.equipment.Equipment equipment) {
+  public void removeEquipment(Equipment equipment) {
     Objects.requireNonNull(equipment, "Оборудование не должно быть null");
     mutate(
         candidate -> {
@@ -615,7 +619,7 @@ public class ALS {
    *
    * @param operation операция изменения кандидата
    */
-  private void mutate(java.util.function.Consumer<ALS> operation) {
+  private void mutate(Consumer<ALS> operation) {
     ALS candidate = copy();
     operation.accept(candidate);
     candidate.recalculate();

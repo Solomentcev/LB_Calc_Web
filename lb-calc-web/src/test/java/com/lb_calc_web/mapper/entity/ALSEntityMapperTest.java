@@ -8,7 +8,13 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.lb_calc_web.TestDataFactory;
+import com.lb_calc_web.domain.equipment.AccessPurpose;
+import com.lb_calc_web.domain.equipment.DisplayPurpose;
+import com.lb_calc_web.domain.equipment.PaymentPurpose;
+import com.lb_calc_web.domain.equipment.PrinterPurpose;
 import com.lb_calc_web.domain.model.ALS;
+import com.lb_calc_web.domain.model.FunctionalConfiguration;
+import com.lb_calc_web.domain.model.Module;
 import com.lb_calc_web.entity.ALSEntity;
 import com.lb_calc_web.entity.ALSModuleEntity;
 import com.lb_calc_web.entity.LBEntity;
@@ -16,13 +22,18 @@ import com.lb_calc_web.entity.LCEntity;
 import com.lb_calc_web.entity.ModuleEntity;
 import java.lang.reflect.Field;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
+
+
+
 
 class ALSEntityMapperTest {
 
-  private static com.lb_calc_web.entity.ModuleEntity toEntity(
-      com.lb_calc_web.domain.model.Module module) {
-    return ModuleEntityMapper.toEntity(module, java.util.Map.of());
+  private static ModuleEntity toEntity(
+      Module module) {
+    return ModuleEntityMapper.toEntity(module, Map.of());
   }
 
   private static ALSEntity toEntity(ALS domain) {
@@ -53,13 +64,13 @@ class ALSEntityMapperTest {
   void roundTrip_shouldPersistAlsFunctionalConfigurationIndependentlyOfModuleConfiguration() {
     ALS domain = TestDataFactory.validALS(null);
     var expected =
-        new com.lb_calc_web.domain.model.FunctionalConfiguration(
-            com.lb_calc_web.domain.equipment.DisplayPurpose.INCH_17,
-            java.util.Set.of(
-                com.lb_calc_web.domain.equipment.AccessPurpose.RFID,
-                com.lb_calc_web.domain.equipment.AccessPurpose.QR_CODE),
-            com.lb_calc_web.domain.equipment.PaymentPurpose.CARDS_AND_CASH,
-            com.lb_calc_web.domain.equipment.PrinterPurpose.PRESENT);
+        new FunctionalConfiguration(
+            DisplayPurpose.INCH_17,
+            Set.of(
+                AccessPurpose.RFID,
+                AccessPurpose.QR_CODE),
+            PaymentPurpose.CARDS_AND_CASH,
+            PrinterPurpose.PRESENT);
     domain.setFunctionalConfiguration(expected);
 
     ALSEntity entity = toEntity(domain);
@@ -70,11 +81,11 @@ class ALSEntityMapperTest {
     assertEquals(expected.getPrinter(), entity.getPrinterPurpose());
 
     var independentAlsConfiguration =
-        new com.lb_calc_web.domain.model.FunctionalConfiguration(
-            com.lb_calc_web.domain.equipment.DisplayPurpose.INCH_19,
-            java.util.Set.of(com.lb_calc_web.domain.equipment.AccessPurpose.PIN),
-            com.lb_calc_web.domain.equipment.PaymentPurpose.CASH,
-            com.lb_calc_web.domain.equipment.PrinterPurpose.OTHER);
+        new FunctionalConfiguration(
+            DisplayPurpose.INCH_19,
+            Set.of(AccessPurpose.PIN),
+            PaymentPurpose.CASH,
+            PrinterPurpose.OTHER);
     entity.setDisplayPurpose(independentAlsConfiguration.getDisplay());
     entity.setAccessPurposes(independentAlsConfiguration.getAccess());
     entity.setPaymentPurpose(independentAlsConfiguration.getPayment());
@@ -97,7 +108,7 @@ class ALSEntityMapperTest {
 
     List<ModuleEntity> resolvedModules =
         originalAssociations.stream()
-            .map(com.lb_calc_web.entity.ALSModuleEntity::getModule)
+            .map(ALSModuleEntity::getModule)
             .toList();
     ALSEntityMapper.updateEntity(domain, entity, resolvedModules);
 
@@ -140,7 +151,7 @@ class ALSEntityMapperTest {
   void updateEntity_shouldReplaceAssociationsWhenPhysicalOrderChanges() {
     ALSEntity entity = toEntity(TestDataFactory.validALS(null));
     var originalAssociations = List.copyOf(entity.getModules());
-    List<com.lb_calc_web.entity.ModuleEntity> reorderedModules =
+    List<ModuleEntity> reorderedModules =
         List.of(
             originalAssociations.get(1).getModule(),
             originalAssociations.get(0).getModule(),

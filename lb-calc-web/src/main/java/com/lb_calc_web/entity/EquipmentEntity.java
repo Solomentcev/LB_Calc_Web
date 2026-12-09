@@ -11,6 +11,9 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.util.Objects;
+import org.hibernate.annotations.BatchSize;
+
+
 
 /**
  * JPA-сущность физической модели оборудования.
@@ -19,7 +22,7 @@ import java.util.Objects;
  * оборудования.
  */
 @Entity
-@org.hibernate.annotations.BatchSize(size = 50)
+@BatchSize(size = 50)
 @Table(name = "equipment")
 public class EquipmentEntity {
 

@@ -1,5 +1,6 @@
 package com.lb_calc_web.service;
 
+import com.lb_calc_web.domain.attributes.Role;
 import com.lb_calc_web.domain.model.Employee;
 import com.lb_calc_web.entity.EmployeeEntity;
 import com.lb_calc_web.mapper.entity.EmployeeEntityMapper;
@@ -8,8 +9,10 @@ import com.lb_calc_web.repository.specification.CatalogSpecifications;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Objects;
+import java.util.stream.Collectors;
 import org.hibernate.exception.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -20,6 +23,8 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+
 
 /** Сервис загрузки, изменения и поиска учётных записей и профилей сотрудников. */
 @Service
@@ -138,7 +143,7 @@ public class EmployeeService {
       String firstName,
       String lastName,
       String email,
-      com.lb_calc_web.domain.attributes.Role role) {
+      Role role) {
     logger.info("Обновление профиля сотрудника: id={}", employeeId);
     if (employeeId == null || employeeId <= 0) {
       throw new IllegalArgumentException("Для обновления сотрудника требуется корректный ID");
@@ -236,12 +241,12 @@ public class EmployeeService {
    */
   @PreAuthorize("hasAuthority('ROLE_ADMIN')")
   @Transactional(readOnly = true)
-  public java.util.Map<Long, Boolean> getActiveStatuses() {
+  public Map<Long, Boolean> getActiveStatuses() {
     logger.debug("Получение статусов активности сотрудников");
 
     return employeeRepository.findAll().stream()
         .collect(
-            java.util.stream.Collectors.toMap(EmployeeEntity::getId, EmployeeEntity::isActive));
+            Collectors.toMap(EmployeeEntity::getId, EmployeeEntity::isActive));
   }
 
   /**

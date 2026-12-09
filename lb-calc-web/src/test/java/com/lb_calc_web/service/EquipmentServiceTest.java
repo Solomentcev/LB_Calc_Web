@@ -14,6 +14,8 @@ import com.lb_calc_web.domain.equipment.DisplayPurpose;
 import com.lb_calc_web.domain.equipment.Equipment;
 import com.lb_calc_web.domain.equipment.EquipmentCategory;
 import com.lb_calc_web.domain.equipment.EquipmentFunctionalType;
+import com.lb_calc_web.domain.equipment.PaymentPurpose;
+import com.lb_calc_web.domain.equipment.PrinterPurpose;
 import com.lb_calc_web.domain.model.ControlConfiguration;
 import com.lb_calc_web.domain.model.FunctionalConfiguration;
 import com.lb_calc_web.entity.EquipmentEntity;
@@ -22,8 +24,12 @@ import com.lb_calc_web.repository.EquipmentRepository;
 import java.lang.reflect.Field;
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
+
+
+
 
 /** Проверяет операции каталога физических моделей оборудования. */
 class EquipmentServiceTest {
@@ -33,12 +39,12 @@ class EquipmentServiceTest {
     EquipmentRepository repository = mock(EquipmentRepository.class);
     EquipmentService service = new EquipmentService(repository);
 
-    assertThrows(java.util.NoSuchElementException.class, () -> service.findById(null));
-    assertThrows(java.util.NoSuchElementException.class, () -> service.findById(0L));
-    assertThrows(java.util.NoSuchElementException.class, () -> service.findById(-1L));
-    assertThrows(java.util.NoSuchElementException.class, () -> service.delete(null));
-    assertThrows(java.util.NoSuchElementException.class, () -> service.delete(0L));
-    assertThrows(java.util.NoSuchElementException.class, () -> service.delete(-1L));
+    assertThrows(NoSuchElementException.class, () -> service.findById(null));
+    assertThrows(NoSuchElementException.class, () -> service.findById(0L));
+    assertThrows(NoSuchElementException.class, () -> service.findById(-1L));
+    assertThrows(NoSuchElementException.class, () -> service.delete(null));
+    assertThrows(NoSuchElementException.class, () -> service.delete(0L));
+    assertThrows(NoSuchElementException.class, () -> service.delete(-1L));
 
     verifyNoInteractions(repository);
   }
@@ -110,8 +116,8 @@ class EquipmentServiceTest {
             new FunctionalConfiguration(
                 DisplayPurpose.INCH_10,
                 Set.of(AccessPurpose.RFID),
-                com.lb_calc_web.domain.equipment.PaymentPurpose.NONE,
-                com.lb_calc_web.domain.equipment.PrinterPurpose.ABSENT),
+                PaymentPurpose.NONE,
+                PrinterPurpose.ABSENT),
             Map.of());
 
     configuration.prepareFunctionalEquipment(null, List.of(display, rfid));

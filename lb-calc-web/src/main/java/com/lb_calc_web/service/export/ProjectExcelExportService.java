@@ -2,6 +2,7 @@ package com.lb_calc_web.service.export;
 
 import com.lb_calc_web.domain.configuration.SizeBounds;
 import com.lb_calc_web.domain.model.ALS;
+import com.lb_calc_web.domain.model.Employee;
 import com.lb_calc_web.domain.model.LB;
 import com.lb_calc_web.domain.model.LBC;
 import com.lb_calc_web.domain.model.LC;
@@ -10,6 +11,7 @@ import com.lb_calc_web.domain.model.Project;
 import com.lb_calc_web.service.image.ALSImageService;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
@@ -34,6 +36,8 @@ import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+
+
 
 /** Формирует Excel-представление проекта и его конфигурации. */
 @Service
@@ -342,7 +346,7 @@ public class ProjectExcelExportService {
     sheet.createFreezePane(0, 1);
   }
 
-  private static String employeeName(com.lb_calc_web.domain.model.Employee employee) {
+  private static String employeeName(Employee employee) {
     if (employee == null) {
       logger.debug("Выполнение employeeName: сотрудник не задан");
       return "";
@@ -351,7 +355,7 @@ public class ProjectExcelExportService {
     return employee.getFirstName() + " " + employee.getLastName();
   }
 
-  private static String formatDate(java.time.LocalDate date) {
+  private static String formatDate(LocalDate date) {
     logger.debug("Выполнение метода formatDate");
 
     return date == null ? "" : date.format(DATE_FORMAT);

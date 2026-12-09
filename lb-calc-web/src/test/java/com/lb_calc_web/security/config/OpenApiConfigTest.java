@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.lb_calc_web.TestDataFactory;
-import com.lb_calc_web.controller.api.response.ApiResponse;
+import com.lb_calc_web.controller.api.response.ApiResult;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
@@ -16,6 +16,7 @@ import io.swagger.v3.oas.models.media.Content;
 import io.swagger.v3.oas.models.media.IntegerSchema;
 import io.swagger.v3.oas.models.media.MediaType;
 import io.swagger.v3.oas.models.media.Schema;
+import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.responses.ApiResponses;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import java.lang.reflect.Method;
@@ -154,7 +155,7 @@ class OpenApiConfigTest {
                 new ApiResponses()
                     .addApiResponse(
                         "200",
-                        new io.swagger.v3.oas.models.responses.ApiResponse()
+                        new ApiResponse()
                             .description("OK")
                             .content(
                                 new Content()
@@ -166,11 +167,11 @@ class OpenApiConfigTest {
   }
 
   private static class ContractController {
-    public ResponseEntity<ApiResponse<String>> withPayload() {
+    public ResponseEntity<ApiResult<String>> withPayload() {
       return null;
     }
 
-    public ResponseEntity<ApiResponse<Void>> withoutPayload() {
+    public ResponseEntity<ApiResult<Void>> withoutPayload() {
       return null;
     }
   }

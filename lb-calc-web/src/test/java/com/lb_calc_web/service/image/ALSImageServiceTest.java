@@ -5,11 +5,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.lb_calc_web.TestDataFactory;
 import com.lb_calc_web.domain.model.ALS;
 import com.lb_calc_web.domain.model.Module;
+import com.lb_calc_web.domain.model.StorageCell;
 import com.lb_calc_web.domain.model.StorageModule;
 import java.awt.Image;
 import java.awt.image.BufferedImage;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+
+
+
 
 class ALSImageServiceTest {
 
@@ -70,7 +74,7 @@ class ALSImageServiceTest {
         continue;
       }
 
-      List<com.lb_calc_web.domain.model.StorageCell> cells = storageModule.getCells();
+      List<StorageCell> cells = storageModule.getCells();
       assertTrue(
           cells.get(cells.size() - 1).getNumber() < cells.get(0).getNumber(),
           "Верхняя ячейка должна иметь меньший номер, чем нижняя");

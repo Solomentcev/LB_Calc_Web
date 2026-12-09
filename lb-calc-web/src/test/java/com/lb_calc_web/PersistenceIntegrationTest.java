@@ -14,10 +14,12 @@ import com.lb_calc_web.domain.equipment.DisplayPurpose;
 import com.lb_calc_web.domain.equipment.Equipment;
 import com.lb_calc_web.domain.equipment.EquipmentCategory;
 import com.lb_calc_web.domain.equipment.EquipmentFunctionalType;
+import com.lb_calc_web.domain.equipment.EquipmentPurpose;
 import com.lb_calc_web.domain.equipment.PaymentPurpose;
 import com.lb_calc_web.domain.equipment.PrinterPurpose;
 import com.lb_calc_web.domain.model.ALS;
 import com.lb_calc_web.domain.model.ControlConfiguration;
+import com.lb_calc_web.domain.model.ControlModule;
 import com.lb_calc_web.domain.model.Employee;
 import com.lb_calc_web.domain.model.FunctionalConfiguration;
 import com.lb_calc_web.domain.model.LB;
@@ -26,6 +28,7 @@ import com.lb_calc_web.domain.model.LC;
 import com.lb_calc_web.domain.model.Module;
 import com.lb_calc_web.domain.model.Project;
 import com.lb_calc_web.dto.ALSDTO;
+import com.lb_calc_web.dto.EquipmentDTO;
 import com.lb_calc_web.dto.FunctionalConfigurationDTO;
 import com.lb_calc_web.dto.LBCDTO;
 import com.lb_calc_web.dto.LBDTO;
@@ -40,6 +43,7 @@ import com.lb_calc_web.entity.LCEntity;
 import com.lb_calc_web.entity.ModuleEntity;
 import com.lb_calc_web.entity.ProjectEntity;
 import com.lb_calc_web.mapper.dto.ALSDtoMapper;
+import com.lb_calc_web.mapper.dto.EquipmentDtoMapper;
 import com.lb_calc_web.mapper.dto.LBCDtoMapper;
 import com.lb_calc_web.mapper.dto.LBDtoMapper;
 import com.lb_calc_web.mapper.dto.LCDtoMapper;
@@ -71,9 +75,12 @@ import jakarta.persistence.EntityManagerFactory;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.Test;
@@ -85,6 +92,9 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+
+
+
 
 /** Проверяет сквозное сохранение и восстановление Project → ALS → Module. */
 @SpringBootTest
@@ -123,16 +133,16 @@ class PersistenceIntegrationTest {
   @Autowired private LBCService lbcService;
 
   private Map<Long, EquipmentEntity> resolveEquipmentEntities(
-      com.lb_calc_web.domain.model.ControlModule module) {
+      ControlModule module) {
     Set<Long> ids =
         module.getControlConfiguration().getEquipment().keySet().stream()
             .map(Equipment::getId)
-            .collect(java.util.stream.Collectors.toSet());
+            .collect(Collectors.toSet());
     if (ids.contains(null)) {
       throw new IllegalStateException("У выбранной модели оборудования отсутствует идентификатор");
     }
     return equipmentRepository.findAllById(ids).stream()
-        .collect(java.util.stream.Collectors.toMap(EquipmentEntity::getId, entity -> entity));
+        .collect(Collectors.toMap(EquipmentEntity::getId, entity -> entity));
   }
 
   private List<ModuleEntity> resolveModules(ALS als, Map<Module, ModuleEntity> cache) {
@@ -145,10 +155,10 @@ class PersistenceIntegrationTest {
     if (module instanceof LB lb) {
       return lbRepository.saveAndFlush(LBEntityMapper.toEntity(lb));
     }
-    if (module instanceof com.lb_calc_web.domain.model.LC lc) {
+    if (module instanceof LC lc) {
       return lcRepository.saveAndFlush(LCEntityMapper.toEntity(lc, resolveEquipmentEntities(lc)));
     }
-    if (module instanceof com.lb_calc_web.domain.model.LBC lbc) {
+    if (module instanceof LBC lbc) {
       return lbcRepository.saveAndFlush(
           LBCEntityMapper.toEntity(lbc, resolveEquipmentEntities(lbc)));
     }
@@ -229,7 +239,7 @@ class PersistenceIntegrationTest {
         new ControlConfiguration(
             domainALS.getFunctionalConfiguration(), Map.of(missingEquipment, 1)));
 
-    assertThrows(java.util.NoSuchElementException.class, () -> alsService.saveALS(domainALS));
+    assertThrows(NoSuchElementException.class, () -> alsService.saveALS(domainALS));
 
     assertEquals(
         moduleCountBefore,
@@ -253,7 +263,7 @@ class PersistenceIntegrationTest {
             .map(LB.class::cast)
             .findFirst()
             .orElseThrow();
-    com.lb_calc_web.domain.model.LC lc = persistedAls.getLC();
+    LC lc = persistedAls.getLC();
 
     assertThrows(IllegalStateException.class, () -> lbService.deleteLB(lb.getId()));
     assertThrows(IllegalStateException.class, () -> lcService.deleteLC(lc.getId()));
@@ -637,11 +647,11 @@ class PersistenceIntegrationTest {
     Set<Long> originalModuleIds =
         restoredOriginalEntity.getModules().stream()
             .map(association -> association.getModule().getId())
-            .collect(java.util.stream.Collectors.toSet());
+            .collect(Collectors.toSet());
     Set<Long> changedModuleIds =
         restoredChangedEntity.getModules().stream()
             .map(association -> association.getModule().getId())
-            .collect(java.util.stream.Collectors.toSet());
+            .collect(Collectors.toSet());
 
     assertEquals(2, originalModuleIds.stream().filter(changedModuleIds::contains).count());
 
@@ -741,11 +751,11 @@ class PersistenceIntegrationTest {
       assertEquals(
           savedProject.getQuantityALS().entrySet().stream()
               .collect(
-                  java.util.stream.Collectors.toMap(
+                  Collectors.toMap(
                       entry -> entry.getKey().getId(), Map.Entry::getValue)),
           updatedMetadata.getQuantityALS().entrySet().stream()
               .collect(
-                  java.util.stream.Collectors.toMap(
+                  Collectors.toMap(
                       entry -> entry.getKey().getId(), Map.Entry::getValue)),
           "Пустой состав в запросе должен сохранять ранее сохранённые конфигурации ALS");
       assertEquals(employeeEntity.getId(), updatedMetadata.getCreatedBy().getId());
@@ -806,8 +816,8 @@ class PersistenceIntegrationTest {
               EquipmentCategory.BAR_READER,
               "Сканер штрихкода для LC");
       changedLCDTO.getFunctionalConfiguration().setAccess(Set.of(AccessPurpose.BAR_CODE));
-      com.lb_calc_web.dto.EquipmentDTO selectedBarcodeScannerInput =
-          com.lb_calc_web.mapper.dto.EquipmentDtoMapper.toDto(barcodeScanner);
+      EquipmentDTO selectedBarcodeScannerInput =
+          EquipmentDtoMapper.toDto(barcodeScanner);
       selectedBarcodeScannerInput.setQuantity(1);
       changedLCDTO.setSelectedEquipment(List.of(selectedBarcodeScannerInput));
       ALS changedWithLC =
@@ -918,16 +928,16 @@ class PersistenceIntegrationTest {
     }
   }
 
-  private com.lb_calc_web.dto.EquipmentDTO selectedEquipment(Equipment equipment, int quantity) {
-    com.lb_calc_web.dto.EquipmentDTO dto =
-        com.lb_calc_web.mapper.dto.EquipmentDtoMapper.toDto(equipment);
+  private EquipmentDTO selectedEquipment(Equipment equipment, int quantity) {
+    EquipmentDTO dto =
+        EquipmentDtoMapper.toDto(equipment);
     dto.setQuantity(quantity);
     return dto;
   }
 
   private Equipment persistEquipment(
       EquipmentFunctionalType functionalType,
-      com.lb_calc_web.domain.equipment.EquipmentPurpose purpose,
+      EquipmentPurpose purpose,
       EquipmentCategory category,
       String name) {
     Equipment domain =
@@ -943,7 +953,7 @@ class PersistenceIntegrationTest {
     ALS saved = alsService.saveALS(source);
     Long alsId = saved.getId();
     Long controlInstanceId = ((Module) saved.getControlModule()).getInstanceId();
-    com.lb_calc_web.domain.model.LC replacement = saved.getLC();
+    LC replacement = saved.getLC();
 
     ALS updated = alsService.replaceControlModuleAndSaveALS(alsId, replacement);
     ALS restored = alsService.findById(alsId);
@@ -1056,7 +1066,7 @@ class PersistenceIntegrationTest {
     LC changed = saved.copy();
     FunctionalConfiguration current =
         changed.getControlConfiguration().getFunctionalConfiguration();
-    Set<AccessPurpose> updatedAccess = new java.util.HashSet<>(current.getAccess());
+    Set<AccessPurpose> updatedAccess = new HashSet<>(current.getAccess());
     if (!updatedAccess.add(AccessPurpose.PIN)) {
       updatedAccess.remove(AccessPurpose.PIN);
     }
@@ -1089,7 +1099,7 @@ class PersistenceIntegrationTest {
     LBC changed = saved.copy();
     FunctionalConfiguration current =
         changed.getControlConfiguration().getFunctionalConfiguration();
-    Set<AccessPurpose> updatedAccess = new java.util.HashSet<>(current.getAccess());
+    Set<AccessPurpose> updatedAccess = new HashSet<>(current.getAccess());
     if (!updatedAccess.add(AccessPurpose.PIN)) {
       updatedAccess.remove(AccessPurpose.PIN);
     }

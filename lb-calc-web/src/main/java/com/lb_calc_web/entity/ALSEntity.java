@@ -24,6 +24,9 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import org.hibernate.annotations.BatchSize;
+import org.hibernate.annotations.Formula;
+
+
 
 /**
  * JPA-сущность автоматизированной системы хранения ALS.
@@ -102,7 +105,7 @@ public class ALSEntity {
   private boolean accessQrCode;
 
   /** Стабильное строковое представление набора Access для сортировки каталога. */
-  @org.hibernate.annotations.Formula(
+  @Formula(
       "(concat_ws(', ', if(access_pin = 1, 'PIN', null), "
           + "if(access_rfid = 1, 'RFID', null), "
           + "if(access_bar_code = 1, 'BAR_CODE', null), "
@@ -110,7 +113,7 @@ public class ALSEntity {
   private String accessSort;
 
   /** Общее количество ячеек во всех модулях хранения ALS. */
-  @org.hibernate.annotations.Formula(
+  @Formula(
       "((select coalesce(sum(lb_module.count_cells), 0) "
           + "from als_module am join lb lb_module on lb_module.id = am.lb_id "
           + "where am.als_id = {alias}.id) "
@@ -120,7 +123,7 @@ public class ALSEntity {
   private int countCells;
 
   /** Положение управляющего модуля, вычисляемое по физическому порядку модулей ALS. */
-  @org.hibernate.annotations.Formula(
+  @Formula(
       "(case "
           + "when (select count(*) from als_module am where am.als_id = {alias}.id) = 1 "
           + "then 'CENTER' "

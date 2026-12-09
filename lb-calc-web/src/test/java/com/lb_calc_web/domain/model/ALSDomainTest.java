@@ -7,10 +7,22 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.lb_calc_web.TestDataFactory;
+import com.lb_calc_web.domain.equipment.AccessPurpose;
+import com.lb_calc_web.domain.equipment.DisplayPurpose;
+import com.lb_calc_web.domain.equipment.Equipment;
+import com.lb_calc_web.domain.equipment.EquipmentCategory;
+import com.lb_calc_web.domain.equipment.EquipmentFunctionalType;
+import com.lb_calc_web.domain.equipment.PaymentPurpose;
+import com.lb_calc_web.domain.equipment.PrinterPurpose;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
+
+
+
 
 class ALSDomainTest {
 
@@ -173,11 +185,11 @@ class ALSDomainTest {
   void equipmentAndFunctionalConfigurationChanges_shouldStaySynchronized() {
     ALS als = TestDataFactory.validALS(71L);
     var scanner =
-        new com.lb_calc_web.domain.equipment.Equipment(
+        new Equipment(
             71L,
-            com.lb_calc_web.domain.equipment.EquipmentFunctionalType.ACCESS,
-            com.lb_calc_web.domain.equipment.AccessPurpose.BAR_CODE,
-            com.lb_calc_web.domain.equipment.EquipmentCategory.BAR_READER,
+            EquipmentFunctionalType.ACCESS,
+            AccessPurpose.BAR_CODE,
+            EquipmentCategory.BAR_READER,
             "Сканер",
             "",
             0,
@@ -186,7 +198,7 @@ class ALSDomainTest {
 
     als.addEquipment(scanner, 1);
     assertEquals(
-        java.util.Set.of(com.lb_calc_web.domain.equipment.AccessPurpose.BAR_CODE),
+        Set.of(AccessPurpose.BAR_CODE),
         als.getFunctionalConfiguration().getAccess());
     assertEquals(
         als.getFunctionalConfiguration(),
@@ -194,10 +206,10 @@ class ALSDomainTest {
 
     FunctionalConfiguration manual =
         new FunctionalConfiguration(
-            com.lb_calc_web.domain.equipment.DisplayPurpose.INCH_17,
-            java.util.Set.of(com.lb_calc_web.domain.equipment.AccessPurpose.RFID),
-            com.lb_calc_web.domain.equipment.PaymentPurpose.CARDS,
-            com.lb_calc_web.domain.equipment.PrinterPurpose.PRESENT);
+            DisplayPurpose.INCH_17,
+            Set.of(AccessPurpose.RFID),
+            PaymentPurpose.CARDS,
+            PrinterPurpose.PRESENT);
     als.setFunctionalConfiguration(manual);
 
     assertEquals(
@@ -205,11 +217,11 @@ class ALSDomainTest {
     assertTrue(als.getControlModule().getEquipment().isEmpty());
 
     var rfidReader =
-        new com.lb_calc_web.domain.equipment.Equipment(
+        new Equipment(
             72L,
-            com.lb_calc_web.domain.equipment.EquipmentFunctionalType.ACCESS,
-            com.lb_calc_web.domain.equipment.AccessPurpose.RFID,
-            com.lb_calc_web.domain.equipment.EquipmentCategory.RFID_READER,
+            EquipmentFunctionalType.ACCESS,
+            AccessPurpose.RFID,
+            EquipmentCategory.RFID_READER,
             "RFID-считыватель",
             "",
             0,
@@ -221,13 +233,13 @@ class ALSDomainTest {
     als.removeEquipment(rfidReader);
     assertTrue(als.getFunctionalConfiguration().getAccess().isEmpty());
     assertEquals(
-        com.lb_calc_web.domain.equipment.DisplayPurpose.INCH_17,
+        DisplayPurpose.INCH_17,
         als.getFunctionalConfiguration().getDisplay());
     assertEquals(
-        com.lb_calc_web.domain.equipment.PaymentPurpose.CARDS,
+        PaymentPurpose.CARDS,
         als.getFunctionalConfiguration().getPayment());
     assertEquals(
-        com.lb_calc_web.domain.equipment.PrinterPurpose.PRESENT,
+        PrinterPurpose.PRESENT,
         als.getFunctionalConfiguration().getPrinter());
   }
 
@@ -236,30 +248,30 @@ class ALSDomainTest {
     ALS als = TestDataFactory.validALS(72L);
     FunctionalConfiguration functional =
         new FunctionalConfiguration(
-            com.lb_calc_web.domain.equipment.DisplayPurpose.INCH_19,
-            java.util.Set.of(com.lb_calc_web.domain.equipment.AccessPurpose.RFID),
-            com.lb_calc_web.domain.equipment.PaymentPurpose.CARDS_AND_CASH,
-            com.lb_calc_web.domain.equipment.PrinterPurpose.PRESENT);
+            DisplayPurpose.INCH_19,
+            Set.of(AccessPurpose.RFID),
+            PaymentPurpose.CARDS_AND_CASH,
+            PrinterPurpose.PRESENT);
     var scanner =
-        new com.lb_calc_web.domain.equipment.Equipment(
+        new Equipment(
             72L,
-            com.lb_calc_web.domain.equipment.EquipmentFunctionalType.ACCESS,
-            com.lb_calc_web.domain.equipment.AccessPurpose.RFID,
-            com.lb_calc_web.domain.equipment.EquipmentCategory.RFID_READER,
+            EquipmentFunctionalType.ACCESS,
+            AccessPurpose.RFID,
+            EquipmentCategory.RFID_READER,
             "RFID-считыватель",
             "",
             0,
             0,
             0);
     ControlConfiguration configuration =
-        new ControlConfiguration(functional, java.util.Map.of(scanner, 1));
+        new ControlConfiguration(functional, Map.of(scanner, 1));
 
     als.setControlConfiguration(configuration);
 
     assertEquals(functional, als.getFunctionalConfiguration());
     assertEquals(
         functional, als.getControlModule().getControlConfiguration().getFunctionalConfiguration());
-    assertEquals(java.util.Map.of(scanner, 1), als.getControlModule().getEquipment());
+    assertEquals(Map.of(scanner, 1), als.getControlModule().getEquipment());
   }
 
   @Test

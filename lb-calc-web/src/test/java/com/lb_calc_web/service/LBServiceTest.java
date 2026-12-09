@@ -16,6 +16,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.lb_calc_web.TestDataFactory;
+import com.lb_calc_web.domain.attributes.DirectionDoorOpening;
 import com.lb_calc_web.domain.attributes.TypeLb;
 import com.lb_calc_web.domain.model.LB;
 import com.lb_calc_web.dto.LBDTO;
@@ -24,10 +25,14 @@ import com.lb_calc_web.mapper.entity.LBEntityMapper;
 import com.lb_calc_web.repository.LBRepository;
 import com.lb_calc_web.service.validation.ValidationSizeException;
 import java.util.List;
+import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+
+
 
 class LBServiceTest {
 
@@ -45,7 +50,7 @@ class LBServiceTest {
             findOrCreateLockService,
             TestDataFactory.createSizeValidator(),
             TestDataFactory.createSizeBounds(
-                java.util.Map.of(
+                Map.of(
                     "lb.direction.default", "RIGHT",
                     "lb.type.default", "TYPE2")));
   }
@@ -59,7 +64,7 @@ class LBServiceTest {
     assertEquals(500, result.getWidth());
     assertEquals("TYPE2", result.getTypeLb().getType());
     assertEquals(
-        com.lb_calc_web.domain.attributes.DirectionDoorOpening.RIGHT,
+        DirectionDoorOpening.RIGHT,
         result.getDirectionDoorOpening());
     assertTrue(result.getCellHeight() > 0);
     assertTrue(result.getCellDepth() > 0);

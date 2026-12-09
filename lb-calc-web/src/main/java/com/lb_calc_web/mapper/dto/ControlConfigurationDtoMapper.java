@@ -1,16 +1,24 @@
 package com.lb_calc_web.mapper.dto;
 
+import com.lb_calc_web.domain.equipment.DisplayPurpose;
+import com.lb_calc_web.domain.equipment.Equipment;
 import com.lb_calc_web.domain.equipment.EquipmentCategory;
 import com.lb_calc_web.domain.equipment.EquipmentFunctionalType;
 import com.lb_calc_web.domain.equipment.EquipmentPurpose;
+import com.lb_calc_web.domain.equipment.PaymentPurpose;
+import com.lb_calc_web.domain.equipment.PrinterPurpose;
 import com.lb_calc_web.domain.model.ControlConfiguration;
 import com.lb_calc_web.domain.model.FunctionalConfiguration;
 import com.lb_calc_web.domain.model.FunctionalConfigurationResolver;
 import com.lb_calc_web.dto.EquipmentDTO;
 import com.lb_calc_web.dto.FunctionalConfigurationDTO;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+
+
 
 /**
  * Преобразует функциональную конфигурацию и комплектацию управляющего модуля между DTO и доменом.
@@ -61,8 +69,8 @@ public final class ControlConfigurationDtoMapper {
   public static ControlConfiguration toDomain(
       FunctionalConfigurationDTO functionalDto, List<EquipmentDTO> selectedEquipment) {
     FunctionalConfiguration functional = toFunctionalDomain(functionalDto);
-    java.util.Map<com.lb_calc_web.domain.equipment.Equipment, Integer> selectedModels =
-        new java.util.LinkedHashMap<>();
+    Map<Equipment, Integer> selectedModels =
+        new LinkedHashMap<>();
     if (selectedEquipment != null) {
       for (EquipmentDTO selection : selectedEquipment) {
         if (selection.getId() == null) {
@@ -70,7 +78,7 @@ public final class ControlConfigurationDtoMapper {
         }
         Long equipmentId = selection.getId();
         Integer quantity = selection.getQuantity();
-        com.lb_calc_web.domain.equipment.Equipment model =
+        Equipment model =
             EquipmentDtoMapper.toDomain(selection, equipmentId);
         selectedModels.merge(model, quantity, Math::addExact);
       }
@@ -96,14 +104,14 @@ public final class ControlConfigurationDtoMapper {
   private static FunctionalConfiguration toFunctionalDomain(FunctionalConfigurationDTO dto) {
     return new FunctionalConfiguration(
         dto == null || dto.getDisplay() == null
-            ? com.lb_calc_web.domain.equipment.DisplayPurpose.NONE
+            ? DisplayPurpose.NONE
             : dto.getDisplay(),
         dto == null || dto.getAccess() == null ? Set.of() : dto.getAccess(),
         dto == null || dto.getPayment() == null
-            ? com.lb_calc_web.domain.equipment.PaymentPurpose.NONE
+            ? PaymentPurpose.NONE
             : dto.getPayment(),
         dto == null || dto.getPrinter() == null
-            ? com.lb_calc_web.domain.equipment.PrinterPurpose.ABSENT
+            ? PrinterPurpose.ABSENT
             : dto.getPrinter());
   }
 }

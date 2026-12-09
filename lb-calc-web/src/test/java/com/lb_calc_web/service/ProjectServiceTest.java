@@ -16,7 +16,9 @@ import static org.mockito.Mockito.when;
 
 import com.lb_calc_web.TestDataFactory;
 import com.lb_calc_web.domain.attributes.Role;
+import com.lb_calc_web.domain.model.ALS;
 import com.lb_calc_web.domain.model.Employee;
+import com.lb_calc_web.domain.model.Project;
 import com.lb_calc_web.dto.ALSDTO;
 import com.lb_calc_web.dto.ProjectDTO;
 import com.lb_calc_web.entity.EmployeeEntity;
@@ -26,13 +28,18 @@ import com.lb_calc_web.mapper.dto.ProjectDtoMapper;
 import com.lb_calc_web.repository.ALSRepository;
 import com.lb_calc_web.repository.EmployeeRepository;
 import com.lb_calc_web.repository.ProjectRepository;
+import com.lb_calc_web.service.validation.ValidationResult;
 import com.lb_calc_web.service.validation.ValidationSizeException;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.access.AccessDeniedException;
+
+
+
 
 class ProjectServiceTest {
 
@@ -50,8 +57,8 @@ class ProjectServiceTest {
     employeeRepository = mock(EmployeeRepository.class);
     alsService = mock(ALSService.class);
     when(alsService.prepareConfiguration(
-            nullable(com.lb_calc_web.domain.model.ALS.class),
-            any(com.lb_calc_web.domain.model.ALS.class)))
+            nullable(ALS.class),
+            any(ALS.class)))
         .thenAnswer(invocation -> invocation.getArgument(1));
     when(alsService.prepareConfigurations(anyList(), anyList()))
         .thenAnswer(invocation -> invocation.getArgument(1));
@@ -76,12 +83,12 @@ class ProjectServiceTest {
             "Иван",
             "Иванов",
             "ivan@example.com",
-            java.time.LocalDate.of(2026, 9, 18),
+            LocalDate.of(2026, 9, 18),
             Role.ROLE_MANAGER);
 
     when(employeeService.findById(1L)).thenReturn(employee);
 
-    com.lb_calc_web.domain.model.Project result = projectService.initProject("TEST_COMPANY", 1L);
+    Project result = projectService.initProject("TEST_COMPANY", 1L);
 
     assertEquals("TEST_COMPANY", result.getCompany());
     assertNotNull(result.getCreatedAt());
@@ -97,17 +104,17 @@ class ProjectServiceTest {
             "Иван",
             "Иванов",
             "ivan@example.com",
-            java.time.LocalDate.of(2026, 9, 18),
+            LocalDate.of(2026, 9, 18),
             Role.ROLE_MANAGER);
 
     when(employeeService.findById(1L)).thenReturn(employee);
 
     ALSDTO alsDto = TestDataFactory.validALSDTO(10L);
-    com.lb_calc_web.domain.model.ALS als = TestDataFactory.restoreALS(alsDto);
+    ALS als = TestDataFactory.restoreALS(alsDto);
 
     when(alsService.createALS()).thenReturn(als);
 
-    com.lb_calc_web.domain.model.Project result = projectService.createProject(1L);
+    Project result = projectService.createProject(1L);
 
     assertEquals(1, result.getQuantity(als));
   }
@@ -120,12 +127,12 @@ class ProjectServiceTest {
             "Иван",
             "Иванов",
             "ivan@example.com",
-            java.time.LocalDate.of(2026, 9, 18),
+            LocalDate.of(2026, 9, 18),
             Role.ROLE_MANAGER);
     when(employeeService.findById(1L)).thenReturn(employee);
     when(alsService.findByIds(anyList())).thenReturn(List.of(TestDataFactory.validALS(10L)));
-    com.lb_calc_web.service.validation.ValidationResult validation =
-        new com.lb_calc_web.service.validation.ValidationResult("ALS", 10L);
+    ValidationResult validation =
+        new ValidationResult("ALS", 10L);
     validation.addError("height", "Некорректная высота", 10, 100, 3000);
     when(alsService.savePreparedALSBatch(anyList()))
         .thenThrow(new ValidationSizeException(validation));
@@ -134,13 +141,13 @@ class ProjectServiceTest {
     dto.setId(null);
     dto.setCreatedBy(EmployeeDtoMapper.toDto(employee));
     dto.setUpdatedBy(EmployeeDtoMapper.toDto(employee));
-    dto.setCreatedAt(java.time.LocalDate.of(2026, 9, 18));
-    dto.setUpdatedAt(java.time.LocalDate.of(2026, 9, 18));
+    dto.setCreatedAt(LocalDate.of(2026, 9, 18));
+    dto.setUpdatedAt(LocalDate.of(2026, 9, 18));
     ALSDTO invalidALS = TestDataFactory.validALSDTO(10L);
     invalidALS.setHeight(10);
-    dto.setAlsList(java.util.List.of(invalidALS));
+    dto.setAlsList(List.of(invalidALS));
 
-    com.lb_calc_web.domain.model.Project domain =
+    Project domain =
         ProjectDtoMapper.toDomain(dto, TestDataFactory.createSizeBounds());
 
     assertThrows(ValidationSizeException.class, () -> projectService.saveProject(domain, 1L));
@@ -159,7 +166,7 @@ class ProjectServiceTest {
             "Админ",
             "Админов",
             "admin@example.com",
-            java.time.LocalDate.of(2026, 9, 18),
+            LocalDate.of(2026, 9, 18),
             Role.ROLE_ADMIN);
 
     when(employeeService.findById(1L)).thenReturn(admin);
@@ -186,7 +193,7 @@ class ProjectServiceTest {
     when(projectRepository.findById(1L)).thenReturn(Optional.empty());
 
     ALSDTO replacementDto = TestDataFactory.validALSDTO(10L);
-    com.lb_calc_web.domain.model.ALS replacement = TestDataFactory.restoreALS(replacementDto);
+    ALS replacement = TestDataFactory.restoreALS(replacementDto);
 
     assertThrows(
         NoSuchElementException.class,
@@ -204,15 +211,15 @@ class ProjectServiceTest {
             "Иван",
             "Иванов",
             "preview@example.test",
-            java.time.LocalDate.of(2026, 9, 18),
+            LocalDate.of(2026, 9, 18),
             Role.ROLE_MANAGER);
-    com.lb_calc_web.domain.model.Project requested =
-        new com.lb_calc_web.domain.model.Project(
-            "Проект", "TEST_COMPANY", java.time.LocalDate.of(2026, 9, 18), employee);
+    Project requested =
+        new Project(
+            "Проект", "TEST_COMPANY", LocalDate.of(2026, 9, 18), employee);
     requested.addALS(TestDataFactory.validALS(10L));
     when(employeeService.findById(1L)).thenReturn(employee);
 
-    com.lb_calc_web.domain.model.Project result = projectService.previewProject(requested, 1L);
+    Project result = projectService.previewProject(requested, 1L);
 
     assertNotSame(requested, result);
     assertEquals(employee.getId(), result.getCreatedBy().getId());
@@ -222,7 +229,7 @@ class ProjectServiceTest {
 
   @Test
   void findAll_shouldReturnDomainProjects() {
-    when(projectRepository.findAllWithUsers()).thenReturn(java.util.List.of());
+    when(projectRepository.findAllWithUsers()).thenReturn(List.of());
     assertTrue(projectService.findAll().isEmpty());
   }
 
@@ -264,7 +271,7 @@ class ProjectServiceTest {
             "Иван",
             "Иванов",
             "ivan@example.com",
-            java.time.LocalDate.of(2026, 9, 18),
+            LocalDate.of(2026, 9, 18),
             Role.ROLE_MANAGER);
     when(employeeService.findById(1L)).thenReturn(manager);
 
@@ -276,13 +283,13 @@ class ProjectServiceTest {
             "Владелец",
             "Проекта",
             "owner@example.com",
-            java.time.LocalDate.of(2026, 9, 18),
+            LocalDate.of(2026, 9, 18),
             Role.ROLE_MANAGER);
     dto.setCreatedBy(EmployeeDtoMapper.toDto(ownerDomain));
     dto.setUpdatedBy(EmployeeDtoMapper.toDto(ownerDomain));
-    dto.setCreatedAt(java.time.LocalDate.of(2026, 9, 18));
-    dto.setUpdatedAt(java.time.LocalDate.of(2026, 9, 18));
-    com.lb_calc_web.domain.model.Project project =
+    dto.setCreatedAt(LocalDate.of(2026, 9, 18));
+    dto.setUpdatedAt(LocalDate.of(2026, 9, 18));
+    Project project =
         ProjectDtoMapper.toDomain(dto, TestDataFactory.createSizeBounds());
 
     assertThrows(AccessDeniedException.class, () -> projectService.saveProject(project, 1L));
@@ -305,7 +312,7 @@ class ProjectServiceTest {
             "Иван",
             "Иванов",
             "ivan@example.com",
-            java.time.LocalDate.of(2026, 9, 18),
+            LocalDate.of(2026, 9, 18),
             Role.ROLE_MANAGER);
     when(employeeService.findById(1L)).thenReturn(manager);
 

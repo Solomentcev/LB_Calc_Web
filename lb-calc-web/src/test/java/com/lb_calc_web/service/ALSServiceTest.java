@@ -24,12 +24,21 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.lb_calc_web.TestDataFactory;
+import com.lb_calc_web.domain.equipment.AccessPurpose;
+import com.lb_calc_web.domain.equipment.DisplayPurpose;
+import com.lb_calc_web.domain.equipment.Equipment;
+import com.lb_calc_web.domain.equipment.EquipmentCategory;
+import com.lb_calc_web.domain.equipment.EquipmentFunctionalType;
+import com.lb_calc_web.domain.equipment.PaymentPurpose;
+import com.lb_calc_web.domain.equipment.PrinterPurpose;
 import com.lb_calc_web.domain.model.ALS;
 import com.lb_calc_web.domain.model.ControlConfiguration;
+import com.lb_calc_web.domain.model.FunctionalConfiguration;
 import com.lb_calc_web.domain.model.LB;
 import com.lb_calc_web.domain.model.LC;
 import com.lb_calc_web.dto.ALSDTO;
 import com.lb_calc_web.entity.ALSEntity;
+import com.lb_calc_web.entity.ALSModuleEntity;
 import com.lb_calc_web.entity.LBEntity;
 import com.lb_calc_web.entity.LCEntity;
 import com.lb_calc_web.entity.ModuleEntity;
@@ -45,8 +54,12 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
+import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+
+
 
 class ALSServiceTest {
 
@@ -157,28 +170,28 @@ class ALSServiceTest {
   void replaceControlModule_shouldReuseFallbackWhenEquipmentSelectionIsOmitted() {
     ALS als = TestDataFactory.validALS(19L);
     var functional =
-        new com.lb_calc_web.domain.model.FunctionalConfiguration(
-            com.lb_calc_web.domain.equipment.DisplayPurpose.INCH_10,
-            java.util.Set.of(com.lb_calc_web.domain.equipment.AccessPurpose.RFID),
-            com.lb_calc_web.domain.equipment.PaymentPurpose.NONE,
-            com.lb_calc_web.domain.equipment.PrinterPurpose.ABSENT);
+        new FunctionalConfiguration(
+            DisplayPurpose.INCH_10,
+            Set.of(AccessPurpose.RFID),
+            PaymentPurpose.NONE,
+            PrinterPurpose.ABSENT);
     var display =
-        new com.lb_calc_web.domain.equipment.Equipment(
+        new Equipment(
             981L,
-            com.lb_calc_web.domain.equipment.EquipmentFunctionalType.DISPLAY,
-            com.lb_calc_web.domain.equipment.DisplayPurpose.INCH_10,
-            com.lb_calc_web.domain.equipment.EquipmentCategory.DISPLAY,
+            EquipmentFunctionalType.DISPLAY,
+            DisplayPurpose.INCH_10,
+            EquipmentCategory.DISPLAY,
             "Дисплей 10",
             "",
             300,
             180,
             30);
     var scanner =
-        new com.lb_calc_web.domain.equipment.Equipment(
+        new Equipment(
             982L,
-            com.lb_calc_web.domain.equipment.EquipmentFunctionalType.ACCESS,
-            com.lb_calc_web.domain.equipment.AccessPurpose.RFID,
-            com.lb_calc_web.domain.equipment.EquipmentCategory.RFID_READER,
+            EquipmentFunctionalType.ACCESS,
+            AccessPurpose.RFID,
+            EquipmentCategory.RFID_READER,
             "RFID",
             "",
             100,
@@ -203,7 +216,7 @@ class ALSServiceTest {
     when(alsRepository.findEntityById(15L)).thenReturn(entity);
 
     assertThrows(
-        java.util.NoSuchElementException.class,
+        NoSuchElementException.class,
         () -> service.deleteLBAndSaveALS(15L, Long.MAX_VALUE));
 
     verify(lockService, times(1)).acquire();
@@ -337,9 +350,9 @@ class ALSServiceTest {
     ALS domain = TestDataFactory.validALS(77L);
     ALSEntity existing = spy(toEntity(TestDataFactory.validALS(77L)));
     doReturn(77L).when(existing).getId();
-    List<com.lb_calc_web.entity.ModuleEntity> modules =
+    List<ModuleEntity> modules =
         existing.getModules().stream()
-            .map(com.lb_calc_web.entity.ALSModuleEntity::getModule)
+            .map(ALSModuleEntity::getModule)
             .toList();
 
     when(alsRepository.findEntityById(77L)).thenReturn(existing);
@@ -359,16 +372,16 @@ class ALSServiceTest {
             any(),
             any()))
         .thenReturn(List.of());
-    com.lb_calc_web.entity.LBEntity lbEntity =
+    LBEntity lbEntity =
         modules.stream()
-            .filter(com.lb_calc_web.entity.LBEntity.class::isInstance)
-            .map(com.lb_calc_web.entity.LBEntity.class::cast)
+            .filter(LBEntity.class::isInstance)
+            .map(LBEntity.class::cast)
             .findFirst()
             .orElseThrow();
-    com.lb_calc_web.entity.LCEntity lcEntity =
+    LCEntity lcEntity =
         modules.stream()
-            .filter(com.lb_calc_web.entity.LCEntity.class::isInstance)
-            .map(com.lb_calc_web.entity.LCEntity.class::cast)
+            .filter(LCEntity.class::isInstance)
+            .map(LCEntity.class::cast)
             .findFirst()
             .orElseThrow();
     when(lbService.saveLBWithinLockedTransaction(any()))
@@ -409,11 +422,11 @@ class ALSServiceTest {
     ALS second = first.copy();
     LC changedControlModule = second.getLC();
     changedControlModule.setFunctionalConfiguration(
-        new com.lb_calc_web.domain.model.FunctionalConfiguration(
-            com.lb_calc_web.domain.equipment.DisplayPurpose.INCH_10,
-            java.util.Set.of(com.lb_calc_web.domain.equipment.AccessPurpose.BAR_CODE),
-            com.lb_calc_web.domain.equipment.PaymentPurpose.NONE,
-            com.lb_calc_web.domain.equipment.PrinterPurpose.ABSENT));
+        new FunctionalConfiguration(
+            DisplayPurpose.INCH_10,
+            Set.of(AccessPurpose.BAR_CODE),
+            PaymentPurpose.NONE,
+            PrinterPurpose.ABSENT));
     second.replaceControlModule(changedControlModule);
 
     assertEquals(1, first.getStorageModules().size());
@@ -496,7 +509,7 @@ class ALSServiceTest {
     when(alsRepository.findEntityById(15L)).thenReturn(entity);
 
     ALS existing = service.findById(15L);
-    var dto = com.lb_calc_web.mapper.dto.ALSDtoMapper.toDto(existing);
+    var dto = ALSDtoMapper.toDto(existing);
     ALS restored = service.prepareConfiguration(existing, restoreAlsDto(dto));
 
     assertEquals(
@@ -517,17 +530,17 @@ class ALSServiceTest {
   void prepareConfiguration_shouldReuseFallbackWhenEquipmentSelectionIsOmitted() {
     ALS existing = TestDataFactory.validALS(18L);
     var functional =
-        new com.lb_calc_web.domain.model.FunctionalConfiguration(
-            com.lb_calc_web.domain.equipment.DisplayPurpose.NONE,
-            java.util.Set.of(com.lb_calc_web.domain.equipment.AccessPurpose.RFID),
-            com.lb_calc_web.domain.equipment.PaymentPurpose.NONE,
-            com.lb_calc_web.domain.equipment.PrinterPurpose.ABSENT);
+        new FunctionalConfiguration(
+            DisplayPurpose.NONE,
+            Set.of(AccessPurpose.RFID),
+            PaymentPurpose.NONE,
+            PrinterPurpose.ABSENT);
     var scanner =
-        new com.lb_calc_web.domain.equipment.Equipment(
+        new Equipment(
             980L,
-            com.lb_calc_web.domain.equipment.EquipmentFunctionalType.ACCESS,
-            com.lb_calc_web.domain.equipment.AccessPurpose.RFID,
-            com.lb_calc_web.domain.equipment.EquipmentCategory.RFID_READER,
+            EquipmentFunctionalType.ACCESS,
+            AccessPurpose.RFID,
+            EquipmentCategory.RFID_READER,
             "RFID",
             "",
             100,
@@ -562,9 +575,9 @@ class ALSServiceTest {
     when(alsRepository.findEntityById(16L)).thenReturn(entity);
 
     ALS existing = service.findById(16L);
-    var dto = com.lb_calc_web.mapper.dto.ALSDtoMapper.toDto(existing);
+    var dto = ALSDtoMapper.toDto(existing);
     dto.getFunctionalConfiguration()
-        .setDisplay(com.lb_calc_web.domain.equipment.DisplayPurpose.INCH_19);
+        .setDisplay(DisplayPurpose.INCH_19);
 
     ALS restored = service.prepareConfiguration(existing, restoreAlsDto(dto));
 

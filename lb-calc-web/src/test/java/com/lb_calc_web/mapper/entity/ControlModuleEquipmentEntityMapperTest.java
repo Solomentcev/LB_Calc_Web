@@ -3,11 +3,13 @@ package com.lb_calc_web.mapper.entity;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.lb_calc_web.TestDataFactory;
+import com.lb_calc_web.domain.attributes.Colors;
 import com.lb_calc_web.domain.equipment.AccessPurpose;
 import com.lb_calc_web.domain.equipment.DisplayPurpose;
 import com.lb_calc_web.domain.equipment.Equipment;
 import com.lb_calc_web.domain.equipment.EquipmentCategory;
 import com.lb_calc_web.domain.equipment.EquipmentFunctionalType;
+import com.lb_calc_web.domain.equipment.EquipmentPurpose;
 import com.lb_calc_web.domain.equipment.PaymentPurpose;
 import com.lb_calc_web.domain.equipment.PrinterPurpose;
 import com.lb_calc_web.domain.model.ControlConfiguration;
@@ -21,6 +23,9 @@ import java.lang.reflect.Field;
 import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
+
+
+
 
 class ControlModuleEquipmentEntityMapperTest {
 
@@ -42,7 +47,7 @@ class ControlModuleEquipmentEntityMapperTest {
   private Equipment equipment(
       long id,
       EquipmentFunctionalType type,
-      com.lb_calc_web.domain.equipment.EquipmentPurpose purpose,
+      EquipmentPurpose purpose,
       EquipmentCategory category,
       String name) {
     return new Equipment(id, type, purpose, category, name, "", 100, 50, 30);
@@ -79,8 +84,8 @@ class ControlModuleEquipmentEntityMapperTest {
             500,
             50,
             50,
-            com.lb_calc_web.domain.attributes.Colors.Blue,
-            com.lb_calc_web.domain.attributes.Colors.White,
+            Colors.Blue,
+            Colors.White,
             new ControlConfiguration(FUNCTIONAL, positions),
             TestDataFactory.createSizeBounds());
     Map<Long, EquipmentEntity> entities =
@@ -115,7 +120,7 @@ class ControlModuleEquipmentEntityMapperTest {
             AccessPurpose.RFID,
             EquipmentCategory.RFID_READER,
             "RFID");
-    var sourceBase = com.lb_calc_web.TestDataFactory.validLBC(null);
+    var sourceBase = TestDataFactory.validLBC(null);
     LBC source =
         new LBC(
             sourceBase.getHeight(),

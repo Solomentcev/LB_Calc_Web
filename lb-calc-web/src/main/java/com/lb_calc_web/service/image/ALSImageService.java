@@ -5,6 +5,7 @@ import com.lb_calc_web.domain.configuration.SizeBounds;
 import com.lb_calc_web.domain.model.ALS;
 import com.lb_calc_web.domain.model.LB;
 import com.lb_calc_web.domain.model.LBC;
+import com.lb_calc_web.domain.model.LC;
 import com.lb_calc_web.domain.model.Module;
 import com.lb_calc_web.domain.model.StorageCell;
 import com.lb_calc_web.domain.model.StorageModule;
@@ -25,6 +26,8 @@ import java.util.Objects;
 import javax.imageio.ImageIO;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+
 
 /** Генерирует графическое представление конфигурации ALS. */
 public final class ALSImageService {
@@ -101,7 +104,7 @@ public final class ALSImageService {
       if (module instanceof LB lb) {
         LBImageService.drawLB(image, lb, x);
         x += lb.getWidth() / MILLIMETERS_PER_PIXEL;
-      } else if (module instanceof com.lb_calc_web.domain.model.LC lc) {
+      } else if (module instanceof LC lc) {
         LCImageService.drawLC(image, lc, x, bounds);
         x += lc.getWidth() / MILLIMETERS_PER_PIXEL;
       } else if (module instanceof LBC lbc) {

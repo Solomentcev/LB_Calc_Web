@@ -8,16 +8,20 @@ import static org.mockito.Mockito.when;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.mockito.Mockito;
 import software.amazon.awssdk.services.sesv2.SesV2Client;
 import software.amazon.awssdk.services.sesv2.model.SendEmailRequest;
 import software.amazon.awssdk.services.sesv2.model.SendEmailResponse;
+
+
+
 
 /** Проверяет формирование запросов к Yandex Cloud Postbox. */
 class YandexCloudPostboxSenderTest {
 
   @Test
   void send_shouldBuildPostboxRequestFromNotification() {
-    SesV2Client client = org.mockito.Mockito.mock(SesV2Client.class);
+    SesV2Client client = Mockito.mock(SesV2Client.class);
     when(client.sendEmail(any(SendEmailRequest.class)))
         .thenReturn(SendEmailResponse.builder().messageId("message-1").build());
     YandexCloudPostboxSender sender =
@@ -44,7 +48,7 @@ class YandexCloudPostboxSenderTest {
 
   @Test
   void channel_shouldReturnEmail() {
-    SesV2Client client = org.mockito.Mockito.mock(SesV2Client.class);
+    SesV2Client client = Mockito.mock(SesV2Client.class);
     YandexCloudPostboxSender sender =
         new YandexCloudPostboxSender(client, "no-reply@example.com");
 

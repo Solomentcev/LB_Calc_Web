@@ -13,6 +13,7 @@ import com.lb_calc_web.domain.model.Project;
 import com.lb_calc_web.entity.ALSEntity;
 import com.lb_calc_web.entity.EmployeeEntity;
 import com.lb_calc_web.entity.ProjectEntity;
+import com.lb_calc_web.mapper.entity.EmployeeEntityMapper;
 import com.lb_calc_web.mapper.entity.ProjectEntityMapper;
 import com.lb_calc_web.repository.ALSRepository;
 import com.lb_calc_web.repository.EmployeeRepository;
@@ -41,6 +42,8 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+
 
 /** Сервис координации жизненного цикла проектов и изменения их конфигураций ALS. */
 @Service
@@ -222,7 +225,7 @@ public class ProjectService {
     Employee createdBy =
         existing == null
             ? currentEmployee
-            : com.lb_calc_web.mapper.entity.EmployeeEntityMapper.toDomain(existing.getCreatedBy());
+            : EmployeeEntityMapper.toDomain(existing.getCreatedBy());
 
     Map<ALS, Integer> requestedConfigurations = requested.getQuantityALS();
     Project existingDomain = null;
@@ -701,7 +704,7 @@ public class ProjectService {
             existing == null ? today : existing.getCreatedAt(),
             existing == null
                 ? currentEmployee
-                : com.lb_calc_web.mapper.entity.EmployeeEntityMapper.toDomain(
+                : EmployeeEntityMapper.toDomain(
                     existing.getCreatedBy()),
             today,
             currentEmployee,

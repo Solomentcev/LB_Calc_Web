@@ -1,11 +1,14 @@
 package com.lb_calc_web.security.config;
 
+import com.lb_calc_web.controller.api.response.ApiResult;
 import com.lb_calc_web.domain.configuration.SizeBounds;
 import io.swagger.v3.oas.annotations.OpenAPIDefinition;
 import io.swagger.v3.oas.annotations.enums.SecuritySchemeIn;
 import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
 import io.swagger.v3.oas.annotations.info.Info;
 import io.swagger.v3.oas.annotations.security.SecurityScheme;
+import io.swagger.v3.oas.models.Components;
+import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.examples.Example;
 import io.swagger.v3.oas.models.headers.Header;
 import io.swagger.v3.oas.models.media.ArraySchema;
@@ -22,6 +25,8 @@ import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
 import java.lang.reflect.WildcardType;
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -30,7 +35,10 @@ import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springdoc.core.customizers.OperationCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.method.HandlerMethod;
+
+
 
 /** Единая конфигурация OpenAPI и общих контрактов ошибок REST API. */
 @Configuration
@@ -87,7 +95,7 @@ public class OpenApiConfig {
   public OpenApiCustomizer restApiErrorResponses() {
     return openApi -> {
       if (openApi.getComponents() == null) {
-        openApi.setComponents(new io.swagger.v3.oas.models.Components());
+        openApi.setComponents(new Components());
       }
       openApi.getComponents().addSchemas(ERROR_SCHEMA, errorSchema());
       openApi
@@ -478,13 +486,13 @@ public class OpenApiConfig {
   private static Type apiResponsePayload(HandlerMethod handlerMethod) {
     Type returnType = handlerMethod.getMethod().getGenericReturnType();
     if (!(returnType instanceof ParameterizedType responseEntity)
-        || responseEntity.getRawType() != org.springframework.http.ResponseEntity.class) {
+        || responseEntity.getRawType() != ResponseEntity.class) {
       return null;
     }
 
     Type bodyType = responseEntity.getActualTypeArguments()[0];
     if (!(bodyType instanceof ParameterizedType apiResponse)
-        || apiResponse.getRawType() != com.lb_calc_web.controller.api.response.ApiResponse.class) {
+        || apiResponse.getRawType() != ApiResult.class) {
       return null;
     }
     return apiResponse.getActualTypeArguments()[0];
@@ -574,7 +582,7 @@ public class OpenApiConfig {
     if (typeClass.isEnum()) {
       return new StringSchema()
           ._enum(
-              java.util.Arrays.stream(typeClass.getEnumConstants()).map(Object::toString).toList());
+              Arrays.stream(typeClass.getEnumConstants()).map(Object::toString).toList());
     }
     if (typeClass.isArray()) {
       return new ArraySchema().items(dataSchema(typeClass.getComponentType()));
@@ -584,7 +592,7 @@ public class OpenApiConfig {
 
   /** Добавляет исполнимый пример JSON для известных типов входных DTO. */
   private static void addRequestExample(
-      String path, String method, io.swagger.v3.oas.models.Operation operation) {
+      String path, String method, Operation operation) {
     if (operation.getRequestBody() == null || operation.getRequestBody().getContent() == null) {
       return;
     }
@@ -751,7 +759,7 @@ public class OpenApiConfig {
   }
 
   private static void documentAuthorizationDescription(
-      String path, String method, io.swagger.v3.oas.models.Operation operation) {
+      String path, String method, Operation operation) {
     if (isPublicAuthenticationEndpoint(path)) {
       return;
     }
@@ -810,7 +818,7 @@ public class OpenApiConfig {
   }
 
   private static List<String> applicableErrors(String path, String method, boolean hasRequestBody) {
-    List<String> errors = new java.util.ArrayList<>();
+    List<String> errors = new ArrayList<>();
     boolean authenticationEndpoint =
         "/api/v1/login".equals(path)
             || "/api/v1/registration".equals(path)
@@ -890,7 +898,7 @@ public class OpenApiConfig {
    * тогда как при выборе модели во вложенной комплектации эти поля могут отсутствовать.
    */
   private static void documentEquipmentCatalogRequest(
-      String path, String method, io.swagger.v3.oas.models.Operation operation) {
+      String path, String method, Operation operation) {
     if (!path.startsWith("/api/v1/equipment")
         || !List.of("POST", "PUT").contains(method)
         || operation.getRequestBody() == null
@@ -922,7 +930,7 @@ public class OpenApiConfig {
 
   /** Заполняет назначение каждой операции, если оно не задано непосредственно в контроллере. */
   private static void documentOperationDescription(
-      String path, String method, io.swagger.v3.oas.models.Operation operation) {
+      String path, String method, Operation operation) {
     if (operation.getDescription() != null && !operation.getDescription().isBlank()) {
       return;
     }
@@ -1052,7 +1060,7 @@ public class OpenApiConfig {
   }
 
   /** Описывает path-параметры идентификаторов с учётом @Positive на уровне контроллеров. */
-  private static void documentPathParameters(io.swagger.v3.oas.models.Operation operation) {
+  private static void documentPathParameters(Operation operation) {
     if (operation.getParameters() == null) {
       return;
     }

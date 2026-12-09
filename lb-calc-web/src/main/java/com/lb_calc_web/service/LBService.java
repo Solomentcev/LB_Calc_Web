@@ -23,7 +23,10 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+
+
 
 /** Сервис создания, восстановления, поиска, проверки и сохранения доменных конфигураций LB. */
 @Service
@@ -177,7 +180,7 @@ public class LBService {
   }
 
   /** Сохраняет модуль в транзакции, в которой уже получена общая блокировка Find-or-Create. */
-  @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
+  @Transactional(propagation = Propagation.MANDATORY)
   LB saveLBWithinLockedTransaction(LB domain) {
     Objects.requireNonNull(domain, "LB не должен быть null");
     logger.info("Сохранение LB: id={}, type={}", domain.getId(), domain.getTypeLb().getType());

@@ -5,9 +5,13 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.lb_calc_web.TestDataFactory;
+import com.lb_calc_web.domain.equipment.AccessPurpose;
 import com.lb_calc_web.domain.model.LBC;
 import com.lb_calc_web.dto.LBCDTO;
 import org.junit.jupiter.api.Test;
+
+
+
 
 class LBCDtoMapperTest {
 
@@ -30,7 +34,7 @@ class LBCDtoMapperTest {
             .getControlConfiguration()
             .getFunctionalConfiguration()
             .getAccess()
-            .contains(com.lb_calc_web.domain.equipment.AccessPurpose.RFID));
+            .contains(AccessPurpose.RFID));
   }
 
   @Test

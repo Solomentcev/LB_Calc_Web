@@ -6,19 +6,27 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.lb_calc_web.TestDataFactory;
+import com.lb_calc_web.domain.attributes.TypeLb;
+import com.lb_calc_web.domain.model.LB;
+import com.lb_calc_web.domain.model.LBC;
+import com.lb_calc_web.domain.model.Module;
 import com.lb_calc_web.entity.LBCEntity;
 import com.lb_calc_web.entity.LBEntity;
 import com.lb_calc_web.entity.LCEntity;
 import com.lb_calc_web.entity.ModuleEntity;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
+
+
+
 
 class ModuleEntityMapperTest {
 
-  private static ModuleEntity toEntity(com.lb_calc_web.domain.model.Module module) {
-    return ModuleEntityMapper.toEntity(module, java.util.Map.of());
+  private static ModuleEntity toEntity(Module module) {
+    return ModuleEntityMapper.toEntity(module, Map.of());
   }
 
-  private static com.lb_calc_web.domain.model.Module toDomain(ModuleEntity entity) {
+  private static Module toDomain(ModuleEntity entity) {
     return ModuleEntityMapper.toDomain(entity, TestDataFactory.createSizeBounds());
   }
 
@@ -74,11 +82,11 @@ class ModuleEntityMapperTest {
     assertEquals("Устаревшее наименование", restored.getName());
     assertEquals("Устаревшее описание", restored.getDescription());
     assertEquals(
-        expected.getCellHeight(), ((com.lb_calc_web.domain.model.LBC) restored).getCellHeight());
+        expected.getCellHeight(), ((LBC) restored).getCellHeight());
     assertEquals(
-        expected.getCellWidth(), ((com.lb_calc_web.domain.model.LBC) restored).getCellWidth());
+        expected.getCellWidth(), ((LBC) restored).getCellWidth());
     assertEquals(
-        expected.getCellDepth(), ((com.lb_calc_web.domain.model.LBC) restored).getCellDepth());
+        expected.getCellDepth(), ((LBC) restored).getCellDepth());
   }
 
   @Test
@@ -96,19 +104,19 @@ class ModuleEntityMapperTest {
     assertEquals("Устаревшее наименование", restored.getName());
     assertEquals("Устаревшее описание", restored.getDescription());
     assertEquals(
-        expected.getCellHeight(), ((com.lb_calc_web.domain.model.LB) restored).getCellHeight());
+        expected.getCellHeight(), ((LB) restored).getCellHeight());
     assertEquals(
-        expected.getCellWidth(), ((com.lb_calc_web.domain.model.LB) restored).getCellWidth());
+        expected.getCellWidth(), ((LB) restored).getCellWidth());
     assertEquals(
-        expected.getCellDepth(), ((com.lb_calc_web.domain.model.LB) restored).getCellDepth());
+        expected.getCellDepth(), ((LB) restored).getCellDepth());
   }
 
   @Test
   void storageEntity_shouldRejectInvalidRequiredFields() {
     LBEntity entity = new LBEntity();
     assertThrows(NullPointerException.class, () -> entity.setType(null));
-    entity.setType(com.lb_calc_web.domain.attributes.TypeLb.TYPE1);
-    assertEquals(com.lb_calc_web.domain.attributes.TypeLb.TYPE1, entity.getType());
+    entity.setType(TypeLb.TYPE1);
+    assertEquals(TypeLb.TYPE1, entity.getType());
     assertThrows(NullPointerException.class, () -> entity.setDirectionDoorOpening(null));
     entity.setCountCells(21);
     assertEquals(21, entity.getCountCells());
@@ -130,12 +138,12 @@ class ModuleEntityMapperTest {
   @Test
   void toEntity_shouldRejectNullDomain() {
     assertThrows(
-        NullPointerException.class, () -> ModuleEntityMapper.toEntity(null, java.util.Map.of()));
+        NullPointerException.class, () -> ModuleEntityMapper.toEntity(null, Map.of()));
   }
 
   @Test
   void roundTrip_shouldPreserveConcreteModuleTypeAndConfiguration() {
-    com.lb_calc_web.domain.model.Module[] modules = {
+    Module[] modules = {
       TestDataFactory.validLB(null), TestDataFactory.validLC(null), TestDataFactory.validLBC(null)
     };
     for (var module : modules) {

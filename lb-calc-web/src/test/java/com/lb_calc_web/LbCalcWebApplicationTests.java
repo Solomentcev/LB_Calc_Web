@@ -16,11 +16,15 @@ import com.lb_calc_web.controller.api.LBRestController;
 import com.lb_calc_web.controller.api.LCRestController;
 import com.lb_calc_web.controller.api.ProjectRestController;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import java.lang.reflect.Method;
 import java.util.Arrays;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
+import java.util.stream.StreamSupport;
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -32,6 +36,9 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
+
+
+
 
 /** Проверяет доступность приложения и ключевые контракты сгенерированной OpenAPI-спецификации. */
 @SpringBootTest
@@ -76,7 +83,7 @@ class LbCalcWebApplicationTests {
             operation + ": отсутствует собственная @Operation");
         var responses =
             method.getAnnotationsByType(
-                io.swagger.v3.oas.annotations.responses.ApiResponse.class);
+                ApiResponse.class);
         assertTrue(
             Arrays.stream(responses).anyMatch(response -> response.responseCode().startsWith("2")),
             operation + ": отсутствует собственный успешный @ApiResponse");
@@ -209,13 +216,13 @@ class LbCalcWebApplicationTests {
             jsonPath("$.components.securitySchemes.jwtAccessCookie.name").value("jwtAccess"))
         .andExpect(
             jsonPath("$.components.securitySchemes.jwtAccessCookie.description")
-                .value(org.hamcrest.Matchers.containsString("HttpOnly")))
+                .value(Matchers.containsString("HttpOnly")))
         .andExpect(
             jsonPath("$.components.securitySchemes.jwtAccessCookie.description")
-                .value(org.hamcrest.Matchers.containsString("SameSite=Lax")))
+                .value(Matchers.containsString("SameSite=Lax")))
         .andExpect(
             jsonPath("$.components.securitySchemes.jwtAccessCookie.description")
-                .value(org.hamcrest.Matchers.containsString("jwt.cookie.secure")))
+                .value(Matchers.containsString("jwt.cookie.secure")))
         .andExpect(
             jsonPath("$.components.securitySchemes.bearerAuth.type").value("http"))
         .andExpect(
@@ -236,19 +243,19 @@ class LbCalcWebApplicationTests {
                 .exists())
         .andExpect(
             jsonPath("$.paths['/api/v1/equipment'].get.description")
-                .value(org.hamcrest.Matchers.containsString("ROLE_ADMIN")))
+                .value(Matchers.containsString("ROLE_ADMIN")))
         .andExpect(
             jsonPath("$.paths['/api/v1/employees'].get.description")
-                .value(org.hamcrest.Matchers.containsString("ROLE_ADMIN")))
+                .value(Matchers.containsString("ROLE_ADMIN")))
         .andExpect(
             jsonPath("$.paths['/api/v1/employees/profiles'].get.description")
-                .value(org.hamcrest.Matchers.containsString("требуется аутентификация")))
+                .value(Matchers.containsString("требуется аутентификация")))
         .andExpect(
             jsonPath("$.paths['/api/v1/projects'].get.description")
-                .value(org.hamcrest.Matchers.containsString("требуется аутентификация")))
+                .value(Matchers.containsString("требуется аутентификация")))
         .andExpect(
             jsonPath("$.paths['/api/v1/projects/{id}'].put.description")
-                .value(org.hamcrest.Matchers.containsString("владельцу проекта или ROLE_ADMIN")))
+                .value(Matchers.containsString("владельцу проекта или ROLE_ADMIN")))
         .andExpect(
             jsonPath("$.paths['/api/v1/projects'].get.responses['403']").doesNotExist())
         .andExpect(
@@ -667,7 +674,7 @@ class LbCalcWebApplicationTests {
                 .doesNotExist())
         .andExpect(
             jsonPath("$.paths['/api/v1/alss/{alsId}/replace-lc'].post.description")
-                .value(org.hamcrest.Matchers.containsString("Тело запроса не передаётся")))
+                .value(Matchers.containsString("Тело запроса не передаётся")))
         .andExpect(
             jsonPath("$.paths['/api/v1/alss/{alsId}/replace-lc'].post.responses['404']")
                 .exists())
@@ -681,7 +688,7 @@ class LbCalcWebApplicationTests {
         .andExpect(
             jsonPath(
                 "$.paths['/api/v1/projects/{projectId}/als/{alsId}/replace-lc'].post.description")
-                .value(org.hamcrest.Matchers.containsString("Тело запроса не передаётся")))
+                .value(Matchers.containsString("Тело запроса не передаётся")))
         .andExpect(
             jsonPath(
                 "$.paths['/api/v1/projects/{projectId}/als/{alsId}/replace-lc']"
@@ -730,7 +737,7 @@ class LbCalcWebApplicationTests {
     JsonNode allowedValues = effectiveSchema.path("enum");
     if (allowedValues.isArray()) {
       boolean allowed =
-          java.util.stream.StreamSupport.stream(allowedValues.spliterator(), false)
+          StreamSupport.stream(allowedValues.spliterator(), false)
               .anyMatch(example::equals);
       assertTrue(allowed, context + ": значение не входит в enum: " + example);
     }
@@ -777,7 +784,7 @@ class LbCalcWebApplicationTests {
       JsonNode pattern = effectiveSchema.get("pattern");
       if (pattern != null && pattern.isTextual()) {
         assertTrue(
-            java.util.regex.Pattern.matches(pattern.asText(), example.asText()),
+            Pattern.matches(pattern.asText(), example.asText()),
             context + ": значение не соответствует pattern " + pattern.asText());
       }
       JsonNode minLength = effectiveSchema.get("minLength");
@@ -907,7 +914,7 @@ class LbCalcWebApplicationTests {
         .andExpect(jsonPath("$.components.schemas.LoginRequest.required").isArray())
         .andExpect(
             jsonPath("$.components.schemas.LoginRequest.required")
-                .value(org.hamcrest.Matchers.hasItems("email", "password")))
+                .value(Matchers.hasItems("email", "password")))
         .andExpect(jsonPath("$.components.schemas.JwtResponse.properties.accessToken").exists())
         .andExpect(jsonPath("$.components.schemas.JwtResponse.properties.refreshToken").exists())
         .andExpect(jsonPath("$.components.schemas.ALSDTO.properties.width.readOnly").value(true))
@@ -915,7 +922,7 @@ class LbCalcWebApplicationTests {
             jsonPath("$.components.schemas.ALSDTO.properties.countCells.readOnly").value(true))
         .andExpect(
             jsonPath("$.components.schemas.ProjectDTO.required")
-                .value(org.hamcrest.Matchers.hasItems("name", "company")))
+                .value(Matchers.hasItems("name", "company")))
         .andExpect(
             jsonPath("$.paths['/api/v1/projects/{id}'].get.parameters[0].schema.minimum").value(1))
         .andExpect(

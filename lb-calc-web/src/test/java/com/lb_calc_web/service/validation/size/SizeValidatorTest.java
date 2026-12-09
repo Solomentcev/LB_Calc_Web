@@ -10,6 +10,7 @@ import com.lb_calc_web.TestDataFactory;
 import com.lb_calc_web.domain.attributes.Colors;
 import com.lb_calc_web.domain.attributes.DirectionDoorOpening;
 import com.lb_calc_web.domain.attributes.Role;
+import com.lb_calc_web.domain.attributes.TypeLb;
 import com.lb_calc_web.domain.equipment.DisplayPurpose;
 import com.lb_calc_web.domain.equipment.Equipment;
 import com.lb_calc_web.domain.equipment.EquipmentCategory;
@@ -27,6 +28,10 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.BeanCreationException;
+
+
+
 
 class SizeValidatorTest {
 
@@ -48,18 +53,18 @@ class SizeValidatorTest {
 
   @Test
   void sizeBounds_shouldReadDefaultStorageTypeFromProperties() {
-    var bounds = TestDataFactory.createSizeBounds(java.util.Map.of("lb.type.default", "TYPE2"));
+    var bounds = TestDataFactory.createSizeBounds(Map.of("lb.type.default", "TYPE2"));
 
-    assertEquals(com.lb_calc_web.domain.attributes.TypeLb.TYPE2, bounds.getLbDefaultType());
+    assertEquals(TypeLb.TYPE2, bounds.getLbDefaultType());
   }
 
   @Test
   void sizeBounds_shouldRejectCellWidthThatCannotFitIntoModule() {
     var exception =
         assertThrows(
-            org.springframework.beans.factory.BeanCreationException.class,
+            BeanCreationException.class,
             () ->
-                TestDataFactory.createSizeBounds(java.util.Map.of("size.width.cell.min", "1300")));
+                TestDataFactory.createSizeBounds(Map.of("size.width.cell.min", "1300")));
     assertInstanceOf(IllegalArgumentException.class, exception.getRootCause());
   }
 
@@ -67,10 +72,10 @@ class SizeValidatorTest {
   void sizeBounds_shouldRejectTechnicalCellWidthThatCannotFitIntoModule() {
     var exception =
         assertThrows(
-            org.springframework.beans.factory.BeanCreationException.class,
+            BeanCreationException.class,
             () ->
                 TestDataFactory.createSizeBounds(
-                    java.util.Map.of("lbc.geometry.technical-cell.width.min", "1300")));
+                    Map.of("lbc.geometry.technical-cell.width.min", "1300")));
     assertInstanceOf(IllegalArgumentException.class, exception.getRootCause());
   }
 

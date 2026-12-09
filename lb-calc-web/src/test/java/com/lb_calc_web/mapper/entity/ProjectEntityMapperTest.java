@@ -8,20 +8,25 @@ import com.lb_calc_web.TestDataFactory;
 import com.lb_calc_web.domain.attributes.Role;
 import com.lb_calc_web.domain.model.ALS;
 import com.lb_calc_web.domain.model.Employee;
+import com.lb_calc_web.domain.model.Module;
 import com.lb_calc_web.domain.model.Project;
 import com.lb_calc_web.entity.ALSEntity;
 import com.lb_calc_web.entity.EmployeeEntity;
+import com.lb_calc_web.entity.ModuleEntity;
 import com.lb_calc_web.entity.ProjectEntity;
 import java.lang.reflect.Field;
 import java.time.LocalDate;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
+
+
+
 class ProjectEntityMapperTest {
 
-  private static com.lb_calc_web.entity.ModuleEntity toEntity(
-      com.lb_calc_web.domain.model.Module module) {
-    return ModuleEntityMapper.toEntity(module, java.util.Map.of());
+  private static ModuleEntity toEntity(
+      Module module) {
+    return ModuleEntityMapper.toEntity(module, Map.of());
   }
 
   private static ALSEntity toEntity(ALS als) {

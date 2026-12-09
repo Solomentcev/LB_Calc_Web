@@ -4,9 +4,16 @@ import com.lb_calc_web.domain.equipment.Equipment;
 import com.lb_calc_web.domain.equipment.EquipmentCategory;
 import com.lb_calc_web.domain.equipment.EquipmentFunctionalType;
 import com.lb_calc_web.domain.equipment.EquipmentPurpose;
+import com.lb_calc_web.domain.equipment.PaymentPurpose;
+import java.util.Collection;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+
 
 /** Конфигурация управляющего модуля: функциональные возможности и установленное оборудование. */
 public class ControlConfiguration {
@@ -116,15 +123,15 @@ public class ControlConfiguration {
    * функциональными требованиями.
    */
   public void prepareFunctionalEquipment(
-      ControlConfiguration fallback, java.util.Collection<Equipment> catalog) {
+      ControlConfiguration fallback, Collection<Equipment> catalog) {
     Objects.requireNonNull(catalog, "Каталог оборудования не должен быть null");
-    final java.util.Set<Equipment> defaultModels =
+    final Set<Equipment> defaultModels =
         catalog.stream()
             .filter(Equipment::isDefaultModel)
-            .collect(java.util.stream.Collectors.toUnmodifiableSet());
+            .collect(Collectors.toUnmodifiableSet());
     Map<Long, Equipment> catalogById =
         catalog.stream()
-            .collect(java.util.stream.Collectors.toMap(Equipment::getId, model -> model));
+            .collect(Collectors.toMap(Equipment::getId, model -> model));
     Map<Equipment, Integer> resolved = new LinkedHashMap<>();
     equipment.forEach(
         (selected, quantity) -> {
@@ -162,13 +169,13 @@ public class ControlConfiguration {
 
   /** Подбирает недостающие физические модели для текущих функциональных назначений. */
   private void prepareEquipment(
-      java.util.Collection<Equipment> catalog,
-      java.util.Set<Equipment> defaultModels,
+      Collection<Equipment> catalog,
+      Set<Equipment> defaultModels,
       Map<Equipment, Integer> previous) {
     FunctionalConfiguration normalized = functionalConfiguration;
     Map<Equipment, Integer> selected =
         new LinkedHashMap<>(RESOLVER.retainRequiredEquipment(normalized, equipment));
-    Map<EquipmentFunctionalType, java.util.Set<EquipmentPurpose>> requirements =
+    Map<EquipmentFunctionalType, Set<EquipmentPurpose>> requirements =
         RESOLVER.resolveRequiredEquipment(normalized);
 
     previous.forEach(
@@ -176,8 +183,8 @@ public class ControlConfiguration {
           if (selected.containsKey(model)) {
             return;
           }
-          java.util.Set<EquipmentPurpose> purposes =
-              requirements.getOrDefault(model.getFunctionalType(), java.util.Set.of());
+          Set<EquipmentPurpose> purposes =
+              requirements.getOrDefault(model.getFunctionalType(), Set.of());
           boolean coversMissingRequirement =
               purposes.stream()
                   .anyMatch(
@@ -209,16 +216,16 @@ public class ControlConfiguration {
                 model ->
                     model.getFunctionalType() == EquipmentFunctionalType.PAYMENT
                         && (model.getPurpose()
-                                == com.lb_calc_web.domain.equipment.PaymentPurpose.CARDS
+                                == PaymentPurpose.CARDS
                             || model.getPurpose()
-                                == com.lb_calc_web.domain.equipment.PaymentPurpose.CASH));
+                                == PaymentPurpose.CASH));
     boolean needsCardsAndCash =
         requirements
-                .getOrDefault(EquipmentFunctionalType.PAYMENT, java.util.Set.of())
-                .contains(com.lb_calc_web.domain.equipment.PaymentPurpose.CARDS)
+                .getOrDefault(EquipmentFunctionalType.PAYMENT, Set.of())
+                .contains(PaymentPurpose.CARDS)
             && requirements
-                .getOrDefault(EquipmentFunctionalType.PAYMENT, java.util.Set.of())
-                .contains(com.lb_calc_web.domain.equipment.PaymentPurpose.CASH);
+                .getOrDefault(EquipmentFunctionalType.PAYMENT, Set.of())
+                .contains(PaymentPurpose.CASH);
 
     if (needsCardsAndCash
         && !hasSeparatePayment
@@ -227,13 +234,13 @@ public class ControlConfiguration {
                 model ->
                     model.getFunctionalType() == EquipmentFunctionalType.PAYMENT
                         && model.getPurpose()
-                            == com.lb_calc_web.domain.equipment.PaymentPurpose.CARDS_AND_CASH)) {
+                            == PaymentPurpose.CARDS_AND_CASH)) {
       Equipment combined =
           selectModel(
               catalog,
               defaultModels,
               EquipmentFunctionalType.PAYMENT,
-              com.lb_calc_web.domain.equipment.PaymentPurpose.CARDS_AND_CASH);
+              PaymentPurpose.CARDS_AND_CASH);
       if (combined != null) {
         selected.put(combined, 1);
       }
@@ -264,16 +271,16 @@ public class ControlConfiguration {
 
   /** Выбирает модель по умолчанию, а при единственном варианте — автоматически. */
   private Equipment selectModel(
-      java.util.Collection<Equipment> catalog,
-      java.util.Set<Equipment> defaultModels,
+      Collection<Equipment> catalog,
+      Set<Equipment> defaultModels,
       EquipmentFunctionalType type,
       EquipmentPurpose purpose) {
-    java.util.List<Equipment> exactCandidates =
+    List<Equipment> exactCandidates =
         catalog.stream()
             .filter(
                 model -> model.getFunctionalType() == type && model.getPurpose().equals(purpose))
             .toList();
-    java.util.List<Equipment> compatibleCandidates =
+    List<Equipment> compatibleCandidates =
         catalog.stream()
             .filter(
                 model ->
@@ -299,7 +306,7 @@ public class ControlConfiguration {
   }
 
   /** Возвращает требования к физической комплектации для текущих функциональных назначений. */
-  public Map<EquipmentFunctionalType, java.util.Set<EquipmentPurpose>> getRequiredEquipment() {
+  public Map<EquipmentFunctionalType, Set<EquipmentPurpose>> getRequiredEquipment() {
     return RESOLVER.resolveRequiredEquipment(functionalConfiguration);
   }
 
@@ -308,7 +315,7 @@ public class ControlConfiguration {
    * содержит лишнего оборудования.
    */
   public void validateEquipmentRequirements() {
-    Map<EquipmentFunctionalType, java.util.Set<EquipmentPurpose>> missing =
+    Map<EquipmentFunctionalType, Set<EquipmentPurpose>> missing =
         RESOLVER.findMissingRequirements(functionalConfiguration, equipment);
     if (!missing.isEmpty()) {
       throw new IllegalStateException(

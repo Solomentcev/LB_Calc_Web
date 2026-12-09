@@ -24,11 +24,17 @@ import com.lb_calc_web.domain.equipment.DisplayPurpose;
 import com.lb_calc_web.domain.equipment.Equipment;
 import com.lb_calc_web.domain.equipment.EquipmentCategory;
 import com.lb_calc_web.domain.equipment.EquipmentFunctionalType;
+import com.lb_calc_web.domain.equipment.PaymentPurpose;
+import com.lb_calc_web.domain.equipment.PrinterPurpose;
 import com.lb_calc_web.domain.model.ControlConfiguration;
+import com.lb_calc_web.domain.model.FunctionalConfiguration;
 import com.lb_calc_web.domain.model.LC;
+import com.lb_calc_web.dto.EquipmentDTO;
+import com.lb_calc_web.dto.FunctionalConfigurationDTO;
 import com.lb_calc_web.dto.LCDTO;
 import com.lb_calc_web.entity.EquipmentEntity;
 import com.lb_calc_web.entity.LCEntity;
+import com.lb_calc_web.mapper.dto.EquipmentDtoMapper;
 import com.lb_calc_web.mapper.dto.LCDtoMapper;
 import com.lb_calc_web.mapper.entity.EquipmentEntityMapper;
 import com.lb_calc_web.mapper.entity.LCEntityMapper;
@@ -38,14 +44,19 @@ import com.lb_calc_web.service.validation.ValidationSizeException;
 import java.lang.reflect.Field;
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
+
+
+
 
 class LCServiceTest {
 
@@ -147,8 +158,8 @@ class LCServiceTest {
             30);
     when(equipmentService.findAll()).thenReturn(List.of(equipment));
     LCDTO dto = TestDataFactory.validLCDTO(null);
-    com.lb_calc_web.dto.EquipmentDTO selected =
-        com.lb_calc_web.mapper.dto.EquipmentDtoMapper.toDto(equipment);
+    EquipmentDTO selected =
+        EquipmentDtoMapper.toDto(equipment);
     selected.setQuantity(2);
     dto.setSelectedEquipment(List.of(selected));
     LC restored = LCDtoMapper.toDomain(dto, TestDataFactory.createSizeBounds());
@@ -168,10 +179,10 @@ class LCServiceTest {
   @Test
   void mapper_shouldTreatMissingAccessInProvidedFunctionalConfigurationAsEmpty() {
     LCDTO dto = TestDataFactory.validLCDTO(20L);
-    var functional = new com.lb_calc_web.dto.FunctionalConfigurationDTO();
-    functional.setDisplay(com.lb_calc_web.domain.equipment.DisplayPurpose.INCH_19);
-    functional.setPayment(com.lb_calc_web.domain.equipment.PaymentPurpose.NONE);
-    functional.setPrinter(com.lb_calc_web.domain.equipment.PrinterPurpose.ABSENT);
+    var functional = new FunctionalConfigurationDTO();
+    functional.setDisplay(DisplayPurpose.INCH_19);
+    functional.setPayment(PaymentPurpose.NONE);
+    functional.setPrinter(PrinterPurpose.ABSENT);
     dto.setFunctionalConfiguration(functional);
 
     LC restored = LCDtoMapper.toDomain(dto, TestDataFactory.createSizeBounds());
@@ -184,7 +195,7 @@ class LCServiceTest {
   @Test
   void mapper_shouldUseDomainDefaultsWhenNestedFunctionalDtoIsEmpty() {
     LCDTO dto = TestDataFactory.validLCDTO(19L);
-    dto.setFunctionalConfiguration(new com.lb_calc_web.dto.FunctionalConfigurationDTO());
+    dto.setFunctionalConfiguration(new FunctionalConfigurationDTO());
 
     LC restored = LCDtoMapper.toDomain(dto, TestDataFactory.createSizeBounds());
 
@@ -218,15 +229,15 @@ class LCServiceTest {
 
   @Test
   void findById_shouldRejectUnknownId() {
-    when(repository.findEntityById(25L)).thenThrow(java.util.NoSuchElementException.class);
-    assertThrows(java.util.NoSuchElementException.class, () -> service.findById(25L));
+    when(repository.findEntityById(25L)).thenThrow(NoSuchElementException.class);
+    assertThrows(NoSuchElementException.class, () -> service.findById(25L));
   }
 
   @Test
   void findById_shouldRejectInvalidIdBeforeRepositoryAccess() {
-    assertThrows(java.util.NoSuchElementException.class, () -> service.findById(null));
-    assertThrows(java.util.NoSuchElementException.class, () -> service.findById(0L));
-    assertThrows(java.util.NoSuchElementException.class, () -> service.findById(-1L));
+    assertThrows(NoSuchElementException.class, () -> service.findById(null));
+    assertThrows(NoSuchElementException.class, () -> service.findById(0L));
+    assertThrows(NoSuchElementException.class, () -> service.findById(-1L));
 
     verifyNoInteractions(repository);
   }
@@ -237,7 +248,7 @@ class LCServiceTest {
     ControlConfiguration configuration = domain.getControlConfiguration();
     var functional = configuration.getFunctionalConfiguration();
     configuration.setFunctionalConfiguration(
-        new com.lb_calc_web.domain.model.FunctionalConfiguration(
+        new FunctionalConfiguration(
             DisplayPurpose.INCH_17,
             functional.getAccess(),
             functional.getPayment(),
@@ -391,7 +402,7 @@ class LCServiceTest {
 
     ControlConfiguration updated = fallback.copy();
     updated.setFunctionalConfiguration(
-        new com.lb_calc_web.domain.model.FunctionalConfiguration(
+        new FunctionalConfiguration(
             DisplayPurpose.INCH_17,
             current.getAccess(),
             current.getPayment(),
@@ -451,7 +462,7 @@ class LCServiceTest {
   private Map<Long, EquipmentEntity> equipmentEntities(List<Equipment> models) {
     return models.stream()
         .collect(
-            java.util.stream.Collectors.toMap(
+            Collectors.toMap(
                 Equipment::getId,
                 model -> equipmentRepository.findById(model.getId()).orElseThrow()));
   }
@@ -528,9 +539,9 @@ class LCServiceTest {
 
   @Test
   void deleteLC_shouldRejectInvalidIdBeforeRepositoryAccess() {
-    assertThrows(java.util.NoSuchElementException.class, () -> service.deleteLC(null));
-    assertThrows(java.util.NoSuchElementException.class, () -> service.deleteLC(0L));
-    assertThrows(java.util.NoSuchElementException.class, () -> service.deleteLC(-1L));
+    assertThrows(NoSuchElementException.class, () -> service.deleteLC(null));
+    assertThrows(NoSuchElementException.class, () -> service.deleteLC(0L));
+    assertThrows(NoSuchElementException.class, () -> service.deleteLC(-1L));
 
     verifyNoInteractions(repository);
   }

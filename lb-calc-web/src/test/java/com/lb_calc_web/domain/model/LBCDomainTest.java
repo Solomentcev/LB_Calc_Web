@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.lb_calc_web.TestDataFactory;
 import com.lb_calc_web.domain.attributes.Colors;
 import com.lb_calc_web.domain.attributes.DirectionDoorOpening;
+import com.lb_calc_web.domain.attributes.PositionControlModule;
 import com.lb_calc_web.domain.attributes.TypeLb;
 import com.lb_calc_web.domain.equipment.AccessPurpose;
 import com.lb_calc_web.domain.equipment.DisplayPurpose;
@@ -18,6 +19,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
+
+
+
 
 class LBCDomainTest {
 
@@ -213,7 +217,7 @@ class LBCDomainTest {
     assertEquals(5, lbc.getStorageCellsBelow());
     assertEquals(870, lbc.getTechnicalCellTop());
     assertEquals(
-        com.lb_calc_web.domain.attributes.PositionControlModule.CENTER,
+        PositionControlModule.CENTER,
         als.getPositionControlModule());
     assertEquals(DirectionDoorOpening.LEFT, lbc.getDirectionDoorOpening());
     assertTrue(lbc.getEquipment().isEmpty());
