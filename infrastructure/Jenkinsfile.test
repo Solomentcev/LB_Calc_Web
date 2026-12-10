@@ -284,7 +284,7 @@ pipeline {
 
                         sshCommand(
                             remote: remote,
-                            command: "mkdir -p '${env.TEST_DEPLOY_DIR}/environments/test'"
+                            command: "mkdir -p '${env.TEST_DEPLOY_DIR}/environments/test' '${env.TEST_DEPLOY_DIR}/infrastructure/config/kafka'"
                         )
                         echo '[TEST][CONFIG] Передаём защищённый env-файл и Docker Compose на TEST-сервер.'
                         sh 'umask 077; cp "$TEST_ENV_FILE" test-env.upload'
@@ -310,6 +310,11 @@ pipeline {
                             remote: remote,
                             from: 'environments/test/docker-compose.yml',
                             into: "${env.TEST_DEPLOY_DIR}/environments/test/"
+                        )
+                        sshPut(
+                            remote: remote,
+                            from: 'infrastructure/config/kafka/log4j2.yaml',
+                            into: "${env.TEST_DEPLOY_DIR}/infrastructure/config/kafka/"
                         )
                         sshCommand(
                             remote: remote,
