@@ -1,7 +1,11 @@
 services:
   mysql:
     image: mysql:8.4
-    command: ["--log-bin-trust-function-creators=1"]
+    command:
+      - --log-bin-trust-function-creators=1
+      - --log-error=/var/lib/mysql/logs/error.log
+      - --slow-query-log=OFF
+      - --slow-query-log-file=/var/lib/mysql/logs/slow-query.log
     container_name: lb-calc-dev-mysql
     restart: unless-stopped
     environment:
@@ -18,6 +22,35 @@ services:
       interval: 5s
       timeout: 5s
       retries: 20
+  mysql-logrotate:
+    image: alpine:3.21
+    container_name: lb-calc-dev-mysql-logrotate
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "-c"]
+    command: |
+      set -eu
+      apk add --no-cache logrotate
+      cat > /etc/logrotate.d/mysql <<'EOF'
+      /var/lib/mysql/logs/error.log /var/lib/mysql/logs/slow-query.log {
+          daily
+          maxsize 20M
+          rotate 14
+          compress
+          delaycompress
+          missingok
+          notifempty
+          copytruncate
+      }
+      EOF
+      while true; do
+          logrotate --state /var/lib/mysql/logs/.logrotate.status /etc/logrotate.d/mysql
+          sleep 600
+      done
+    volumes:
+      - dev_mysql_data:/var/lib/mysql
+    depends_on:
+      mysql:
+        condition: service_healthy
   kafka:
     image: apache/kafka:4.0.0
     container_name: lb-calc-dev-kafka
@@ -39,8 +72,10 @@ services:
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
       KAFKA_NUM_PARTITIONS: ${KAFKA_TOPIC_USER_EVENTS_PARTITIONS:-3}
       KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+      LOG_DIR: /var/lib/kafka/data/logs
     volumes:
       - dev_kafka_data:/var/lib/kafka/data
+      - ../../infrastructure/config/kafka:/mnt/shared/config:ro
     healthcheck:
       test: [ "CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 >/dev/null 2>&1" ]
       interval: 10s
@@ -67,11 +102,11 @@ services:
       KAFKA_BOOTSTRAP_SERVERS: "kafka:9092"
       KAFKA_TOPIC_USER_EVENTS: ${KAFKA_TOPIC_USER_EVENTS}
       LOGGING_LEVEL_COM_LB_CALC_WEB: ${LOGGING_LEVEL_COM_LB_CALC_WEB:-DEBUG}
-      LOGGING_FILE_NAME: /var/log/lb-calc-web/application.log
+      LOGGING_FILE_NAME: /var/log/lb-calc-web/logs/application.log
     ports:
       - "${WEB_PORT}:8081"
     volumes:
-      - /opt/lb-calc/logs/dev/web:/var/log/lb-calc-web
+      - dev_web:/var/log/lb-calc-web
     logging:
       driver: json-file
       options:
@@ -112,11 +147,11 @@ services:
       NOTIFICATION_MAX_ENABLED: ${NOTIFICATION_MAX_ENABLED:-false}
       NOTIFICATION_MAX_ENDPOINT: ${NOTIFICATION_MAX_ENDPOINT:-}
       NOTIFICATION_MAX_TOKEN: ${NOTIFICATION_MAX_TOKEN:-}
-      LOGGING_FILE_NAME: /var/log/notification-service/application.log
+      LOGGING_FILE_NAME: /var/log/notification-service/logs/application.log
     ports:
       - "${NOTIFICATION_PORT}:8082"
     volumes:
-      - /opt/lb-calc/logs/dev/notification:/var/log/notification-service
+      - dev_notification:/var/log/notification-service
     logging:
       driver: json-file
       options:
@@ -125,6 +160,10 @@ services:
     depends_on:
       kafka: {condition: service_healthy}
 volumes:
+  dev_web:
+    name: dev_web
+  dev_notification:
+    name: dev_notification
   dev_mysql_data:
     name: dev_mysql_data
   dev_kafka_data:

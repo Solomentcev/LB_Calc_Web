@@ -321,7 +321,7 @@ pipeline {
                                     -f environments/test/docker-compose.yml config -q
                                 APP_VERSION='${env.APP_VERSION}' IMAGE_TAG='${env.IMAGE_TAG}' \
                                     docker compose --env-file environments/test/.env \
-                                    -f environments/test/docker-compose.yml up -d --wait mysql kafka
+                                    -f environments/test/docker-compose.yml up -d --wait mysql kafka mysql-logrotate
                             """
                         )
                     }

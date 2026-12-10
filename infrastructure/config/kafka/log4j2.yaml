@@ -1,0 +1,216 @@
+# Licensed to the Apache Software Foundation (ASF) under one or more
+# contributor license agreements.  See the NOTICE file distributed with
+# this work for additional information regarding copyright ownership.
+# The ASF licenses this file to You under the Apache License, Version 2.0
+# (the "License"); you may not use this file except in compliance with
+# the License.  You may obtain a copy of the License at
+#
+#    http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# Неуказанные логгеры и логгеры с additivity=true пишут в server.log и stdout.
+Configuration:
+  Properties:
+    Property:
+      - name: "kafka.logs.dir"
+        value: "."
+      - name: "logPattern"
+        value: "[%d] %p %m (%c)%n"
+
+  Appenders:
+    Console:
+      name: STDOUT
+      PatternLayout:
+        pattern: "\${logPattern}"
+
+    RollingFile:
+      - name: KafkaAppender
+        fileName: "\${sys:kafka.logs.dir}/server.log"
+        filePattern: "\${sys:kafka.logs.dir}/server.log.%d{yyyy-MM-dd}.%i.gz"
+        PatternLayout:
+          pattern: "\${logPattern}"
+        Policies:
+          TimeBasedTriggeringPolicy:
+            modulate: true
+            interval: 1
+          SizeBasedTriggeringPolicy:
+            size: "20 MB"
+        DefaultRolloverStrategy:
+          max: 10
+          Delete:
+            basePath: "\${sys:kafka.logs.dir}"
+            maxDepth: 1
+            IfFileName:
+              glob: "*.log.*.gz"
+              IfAny:
+                IfLastModified:
+                  age: "P14D"
+                IfAccumulatedFileSize:
+                  exceeds: "256 MB"
+
+      - name: StateChangeAppender
+        fileName: "\${sys:kafka.logs.dir}/state-change.log"
+        filePattern: "\${sys:kafka.logs.dir}/state-change.log.%d{yyyy-MM-dd}.%i.gz"
+        PatternLayout:
+          pattern: "\${logPattern}"
+        Policies:
+          TimeBasedTriggeringPolicy:
+            modulate: true
+            interval: 1
+          SizeBasedTriggeringPolicy:
+            size: "20 MB"
+        DefaultRolloverStrategy:
+          max: 10
+          Delete:
+            basePath: "\${sys:kafka.logs.dir}"
+            maxDepth: 1
+            IfFileName:
+              glob: "*.log.*.gz"
+              IfAny:
+                IfLastModified:
+                  age: "P14D"
+                IfAccumulatedFileSize:
+                  exceeds: "256 MB"
+
+      - name: RequestAppender
+        fileName: "\${sys:kafka.logs.dir}/kafka-request.log"
+        filePattern: "\${sys:kafka.logs.dir}/kafka-request.log.%d{yyyy-MM-dd}.%i.gz"
+        PatternLayout:
+          pattern: "\${logPattern}"
+        Policies:
+          TimeBasedTriggeringPolicy:
+            modulate: true
+            interval: 1
+          SizeBasedTriggeringPolicy:
+            size: "20 MB"
+        DefaultRolloverStrategy:
+          max: 10
+          Delete:
+            basePath: "\${sys:kafka.logs.dir}"
+            maxDepth: 1
+            IfFileName:
+              glob: "*.log.*.gz"
+              IfAny:
+                IfLastModified:
+                  age: "P14D"
+                IfAccumulatedFileSize:
+                  exceeds: "256 MB"
+
+      - name: CleanerAppender
+        fileName: "\${sys:kafka.logs.dir}/log-cleaner.log"
+        filePattern: "\${sys:kafka.logs.dir}/log-cleaner.log.%d{yyyy-MM-dd}.%i.gz"
+        PatternLayout:
+          pattern: "\${logPattern}"
+        Policies:
+          TimeBasedTriggeringPolicy:
+            modulate: true
+            interval: 1
+          SizeBasedTriggeringPolicy:
+            size: "20 MB"
+        DefaultRolloverStrategy:
+          max: 10
+          Delete:
+            basePath: "\${sys:kafka.logs.dir}"
+            maxDepth: 1
+            IfFileName:
+              glob: "*.log.*.gz"
+              IfAny:
+                IfLastModified:
+                  age: "P14D"
+                IfAccumulatedFileSize:
+                  exceeds: "256 MB"
+
+      - name: ControllerAppender
+        fileName: "\${sys:kafka.logs.dir}/controller.log"
+        filePattern: "\${sys:kafka.logs.dir}/controller.log.%d{yyyy-MM-dd}.%i.gz"
+        PatternLayout:
+          pattern: "\${logPattern}"
+        Policies:
+          TimeBasedTriggeringPolicy:
+            modulate: true
+            interval: 1
+          SizeBasedTriggeringPolicy:
+            size: "20 MB"
+        DefaultRolloverStrategy:
+          max: 10
+          Delete:
+            basePath: "\${sys:kafka.logs.dir}"
+            maxDepth: 1
+            IfFileName:
+              glob: "*.log.*.gz"
+              IfAny:
+                IfLastModified:
+                  age: "P14D"
+                IfAccumulatedFileSize:
+                  exceeds: "256 MB"
+
+      - name: AuthorizerAppender
+        fileName: "\${sys:kafka.logs.dir}/kafka-authorizer.log"
+        filePattern: "\${sys:kafka.logs.dir}/kafka-authorizer.log.%d{yyyy-MM-dd}.%i.gz"
+        PatternLayout:
+          pattern: "\${logPattern}"
+        Policies:
+          TimeBasedTriggeringPolicy:
+            modulate: true
+            interval: 1
+          SizeBasedTriggeringPolicy:
+            size: "20 MB"
+        DefaultRolloverStrategy:
+          max: 10
+          Delete:
+            basePath: "\${sys:kafka.logs.dir}"
+            maxDepth: 1
+            IfFileName:
+              glob: "*.log.*.gz"
+              IfAny:
+                IfLastModified:
+                  age: "P14D"
+                IfAccumulatedFileSize:
+                  exceeds: "256 MB"
+
+  Loggers:
+    Root:
+      level: INFO
+      AppenderRef:
+        - ref: STDOUT
+        - ref: KafkaAppender
+    Logger:
+      - name: kafka
+        level: INFO
+      - name: org.apache.kafka
+        level: INFO
+      - name: kafka.request.logger
+        level: WARN
+        additivity: false
+        AppenderRef:
+          ref: RequestAppender
+      - name: kafka.network.RequestChannel$
+        level: WARN
+        additivity: false
+        AppenderRef:
+          ref: RequestAppender
+      - name: org.apache.kafka.controller
+        level: INFO
+        additivity: false
+        AppenderRef:
+          ref: ControllerAppender
+      - name: kafka.log.LogCleaner
+        level: INFO
+        additivity: false
+        AppenderRef:
+          ref: CleanerAppender
+      - name: state.change.logger
+        level: INFO
+        additivity: false
+        AppenderRef:
+          ref: StateChangeAppender
+      - name: kafka.authorizer.logger
+        level: INFO
+        additivity: false
+        AppenderRef:
+          ref: AuthorizerAppender
