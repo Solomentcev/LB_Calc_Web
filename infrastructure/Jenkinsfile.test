@@ -284,7 +284,7 @@ pipeline {
 
                         sshCommand(
                             remote: remote,
-                            command: "mkdir -p '${env.TEST_DEPLOY_DIR}/environments/test' '${env.TEST_DEPLOY_DIR}/infrastructure/config/kafka'"
+                            command: "mkdir -p '${env.TEST_DEPLOY_DIR}/environments/test' '${env.TEST_DEPLOY_DIR}/infrastructure/config/kafka' '${env.TEST_DEPLOY_DIR}/infrastructure/config/mysql' '${env.TEST_DEPLOY_DIR}/infrastructure/docker/mysql-logrotate'"
                         )
                         echo '[TEST][CONFIG] Передаём защищённый env-файл и Docker Compose на TEST-сервер.'
                         sh 'umask 077; cp "$TEST_ENV_FILE" test-env.upload'
@@ -316,6 +316,16 @@ pipeline {
                             from: 'infrastructure/config/kafka/log4j2.yaml',
                             into: "${env.TEST_DEPLOY_DIR}/infrastructure/config/kafka/"
                         )
+                        sshPut(
+                            remote: remote,
+                            from: 'infrastructure/config/mysql/logrotate.conf',
+                            into: "${env.TEST_DEPLOY_DIR}/infrastructure/config/mysql/"
+                        )
+                        sshPut(
+                            remote: remote,
+                            from: 'infrastructure/docker/mysql-logrotate/Dockerfile',
+                            into: "${env.TEST_DEPLOY_DIR}/infrastructure/docker/mysql-logrotate/"
+                        )
                         sshCommand(
                             remote: remote,
                             command: """
@@ -326,7 +336,7 @@ pipeline {
                                     -f environments/test/docker-compose.yml config -q
                                 APP_VERSION='${env.APP_VERSION}' IMAGE_TAG='${env.IMAGE_TAG}' \
                                     docker compose --env-file environments/test/.env \
-                                    -f environments/test/docker-compose.yml up -d --wait mysql kafka mysql-logrotate
+                                    -f environments/test/docker-compose.yml up -d --build --wait mysql kafka mysql-logrotate
                             """
                         )
                     }

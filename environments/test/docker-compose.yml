@@ -23,29 +23,12 @@ services:
       timeout: 5s
       retries: 20
   mysql-logrotate:
-    image: alpine:3.21
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/mysql-logrotate/Dockerfile
+    image: mysql-logrotate:${IMAGE_TAG:-local}
     container_name: lb-calc-test-mysql-logrotate
     restart: unless-stopped
-    entrypoint: ["/bin/sh", "-c"]
-    command: |
-      set -eu
-      apk add --no-cache logrotate
-      cat > /etc/logrotate.d/mysql <<'EOF'
-      /var/lib/mysql/logs/error.log /var/lib/mysql/logs/slow-query.log {
-          daily
-          maxsize 20M
-          rotate 14
-          compress
-          delaycompress
-          missingok
-          notifempty
-          copytruncate
-      }
-      EOF
-      while true; do
-          logrotate --state /var/lib/mysql/logs/.logrotate.status /etc/logrotate.d/mysql
-          sleep 600
-      done
     volumes:
       - test_mysql_data:/var/lib/mysql
     depends_on:
