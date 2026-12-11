@@ -853,11 +853,11 @@ public class ProjectService {
           "Перед сохранением проекта все конфигурации ALS должны быть сохранены");
     }
     Map<ALS, ALSEntity> alsEntities = resolveALSEntities(savedALS);
-    EmployeeEntity createdBy = employeeRepository.findEntityById(domain.getCreatedBy().getId());
+    EmployeeEntity createdBy = employeeRepository.getReferenceById(domain.getCreatedBy().getId());
     EmployeeEntity updatedBy =
         Objects.equals(domain.getCreatedBy().getId(), domain.getUpdatedBy().getId())
             ? createdBy
-            : employeeRepository.findEntityById(domain.getUpdatedBy().getId());
+            : employeeRepository.getReferenceById(domain.getUpdatedBy().getId());
     ProjectEntity entity;
 
     if (existing == null) {
