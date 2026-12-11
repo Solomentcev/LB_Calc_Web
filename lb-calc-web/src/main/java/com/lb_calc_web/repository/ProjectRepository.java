@@ -4,11 +4,11 @@ import com.lb_calc_web.entity.ProjectEntity;
 import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
-import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 /** Репозиторий для работы с проектами. */
@@ -21,18 +21,8 @@ public interface ProjectRepository
   @EntityGraph(attributePaths = {"createdBy", "updatedBy"})
   Page<ProjectEntity> findAll(Specification<ProjectEntity> specification, Pageable pageable);
 
-  /**
-   * Возвращает проекты вместе с сотрудниками, создавшими и изменившими проект.
-   *
-   * @return список проектов
-   */
-  @Query(
-      """
-      SELECT DISTINCT p
-      FROM ProjectEntity p
-      LEFT JOIN FETCH p.createdBy
-      LEFT JOIN FETCH p.updatedBy
-      ORDER BY p.updatedAt DESC, p.id DESC
-      """)
-  List<ProjectEntity> findAllWithUsers();
+  /** Загружает сотрудников проекта при получении полного списка. */
+  @Override
+  @EntityGraph(attributePaths = {"createdBy", "updatedBy"})
+  List<ProjectEntity> findAll(Sort sort);
 }
