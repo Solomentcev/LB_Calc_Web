@@ -64,7 +64,6 @@ class LBCServiceTest {
     equipmentRepository = mock(EquipmentRepository.class);
     equipmentService = mock(EquipmentService.class);
     when(equipmentService.findAll()).thenReturn(List.of());
-    when(
     service =
         new LBCService(
             repository,
