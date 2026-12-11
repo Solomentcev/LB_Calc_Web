@@ -539,11 +539,11 @@ class LCServiceTest {
 
   @Test
   void deleteLC_whenUsedInALS_shouldNotLoadEntity() {
-    when(repository.existsByLc_Id(31L)).thenReturn(true);
+    when(repository.existsInAls(31L)).thenReturn(true);
 
     assertThrows(IllegalStateException.class, () -> service.deleteLC(31L));
 
-    verify(repository).existsByLc_Id(31L);
+    verify(repository).existsInAls(31L);
     verify(repository, never()).findById(31L);
     verify(repository, never()).delete(any(LCEntity.class));
   }

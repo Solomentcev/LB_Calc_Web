@@ -420,11 +420,11 @@ class LBCServiceTest {
 
   @Test
   void deleteLBC_whenUsedInALS_shouldNotLoadEntity() {
-    when(repository.existsByLbc_Id(31L)).thenReturn(true);
+    when(repository.existsInAls(31L)).thenReturn(true);
 
     assertThrows(IllegalStateException.class, () -> service.deleteLBC(31L));
 
-    verify(repository).existsByLbc_Id(31L);
+    verify(repository).existsInAls(31L);
     verify(repository, never()).findById(31L);
     verify(repository, never()).delete(any(LBCEntity.class));
   }

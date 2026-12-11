@@ -71,5 +71,6 @@ public interface LBCRepository
       @Param("printerPurpose") PrinterPurpose printerPurpose);
 
   /** Проверяет, используется ли LBC хотя бы в одной конфигурации ALS. */
-  boolean existsByLbc_Id(Long id);
+  @Query(value = "select exists (select 1 from als_module where lbc_id = :id)", nativeQuery = true)
+  boolean existsInAls(@Param("id") Long id);
 }
