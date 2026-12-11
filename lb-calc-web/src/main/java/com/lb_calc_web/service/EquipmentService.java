@@ -93,9 +93,13 @@ public class EquipmentService {
       throw new NoSuchElementException("Модель оборудования с id=" + id + " не найдена");
     }
 
-    return EquipmentEntityMapper.toDomain(equipmentRepository.findById(id)
-        .orElseThrow(
-            () -> new NoSuchElementException("Модель оборудования с id=" + id + " не найдена")));
+    return EquipmentEntityMapper.toDomain(
+        equipmentRepository
+            .findById(id)
+            .orElseThrow(
+                () ->
+                    new NoSuchElementException(
+                        "Модель оборудования с id=" + id + " не найдена")));
   }
 
   /** Сохраняет модель оборудования после проверки её параметров. */
@@ -161,9 +165,13 @@ public class EquipmentService {
     if (id == null || id <= 0) {
       throw new NoSuchElementException("Модель оборудования с id=" + id + " не найдена");
     }
-    EquipmentEntity entity = equipmentRepository.findById(id)
-        .orElseThrow(
-            () -> new NoSuchElementException("Модель оборудования с id=" + id + " не найдена"));
+    EquipmentEntity entity =
+        equipmentRepository
+            .findById(id)
+            .orElseThrow(
+                () ->
+                    new NoSuchElementException(
+                        "Модель оборудования с id=" + id + " не найдена"));
     if (equipmentRepository.countModuleReferencesByEquipmentId(id) > 0) {
       throw new IllegalStateException(
           "Нельзя удалить модель оборудования: она установлена в одном или нескольких модулях");
