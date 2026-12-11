@@ -50,6 +50,6 @@ public interface LBRepository
       @Param("colorDoor") Colors colorDoor);
 
   /** Проверяет, используется ли LB хотя бы в одной конфигурации ALS. */
-  @Query(value = "select exists (select 1 from als_module where lb_id = :id)", nativeQuery = true)
+  @Query(value = "select case when count(module) > 0 then true else false end from ALSModuleEntity module where module.lb.id = :id", nativeQuery = true)
   boolean existsInAls(@Param("id") Long id);
 }
