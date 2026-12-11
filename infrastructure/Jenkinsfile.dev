@@ -115,7 +115,7 @@ pipeline {
                         APP_VERSION="$APP_VERSION" IMAGE_TAG="$IMAGE_TAG" \
                             docker compose --env-file "$DEV_ENV_FILE" -f "$DEV_COMPOSE" config -q
                         APP_VERSION="$APP_VERSION" IMAGE_TAG="$IMAGE_TAG" \
-                            docker compose --env-file "$DEV_ENV_FILE" -f "$DEV_COMPOSE" up -d --build --wait mysql kafka mysql-logrotate
+                            docker compose --env-file "$DEV_ENV_FILE" -f "$DEV_COMPOSE" up -d --build --wait mysql kafka
                     '''
                 }
             }
