@@ -319,7 +319,7 @@ public class LCService {
     if (id == null || id <= 0) {
       throw new NoSuchElementException("LC с id=" + id + " не найден");
     }
-    if (lcRepository.existsInALS(id)) {
+    if (lcRepository.existsByLc_Id(id)) {
       throw new IllegalStateException(
           "Нельзя удалить LC с id=" + id + ": модуль используется в конфигурациях ALS");
     }
