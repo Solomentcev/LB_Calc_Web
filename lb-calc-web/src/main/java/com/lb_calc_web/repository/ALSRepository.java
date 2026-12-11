@@ -7,7 +7,6 @@ import com.lb_calc_web.domain.equipment.PrinterPurpose;
 import com.lb_calc_web.entity.ALSEntity;
 import jakarta.persistence.LockModeType;
 import java.util.List;
-import java.util.NoSuchElementException;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
@@ -20,14 +19,6 @@ import org.springframework.data.repository.query.Param;
 public interface ALSRepository
     extends JpaRepository<ALSEntity, Long>, JpaSpecificationExecutor<ALSEntity> {
 
-  /** Находит сохранённую конфигурацию ALS или сообщает, что она не найдена. */
-  default ALSEntity findEntityById(Long id) {
-    if (id == null || id <= 0) {
-      throw new NoSuchElementException("АКХ с id=" + id + " не найдена");
-    }
-    return findById(id)
-        .orElseThrow(() -> new NoSuchElementException("АКХ с id=" + id + " не найдена"));
-  }
 
   /**
    * Находит ALS-кандидаты с совпадающими базовыми габаритами и цветами под блокирующей блокировкой.
