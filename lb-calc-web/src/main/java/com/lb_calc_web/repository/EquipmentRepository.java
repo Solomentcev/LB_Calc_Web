@@ -2,7 +2,6 @@ package com.lb_calc_web.repository;
 
 import com.lb_calc_web.domain.equipment.EquipmentFunctionalType;
 import com.lb_calc_web.entity.EquipmentEntity;
-import java.util.NoSuchElementException;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
@@ -13,15 +12,6 @@ import org.springframework.data.repository.query.Param;
 public interface EquipmentRepository
     extends JpaRepository<EquipmentEntity, Long>, JpaSpecificationExecutor<EquipmentEntity> {
 
-  /** Находит сохранённую сущность оборудования или сообщает, что модель не найдена. */
-  default EquipmentEntity findEntityById(Long id) {
-    if (id == null || id <= 0) {
-      throw new NoSuchElementException("Модель оборудования с id=" + id + " не найдена");
-    }
-    return findById(id)
-        .orElseThrow(
-            () -> new NoSuchElementException("Модель оборудования с id=" + id + " не найдена"));
-  }
 
   /** Проверяет наличие модели по умолчанию для функционального типа и назначения. */
   boolean existsByFunctionalTypeAndPurposeAndDefaultModelTrue(
