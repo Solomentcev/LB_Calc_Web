@@ -288,7 +288,7 @@ class ALSServiceTest {
   void deleteALS_shouldRejectConfigurationUsedByProject() {
     ALSEntity entity = mock(ALSEntity.class);
     when(alsRepository.findById(15L)).thenReturn(Optional.of(entity));
-    when(projectALSRepository.existsByAls_Id(15L)).thenReturn(true);
+    when(projectALSRepository.existsByAlsId(15L)).thenReturn(true);
 
     IllegalStateException exception =
         assertThrows(IllegalStateException.class, () -> service.deleteALS(15L));

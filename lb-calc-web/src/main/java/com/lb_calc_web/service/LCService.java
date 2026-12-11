@@ -13,6 +13,7 @@ import com.lb_calc_web.mapper.entity.EquipmentEntityMapper;
 import com.lb_calc_web.mapper.entity.LCEntityMapper;
 import com.lb_calc_web.repository.EquipmentRepository;
 import com.lb_calc_web.repository.LCRepository;
+import com.lb_calc_web.repository.ALSModuleRepository;
 import com.lb_calc_web.repository.specification.CatalogSpecifications;
 import com.lb_calc_web.service.validation.ValidationResult;
 import com.lb_calc_web.service.validation.ValidationSizeException;
@@ -44,6 +45,7 @@ public class LCService {
 
   private final FindOrCreateLockService findOrCreateLockService;
   private final LCRepository lcRepository;
+  private final ALSModuleRepository alsModuleRepository;
   private final SizeValidator sizeValidator;
   private final SizeBounds sizeBounds;
   private final EquipmentService equipmentService;
@@ -60,12 +62,14 @@ public class LCService {
    */
   public LCService(
       LCRepository lcRepository,
+      ALSModuleRepository alsModuleRepository,
       FindOrCreateLockService findOrCreateLockService,
       SizeValidator sizeValidator,
       SizeBounds sizeBounds,
       EquipmentService equipmentService,
       EquipmentRepository equipmentRepository) {
     this.lcRepository = Objects.requireNonNull(lcRepository);
+    this.alsModuleRepository = Objects.requireNonNull(alsModuleRepository);
     this.findOrCreateLockService = Objects.requireNonNull(findOrCreateLockService);
     this.sizeValidator = Objects.requireNonNull(sizeValidator);
     this.sizeBounds = Objects.requireNonNull(sizeBounds);
@@ -337,7 +341,7 @@ public class LCService {
     if (id == null || id <= 0) {
       throw new NoSuchElementException("LC с id=" + id + " не найден");
     }
-    if (lcRepository.existsInAls(id)) {
+    if (alsModuleRepository.existsByLcId(id)) {
       throw new IllegalStateException(
           "Нельзя удалить LC с id=" + id + ": модуль используется в конфигурациях ALS");
     }

@@ -48,16 +48,4 @@ public interface LBRepository
       @Param("countCells") int countCells,
       @Param("colorBody") Colors colorBody,
       @Param("colorDoor") Colors colorDoor);
-
-  /** Проверяет, используется ли модуль хотя бы в одной конфигурации ALS. */
-  @Query(
-      value = """
-          select exists (
-              select 1
-              from als_module
-              where lb_id = :id
-          )
-          """,
-      nativeQuery = true)
-  boolean existsInAls(@Param("id") Long id);
 }

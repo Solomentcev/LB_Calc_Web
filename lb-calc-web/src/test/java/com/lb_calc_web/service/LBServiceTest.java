@@ -23,6 +23,7 @@ import com.lb_calc_web.dto.LBDTO;
 import com.lb_calc_web.entity.LBEntity;
 import com.lb_calc_web.mapper.entity.LBEntityMapper;
 import com.lb_calc_web.repository.LBRepository;
+import com.lb_calc_web.repository.ALSModuleRepository;
 import com.lb_calc_web.service.validation.ValidationSizeException;
 import java.util.List;
 import java.util.Map;
@@ -38,15 +39,18 @@ class LBServiceTest {
 
   private FindOrCreateLockService findOrCreateLockService;
   private LBRepository lbRepository;
+  private ALSModuleRepository lbModuleRepository;
   private LBService lbService;
 
   @BeforeEach
   void setUp() {
     lbRepository = mock(LBRepository.class);
+    lbModuleRepository = mock(ALSModuleRepository.class);
     findOrCreateLockService = mock(FindOrCreateLockService.class);
     lbService =
         new LBService(
             lbRepository,
+            lbModuleRepository,
             findOrCreateLockService,
             TestDataFactory.createSizeValidator(),
             TestDataFactory.createSizeBounds(
@@ -216,7 +220,7 @@ class LBServiceTest {
 
   @Test
   void deleteLB_whenUsedInALS_shouldNotLoadEntity() {
-    when(lbRepository.existsInAls(31L)).thenReturn(true);
+    when(lbModuleRepository.existsByLbId(31L)).thenReturn(true);
 
     assertThrows(IllegalStateException.class, () -> lbService.deleteLB(31L));
 

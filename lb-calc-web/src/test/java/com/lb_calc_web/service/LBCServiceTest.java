@@ -35,6 +35,7 @@ import com.lb_calc_web.mapper.entity.EquipmentEntityMapper;
 import com.lb_calc_web.mapper.entity.LBCEntityMapper;
 import com.lb_calc_web.repository.EquipmentRepository;
 import com.lb_calc_web.repository.LBCRepository;
+import com.lb_calc_web.repository.ALSModuleRepository;
 import com.lb_calc_web.service.validation.ValidationSizeException;
 import java.lang.reflect.Field;
 import java.util.List;
@@ -53,6 +54,7 @@ class LBCServiceTest {
 
   private FindOrCreateLockService lockService;
   private LBCRepository repository;
+  private ALSModuleRepository moduleRepository;
   private EquipmentRepository equipmentRepository;
   private EquipmentService equipmentService;
   private LBCService service;
@@ -61,12 +63,14 @@ class LBCServiceTest {
   void setUp() {
     lockService = mock(FindOrCreateLockService.class);
     repository = mock(LBCRepository.class);
+    moduleRepository = mock(ALSModuleRepository.class);
     equipmentRepository = mock(EquipmentRepository.class);
     equipmentService = mock(EquipmentService.class);
     when(equipmentService.findAll()).thenReturn(List.of());
     service =
         new LBCService(
             repository,
+            moduleRepository,
             lockService,
             TestDataFactory.createSizeValidator(),
             TestDataFactory.createSizeBounds(Map.of("lb.type.default", "TYPE2")),
@@ -420,7 +424,7 @@ class LBCServiceTest {
 
   @Test
   void deleteLBC_whenUsedInALS_shouldNotLoadEntity() {
-    when(repository.existsInAls(31L)).thenReturn(true);
+    when(moduleRepository.existsByLbcId(31L)).thenReturn(true);
 
     assertThrows(IllegalStateException.class, () -> service.deleteLBC(31L));
 

@@ -14,6 +14,7 @@ import com.lb_calc_web.mapper.entity.EquipmentEntityMapper;
 import com.lb_calc_web.mapper.entity.LBCEntityMapper;
 import com.lb_calc_web.repository.EquipmentRepository;
 import com.lb_calc_web.repository.LBCRepository;
+import com.lb_calc_web.repository.ALSModuleRepository;
 import com.lb_calc_web.repository.specification.CatalogSpecifications;
 import com.lb_calc_web.service.validation.ValidationResult;
 import com.lb_calc_web.service.validation.ValidationSizeException;
@@ -45,6 +46,7 @@ public class LBCService {
 
   private final FindOrCreateLockService findOrCreateLockService;
   private final LBCRepository lbcRepository;
+  private final ALSModuleRepository alsModuleRepository;
   private final SizeValidator sizeValidator;
   private final SizeBounds sizeBounds;
   private final EquipmentService equipmentService;
@@ -61,12 +63,14 @@ public class LBCService {
    */
   public LBCService(
       LBCRepository lbcRepository,
+      ALSModuleRepository alsModuleRepository,
       FindOrCreateLockService findOrCreateLockService,
       SizeValidator sizeValidator,
       SizeBounds sizeBounds,
       EquipmentService equipmentService,
       EquipmentRepository equipmentRepository) {
     this.lbcRepository = Objects.requireNonNull(lbcRepository);
+    this.alsModuleRepository = Objects.requireNonNull(alsModuleRepository);
     this.findOrCreateLockService = Objects.requireNonNull(findOrCreateLockService);
     this.sizeValidator = Objects.requireNonNull(sizeValidator);
     this.sizeBounds = Objects.requireNonNull(sizeBounds);
@@ -358,7 +362,7 @@ public class LBCService {
     if (id == null || id <= 0) {
       throw new NoSuchElementException("LBC с id=" + id + " не найден");
     }
-    if (lbcRepository.existsInAls(id)) {
+    if (alsModuleRepository.existsByLbcId(id)) {
       throw new IllegalStateException(
           "Нельзя удалить LBC с id=" + id + ": модуль используется в конфигурациях ALS");
     }

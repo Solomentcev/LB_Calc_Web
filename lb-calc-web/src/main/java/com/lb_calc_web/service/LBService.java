@@ -7,6 +7,7 @@ import com.lb_calc_web.domain.model.LB;
 import com.lb_calc_web.entity.LBEntity;
 import com.lb_calc_web.mapper.entity.LBEntityMapper;
 import com.lb_calc_web.repository.LBRepository;
+import com.lb_calc_web.repository.ALSModuleRepository;
 import com.lb_calc_web.repository.specification.CatalogSpecifications;
 import com.lb_calc_web.service.validation.ValidationResult;
 import com.lb_calc_web.service.validation.ValidationSizeException;
@@ -36,6 +37,7 @@ public class LBService {
 
   private final FindOrCreateLockService findOrCreateLockService;
   private final LBRepository lbRepository;
+  private final ALSModuleRepository alsModuleRepository;
   private final SizeValidator sizeValidator;
   private final SizeBounds sizeBounds;
 
@@ -48,10 +50,12 @@ public class LBService {
    */
   public LBService(
       LBRepository lbRepository,
+      ALSModuleRepository alsModuleRepository,
       FindOrCreateLockService findOrCreateLockService,
       SizeValidator sizeValidator,
       SizeBounds sizeBounds) {
     this.lbRepository = Objects.requireNonNull(lbRepository);
+    this.alsModuleRepository = Objects.requireNonNull(alsModuleRepository);
     this.findOrCreateLockService = Objects.requireNonNull(findOrCreateLockService);
     this.sizeValidator = Objects.requireNonNull(sizeValidator);
     this.sizeBounds = Objects.requireNonNull(sizeBounds);
@@ -241,7 +245,7 @@ public class LBService {
     if (id == null || id <= 0) {
       throw new NoSuchElementException("LB с id=" + id + " не найден");
     }
-    if (lbRepository.existsInAls(id)) {
+    if (alsModuleRepository.existsByLbId(id)) {
       throw new IllegalStateException(
           "Нельзя удалить LB с id=" + id + ": модуль используется в конфигурациях ALS");
     }
