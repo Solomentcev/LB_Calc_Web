@@ -56,11 +56,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 
 
-
-
-
-
-
 class LCServiceTest {
 
   private FindOrCreateLockService lockService;
@@ -76,7 +71,6 @@ class LCServiceTest {
     equipmentRepository = mock(EquipmentRepository.class);
     equipmentService = mock(EquipmentService.class);
     when(equipmentService.findAll()).thenReturn(List.of());
-    when(
     service =
         new LCService(
             repository,
@@ -485,7 +479,6 @@ class LCServiceTest {
     LCEntity existing = spy(LCEntityMapper.toEntity(domain, equipmentEntities(equipment)));
     doReturn(55L).when(existing).getId();
     when(repository.findById(55L)).thenReturn(Optional.of(existing));
-    when(;
     when(repository.findCandidates(
             anyInt(),
             anyInt(),
