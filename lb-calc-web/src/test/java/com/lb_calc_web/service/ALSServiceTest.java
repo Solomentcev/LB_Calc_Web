@@ -54,6 +54,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
+import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -213,14 +214,14 @@ class ALSServiceTest {
   void deleteLBAndSaveALS_shouldLoadAggregateOnlyOnce() {
     ALSEntity entity = spy(toEntity(TestDataFactory.validALS(15L)));
     doReturn(15L).when(entity).getId();
-    when(alsRepository.findEntityById(15L)).thenReturn(entity);
+    when(alsRepository.findById(15L)).thenReturn(Optional.of(entity));
 
     assertThrows(
         NoSuchElementException.class,
         () -> service.deleteLBAndSaveALS(15L, Long.MAX_VALUE));
 
     verify(lockService, times(1)).acquire();
-    verify(alsRepository, times(1)).findEntityById(15L);
+    verify(alsRepository, times(1)).findById(15L);
     verify(alsRepository, never()).save(any(ALSEntity.class));
   }
 
@@ -235,7 +236,7 @@ class ALSServiceTest {
 
     ALSEntity existing = spy(toEntity(original));
     doReturn(15L).when(existing).getId();
-    when(alsRepository.findEntityById(15L)).thenReturn(existing);
+    when(alsRepository.findById(15L)).thenReturn(Optional.of(existing));
 
     ALS expected = service.replaceWithNewLC(original.copy());
     ALSEntity duplicate = spy(toEntity(expected));
@@ -261,7 +262,7 @@ class ALSServiceTest {
 
     assertEquals(77L, result.getId());
     verify(lockService, times(1)).acquire();
-    verify(alsRepository, times(1)).findEntityById(15L);
+    verify(alsRepository, times(1)).findById(15L);
     verify(alsRepository, never()).save(any(ALSEntity.class));
   }
 
@@ -286,7 +287,7 @@ class ALSServiceTest {
   @Test
   void deleteALS_shouldRejectConfigurationUsedByProject() {
     ALSEntity entity = mock(ALSEntity.class);
-    when(alsRepository.findEntityById(15L)).thenReturn(entity);
+    when(alsRepository.findById(15L)).thenReturn(Optional.of(entity));
     when(projectALSRepository.existsByAls_Id(15L)).thenReturn(true);
 
     IllegalStateException exception =
@@ -300,7 +301,7 @@ class ALSServiceTest {
   void findById_shouldRestoreDomainFromEntity() {
     ALSEntity entity = spy(toEntity(TestDataFactory.validALS(15L)));
     doReturn(15L).when(entity).getId();
-    when(alsRepository.findEntityById(15L)).thenReturn(entity);
+    when(alsRepository.findById(15L)).thenReturn(Optional.of(entity));
 
     ALS result = service.findById(15L);
 
@@ -355,7 +356,7 @@ class ALSServiceTest {
             .map(ALSModuleEntity::getModule)
             .toList();
 
-    when(alsRepository.findEntityById(77L)).thenReturn(existing);
+    when(alsRepository.findById(77L)).thenReturn(Optional.of(existing));
     when(alsRepository.findCandidates(
             anyInt(),
             anyInt(),
@@ -408,9 +409,9 @@ class ALSServiceTest {
     assertEquals(domain, saved);
     assertEquals(77L, saved.getId());
     verify(alsRepository).save(same(existing));
-    verify(alsRepository).findEntityById(77L);
-    verify(lbRepository, never()).findEntityById(anyLong());
-    verify(lcRepository, never()).findEntityById(anyLong());
+    verify(alsRepository).findById(77L);
+    verify(lbRepository, never()).findById(anyLong());
+    verify(lcRepository, never()).findById(anyLong());
     verify(alsRepository, never()).flush();
     verify(lockService, times(1)).acquire();
   }
@@ -506,7 +507,7 @@ class ALSServiceTest {
               module.getModule().setName("Сохранённое название модуля");
               module.getModule().setDescription("Сохранённое описание модуля");
             });
-    when(alsRepository.findEntityById(15L)).thenReturn(entity);
+    when(alsRepository.findById(15L)).thenReturn(Optional.of(entity));
 
     ALS existing = service.findById(15L);
     var dto = ALSDtoMapper.toDto(existing);
@@ -572,7 +573,7 @@ class ALSServiceTest {
               module.getModule().setName("Сохранённое название модуля");
               module.getModule().setDescription("Сохранённое описание модуля");
             });
-    when(alsRepository.findEntityById(16L)).thenReturn(entity);
+    when(alsRepository.findById(16L)).thenReturn(Optional.of(entity));
 
     ALS existing = service.findById(16L);
     var dto = ALSDtoMapper.toDto(existing);
@@ -609,7 +610,7 @@ class ALSServiceTest {
     assertThrows(IllegalStateException.class, () -> service.deleteALS(31L));
 
     verify(projectALSRepository).existsByAls_Id(31L);
-    verify(alsRepository, never()).findEntityById(31L);
+    verify(alsRepository, never()).findById(31L);
     verify(alsRepository, never()).delete(any(ALSEntity.class));
   }
 }
