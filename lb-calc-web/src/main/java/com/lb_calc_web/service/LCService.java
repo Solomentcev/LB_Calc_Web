@@ -325,9 +325,11 @@ public class LCService {
       throw new IllegalStateException(
           "Нельзя удалить LC с id=" + id + ": модуль используется в конфигурациях ALS");
     }
-    LCEntity entity = lcRepository.findById(id)
-        .orElseThrow(
-            () -> new NoSuchElementException("LC с id=" + id + " не найден"));
+    LCEntity entity =
+        lcRepository
+            .findById(id)
+            .orElseThrow(
+                () -> new NoSuchElementException("LC с id=" + id + " не найден"));
     lcRepository.delete(entity);
     logger.info("LC удалён: id={}", id);
   }
