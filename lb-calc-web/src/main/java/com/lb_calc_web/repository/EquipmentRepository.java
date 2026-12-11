@@ -12,7 +12,6 @@ import org.springframework.data.repository.query.Param;
 public interface EquipmentRepository
     extends JpaRepository<EquipmentEntity, Long>, JpaSpecificationExecutor<EquipmentEntity> {
 
-
   /** Проверяет наличие модели по умолчанию для функционального типа и назначения. */
   boolean existsByFunctionalTypeAndPurposeAndDefaultModelTrue(
       EquipmentFunctionalType functionalType, String purpose);
