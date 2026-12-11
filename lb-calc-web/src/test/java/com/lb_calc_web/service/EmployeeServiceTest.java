@@ -18,6 +18,7 @@ import com.lb_calc_web.domain.model.Employee;
 import com.lb_calc_web.entity.EmployeeEntity;
 import com.lb_calc_web.repository.EmployeeRepository;
 import java.time.LocalDate;
+import java.util.Optional;
 import java.util.NoSuchElementException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -113,7 +114,7 @@ class EmployeeServiceTest {
     employee.setEmail("ivan@example.com");
     employee.setRole(Role.ROLE_MANAGER);
     employee.setRegistrationDate(LocalDate.of(2026, 1, 1));
-    when(employeeRepository.findEntityById(15L)).thenReturn(employee);
+    when(employeeRepository.findById(15L)).thenReturn(Optional.of(employee));
     when(employeeRepository.save(employee)).thenReturn(employee);
 
     Employee result = employeeService.changePassword(15L, "new-encoded-password");
@@ -135,7 +136,7 @@ class EmployeeServiceTest {
     existing.setRole(Role.ROLE_MANAGER);
     existing.setActive(false);
 
-    when(employeeRepository.findEntityById(15L)).thenReturn(existing);
+    when(employeeRepository.findById(15L)).thenReturn(Optional.of(existing));
     when(employeeRepository.existsByEmail("new@example.com")).thenReturn(false);
     when(employeeRepository.save(existing)).thenReturn(existing);
 
@@ -153,13 +154,13 @@ class EmployeeServiceTest {
     assertEquals(registrationDate, updated.getRegistrationDate());
     assertFalse(updated.isActive());
     assertEquals(Role.ROLE_ADMIN, updated.getRole());
-    verify(employeeRepository, times(1)).findEntityById(15L);
+    verify(employeeRepository, times(1)).findById(15L);
     verify(employeeRepository).save(existing);
   }
 
   @Test
   void deactivateById_shouldDeactivateWithoutDeletingEmployee() {
-    when(employeeRepository.findEntityById(15L)).thenReturn(employee);
+    when(employeeRepository.findById(15L)).thenReturn(Optional.of(employee));
     when(employeeRepository.save(employee)).thenReturn(employee);
 
     employeeService.deactivateById(15L);
@@ -172,7 +173,7 @@ class EmployeeServiceTest {
   @Test
   void deactivateById_shouldBeIdempotent() {
     employee.setActive(false);
-    when(employeeRepository.findEntityById(15L)).thenReturn(employee);
+    when(employeeRepository.findById(15L)).thenReturn(Optional.of(employee));
 
     employeeService.deactivateById(15L);
 
@@ -184,7 +185,7 @@ class EmployeeServiceTest {
   @Test
   void activateById_shouldReactivateEmployee() {
     employee.setActive(false);
-    when(employeeRepository.findEntityById(15L)).thenReturn(employee);
+    when(employeeRepository.findById(15L)).thenReturn(Optional.of(employee));
     when(employeeRepository.save(employee)).thenReturn(employee);
 
     employeeService.activateById(15L);
@@ -196,7 +197,7 @@ class EmployeeServiceTest {
 
   @Test
   void deactivateById_shouldFailWhenEmployeeDoesNotExist() {
-    when(employeeRepository.findEntityById(15L)).thenThrow(NoSuchElementException.class);
+    when(employeeRepository.findById(15L)).thenReturn(Optional.empty());
 
     assertThrows(NoSuchElementException.class, () -> employeeService.deactivateById(15L));
 
