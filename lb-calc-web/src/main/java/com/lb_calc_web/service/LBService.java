@@ -150,9 +150,11 @@ public class LBService {
     if (id == null || id <= 0) {
       throw new NoSuchElementException("LB с id=" + id + " не найден");
     }
-    LBEntity entity = lbRepository.findById(id)
-        .orElseThrow(
-            () -> new NoSuchElementException("LB с id=" + id + " не найден"));
+    LBEntity entity =
+        lbRepository
+            .findById(id)
+            .orElseThrow(
+                () -> new NoSuchElementException("LB с id=" + id + " не найден"));
     return LBEntityMapper.toDomain(entity, sizeBounds);
   }
 
@@ -243,9 +245,11 @@ public class LBService {
       throw new IllegalStateException(
           "Нельзя удалить LB с id=" + id + ": модуль используется в конфигурациях ALS");
     }
-    LBEntity entity = lbRepository.findById(id)
-        .orElseThrow(
-            () -> new NoSuchElementException("LB с id=" + id + " не найден"));
+    LBEntity entity =
+        lbRepository
+            .findById(id)
+            .orElseThrow(
+                () -> new NoSuchElementException("LB с id=" + id + " не найден"));
     lbRepository.delete(entity);
     logger.info("LB удалён: id={}", id);
   }
