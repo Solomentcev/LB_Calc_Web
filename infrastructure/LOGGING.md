@@ -39,15 +39,7 @@ MySQL пишет штатный Error log в `/var/lib/mysql/logs/error.log`. П
 
 Официальный entrypoint MySQL создаёт каталог для пути `slow-query-log-file` и назначает владельца mysql. Этот путь используется для подготовки каталога `logs`, а Error log направляется туда отдельным параметром `--log-error`.
 
-Ротацию выполняет служебный контейнер `mysql-logrotate`, собираемый из `infrastructure/docker/mysql-logrotate/Dockerfile`. Конфигурация находится в `infrastructure/config/mysql/logrotate.conf`; контейнер использует тот же volume:
-
-- проверка каждые 10 минут;
-- ежедневная ротация и дополнительная ротация при превышении 20 MB;
-- не более 14 архивов на файл;
-- gzip-сжатие;
-- отсутствующие и пустые файлы не вызывают ошибку.
-
-Используется `copytruncate`, чтобы не требовать удалённого административного подключения к MySQL для переоткрытия Error log. У этого режима есть короткое окно гонки между копированием и усечением файла; для низкоинтенсивного Error log это компромисс. При включении интенсивного Slow Query Log политику нужно повторно оценить.
+Отдельный контейнер для ротации MySQL не используется. MySQL продолжает записывать Error Log в указанный файл. Автоматическая ротация Error Log по размеру и сроку хранения пока не настроена: механизм нужно выбрать отдельно, без дополнительного контейнера и без риска потери записей. Slow Query Log выключен.
 
 ## Kafka 4.0
 
@@ -78,7 +70,7 @@ docker compose --env-file environments/test/.env -f environments/test/docker-com
 docker compose --env-file environments/test/.env -f environments/test/docker-compose.yml up -d --build
 ```
 
-Jenkins DEV и TEST передаёт Dockerfile и конфигурацию `mysql-logrotate` на соответствующий стенд и собирает служебный образ вместе с MySQL и Kafka. Pipeline поднимает инфраструктурные сервисы отдельно от приложений.
+Jenkins DEV и TEST запускает MySQL и Kafka как инфраструктурные сервисы отдельно от приложений.
 
 Для обычной остановки использовать `docker compose down` без `-v`. Удаление volumes недопустимо при штатном обслуживании.
 
@@ -89,7 +81,7 @@ docker exec lb-calc-dev-web find /var/log/lb-calc-web/logs -maxdepth 1 -type f -
 docker exec lb-calc-dev-notification find /var/log/notification-service/logs -maxdepth 1 -type f -ls
 docker exec lb-calc-dev-mysql find /var/lib/mysql/logs -maxdepth 1 -type f -ls
 docker exec lb-calc-dev-kafka find /var/lib/kafka/data/logs -maxdepth 1 -type f -ls
-docker logs lb-calc-dev-mysql-logrotate
+docker exec lb-calc-dev-mysql find /var/lib/mysql/logs -maxdepth 1 -type f -ls
 ```
 
-Проверка должна дополнительно включать перезапуск и пересоздание контейнеров без удаления volumes, а также контроль появления архивов после достижения порогов ротации. Для TEST используются соответствующие TEST-имена контейнеров и volumes.
+Проверка должна дополнительно включать перезапуск и пересоздание контейнеров без удаления volumes. Ротация MySQL на этом этапе не проверяется, поскольку автоматическая политика ещё не настроена. Для TEST используются соответствующие TEST-имена контейнеров и volumes.
