@@ -39,7 +39,11 @@ MySQL пишет штатный Error log в `/var/lib/mysql/logs/error.log`. П
 
 Официальный entrypoint MySQL создаёт каталог для пути `slow-query-log-file` и назначает владельца mysql. Этот путь используется для подготовки каталога `logs`, а Error log направляется туда отдельным параметром `--log-error`.
 
-Отдельный контейнер для ротации MySQL не используется. MySQL продолжает записывать Error Log в указанный файл. Автоматическая ротация Error Log по размеру и сроку хранения пока не настроена: механизм нужно выбрать отдельно, без дополнительного контейнера и без риска потери записей. Slow Query Log выключен.
+Отдельный контейнер, скрипты и внешние планировщики для обслуживания MySQL не используются. MySQL продолжает записывать Error Log в указанный файл внутри постоянного volume.
+
+**Ограничение MySQL 8.4:** штатный `log_sink_internal` направляет Error Log либо в файл, либо в `stderr` в зависимости от `log_error`. Встроенные дополнительные sink не предоставляют отдельного назначения для `stderr` контейнера: `log_sink_json` также использует назначение Error Log, а `log_sink_syseventlog` отправляет события в системный журнал ОС. Поэтому штатной конфигурацией MySQL нельзя продублировать один поток одновременно в `error.log` и Docker `stderr`. Автоматической ротации обычного Error Log по размеру и сроку хранения сервер MySQL также не предоставляет.
+
+Для этого этапа сохраняется файловое назначение `--log-error=/var/lib/mysql/logs/error.log`. Docker `json-file` продолжает ограничивать stdout/stderr контейнера, но не является вторым получателем того же потока MySQL. Slow Query Log выключен.
 
 ## Kafka 4.0
 
@@ -79,9 +83,7 @@ Jenkins DEV и TEST запускает MySQL и Kafka как инфрастру�
 ```bash
 docker exec lb-calc-dev-web find /var/log/lb-calc-web/logs -maxdepth 1 -type f -ls
 docker exec lb-calc-dev-notification find /var/log/notification-service/logs -maxdepth 1 -type f -ls
-docker exec lb-calc-dev-mysql find /var/lib/mysql/logs -maxdepth 1 -type f -ls
 docker exec lb-calc-dev-kafka find /var/lib/kafka/data/logs -maxdepth 1 -type f -ls
-docker exec lb-calc-dev-mysql find /var/lib/mysql/logs -maxdepth 1 -type f -ls
 ```
 
-Проверка должна дополнительно включать перезапуск и пересоздание контейнеров без удаления volumes. Ротация MySQL на этом этапе не проверяется, поскольку автоматическая политика ещё не настроена. Для TEST используются соответствующие TEST-имена контейнеров и volumes.
+Проверка должна дополнительно включать перезапуск и пересоздание контейнеров без удаления volumes. Для Web, Notification и Kafka проверяется создание архивов при срабатывании штатной политики ротации. Для MySQL проверяется сохранение и продолжение записи в `error.log` после перезапуска; автоматическая ротация для него не заявляется. Для TEST используются соответствующие TEST-имена контейнеров и volumes.
