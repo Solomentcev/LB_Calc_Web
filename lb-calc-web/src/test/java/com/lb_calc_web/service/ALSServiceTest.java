@@ -605,11 +605,11 @@ class ALSServiceTest {
 
   @Test
   void deleteALS_whenUsedInProject_shouldNotLoadEntity() {
-    when(projectALSRepository.existsByAls_Id(31L)).thenReturn(true);
+    when(projectALSRepository.existsByAlsId(31L)).thenReturn(true);
 
     assertThrows(IllegalStateException.class, () -> service.deleteALS(31L));
 
-    verify(projectALSRepository).existsByAls_Id(31L);
+    verify(projectALSRepository).existsByAlsId(31L);
     verify(alsRepository, never()).findById(31L);
     verify(alsRepository, never()).delete(any(ALSEntity.class));
   }
