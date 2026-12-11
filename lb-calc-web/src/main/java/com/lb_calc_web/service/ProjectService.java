@@ -38,6 +38,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -132,7 +133,9 @@ public class ProjectService {
   @Transactional(readOnly = true)
   public List<Project> findAll() {
     logger.debug("Получение списка проектов");
-    return projectRepository.findAllWithUsers().stream()
+    return projectRepository
+        .findAll(Sort.by(Sort.Order.desc("updatedAt"), Sort.Order.desc("id")))
+        .stream()
         .map(entity -> ProjectEntityMapper.toDomain(entity, sizeBounds))
         .toList();
   }
