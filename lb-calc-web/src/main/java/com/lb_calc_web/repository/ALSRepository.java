@@ -13,12 +13,9 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-
-
 /** Репозиторий доступа к сохранённым конфигурациям автоматизированных камер хранения. */
 public interface ALSRepository
     extends JpaRepository<ALSEntity, Long>, JpaSpecificationExecutor<ALSEntity> {
-
 
   /**
    * Находит ALS-кандидаты с совпадающими базовыми габаритами и цветами под блокирующей блокировкой.
