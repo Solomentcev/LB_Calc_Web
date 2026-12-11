@@ -112,9 +112,13 @@ public class EquipmentService {
     if (equipment.getId() == null) {
       entity = EquipmentEntity.create();
     } else {
-      entity = equipmentRepository.findById(equipment.getId())
-        .orElseThrow(
-            () -> new NoSuchElementException("Модель оборудования с id=" + equipment.getId() + " не найдена"));
+      entity =
+          equipmentRepository
+              .findById(equipment.getId())
+              .orElseThrow(
+                  () ->
+                      new NoSuchElementException(
+                          "Модель оборудования с id=" + equipment.getId() + " не найдена"));
       if (equipmentRepository.countModuleReferencesByEquipmentId(equipment.getId()) > 0
           && hasChanged(equipment, entity)) {
         throw new IllegalStateException(
