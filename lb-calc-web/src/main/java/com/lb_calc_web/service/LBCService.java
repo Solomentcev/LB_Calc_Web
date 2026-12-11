@@ -201,7 +201,9 @@ public class LBCService {
     if (id == null || id <= 0) {
       throw new NoSuchElementException("LBC с id=" + id + " не найден");
     }
-    LBCEntity entity = lbcRepository.findById(id).orElseThrow(() -> new NoSuchElementException("LBC с id=" + id + " не найден"));
+    LBCEntity entity = lbcRepository.findById(id)
+        .orElseThrow(
+            () -> new NoSuchElementException("LBC с id=" + id + " не найден"));
     return LBCEntityMapper.toDomain(entity, sizeBounds);
   }
 
@@ -345,7 +347,9 @@ public class LBCService {
       throw new IllegalStateException(
           "Нельзя удалить LBC с id=" + id + ": модуль используется в конфигурациях ALS");
     }
-    LBCEntity entity = lbcRepository.findById(id).orElseThrow(() -> new NoSuchElementException("LBC с id=" + id + " не найден"));
+    LBCEntity entity = lbcRepository.findById(id)
+        .orElseThrow(
+            () -> new NoSuchElementException("LBC с id=" + id + " не найден"));
     lbcRepository.delete(entity);
     logger.info("LBC удалён: id={}", id);
   }
