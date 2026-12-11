@@ -63,8 +63,5 @@ public interface LBRepository
       @Param("colorDoor") Colors colorDoor);
 
   /** Проверяет, используется ли LB хотя бы в одной конфигурации ALS. */
-  @Query(
-      "select case when count(association) > 0 then true else false end "
-          + "from ALSModuleEntity association where association.lb.id = :id")
   boolean existsByLb_Id(Long id);
 }
