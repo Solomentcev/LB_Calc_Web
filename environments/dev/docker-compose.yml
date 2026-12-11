@@ -22,18 +22,6 @@ services:
       interval: 5s
       timeout: 5s
       retries: 20
-  mysql-logrotate:
-    build:
-      context: ../..
-      dockerfile: infrastructure/docker/mysql-logrotate/Dockerfile
-    image: mysql-logrotate:${IMAGE_TAG:-local}
-    container_name: lb-calc-dev-mysql-logrotate
-    restart: unless-stopped
-    volumes:
-      - dev_mysql_data:/var/lib/mysql
-    depends_on:
-      mysql:
-        condition: service_healthy
   kafka:
     image: apache/kafka:4.0.0
     container_name: lb-calc-dev-kafka
