@@ -84,7 +84,9 @@ public class EmployeeService {
       throw new IllegalArgumentException("Хэш пароля не должен быть пустым");
     }
 
-    EmployeeEntity entity = employeeRepository.findById(employeeId).orElseThrow(() -> new NoSuchElementException("Сотрудник с id=" + employeeId + " не найден"));
+    EmployeeEntity entity = employeeRepository.findById(employeeId)
+        .orElseThrow(
+            () -> new NoSuchElementException("Сотрудник с id=" + employeeId + " не найден"));
     entity.setEncryptedPassword(encryptedPassword);
     return EmployeeEntityMapper.toDomain(employeeRepository.save(entity));
   }
@@ -111,7 +113,9 @@ public class EmployeeService {
       throw new NoSuchElementException("Сотрудник с id=" + id + " не найден");
     }
 
-    EmployeeEntity entity = employeeRepository.findById(id).orElseThrow(() -> new NoSuchElementException("Сотрудник с id=" + id + " не найден"));
+    EmployeeEntity entity = employeeRepository.findById(id)
+        .orElseThrow(
+            () -> new NoSuchElementException("Сотрудник с id=" + id + " не найден"));
 
     return EmployeeEntityMapper.toDomain(entity);
   }
@@ -131,7 +135,9 @@ public class EmployeeService {
 
     logger.info("Обновление учётной записи сотрудника: id={}", employee.getId());
 
-    EmployeeEntity entity = employeeRepository.findById(employee.getId()).orElseThrow(() -> new NoSuchElementException("Сотрудник с id=" + employee.getId() + " не найден"));
+    EmployeeEntity entity = employeeRepository.findById(employee.getId())
+        .orElseThrow(
+            () -> new NoSuchElementException("Сотрудник с id=" + employee.getId() + " не найден"));
     return updateExistingEmployee(employee, entity);
   }
 
@@ -149,7 +155,9 @@ public class EmployeeService {
       throw new IllegalArgumentException("Для обновления сотрудника требуется корректный ID");
     }
 
-    EmployeeEntity entity = employeeRepository.findById(employeeId).orElseThrow(() -> new NoSuchElementException("Сотрудник с id=" + employeeId + " не найден"));
+    EmployeeEntity entity = employeeRepository.findById(employeeId)
+        .orElseThrow(
+            () -> new NoSuchElementException("Сотрудник с id=" + employeeId + " не найден"));
     Employee domain = EmployeeEntityMapper.toDomain(entity);
     domain.changePersonalData(firstName, lastName, email);
     domain.changeRole(role);
@@ -185,7 +193,9 @@ public class EmployeeService {
     if (id == null || id <= 0) {
       throw new NoSuchElementException("Сотрудник с id=" + id + " не найден");
     }
-    EmployeeEntity entity = employeeRepository.findById(id).orElseThrow(() -> new NoSuchElementException("Сотрудник с id=" + id + " не найден"));
+    EmployeeEntity entity = employeeRepository.findById(id)
+        .orElseThrow(
+            () -> new NoSuchElementException("Сотрудник с id=" + id + " не найден"));
 
     if (entity.isActive()) {
       entity.setActive(false);
@@ -207,7 +217,9 @@ public class EmployeeService {
     if (id == null || id <= 0) {
       throw new NoSuchElementException("Сотрудник с id=" + id + " не найден");
     }
-    EmployeeEntity entity = employeeRepository.findById(id).orElseThrow(() -> new NoSuchElementException("Сотрудник с id=" + id + " не найден"));
+    EmployeeEntity entity = employeeRepository.findById(id)
+        .orElseThrow(
+            () -> new NoSuchElementException("Сотрудник с id=" + id + " не найден"));
 
     if (!entity.isActive()) {
       entity.setActive(true);
@@ -231,7 +243,9 @@ public class EmployeeService {
       throw new NoSuchElementException("Сотрудник с id=" + id + " не найден");
     }
 
-    return employeeRepository.findById(id).orElseThrow(() -> new NoSuchElementException("Сотрудник с id=" + id + " не найден")).isActive();
+    return employeeRepository.findById(id)
+        .orElseThrow(
+            () -> new NoSuchElementException("Сотрудник с id=" + id + " не найден")).isActive();
   }
 
   /**
