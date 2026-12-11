@@ -6,7 +6,6 @@ import com.lb_calc_web.domain.attributes.TypeLb;
 import com.lb_calc_web.entity.LBEntity;
 import jakarta.persistence.LockModeType;
 import java.util.List;
-import java.util.NoSuchElementException;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
@@ -19,15 +18,6 @@ import org.springframework.data.repository.query.Param;
 public interface LBRepository
     extends JpaRepository<LBEntity, Long>, JpaSpecificationExecutor<LBEntity> {
 
-  /** Находит сохранённую сущность LB или сообщает, что модуль не найден. */
-  default LBEntity findEntityById(Long id) {
-    if (id == null || id <= 0) {
-      throw new NoSuchElementException("Модуль хранения LB с id=" + id + " не найден");
-    }
-    return findById(id)
-        .orElseThrow(
-            () -> new NoSuchElementException("Модуль хранения LB с id=" + id + " не найден"));
-  }
 
   /**
    * Находит LB-кандидаты с совпадающими конструктивными параметрами под блокирующей блокировкой.
