@@ -224,7 +224,7 @@ class LBServiceTest {
 
     assertThrows(IllegalStateException.class, () -> lbService.deleteLB(31L));
 
-    verify(lbRepository).existsInAls(31L);
+    verify(lbModuleRepository).existsByLbId(31L);
     verify(lbRepository, never()).findById(31L);
     verify(lbRepository, never()).delete(any(LBEntity.class));
   }

@@ -547,7 +547,7 @@ class LCServiceTest {
 
     assertThrows(IllegalStateException.class, () -> service.deleteLC(31L));
 
-    verify(repository).existsInAls(31L);
+    verify(moduleRepository).existsByLcId(31L);
     verify(repository, never()).findById(31L);
     verify(repository, never()).delete(any(LCEntity.class));
   }
