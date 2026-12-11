@@ -352,7 +352,6 @@ class LBCServiceTest {
     LBCEntity existing = spy(LBCEntityMapper.toEntity(domain, equipmentEntities(equipment)));
     doReturn(56L).when(existing).getId();
     when(repository.findById(56L)).thenReturn(Optional.of(existing));
-    when(;
     when(repository.findCandidates(
             anyInt(),
             anyInt(),
