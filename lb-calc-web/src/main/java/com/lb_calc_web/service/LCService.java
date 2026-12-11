@@ -185,9 +185,12 @@ public class LCService {
     if (id == null || id <= 0) {
       throw new NoSuchElementException("LC с id=" + id + " не найден");
     }
-    return LCEntityMapper.toDomain(lcRepository.findById(id)
-        .orElseThrow(
-            () -> new NoSuchElementException("LC с id=" + id + " не найден")), sizeBounds);
+    return LCEntityMapper.toDomain(
+        lcRepository
+            .findById(id)
+            .orElseThrow(
+                () -> new NoSuchElementException("LC с id=" + id + " не найден")),
+        sizeBounds);
   }
 
   /** Проверяет комплектацию и геометрию LC перед сохранением в каталоге или составе ALS. */
