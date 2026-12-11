@@ -237,7 +237,7 @@ public class LBService {
     if (id == null || id <= 0) {
       throw new NoSuchElementException("LB с id=" + id + " не найден");
     }
-    if (lbRepository.existsInALS(id)) {
+    if (lbRepository.existsByLb_Id(id)) {
       throw new IllegalStateException(
           "Нельзя удалить LB с id=" + id + ": модуль используется в конфигурациях ALS");
     }
