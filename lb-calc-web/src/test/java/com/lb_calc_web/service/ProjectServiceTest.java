@@ -229,7 +229,8 @@ class ProjectServiceTest {
 
   @Test
   void findAll_shouldReturnDomainProjects() {
-    when(projectRepository.findAllWithUsers()).thenReturn(List.of());
+    when(projectRepository.findAll(any(org.springframework.data.domain.Sort.class)))
+        .thenReturn(List.of());
     assertTrue(projectService.findAll().isEmpty());
   }
 
