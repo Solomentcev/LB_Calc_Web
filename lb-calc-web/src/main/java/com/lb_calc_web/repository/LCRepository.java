@@ -70,8 +70,5 @@ public interface LCRepository
       @Param("printerPurpose") PrinterPurpose printerPurpose);
 
   /** Проверяет, используется ли LC хотя бы в одной конфигурации ALS. */
-  @Query(
-      "select case when count(association) > 0 then true else false end "
-          + "from ALSModuleEntity association where association.lc.id = :id")
   boolean existsByLc_Id(Long id);
 }
