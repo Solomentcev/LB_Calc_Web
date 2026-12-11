@@ -341,7 +341,7 @@ public class LBCService {
     if (id == null || id <= 0) {
       throw new NoSuchElementException("LBC с id=" + id + " не найден");
     }
-    if (lbcRepository.existsInALS(id)) {
+    if (lbcRepository.existsByLbc_Id(id)) {
       throw new IllegalStateException(
           "Нельзя удалить LBC с id=" + id + ": модуль используется в конфигурациях ALS");
     }
