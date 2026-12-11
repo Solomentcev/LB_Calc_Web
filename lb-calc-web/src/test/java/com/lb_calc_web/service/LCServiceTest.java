@@ -76,12 +76,7 @@ class LCServiceTest {
     equipmentRepository = mock(EquipmentRepository.class);
     equipmentService = mock(EquipmentService.class);
     when(equipmentService.findAll()).thenReturn(List.of());
-    when(equipmentRepository.findEntityById(anyLong()))
-        .thenAnswer(
-            invocation -> {
-              Long id = invocation.getArgument(0);
-              return equipmentRepository.findById(id).orElseThrow();
-            });
+    when(
     service =
         new LCService(
             repository,
@@ -223,7 +218,7 @@ class LCServiceTest {
   void findById_shouldReturnMappedDomain() {
     LCEntity entity = spy(LCEntityMapper.toEntity(TestDataFactory.validLC(null), Map.of()));
     doReturn(25L).when(entity).getId();
-    when(repository.findEntityById(25L)).thenReturn(entity);
+    when(repository.findById(25L)).thenReturn(Optional.of(entity));
 
     LC result = service.findById(25L);
 
@@ -232,7 +227,7 @@ class LCServiceTest {
 
   @Test
   void findById_shouldRejectUnknownId() {
-    when(repository.findEntityById(25L)).thenThrow(NoSuchElementException.class);
+    when(repository.findById(25L)).thenReturn(Optional.empty());
     assertThrows(NoSuchElementException.class, () -> service.findById(25L));
   }
 
@@ -490,7 +485,7 @@ class LCServiceTest {
     LCEntity existing = spy(LCEntityMapper.toEntity(domain, equipmentEntities(equipment)));
     doReturn(55L).when(existing).getId();
     when(repository.findById(55L)).thenReturn(Optional.of(existing));
-    when(repository.findEntityById(55L)).thenReturn(existing);
+    when(;
     when(repository.findCandidates(
             anyInt(),
             anyInt(),
@@ -556,7 +551,7 @@ class LCServiceTest {
     assertThrows(IllegalStateException.class, () -> service.deleteLC(31L));
 
     verify(repository).existsInALS(31L);
-    verify(repository, never()).findEntityById(31L);
+    verify(repository, never()).findById(31L);
     verify(repository, never()).delete(any(LCEntity.class));
   }
 }
