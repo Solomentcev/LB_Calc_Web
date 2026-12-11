@@ -23,7 +23,6 @@ import org.springframework.data.repository.query.Param;
 public interface LBCRepository
     extends JpaRepository<LBCEntity, Long>, JpaSpecificationExecutor<LBCEntity> {
 
-
   /**
    * Находит LBC-кандидаты с совпадающими конструктивными параметрами под блокирующей блокировкой.
    */
