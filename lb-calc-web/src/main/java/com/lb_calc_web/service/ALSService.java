@@ -163,9 +163,12 @@ public class ALSService {
     if (id == null || id <= 0) {
       throw new NoSuchElementException("ALS с id=" + id + " не найден");
     }
-    return ALSEntityMapper.toDomain(alsRepository.findById(id)
-        .orElseThrow(
-            () -> new NoSuchElementException("ALS с id=" + id + " не найден")), sizeBounds);
+    return ALSEntityMapper.toDomain(
+        alsRepository
+            .findById(id)
+            .orElseThrow(
+                () -> new NoSuchElementException("ALS с id=" + id + " не найден")),
+        sizeBounds);
   }
 
   /** Пакетно загружает конфигурации ALS по идентификаторам. */
@@ -227,12 +230,17 @@ public class ALSService {
     logger.debug("Сохранение ALS: id={}", domain.getId());
     Objects.requireNonNull(domain, "ALS не должен быть null");
     findOrCreateLockService.acquire();
-    Optional<ALSEntity> existing =
-        domain.getId() == null
-            ? Optional.empty()
-            : Optional.of(alsRepository.findById(domain.getId())
-        .orElseThrow(
-            () -> new NoSuchElementException("ALS с id=" + domain.getId() + " не найден")));
+    Optional<ALSEntity> existing = Optional.empty();
+    if (domain.getId() != null) {
+      existing =
+          Optional.of(
+              alsRepository
+                  .findById(domain.getId())
+                  .orElseThrow(
+                      () ->
+                          new NoSuchElementException(
+                              "ALS с id=" + domain.getId() + " не найден")));
+    }
     ALS existingDomain =
         existing.map(entity -> ALSEntityMapper.toDomain(entity, sizeBounds)).orElse(null);
     ALS prepared = prepareConfiguration(existingDomain, domain);
@@ -280,12 +288,17 @@ public class ALSService {
     logger.debug("Сохранение подготовленной ALS: id={}", domain.getId());
     Objects.requireNonNull(domain, "ALS не должен быть null");
     validatePreparedForSave(domain);
-    Optional<ALSEntity> existing =
-        domain.getId() == null
-            ? Optional.empty()
-            : Optional.of(alsRepository.findById(domain.getId())
-        .orElseThrow(
-            () -> new NoSuchElementException("ALS с id=" + domain.getId() + " не найден")));
+    Optional<ALSEntity> existing = Optional.empty();
+    if (domain.getId() != null) {
+      existing =
+          Optional.of(
+              alsRepository
+                  .findById(domain.getId())
+                  .orElseThrow(
+                      () ->
+                          new NoSuchElementException(
+                              "ALS с id=" + domain.getId() + " не найден")));
+    }
     return persistALS(domain, domain, existing, resolvedDomains, resolvedEntities);
   }
 
