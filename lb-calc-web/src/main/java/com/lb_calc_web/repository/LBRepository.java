@@ -12,12 +12,9 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-
-
 /** Репозиторий модулей хранения LB с запросами поиска кандидатов на совпадение конфигурации. */
 public interface LBRepository
     extends JpaRepository<LBEntity, Long>, JpaSpecificationExecutor<LBEntity> {
-
 
   /**
    * Находит LB-кандидаты с совпадающими конструктивными параметрами под блокирующей блокировкой.
