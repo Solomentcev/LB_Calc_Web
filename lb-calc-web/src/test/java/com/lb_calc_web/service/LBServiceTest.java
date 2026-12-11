@@ -184,7 +184,7 @@ class LBServiceTest {
     LB domain = TestDataFactory.validLB(null);
     LBEntity entity = spy(LBEntityMapper.toEntity(domain));
     doReturn(1L).when(entity).getId();
-    when(lbRepository.findEntityById(1L)).thenReturn(entity);
+    when(lbRepository.findById(1L)).thenReturn(Optional.of(entity));
 
     LB result = lbService.findById(1L);
 
@@ -193,7 +193,7 @@ class LBServiceTest {
 
   @Test
   void findById_missing_shouldThrow() {
-    when(lbRepository.findEntityById(1L)).thenThrow(NoSuchElementException.class);
+    when(lbRepository.findById(1L)).thenReturn(Optional.empty());
     assertThrows(NoSuchElementException.class, () -> lbService.findById(1L));
   }
 
@@ -221,7 +221,7 @@ class LBServiceTest {
     assertThrows(IllegalStateException.class, () -> lbService.deleteLB(31L));
 
     verify(lbRepository).existsInALS(31L);
-    verify(lbRepository, never()).findEntityById(31L);
+    verify(lbRepository, never()).findById(31L);
     verify(lbRepository, never()).delete(any(LBEntity.class));
   }
 }
