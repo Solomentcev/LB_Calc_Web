@@ -374,9 +374,11 @@ public class ALSService {
       throw new IllegalStateException(
           "Нельзя удалить ALS с id=" + id + ": конфигурация используется в проектах");
     }
-    ALSEntity entity = alsRepository.findById(id)
-        .orElseThrow(
-            () -> new NoSuchElementException("ALS с id=" + id + " не найден"));
+    ALSEntity entity =
+        alsRepository
+            .findById(id)
+            .orElseThrow(
+                () -> new NoSuchElementException("ALS с id=" + id + " не найден"));
     alsRepository.delete(entity);
   }
 
@@ -544,9 +546,11 @@ public class ALSService {
     Objects.requireNonNull(operation, "Операция изменения ALS не должна быть null");
 
     findOrCreateLockService.acquire();
-    ALSEntity existingEntity = alsRepository.findById(alsId)
-        .orElseThrow(
-            () -> new NoSuchElementException("ALS с id=" + alsId + " не найден"));
+    ALSEntity existingEntity =
+        alsRepository
+            .findById(alsId)
+            .orElseThrow(
+                () -> new NoSuchElementException("ALS с id=" + alsId + " не найден"));
     ALS original = ALSEntityMapper.toDomain(existingEntity, sizeBounds);
     ALS updated =
         Objects.requireNonNull(
