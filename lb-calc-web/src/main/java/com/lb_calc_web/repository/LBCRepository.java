@@ -70,7 +70,9 @@ public interface LBCRepository
       @Param("paymentPurpose") PaymentPurpose paymentPurpose,
       @Param("printerPurpose") PrinterPurpose printerPurpose);
 
-  /** Проверяет, используется ли LBC хотя бы в одной конфигурации ALS. */
-  @Query(value = "select case when count(module) > 0 then true else false end from ALSModuleEntity module where module.lbc.id = :id", nativeQuery = true)
+  /** Проверяет, используется ли модуль хотя бы в одной конфигурации ALS. */
+  @Query(
+      value = "select exists (select 1 from als_module where lbc_id = :id)",
+      nativeQuery = true)
   boolean existsInAls(@Param("id") Long id);
 }
