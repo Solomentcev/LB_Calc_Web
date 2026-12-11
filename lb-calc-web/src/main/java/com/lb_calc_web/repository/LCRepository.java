@@ -13,12 +13,9 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-
-
 /** Репозиторий управляющих модулей LC с запросами поиска кандидатов на совпадение конфигурации. */
 public interface LCRepository
     extends JpaRepository<LCEntity, Long>, JpaSpecificationExecutor<LCEntity> {
-
 
   /**
    * Находит LC-кандидаты с совпадающими базовыми габаритами и цветами под блокирующей блокировкой.
