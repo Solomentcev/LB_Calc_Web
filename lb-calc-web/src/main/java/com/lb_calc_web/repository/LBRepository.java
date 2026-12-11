@@ -51,7 +51,13 @@ public interface LBRepository
 
   /** Проверяет, используется ли модуль хотя бы в одной конфигурации ALS. */
   @Query(
-      value = "select exists (select 1 from als_module where lb_id = :id)",
+      value = """
+          select exists (
+              select 1
+              from als_module
+              where lb_id = :id
+          )
+          """,
       nativeQuery = true)
   boolean existsInAls(@Param("id") Long id);
 }
