@@ -163,7 +163,9 @@ public class ALSService {
     if (id == null || id <= 0) {
       throw new NoSuchElementException("ALS с id=" + id + " не найден");
     }
-    return ALSEntityMapper.toDomain(alsRepository.findById(id).orElseThrow(() -> new NoSuchElementException("ALS с id=" + id + " не найден")), sizeBounds);
+    return ALSEntityMapper.toDomain(alsRepository.findById(id)
+        .orElseThrow(
+            () -> new NoSuchElementException("ALS с id=" + id + " не найден")), sizeBounds);
   }
 
   /** Пакетно загружает конфигурации ALS по идентификаторам. */
@@ -228,7 +230,9 @@ public class ALSService {
     Optional<ALSEntity> existing =
         domain.getId() == null
             ? Optional.empty()
-            : Optional.of(alsRepository.findById(domain.getId()).orElseThrow(() -> new NoSuchElementException("ALS с id=" + domain.getId() + " не найден")));
+            : Optional.of(alsRepository.findById(domain.getId())
+        .orElseThrow(
+            () -> new NoSuchElementException("ALS с id=" + domain.getId() + " не найден")));
     ALS existingDomain =
         existing.map(entity -> ALSEntityMapper.toDomain(entity, sizeBounds)).orElse(null);
     ALS prepared = prepareConfiguration(existingDomain, domain);
@@ -279,7 +283,9 @@ public class ALSService {
     Optional<ALSEntity> existing =
         domain.getId() == null
             ? Optional.empty()
-            : Optional.of(alsRepository.findById(domain.getId()).orElseThrow(() -> new NoSuchElementException("ALS с id=" + domain.getId() + " не найден")));
+            : Optional.of(alsRepository.findById(domain.getId())
+        .orElseThrow(
+            () -> new NoSuchElementException("ALS с id=" + domain.getId() + " не найден")));
     return persistALS(domain, domain, existing, resolvedDomains, resolvedEntities);
   }
 
@@ -355,7 +361,9 @@ public class ALSService {
       throw new IllegalStateException(
           "Нельзя удалить ALS с id=" + id + ": конфигурация используется в проектах");
     }
-    ALSEntity entity = alsRepository.findById(id).orElseThrow(() -> new NoSuchElementException("ALS с id=" + id + " не найден"));
+    ALSEntity entity = alsRepository.findById(id)
+        .orElseThrow(
+            () -> new NoSuchElementException("ALS с id=" + id + " не найден"));
     alsRepository.delete(entity);
   }
 
@@ -523,7 +531,9 @@ public class ALSService {
     Objects.requireNonNull(operation, "Операция изменения ALS не должна быть null");
 
     findOrCreateLockService.acquire();
-    ALSEntity existingEntity = alsRepository.findById(alsId).orElseThrow(() -> new NoSuchElementException("ALS с id=" + alsId + " не найден"));
+    ALSEntity existingEntity = alsRepository.findById(alsId)
+        .orElseThrow(
+            () -> new NoSuchElementException("ALS с id=" + alsId + " не найден"));
     ALS original = ALSEntityMapper.toDomain(existingEntity, sizeBounds);
     ALS updated =
         Objects.requireNonNull(
