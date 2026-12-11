@@ -64,12 +64,7 @@ class LBCServiceTest {
     equipmentRepository = mock(EquipmentRepository.class);
     equipmentService = mock(EquipmentService.class);
     when(equipmentService.findAll()).thenReturn(List.of());
-    when(equipmentRepository.findEntityById(anyLong()))
-        .thenAnswer(
-            invocation -> {
-              Long id = invocation.getArgument(0);
-              return equipmentRepository.findById(id).orElseThrow();
-            });
+    when(
     service =
         new LBCService(
             repository,
@@ -294,7 +289,7 @@ class LBCServiceTest {
   void findById_shouldReturnMappedDomain() {
     LBCEntity entity = spy(LBCEntityMapper.toEntity(TestDataFactory.validLBC(null), Map.of()));
     doReturn(26L).when(entity).getId();
-    when(repository.findEntityById(26L)).thenReturn(entity);
+    when(repository.findById(26L)).thenReturn(Optional.of(entity));
 
     assertEquals(26L, service.findById(26L).getId());
   }
@@ -358,7 +353,7 @@ class LBCServiceTest {
     LBCEntity existing = spy(LBCEntityMapper.toEntity(domain, equipmentEntities(equipment)));
     doReturn(56L).when(existing).getId();
     when(repository.findById(56L)).thenReturn(Optional.of(existing));
-    when(repository.findEntityById(56L)).thenReturn(existing);
+    when(;
     when(repository.findCandidates(
             anyInt(),
             anyInt(),
@@ -432,7 +427,7 @@ class LBCServiceTest {
     assertThrows(IllegalStateException.class, () -> service.deleteLBC(31L));
 
     verify(repository).existsInALS(31L);
-    verify(repository, never()).findEntityById(31L);
+    verify(repository, never()).findById(31L);
     verify(repository, never()).delete(any(LBCEntity.class));
   }
 }
