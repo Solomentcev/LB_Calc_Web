@@ -143,7 +143,9 @@ public class EmployeeService {
         employeeRepository
             .findById(employee.getId())
             .orElseThrow(
-                () -> new NoSuchElementException("Сотрудник с id=" + employee.getId() + " не найден"));
+                () ->
+                    new NoSuchElementException(
+                        "Сотрудник с id=" + employee.getId() + " не найден"));
     return updateExistingEmployee(employee, entity);
   }
 
@@ -255,9 +257,11 @@ public class EmployeeService {
       throw new NoSuchElementException("Сотрудник с id=" + id + " не найден");
     }
 
-    return employeeRepository.findById(id)
+    return employeeRepository
+        .findById(id)
         .orElseThrow(
-            () -> new NoSuchElementException("Сотрудник с id=" + id + " не найден")).isActive();
+            () -> new NoSuchElementException("Сотрудник с id=" + id + " не найден"))
+        .isActive();
   }
 
   /**
