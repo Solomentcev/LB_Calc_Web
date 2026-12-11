@@ -852,12 +852,12 @@ public class ALSService {
     } else if (domain instanceof LC lc) {
       LC candidate = lc.copy();
       candidate.setId(null);
-      savedDomain = lcService.saveLCWithinLockedTransaction(candidate);
+      savedDomain = lcService.saveLCWithinLockedTransaction(candidate, null);
       resolved = lcRepository.getReferenceById(savedDomain.getId());
     } else if (domain instanceof LBC lbc) {
       LBC candidate = lbc.copy();
       candidate.setId(null);
-      savedDomain = lbcService.saveLBCWithinLockedTransaction(candidate);
+      savedDomain = lbcService.saveLBCWithinLockedTransaction(candidate, null);
       resolved = lbcRepository.getReferenceById(savedDomain.getId());
     } else {
       throw new IllegalArgumentException(

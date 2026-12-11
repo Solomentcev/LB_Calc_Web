@@ -203,18 +203,33 @@ public class LCService {
   }
 
   /** Подготавливает комплектацию модуля с учётом ранее сохранённой конфигурации. */
-  private void prepareForSave(LC domain) {
+  private Optional<LCEntity> prepareForSave(LC domain) {
     logger.debug("Подготовка LC перед сохранением: id={}", domain.getId());
     Objects.requireNonNull(domain, "LC не должен быть null");
-    LC existing = domain.getId() == null ? null : findById(domain.getId());
+    Optional<LCEntity> existingEntity = Optional.empty();
+    LC existingDomain = null;
+    if (domain.getId() != null) {
+      if (domain.getId() <= 0) {
+        throw new NoSuchElementException("LC с id=" + domain.getId() + " не найден");
+      }
+      existingEntity =
+          lcRepository
+              .findById(domain.getId());
+      LCEntity entity =
+          existingEntity.orElseThrow(
+              () -> new NoSuchElementException("LC с id=" + domain.getId() + " не найден"));
+      existingDomain = LCEntityMapper.toDomain(entity, sizeBounds);
+    }
     ControlConfiguration configuration = domain.getControlConfiguration();
-    ControlConfiguration fallback = existing == null ? null : existing.getControlConfiguration();
+    ControlConfiguration fallback =
+        existingDomain == null ? null : existingDomain.getControlConfiguration();
     if (configuration.canReuseEquipmentFrom(fallback)) {
       domain.setControlConfiguration(fallback.copy());
     } else {
       configuration.prepareFunctionalEquipment(fallback, equipmentService.findAll());
       domain.setControlConfiguration(configuration);
     }
+    return existingEntity;
   }
 
   /** Проверяет геометрию и уже подготовленную комплектацию без повторной загрузки каталога. */
@@ -242,17 +257,15 @@ public class LCService {
     logger.debug("Сохранение LC с блокировкой: id={}", domain.getId());
     Objects.requireNonNull(domain, "LC не должен быть null");
     findOrCreateLockService.acquire();
-    prepareForSave(domain);
-    return saveLCWithinLockedTransaction(domain);
+    Optional<LCEntity> existing = prepareForSave(domain);
+    return saveLCWithinLockedTransaction(domain, existing.orElse(null));
   }
 
   /** Сохраняет уже подготовленный модуль в транзакции с общей блокировкой Find-or-Create. */
   @Transactional(propagation = Propagation.MANDATORY)
-  LC saveLCWithinLockedTransaction(LC domain) {
+  LC saveLCWithinLockedTransaction(LC domain, LCEntity existing) {
     Objects.requireNonNull(domain, "LC не должен быть null");
-    Optional<LCEntity> existing =
-        domain.getId() == null ? Optional.empty() : lcRepository.findById(domain.getId());
-    if (domain.getId() != null && existing.isEmpty()) {
+    if (domain.getId() != null && existing == null) {
       throw new NoSuchElementException("LC с id=" + domain.getId() + " не найден");
     }
     validatePreparedForSave(domain);
@@ -305,8 +318,8 @@ public class LCService {
             domain.getControlConfiguration().getEquipment().keySet(),
             equipmentRepository::getReferenceById);
     LCEntity entity;
-    if (existing.isPresent()) {
-      entity = existing.get();
+    if (existing != null) {
+      entity = existing;
       LCEntityMapper.updateEntity(domain, entity, equipmentEntities);
     } else {
       entity = LCEntityMapper.toEntity(domain, equipmentEntities);

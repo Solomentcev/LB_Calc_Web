@@ -219,18 +219,33 @@ public class LBCService {
   }
 
   /** Подготавливает комплектацию модуля с учётом ранее сохранённой конфигурации. */
-  private void prepareForSave(LBC domain) {
+  private Optional<LBCEntity> prepareForSave(LBC domain) {
     logger.debug("Подготовка LBC перед сохранением: id={}", domain.getId());
     Objects.requireNonNull(domain, "LBC не должен быть null");
-    LBC existing = domain.getId() == null ? null : findById(domain.getId());
+    Optional<LBCEntity> existingEntity = Optional.empty();
+    LBC existingDomain = null;
+    if (domain.getId() != null) {
+      if (domain.getId() <= 0) {
+        throw new NoSuchElementException("LBC с id=" + domain.getId() + " не найден");
+      }
+      existingEntity =
+          lbcRepository
+              .findById(domain.getId());
+      LBCEntity entity =
+          existingEntity.orElseThrow(
+              () -> new NoSuchElementException("LBC с id=" + domain.getId() + " не найден"));
+      existingDomain = LBCEntityMapper.toDomain(entity, sizeBounds);
+    }
     ControlConfiguration configuration = domain.getControlConfiguration();
-    ControlConfiguration fallback = existing == null ? null : existing.getControlConfiguration();
+    ControlConfiguration fallback =
+        existingDomain == null ? null : existingDomain.getControlConfiguration();
     if (configuration.canReuseEquipmentFrom(fallback)) {
       domain.setControlConfiguration(fallback.copy());
     } else {
       configuration.prepareFunctionalEquipment(fallback, equipmentService.findAll());
       domain.setControlConfiguration(configuration);
     }
+    return existingEntity;
   }
 
   /** Проверяет геометрию и уже подготовленную комплектацию без повторной загрузки каталога. */
@@ -258,17 +273,15 @@ public class LBCService {
     logger.debug("Сохранение LBC с блокировкой: id={}", domain.getId());
     Objects.requireNonNull(domain, "LBC не должен быть null");
     findOrCreateLockService.acquire();
-    prepareForSave(domain);
-    return saveLBCWithinLockedTransaction(domain);
+    Optional<LBCEntity> existing = prepareForSave(domain);
+    return saveLBCWithinLockedTransaction(domain, existing.orElse(null));
   }
 
   /** Сохраняет уже подготовленный модуль в транзакции с общей блокировкой Find-or-Create. */
   @Transactional(propagation = Propagation.MANDATORY)
-  LBC saveLBCWithinLockedTransaction(LBC domain) {
+  LBC saveLBCWithinLockedTransaction(LBC domain, LBCEntity existing) {
     Objects.requireNonNull(domain, "LBC не должен быть null");
-    Optional<LBCEntity> existing =
-        domain.getId() == null ? Optional.empty() : lbcRepository.findById(domain.getId());
-    if (domain.getId() != null && existing.isEmpty()) {
+    if (domain.getId() != null && existing == null) {
       throw new NoSuchElementException("LBC с id=" + domain.getId() + " не найден");
     }
     validatePreparedForSave(domain);
@@ -326,8 +339,8 @@ public class LBCService {
             domain.getControlConfiguration().getEquipment().keySet(),
             equipmentRepository::getReferenceById);
     LBCEntity entity;
-    if (existing.isPresent()) {
-      entity = existing.get();
+    if (existing != null) {
+      entity = existing;
       LBCEntityMapper.updateEntity(domain, entity, equipmentEntities);
     } else {
       entity = LBCEntityMapper.toEntity(domain, equipmentEntities);
