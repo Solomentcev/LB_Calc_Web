@@ -370,7 +370,7 @@ public class ALSService {
       throw new NoSuchElementException("ALS с id=" + id + " не найден");
     }
 
-    if (projectALSRepository.existsByAls_Id(id)) {
+    if (projectALSRepository.existsByAlsId(id)) {
       throw new IllegalStateException(
           "Нельзя удалить ALS с id=" + id + ": конфигурация используется в проектах");
     }
