@@ -81,8 +81,5 @@ public interface LBCRepository
       @Param("printerPurpose") PrinterPurpose printerPurpose);
 
   /** Проверяет, используется ли LBC хотя бы в одной конфигурации ALS. */
-  @Query(
-      "select case when count(association) > 0 then true else false end "
-          + "from ALSModuleEntity association where association.lbc.id = :id")
   boolean existsByLbc_Id(Long id);
 }
