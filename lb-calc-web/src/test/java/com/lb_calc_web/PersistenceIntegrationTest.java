@@ -67,8 +67,8 @@ import com.lb_calc_web.service.ALSService;
 import com.lb_calc_web.service.EquipmentService;
 import com.lb_calc_web.service.LBCService;
 import com.lb_calc_web.service.LBService;
-import com.lb_calc_web.service.LCService;
 import com.lb_calc_web.repository.ProjectCatalogFilter;
+import com.lb_calc_web.service.LCService;
 import com.lb_calc_web.service.ProjectService;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
@@ -206,7 +206,6 @@ class PersistenceIntegrationTest {
 
     List<ALS> restored = alsService.findByIds(ids);
 
-    long statementCount = statistics.getPrepareStatementCount();
     assertEquals(ids.size(), restored.size());
     assertTrue(
         statementCount <= 8,
@@ -417,6 +416,7 @@ class PersistenceIntegrationTest {
         0,
         statistics.getCollectionFetchCount(),
         "Запрос страницы не должен загружать коллекции проекта");
+    long statementCount = statistics.getPrepareStatementCount();
     assertTrue(
         statementCount <= 2,
         "Страница каталога должна выполняться запросом данных и подсчётом строк; SQL-запросов: "
