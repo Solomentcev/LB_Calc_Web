@@ -67,6 +67,29 @@ public final class ProjectEntityMapper {
   }
 
   /**
+   * Преобразует данные проекта для каталога без обращения к связям ALS.
+   *
+   * @param entity persistence-модель проекта
+   * @return доменный проект с данными, необходимыми для каталога
+   */
+  public static Project toDomainForCatalog(ProjectEntity entity) {
+    Objects.requireNonNull(entity, "ProjectEntity не должен быть null");
+
+    Project project =
+        Project.restoreForCatalog(
+            entity.getName(),
+            entity.getCompany(),
+            entity.getCreatedAt(),
+            EmployeeEntityMapper.toDomain(entity.getCreatedBy()),
+            entity.getUpdatedAt(),
+            EmployeeEntityMapper.toDomain(entity.getUpdatedBy()),
+            entity.getDescription());
+
+    project.setId(entity.getId());
+    return project;
+  }
+
+  /**
    * Создаёт новую ProjectEntity из доменного проекта.
    *
    * @param domain доменный проект
