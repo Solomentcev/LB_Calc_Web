@@ -24,7 +24,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 
 /** Реализация пользовательского запроса каталога проектов на стороне JPA. */
-public class ProjectRepositoryCustomImpl {
+public class ProjectRepositoryCustomImpl implements ProjectRepositoryCustom {
 
   @PersistenceContext
   private EntityManager entityManager;
@@ -108,7 +108,7 @@ public class ProjectRepositoryCustomImpl {
 
   private Path<?> resolvePath(Root<ProjectEntity> root, String property) {
     Path<?> path = root;
-    for (String part : property.split("\\.")) {
+    for (String part : property.split("\\\\.")) {
       path = path.get(part);
     }
     return path;
