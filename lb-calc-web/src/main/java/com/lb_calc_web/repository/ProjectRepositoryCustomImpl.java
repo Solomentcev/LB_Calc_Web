@@ -108,7 +108,7 @@ public class ProjectRepositoryCustomImpl implements ProjectRepositoryCustom {
 
   private Path<?> resolvePath(Root<ProjectEntity> root, String property) {
     Path<?> path = root;
-    for (String part : property.split("\\\\.")) {
+    for (String part : property.split("\\.")) {
       path = path.get(part);
     }
     return path;
