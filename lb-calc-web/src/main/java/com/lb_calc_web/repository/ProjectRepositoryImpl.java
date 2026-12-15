@@ -3,6 +3,7 @@ package com.lb_calc_web.repository;
 import com.lb_calc_web.domain.model.Project;
 import com.lb_calc_web.entity.ProjectEntity;
 import com.lb_calc_web.mapper.entity.ProjectEntityMapper;
+import com.lb_calc_web.repository.ProjectRepository.ProjectCatalogFilter;
 import com.lb_calc_web.repository.specification.CatalogSpecifications;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
