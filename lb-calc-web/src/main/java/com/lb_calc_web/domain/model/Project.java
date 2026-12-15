@@ -489,6 +489,38 @@ public class Project {
   }
 
   /**
+   * Восстанавливает проект для отображения каталога без загрузки состава ALS.
+   *
+   * <p>Описание уже вычислено при изменении проекта и сохранено в БД, поэтому при чтении каталога
+   * используется сохранённое значение без повторного вычисления.
+   *
+   * @param name название проекта
+   * @param company компания
+   * @param createdAt дата создания
+   * @param createdBy создатель
+   * @param updatedAt дата последнего изменения
+   * @param updatedBy автор последнего изменения
+   * @param description сохранённое описание проекта
+   * @return проект с данными, необходимыми для каталога
+   */
+  public static Project restoreForCatalog(
+      String name,
+      String company,
+      LocalDate createdAt,
+      Employee createdBy,
+      LocalDate updatedAt,
+      Employee updatedBy,
+      String description) {
+    Objects.requireNonNull(description, "Описание проекта не должно быть null");
+
+    Project project = new Project(name, company, createdAt, createdBy);
+    project.updatedAt = updatedAt;
+    project.updatedBy = updatedBy;
+    project.description = description;
+    return project;
+  }
+
+  /**
    * Восстанавливает проект из сохранённого состояния.
    *
    * <p>Метод используется persistence/application-слоем, когда объект необходимо собрать из уже
