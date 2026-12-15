@@ -31,6 +31,7 @@ public class ProjectRepositoryImpl {
   @PersistenceContext
   private EntityManager entityManager;
 
+  @Override
   public Page<Project> findPage(ProjectCatalogFilter filter, Pageable pageable) {
     Objects.requireNonNull(filter, "Фильтр не должен быть null");
     Objects.requireNonNull(pageable, "Параметры страницы не должны быть null");
