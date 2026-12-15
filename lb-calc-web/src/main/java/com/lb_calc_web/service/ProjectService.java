@@ -126,7 +126,7 @@ public class ProjectService {
     Specification<ProjectEntity> specification = CatalogSpecifications.all(specifications);
     return projectRepository
         .findAll(specification, pageable)
-        .map(ProjectEntityMapper::toDomainForCatalog);
+        .map(entity -> ProjectEntityMapper.toDomain(entity, sizeBounds));
   }
 
   /** Возвращает все сохранённые проекты. */
