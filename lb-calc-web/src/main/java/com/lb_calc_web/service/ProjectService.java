@@ -17,15 +17,14 @@ import com.lb_calc_web.mapper.entity.EmployeeEntityMapper;
 import com.lb_calc_web.mapper.entity.ProjectEntityMapper;
 import com.lb_calc_web.repository.ALSRepository;
 import com.lb_calc_web.repository.EmployeeRepository;
+import com.lb_calc_web.repository.ProjectCatalogFilter;
 import com.lb_calc_web.repository.ProjectRepository;
-import com.lb_calc_web.repository.specification.CatalogSpecifications;
 import com.lb_calc_web.service.validation.ValidationError;
 import com.lb_calc_web.service.validation.ValidationResult;
 import com.lb_calc_web.service.validation.ValidationSizeException;
 import com.lb_calc_web.service.validation.size.SizeValidator;
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -39,7 +38,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
-import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -92,10 +90,8 @@ public class ProjectService {
   }
 
   /**
-   * Возвращает страницу полноценных доменных проектов с независимыми фильтрами. Сотрудники
-   * загружаются запросом страницы, а состав ALS восстанавливается маппером при преобразовании
-   * каждой сущности в доменную модель. Пакетная загрузка связей ограничивается настройками
-   * {@code @BatchSize}.
+   * Возвращает страницу доменных проектов. Фильтрация, сортировка и пагинация выполняются
+   * persistence-реализацией репозитория без загрузки состава ALS.
    */
   @Transactional(readOnly = true)
   public Page<Project> findPage(ProjectCatalogFilter filter, Pageable pageable) {
@@ -107,26 +103,7 @@ public class ProjectService {
         pageable.getPageNumber(),
         pageable.getPageSize());
 
-    List<Specification<ProjectEntity>> specifications =
-        Arrays.asList(
-            CatalogSpecifications.id(filter.id()),
-            CatalogSpecifications.containsIgnoreCase("name", filter.name()),
-            CatalogSpecifications.containsIgnoreCase("company", filter.company()),
-            CatalogSpecifications.containsIgnoreCase("description", filter.description()),
-            CatalogSpecifications.containsIgnoreCase(
-                "createdBy.firstName", filter.createdByFirstName()),
-            CatalogSpecifications.containsIgnoreCase(
-                "createdBy.lastName", filter.createdByLastName()),
-            CatalogSpecifications.containsIgnoreCase(
-                "updatedBy.firstName", filter.updatedByFirstName()),
-            CatalogSpecifications.containsIgnoreCase(
-                "updatedBy.lastName", filter.updatedByLastName()),
-            CatalogSpecifications.range("createdAt", filter.createdAtFrom(), filter.createdAtTo()),
-            CatalogSpecifications.range("updatedAt", filter.updatedAtFrom(), filter.updatedAtTo()));
-    Specification<ProjectEntity> specification = CatalogSpecifications.all(specifications);
-    return projectRepository
-        .findAll(specification, pageable)
-        .map(entity -> ProjectEntityMapper.toDomain(entity, sizeBounds));
+    return projectRepository.findPage(filter, pageable);
   }
 
   /** Возвращает все сохранённые проекты. */
@@ -246,7 +223,7 @@ public class ProjectService {
             resolveProjectConfigurations(requestedConfigurations, existingDomain));
     Project domain =
         Project.restore(
-            name, company, createdAt, createdBy, today, currentEmployee, savedConfigurations);
+            name, company, createdAt, createdBy, today, currentEmployee, null, savedConfigurations);
     domain.setId(existing == null ? null : existing.getId());
 
     persistProjectEntity(domain, existing);
@@ -656,6 +633,7 @@ public class ProjectService {
               currentEmployee,
               LocalDate.now(),
               currentEmployee,
+              null,
               requested.getQuantityALS());
       validateProject(preview);
       return preview;
@@ -711,6 +689,7 @@ public class ProjectService {
                     existing.getCreatedBy()),
             today,
             currentEmployee,
+            null,
             configurations);
     restored.setId(existing == null ? null : existing.getId());
     validateProject(restored);

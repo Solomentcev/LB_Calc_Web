@@ -68,7 +68,7 @@ import com.lb_calc_web.service.EquipmentService;
 import com.lb_calc_web.service.LBCService;
 import com.lb_calc_web.service.LBService;
 import com.lb_calc_web.service.LCService;
-import com.lb_calc_web.service.ProjectCatalogFilter;
+import com.lb_calc_web.repository.ProjectCatalogFilter;
 import com.lb_calc_web.service.ProjectService;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
@@ -87,6 +87,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.TestPropertySource;
@@ -351,7 +352,7 @@ class PersistenceIntegrationTest {
   }
 
   @Test
-  void findPage_shouldLoadProjectAssociationsInBatches() {
+  void findPage_shouldNotLoadProjectAlsAssociations() {
     EmployeeEntity employeeEntity = new EmployeeEntity();
     employeeEntity.setFirstName("Тест");
     employeeEntity.setLastName("Каталог");
@@ -395,17 +396,30 @@ class PersistenceIntegrationTest {
         projectService.findPage(
             new ProjectCatalogFilter(
                 null, null, null, null, null, null, null, null, null, null, null, null),
-            PageRequest.of(0, 20));
+            PageRequest.of(0, 2, Sort.by("name")));
 
     long statementCount = statistics.getPrepareStatementCount();
     assertEquals(5, page.getTotalElements());
+    assertEquals(2, page.getContent().size());
+    assertEquals(
+        List.of(
+            "Проект для проверки пакетной загрузки 0",
+            "Проект для проверки пакетной загрузки 1"),
+        page.getContent().stream().map(Project::getName).toList());
     assertTrue(
-        page.getContent().stream().allMatch(project -> project.getQuantityALS().size() == 1),
-        "Каждый проект должен восстановить свою конфигурацию ALS");
+        page.getContent().stream().allMatch(project -> project.getQuantityALS().isEmpty()),
+        "Страница каталога не должна загружать состав ALS");
     assertTrue(
-        statementCount <= 12,
-        "Загрузка страницы пяти проектов должна использовать пакетную загрузку связей;"
-            + " SQL-запросов: "
+        page.getContent().stream()
+            .allMatch(project -> project.getDescription().contains("Всего: 1 АКХ")),
+        "Описание должно поступать из сохранённого поля проекта");
+    assertEquals(
+        0,
+        statistics.getCollectionFetchCount(),
+        "Запрос страницы не должен загружать коллекции проекта");
+    assertTrue(
+        statementCount <= 2,
+        "Страница каталога должна выполняться запросом данных и подсчётом строк; SQL-запросов: "
             + statementCount);
   }
 
@@ -744,6 +758,7 @@ class PersistenceIntegrationTest {
               EmployeeEntityMapper.toDomain(editorEntity),
               LocalDate.of(2000, 1, 1),
               employee,
+              null,
               Map.of());
       tamperedProject.setId(projectId);
       Project updatedMetadata = projectService.saveProject(tamperedProject, editorEntity.getId());

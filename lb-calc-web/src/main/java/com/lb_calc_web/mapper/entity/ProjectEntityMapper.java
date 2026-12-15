@@ -24,6 +24,30 @@ public final class ProjectEntityMapper {
   private ProjectEntityMapper() {}
 
   /**
+   * Преобразует основные поля ProjectEntity в доменный Project без загрузки состава ALS.
+   *
+   * @param entity persistence-модель проекта
+   * @return доменный проект без состава ALS
+   */
+  public static Project toDomainWithoutALS(ProjectEntity entity) {
+    Objects.requireNonNull(entity, "ProjectEntity не должен быть null");
+
+    Project project =
+        Project.restore(
+            entity.getName(),
+            entity.getCompany(),
+            entity.getCreatedAt(),
+            EmployeeEntityMapper.toDomain(entity.getCreatedBy()),
+            entity.getUpdatedAt(),
+            EmployeeEntityMapper.toDomain(entity.getUpdatedBy()),
+            entity.getDescription(),
+            Map.of());
+
+    project.setId(entity.getId());
+    return project;
+  }
+
+  /**
    * Преобразует ProjectEntity в доменный Project.
    *
    * @param entity persistence-модель проекта
@@ -53,15 +77,10 @@ public final class ProjectEntityMapper {
             createdBy,
             entity.getUpdatedAt(),
             updatedBy,
+            entity.getDescription(),
             quantityALS);
 
     project.setId(entity.getId());
-
-    /*
-     * Описание проекта полностью формируется доменной моделью
-     * из состава ALS. Сохранённое значение является производным
-     * и не должно препятствовать восстановлению проекта.
-     */
 
     return project;
   }

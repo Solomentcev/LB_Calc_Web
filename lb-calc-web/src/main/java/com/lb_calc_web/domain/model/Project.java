@@ -83,21 +83,12 @@ public class Project {
    * @throws NullPointerException если обязательный параметр равен null
    */
   public Project(String name, String company, LocalDate createdAt, Employee createdBy) {
-    this(name, company, createdAt, createdBy, null);
-    updateDescription();
-  }
-
-  public Project(String name, String company, LocalDate createdAt, Employee createdBy) {
     this.name = Objects.requireNonNull(name, "Название проекта не должно быть null");
-
     this.company = Objects.requireNonNull(company, "Компания не должна быть null");
-
     this.createdAt = createdAt;
     this.createdBy = createdBy;
-
     this.updatedAt = createdAt;
     this.updatedBy = createdBy;
-
     updateDescription();
   }
 
@@ -508,6 +499,7 @@ public class Project {
    * @param createdBy создатель
    * @param updatedAt дата последнего изменения
    * @param updatedBy автор последнего изменения
+   * @param description сохранённое описание проекта; null означает пересчёт по составу ALS
    * @param quantityALS состав проекта
    * @return восстановленный проект
    * @throws NullPointerException если обязательное значение равно null
@@ -520,6 +512,7 @@ public class Project {
       Employee createdBy,
       LocalDate updatedAt,
       Employee updatedBy,
+      String description,
       Map<ALS, Integer> quantityALS) {
     Objects.requireNonNull(name, "Название проекта не должно быть null");
 
@@ -547,7 +540,11 @@ public class Project {
       project.quantityALS.merge(als.copy(), quantity, Math::addExact);
     }
 
-    project.updateDescription();
+    if (description == null) {
+      project.updateDescription();
+    } else {
+      project.description = description;
+    }
 
     return project;
   }

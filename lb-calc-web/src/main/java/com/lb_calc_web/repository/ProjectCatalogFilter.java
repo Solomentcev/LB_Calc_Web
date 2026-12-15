@@ -1,4 +1,4 @@
-package com.lb_calc_web.service;
+package com.lb_calc_web.repository;
 
 import java.time.LocalDate;
 

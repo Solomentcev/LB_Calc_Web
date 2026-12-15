@@ -126,7 +126,7 @@ public final class ProjectDtoMapper {
     }
 
     Project project =
-        Project.restore(dto.getName(), dto.getCompany(), null, null, null, null, quantityALS);
+        Project.restore(dto.getName(), dto.getCompany(), null, null, null, null, null, quantityALS);
     project.setId(dto.getId() == null || dto.getId() <= 0 ? null : dto.getId());
     return project;
   }

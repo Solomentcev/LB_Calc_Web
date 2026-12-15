@@ -70,7 +70,7 @@ class ProjectEntityMapperTest {
   }
 
   @Test
-  void toDomain_shouldRecalculateDescriptionWhenStoredValueIsStale() {
+  void toDomain_shouldPreserveDescriptionStoredInDatabase() {
     LocalDate createdAt = LocalDate.of(2026, 10, 1);
     Employee employee =
         new Employee("Иван", "Иванов", "ivanov@example.com", createdAt, Role.ROLE_MANAGER);
@@ -83,7 +83,7 @@ class ProjectEntityMapperTest {
 
     Project restored = ProjectEntityMapper.toDomain(entity, TestDataFactory.createSizeBounds());
 
-    assertEquals(domain.getDescription(), restored.getDescription());
+    assertEquals("Устаревшее описание", restored.getDescription());
   }
 
   @Test
@@ -114,6 +114,7 @@ class ProjectEntityMapperTest {
             employee,
             LocalDate.of(2026, 10, 2),
             employee,
+            null,
             Map.of(als, 3));
 
     ProjectEntityMapper.updateEntity(
