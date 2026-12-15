@@ -87,28 +87,18 @@ public class Project {
     updateDescription();
   }
 
-  /**
-   * Создаёт проект с уже сохранённым описанием без повторного вычисления.
-   *
-   * @param name название проекта
-   * @param company компания
-   * @param createdAt дата создания
-   * @param createdBy создатель
-   * @param description сохранённое описание или null для нового проекта
-   */
-  private Project(
-      String name,
-      String company,
-      LocalDate createdAt,
-      Employee createdBy,
-      String description) {
+  public Project(String name, String company, LocalDate createdAt, Employee createdBy) {
     this.name = Objects.requireNonNull(name, "Название проекта не должно быть null");
+
     this.company = Objects.requireNonNull(company, "Компания не должна быть null");
+
     this.createdAt = createdAt;
     this.createdBy = createdBy;
+
     this.updatedAt = createdAt;
     this.updatedBy = createdBy;
-    this.description = description;
+
+    updateDescription();
   }
 
   /**
@@ -501,37 +491,6 @@ public class Project {
       return paucal;
     }
     return plural;
-  }
-
-  /**
-   * Восстанавливает проект для отображения каталога без загрузки состава ALS.
-   *
-   * <p>Описание уже вычислено при изменении проекта и сохранено в БД, поэтому при чтении каталога
-   * используется сохранённое значение без повторного вычисления.
-   *
-   * @param name название проекта
-   * @param company компания
-   * @param createdAt дата создания
-   * @param createdBy создатель
-   * @param updatedAt дата последнего изменения
-   * @param updatedBy автор последнего изменения
-   * @param description сохранённое описание проекта
-   * @return проект с данными, необходимыми для каталога
-   */
-  public static Project restoreForCatalog(
-      String name,
-      String company,
-      LocalDate createdAt,
-      Employee createdBy,
-      LocalDate updatedAt,
-      Employee updatedBy,
-      String description) {
-    Objects.requireNonNull(description, "Описание проекта не должно быть null");
-
-    Project project = new Project(name, company, createdAt, createdBy, description);
-    project.updatedAt = updatedAt;
-    project.updatedBy = updatedBy;
-    return project;
   }
 
   /**
