@@ -16,7 +16,7 @@ import com.lb_calc_web.mapper.dto.LBCDtoMapper;
 import com.lb_calc_web.mapper.dto.LBDtoMapper;
 import com.lb_calc_web.mapper.dto.LCDtoMapper;
 import com.lb_calc_web.mapper.dto.ProjectDtoMapper;
-import com.lb_calc_web.repository.ProjectCatalogFilter;
+import com.lb_calc_web.repository.ProjectRepository.ProjectCatalogFilter;
 import com.lb_calc_web.security.EmployeePrincipal;
 import com.lb_calc_web.service.ALSService;
 import com.lb_calc_web.service.EquipmentService;
