@@ -83,17 +83,32 @@ public class Project {
    * @throws NullPointerException если обязательный параметр равен null
    */
   public Project(String name, String company, LocalDate createdAt, Employee createdBy) {
+    this(name, company, createdAt, createdBy, null);
+    updateDescription();
+  }
+
+  /**
+   * Создаёт проект с уже сохранённым описанием без повторного вычисления.
+   *
+   * @param name название проекта
+   * @param company компания
+   * @param createdAt дата создания
+   * @param createdBy создатель
+   * @param description сохранённое описание или null для нового проекта
+   */
+  private Project(
+      String name,
+      String company,
+      LocalDate createdAt,
+      Employee createdBy,
+      String description) {
     this.name = Objects.requireNonNull(name, "Название проекта не должно быть null");
-
     this.company = Objects.requireNonNull(company, "Компания не должна быть null");
-
     this.createdAt = createdAt;
     this.createdBy = createdBy;
-
     this.updatedAt = createdAt;
     this.updatedBy = createdBy;
-
-    updateDescription();
+    this.description = description;
   }
 
   /**
@@ -513,10 +528,9 @@ public class Project {
       String description) {
     Objects.requireNonNull(description, "Описание проекта не должно быть null");
 
-    Project project = new Project(name, company, createdAt, createdBy);
+    Project project = new Project(name, company, createdAt, createdBy, description);
     project.updatedAt = updatedAt;
     project.updatedBy = updatedBy;
-    project.description = description;
     return project;
   }
 
