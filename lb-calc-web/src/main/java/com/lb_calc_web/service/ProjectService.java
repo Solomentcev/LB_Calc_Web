@@ -17,7 +17,7 @@ import com.lb_calc_web.mapper.entity.EmployeeEntityMapper;
 import com.lb_calc_web.mapper.entity.ProjectEntityMapper;
 import com.lb_calc_web.repository.ALSRepository;
 import com.lb_calc_web.repository.EmployeeRepository;
-import com.lb_calc_web.repository.ProjectCatalogFilter;
+import com.lb_calc_web.repository.ProjectRepository.ProjectCatalogFilter;
 import com.lb_calc_web.repository.ProjectRepository;
 import com.lb_calc_web.service.validation.ValidationError;
 import com.lb_calc_web.service.validation.ValidationResult;
