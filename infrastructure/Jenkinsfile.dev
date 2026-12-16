@@ -32,7 +32,7 @@ pipeline {
     stages {
         // Jenkinsfile всегда загружается из master, а исходный код приложения — из выбранной существующей ветки.
         // Это позволяет менять ветку приложения, не теряя актуальную конфигурацию DEV pipeline.
-        stage('Checkout source branch') {
+        stage('01 | Исходный код | Checkout') {
             steps {
                 echo "[DEV][GIT] Подготавливаем исходный код ветки: ${params.SOURCE_BRANCH}"
                 script {
@@ -72,7 +72,7 @@ pipeline {
         }
 
         // DEV использует SNAPSHOT-версию: она показывает, что это сборка разработки, а не релиз.
-        stage('Resolve snapshot version') {
+        stage('02 | Версия | SNAPSHOT') {
             steps {
                 echo '[DEV][VERSION] Определяем базовую SemVer-версию и формируем SNAPSHOT.'
                 script {
@@ -85,7 +85,7 @@ pipeline {
                             if [ -n "$latest_tag" ]; then
                                 printf '%s' "${latest_tag#v}"
                             else
-                                mvn -s "$MAVEN_SETTINGS" help:evaluate -Dexpression=revision -q -DforceStdout | sed 's/-SNAPSHOT$//'
+                                mvn --batch-mode --no-transfer-progress -s "$MAVEN_SETTINGS" help:evaluate -Dexpression=revision -q -DforceStdout | sed 's/-SNAPSHOT$//'
                             fi
                         ''',
                         returnStdout: true
@@ -105,7 +105,7 @@ pipeline {
             }
         }
         // Поднимаем только инфраструктурные зависимости. Контейнеры приложения обновляются отдельными этапами.
-        stage('Start DEV infrastructure') {
+        stage('03 | Инфраструктура | MySQL и Kafka') {
             steps {
                 echo '[DEV][INFRA] Проверяем Docker Compose и запускаем MySQL и Kafka.'
                 withCredentials([file(credentialsId: 'dev-env-file', variable: 'DEV_ENV_FILE')]) {
@@ -121,11 +121,17 @@ pipeline {
                             compose_status=$?
                             echo '[DEV][INFRA][ERROR] Не удалось запустить MySQL и Kafka. Диагностика MySQL:'
                             docker logs --timestamps --tail 200 lb-calc-dev-mysql 2>&1 || true
-                            echo '[DEV][INFRA][ERROR] Файл ошибки MySQL и права каталога:'
-                            docker run --rm --network none --volumes-from lb-calc-dev-mysql:ro --entrypoint /bin/sh mysql:8.4 -c 'ls -ld /var/lib/mysql /var/log/mysql 2>&1; ls -l /var/log/mysql 2>&1; if [ -f /var/log/mysql/error.log ]; then tail -n 200 /var/log/mysql/error.log; else echo "Файл error.log отсутствует."; fi' 2>&1 || true
-                            echo '[DEV][INFRA][ERROR] История healthcheck и состояние MySQL:'
+                            echo '[DEV][INFRA][ERROR] Читаем error.log из файловой системы контейнера:'
+                            error_log=$(mktemp)
+                            if docker cp lb-calc-dev-mysql:/var/log/mysql/error.log "$error_log" >/dev/null 2>&1; then
+                                tail -n 200 "$error_log"
+                            else
+                                echo '[DEV][INFRA][ERROR] Файл /var/log/mysql/error.log недоступен или ещё не создан.'
+                            fi
+                            rm -f "$error_log"
+                            echo '[DEV][INFRA][ERROR] Состояние контейнера, mounts и healthcheck:'
                             docker inspect --format='{{json .State.Health}}' lb-calc-dev-mysql 2>&1 || true
-                            docker inspect --format='Status={{.State.Status}} ExitCode={{.State.ExitCode}} Error={{.State.Error}}' lb-calc-dev-mysql 2>&1 || true
+                            docker inspect --format='Status={{.State.Status}} ExitCode={{.State.ExitCode}} Error={{.State.Error}} Mounts={{json .Mounts}}' lb-calc-dev-mysql 2>&1 || true
                             echo '[DEV][INFRA][ERROR] Состояние Kafka:'
                             docker inspect --format='Status={{.State.Status}} Health={{if .State.Health}}{{.State.Health.Status}}{{else}}not-configured{{end}}' lb-calc-dev-kafka 2>&1 || true
                             exit "$compose_status"
@@ -137,7 +143,7 @@ pipeline {
 
         // Тесты не должны менять постоянную DEV БД: для каждого build создаётся отдельная CI-схема.
         // trap гарантирует попытку удаления временной схемы при успехе и при ошибке Maven.
-        stage('Build and test') {
+        stage('04 | Проверки | Maven clean verify') {
             steps {
                 echo '[DEV][TEST] Создаём изолированную БД для Maven verify.'
                 withCredentials([file(credentialsId: 'dev-env-file', variable: 'DEV_ENV_FILE')]) {
@@ -200,7 +206,7 @@ pipeline {
 
                         export DB_URL="$CI_DB_URL"
                         echo "[DEV][MAVEN] Запускаем clean verify; постоянная схема $MYSQL_DATABASE не используется."
-                        mvn -s "$MAVEN_SETTINGS" clean verify -Drevision="$APP_VERSION"
+                        mvn --batch-mode --no-transfer-progress -s "$MAVEN_SETTINGS" clean verify -Drevision="$APP_VERSION"
                         echo '[DEV][MAVEN] Компиляция и автоматические тесты завершились успешно.'
                     '''
                 }
@@ -208,7 +214,7 @@ pipeline {
         }
 
         // Собираем новые образы только после успешной компиляции и тестов.
-        stage('Build Docker images') {
+        stage('05 | Образы | Сборка Docker') {
             steps {
                 echo '[DEV][DOCKER] Собираем Docker-образы приложений.'
                 withCredentials([file(credentialsId: 'dev-env-file', variable: 'DEV_ENV_FILE')]) {
@@ -222,7 +228,7 @@ pipeline {
         }
 
         // Пересоздаём только приложения; MySQL и Kafka не перезапускаются этим этапом.
-        stage('Deploy DEV applications') {
+        stage('06 | Развёртывание | DEV-приложения') {
             steps {
                 echo '[DEV][DEPLOY] Обновляем контейнеры lb-calc-web и notification-service.'
                 withCredentials([file(credentialsId: 'dev-env-file', variable: 'DEV_ENV_FILE')]) {
@@ -237,7 +243,7 @@ pipeline {
         }
 
         // Smoke test проверяет HTTP-доступность web и факт работы notification-service.
-        stage('Verify DEV') {
+        stage('07 | Контроль | Smoke test') {
             steps {
                 echo '[DEV][VERIFY] Проверяем запуск web-приложения и notification-service.'
                 withCredentials([file(credentialsId: 'dev-env-file', variable: 'DEV_ENV_FILE')]) {
@@ -285,8 +291,20 @@ pipeline {
             echo '[DEV][FAILURE] Сборка или развёртывание DEV завершились ошибкой. Выше ищите первый упавший этап.'
         }
         always {
-            echo '[DEV][CLEANUP] Публикуем JUnit-отчёты и очищаем workspace.'
-            junit allowEmptyResults: true, testResults: '**/target/surefire-reports/*.xml, **/target/failsafe-reports/*.xml'
+            echo '[DEV][PIPELINE][END] Публикуем результаты и очищаем workspace.'
+            script {
+                def reportFiles = sh(
+                    script: "find . -type f \\( -path '*/target/surefire-reports/*.xml' -o -path '*/target/failsafe-reports/*.xml' \\) -print -quit",
+                    returnStdout: true
+                ).trim()
+
+                if (reportFiles) {
+                    echo '[DEV][REPORTS] Публикуем JUnit-отчёты.'
+                    junit testResults: '**/target/surefire-reports/*.xml, **/target/failsafe-reports/*.xml'
+                } else {
+                    echo '[DEV][REPORTS][SKIP] JUnit-отчёты отсутствуют: этап Maven не запускался или не создал XML.'
+                }
+            }
             deleteDir()
         }
     }
