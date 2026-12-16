@@ -12,8 +12,6 @@ pipeline {
     environment {
         MONITORING_DIR = 'infrastructure/monitoring'
         TEST_SSH_KNOWN_HOSTS = '/var/jenkins_home/.ssh/known_hosts'
-        TEST_DEPLOY_DIR = ''
-        PS4 = '+[MONITORING][SHELL] '
     }
 
     stages {
@@ -58,7 +56,7 @@ pipeline {
 
         stage('02 | DEV | Центральный мониторинг') {
             steps {
-                echo '[MONITORING][DEV] Подготавливаем учётную запись MySQL и запускаем центральный стек.'
+                echo '[MONITORING][DEV] Создаём MySQL metrics user и запускаем центральный стек.'
                 withCredentials([
                     file(credentialsId: 'dev-env-file', variable: 'DEV_ENV_FILE'),
                     string(credentialsId: 'grafana-admin-password', variable: 'GRAFANA_ADMIN_PASSWORD')
@@ -75,13 +73,6 @@ pipeline {
                         : "${MYSQL_PORT:?Не задан MYSQL_PORT в dev-env-file}"
                         : "${KAFKA_EXTERNAL_PORT:?Не задан KAFKA_EXTERNAL_PORT в dev-env-file}"
 
-                        case "$MYSQL_EXPORTER_PASSWORD" in
-                            *[!0-9a-fA-F]*|'')
-                                echo '[MONITORING][DEV][ERROR] MYSQL_EXPORTER_PASSWORD должен быть непустым hex-значением.'
-                                exit 1
-                                ;;
-                        esac
-
                         mkdir -p "$MONITORING_DIR"
                         cat > "$MONITORING_DIR/dev.env" <<EOF
 DEV_HOST=$DEV_HOST
@@ -91,19 +82,8 @@ GRAFANA_ADMIN_PASSWORD=$GRAFANA_ADMIN_PASSWORD
 EOF
                         chmod 600 "$MONITORING_DIR/dev.env"
 
-                        echo '[MONITORING][DEV] Создаём/обновляем MySQL metrics user.'
-                        MYSQL_PWD="$MYSQL_ROOT_PASSWORD" docker exec \
-                            -e MYSQL_PWD="$MYSQL_ROOT_PASSWORD" \
-                            -e MYSQL_EXPORTER_PASSWORD="$MYSQL_EXPORTER_PASSWORD" \
-                            lb-calc-dev-mysql sh -c '
-                                mysql --protocol=TCP -uroot -e "
-                                    CREATE USER IF NOT EXISTS metrics@'%' IDENTIFIED BY '$MYSQL_EXPORTER_PASSWORD' WITH MAX_USER_CONNECTIONS 3;
-                                    ALTER USER metrics@'%' IDENTIFIED BY '$MYSQL_EXPORTER_PASSWORD' WITH MAX_USER_CONNECTIONS 3;
-                                    GRANT PROCESS, REPLICATION CLIENT, SELECT ON *.* TO metrics@'%';
-                                "
-                            '
+                        sh "$MONITORING_DIR/provision-metrics-user.sh" lb-calc-dev-mysql
 
-                        echo '[MONITORING][DEV] Проверяем Compose и запускаем мониторинг.'
                         docker compose \
                             --env-file "$MONITORING_DIR/dev.env" \
                             --env-file "$DEV_ENV_FILE" \
@@ -123,7 +103,7 @@ EOF
 
         stage('03 | TEST | Агент и exporters') {
             steps {
-                echo '[MONITORING][TEST] Передаём конфигурацию, настраиваем MySQL metrics user и запускаем агент.'
+                echo '[MONITORING][TEST] Передаём конфигурацию, создаём MySQL metrics user и запускаем агент.'
                 withCredentials([
                     sshUserPrivateKey(
                         credentialsId: 'test-host-ssh',
@@ -183,49 +163,27 @@ EOF
                             )
                             sshCommand(
                                 remote: remote,
-                                command: """
+                                command: "cd '${env.TEST_DEPLOY_DIR}' && " + '''
                                     set -eu
-                                    cd '${env.TEST_DEPLOY_DIR}'
                                     tar -xzf monitoring-config.tar.gz
                                     rm -f monitoring-config.tar.gz
                                     install -m 600 test-env.upload environments-test.env
                                     rm -f test-env.upload
-                                    mkdir -p infrastructure/monitoring
-                                    cat > infrastructure/monitoring/test.env <<'EOF'
-DEV_HOST=${env.DEV_HOST}
-TEST_HOST=${env.TEST_HOST}
+                                    cat > infrastructure/monitoring/test.env <<EOF
+DEV_HOST=''' + env.DEV_HOST + '''
+TEST_HOST=''' + env.TEST_HOST + '''
 DOCKER_SOCKET_PATH=/var/run/docker.sock
 EOF
                                     chmod 600 infrastructure/monitoring/test.env
-                                """
-                            )
-                            sshCommand(
-                                remote: remote,
-                                command: """
-                                    set -eu
-                                    cd '${env.TEST_DEPLOY_DIR}'
                                     set -a
                                     . ./environments-test.env
                                     set +a
-                                    : "${'$'}{MYSQL_ROOT_PASSWORD:?Не задан MYSQL_ROOT_PASSWORD}"
-                                    : "${'$'}{MYSQL_EXPORTER_PASSWORD:?Не задан MYSQL_EXPORTER_PASSWORD}"
-                                    : "${'$'}{MYSQL_PORT:?Не задан MYSQL_PORT}"
-                                    : "${'$'}{KAFKA_EXTERNAL_PORT:?Не задан KAFKA_EXTERNAL_PORT}"
-                                    case "${'$'}MYSQL_EXPORTER_PASSWORD" in
-                                        *[!0-9a-fA-F]*|'') echo 'MYSQL_EXPORTER_PASSWORD должен быть hex-значением.'; exit 1 ;;
-                                    esac
+                                    : "${MYSQL_ROOT_PASSWORD:?Не задан MYSQL_ROOT_PASSWORD}"
+                                    : "${MYSQL_EXPORTER_PASSWORD:?Не задан MYSQL_EXPORTER_PASSWORD}"
+                                    : "${MYSQL_PORT:?Не задан MYSQL_PORT}"
+                                    : "${KAFKA_EXTERNAL_PORT:?Не задан KAFKA_EXTERNAL_PORT}"
 
-                                    echo '[MONITORING][TEST] Создаём/обновляем MySQL metrics user.'
-                                    docker exec \
-                                        -e MYSQL_PWD="${'$'}MYSQL_ROOT_PASSWORD" \
-                                        -e MYSQL_EXPORTER_PASSWORD="${'$'}MYSQL_EXPORTER_PASSWORD" \
-                                        lb-calc-test-mysql sh -c '
-                                            mysql --protocol=TCP -uroot -e "
-                                                CREATE USER IF NOT EXISTS metrics@'%' IDENTIFIED BY '${'' WITH MAX_USER_CONNECTIONS 3;
-                                                ALTER USER metrics@'%' IDENTIFIED BY '$MYSQL_EXPORTER_PASSWORD' WITH MAX_USER_CONNECTIONS 3;
-                                                GRANT PROCESS, REPLICATION CLIENT, SELECT ON *.* TO metrics@'%';
-                                            "
-                                        '
+                                    sh infrastructure/monitoring/provision-metrics-user.sh lb-calc-test-mysql
 
                                     docker compose \
                                         --env-file infrastructure/monitoring/test.env \
@@ -239,7 +197,7 @@ EOF
                                         --env-file infrastructure/monitoring/test.env \
                                         --env-file environments-test.env \
                                         -f infrastructure/monitoring/compose.test.yml ps
-                                """
+                                '''
                             )
                         } finally {
                             sh 'rm -f monitoring-config.tar.gz test-env.upload'
@@ -251,88 +209,7 @@ EOF
 
         stage('04 | Итог') {
             steps {
-                echo '[MONITORING][DONE] Pipeline развернул центральный стек DEV и агент TEST. Проверка доступности targets выполняется в Prometheus.'
-            }
-        }
-    }
-
-    post {
-        always {
-            sh 'rm -f monitoring-config.tar.gz test-env.upload || true'
-        }
-    }
-}
-}MYSQL_EXPORTER_PASSWORD' WITH MAX_USER_CONNECTIONS 3;
-                                                ALTER USER metrics@'%' IDENTIFIED BY '${'' WITH MAX_USER_CONNECTIONS 3;
-                                                GRANT PROCESS, REPLICATION CLIENT, SELECT ON *.* TO metrics@'%';
-                                            "
-                                        '
-
-                                    docker compose \
-                                        --env-file infrastructure/monitoring/test.env \
-                                        --env-file environments-test.env \
-                                        -f infrastructure/monitoring/compose.test.yml config -q
-                                    docker compose \
-                                        --env-file infrastructure/monitoring/test.env \
-                                        --env-file environments-test.env \
-                                        -f infrastructure/monitoring/compose.test.yml up -d
-                                    docker compose \
-                                        --env-file infrastructure/monitoring/test.env \
-                                        --env-file environments-test.env \
-                                        -f infrastructure/monitoring/compose.test.yml ps
-                                """
-                            )
-                        } finally {
-                            sh 'rm -f monitoring-config.tar.gz test-env.upload'
-                        }
-                    }
-                }
-            }
-        }
-
-        stage('04 | Итог') {
-            steps {
-                echo '[MONITORING][DONE] Pipeline развернул центральный стек DEV и агент TEST. Проверка доступности targets выполняется в Prometheus.'
-            }
-        }
-    }
-
-    post {
-        always {
-            sh 'rm -f monitoring-config.tar.gz test-env.upload || true'
-        }
-    }
-}
-}MYSQL_EXPORTER_PASSWORD' WITH MAX_USER_CONNECTIONS 3;
-                                                GRANT PROCESS, REPLICATION CLIENT, SELECT ON *.* TO metrics@'%';
-                                            "
-                                        '
-
-                                    docker compose \
-                                        --env-file infrastructure/monitoring/test.env \
-                                        --env-file environments-test.env \
-                                        -f infrastructure/monitoring/compose.test.yml config -q
-                                    docker compose \
-                                        --env-file infrastructure/monitoring/test.env \
-                                        --env-file environments-test.env \
-                                        -f infrastructure/monitoring/compose.test.yml up -d
-                                    docker compose \
-                                        --env-file infrastructure/monitoring/test.env \
-                                        --env-file environments-test.env \
-                                        -f infrastructure/monitoring/compose.test.yml ps
-                                """
-                            )
-                        } finally {
-                            sh 'rm -f monitoring-config.tar.gz test-env.upload'
-                        }
-                    }
-                }
-            }
-        }
-
-        stage('04 | Итог') {
-            steps {
-                echo '[MONITORING][DONE] Pipeline развернул центральный стек DEV и агент TEST. Проверка доступности targets выполняется в Prometheus.'
+                echo '[MONITORING][DONE] Центральный стек DEV и агент TEST развёрнуты. Состояние scrape targets проверяется в Prometheus.'
             }
         }
     }
