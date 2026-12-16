@@ -90,32 +90,6 @@ services:
         max-size: "10m"
         max-file: "3"
 
-  mysql-exporter-user:
-    image: mysql:8.4
-    container_name: lb-calc-dev-mysql-exporter-user
-    restart: "no"
-    environment:
-      MYSQL_PWD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD}
-    extra_hosts:
-      - "dev-host:${DEV_HOST:?Set DEV_HOST}"
-    command:
-      - /bin/sh
-      - -ec
-      - |
-        until mysql --protocol=tcp --connect-timeout=5 --host=dev-host --port=${MYSQL_PORT:?Set MYSQL_PORT} --user=root --execute="SELECT 1" >/dev/null 2>&1; do
-          sleep 2
-        done
-        mysql --protocol=tcp --host=dev-host --port=${MYSQL_PORT:?Set MYSQL_PORT} --user=root --execute="
-          CREATE USER IF NOT EXISTS 'metrics'@'%' IDENTIFIED BY '${MYSQL_EXPORTER_PASSWORD:?Set MYSQL_EXPORTER_PASSWORD}' WITH MAX_USER_CONNECTIONS 3;
-          ALTER USER 'metrics'@'%' IDENTIFIED BY '${MYSQL_EXPORTER_PASSWORD:?Set MYSQL_EXPORTER_PASSWORD}' WITH MAX_USER_CONNECTIONS 3;
-          GRANT PROCESS, REPLICATION CLIENT, SELECT ON *.* TO 'metrics'@'%';
-        "
-    logging:
-      driver: json-file
-      options:
-        max-size: "10m"
-        max-file: "3"
-
   mysqld-exporter:
     image: prom/mysqld-exporter:v0.21.0
     container_name: lb-calc-dev-mysqld-exporter
@@ -129,9 +103,6 @@ services:
       - "dev-host:${DEV_HOST:?Set DEV_HOST}"
     ports:
       - "${DEV_HOST:?Set DEV_HOST}:9104:9104"
-    depends_on:
-      mysql-exporter-user:
-        condition: service_completed_successfully
     logging:
       driver: json-file
       options:
