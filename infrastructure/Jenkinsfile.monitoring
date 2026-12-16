@@ -199,8 +199,6 @@ EOF
                                     set -a
                                     . ./environments-test.env
                                     set +a
-                                    : "${MYSQL_ROOT_PASSWORD:?Не задан MYSQL_ROOT_PASSWORD}"
-                                    : "${MYSQL_EXPORTER_PASSWORD:?Не задан MYSQL_EXPORTER_PASSWORD}"
                                     : "${MYSQL_PORT:?Не задан MYSQL_PORT}"
                                     : "${KAFKA_EXTERNAL_PORT:?Не задан KAFKA_EXTERNAL_PORT}"
 
