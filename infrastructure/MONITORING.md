@@ -48,7 +48,7 @@ Alloy собирает оба типа источников:
 Файловые журналы монтируются в Alloy только read-only подкаталогами `logs` через volume subpath. В частности, Alloy не получает доступ ко всему datadir MySQL. Для работы subpath каталог должен существовать до запуска Alloy.
 
 Для Docker API используется socket-proxy:
-- Alloy подключается к proxy по внутренней Docker-сети;
+- Alloy и cAdvisor подключаются к proxy по внутренней Docker-сети;
 - доступ к API ограничен чтением списка/метаданных контейнеров и их логов;
 - POST-запросы запрещены;
 - Docker socket не монтируется непосредственно в Alloy;
@@ -130,12 +130,12 @@ Kafka в проекте работает без SASL/TLS на внешнем lis
 
 ### Контейнеры и хосты
 
-cAdvisor версии 0.61.1 запускается контейнером на DEV и TEST. Он собирает CPU, RAM, сеть и дисковую активность Docker-контейнеров. Контейнеру требуется privileged-доступ и read-only mounts системных каталогов; endpoint 8080 открыт только для Prometheus на DEV.
+cAdvisor версии 0.61.1 запускается контейнером на DEV и TEST. Он собирает CPU, RAM, сеть и дисковую активность Docker-контейнеров. Контейнеру требуется privileged-доступ и read-only mounts системных каталогов; Docker API доступен через существующий socket-proxy по внутренней сети, прямого mount Docker socket у cAdvisor нет. Для работы cAdvisor socket-proxy разрешает чтение информации о Docker-хосте (`INFO=1`) и контейнерах. Endpoint 8080 открыт только для Prometheus на DEV.
 
 Node Exporter версии 1.13.1 устанавливается непосредственно на Ubuntu/Linux-хост, а не в контейнере. Это принципиально для DEV с Docker Desktop: Node Exporter должен измерять ресурсы Ubuntu-хоста, а не Linux VM Docker Desktop. Установка выполняется на каждом хосте из корня репозитория:
 
 ```bash
-sudo infrastructure/monitoring/node-exporter/install-node-exporter.sh
+sudo bash infrastructure/monitoring/node-exporter/install-node-exporter.sh
 ```
 
 Служба работает от системного пользователя `node_exporter` и публикует метрики на порту 9100. Доступ к нему ограничивается firewall: только с DEV-хоста/сети Prometheus.
