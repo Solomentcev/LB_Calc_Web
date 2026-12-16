@@ -62,12 +62,12 @@ import com.lb_calc_web.repository.LBCRepository;
 import com.lb_calc_web.repository.LBRepository;
 import com.lb_calc_web.repository.LCRepository;
 import com.lb_calc_web.repository.ProjectRepository;
+import com.lb_calc_web.repository.ProjectRepository.ProjectCatalogFilter;
 import com.lb_calc_web.security.EmployeePrincipal;
 import com.lb_calc_web.service.ALSService;
 import com.lb_calc_web.service.EquipmentService;
 import com.lb_calc_web.service.LBCService;
 import com.lb_calc_web.service.LBService;
-import com.lb_calc_web.repository.ProjectCatalogFilter;
 import com.lb_calc_web.service.LCService;
 import com.lb_calc_web.service.ProjectService;
 import jakarta.persistence.EntityManager;
@@ -397,7 +397,6 @@ class PersistenceIntegrationTest {
                 null, null, null, null, null, null, null, null, null, null, null, null),
             PageRequest.of(0, 2, Sort.by("name")));
 
-    long statementCount = statistics.getPrepareStatementCount();
     assertEquals(5, page.getTotalElements());
     assertEquals(2, page.getContent().size());
     assertEquals(
