@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: LB Calc
+    orgId: 1
+    folder: LB Calc
+    type: file
+    disableDeletion: true
+    editable: false
+    options:
+      path: /var/lib/grafana/dashboards
