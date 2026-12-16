@@ -9,6 +9,7 @@ services:
       - "8080:8080"
       - "50000:50000"
     environment:
+      HOME: /var/jenkins_home
       CHROME_DRIVER: /usr/local/bin/chromedriver
     volumes:
       - jenkins_home:/var/jenkins_home
