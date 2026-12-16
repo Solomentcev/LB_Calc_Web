@@ -34,7 +34,7 @@ pipeline {
             stages {
             // Jenkinsfile всегда загружается из master, а исходный код приложения — из выбранной существующей ветки.
             // Это позволяет менять ветку приложения, не теряя актуальную конфигурацию DEV pipeline.
-            stage('01 | Исходный код | Checkout') {
+            stage('01.1 | Исходный код | Checkout') {
                 steps {
                     echo "[DEV][GIT] Подготавливаем исходный код ветки: ${params.SOURCE_BRANCH}"
                     script {
@@ -74,7 +74,7 @@ pipeline {
             }
 
             // DEV использует SNAPSHOT-версию: она показывает, что это сборка разработки, а не релиз.
-            stage('02 | Версия | SNAPSHOT') {
+            stage('01.2 | Версия | SNAPSHOT') {
                 steps {
                     echo '[DEV][VERSION] Определяем базовую SemVer-версию и формируем SNAPSHOT.'
                     script {
@@ -112,7 +112,7 @@ pipeline {
         stage('02 | Инфраструктура и проверки') {
             stages {
             // Поднимаем только инфраструктурные зависимости. Контейнеры приложения обновляются отдельными этапами.
-            stage('03 | Инфраструктура | MySQL и Kafka') {
+            stage('02.1 | Инфраструктура | MySQL и Kafka') {
                 steps {
                     echo '[DEV][INFRA] Проверяем Docker Compose и запускаем MySQL и Kafka.'
                     withCredentials([file(credentialsId: 'dev-env-file', variable: 'DEV_ENV_FILE')]) {
@@ -150,7 +150,7 @@ pipeline {
 
             // Тесты не должны менять постоянную DEV БД: для каждого build создаётся отдельная CI-схема.
             // trap гарантирует попытку удаления временной схемы при успехе и при ошибке Maven.
-            stage('04 | Проверки | Maven clean verify') {
+            stage('02.2 | Проверки | Maven clean verify') {
                 steps {
                     echo '[DEV][TEST] Создаём изолированную БД для Maven verify.'
                     withCredentials([file(credentialsId: 'dev-env-file', variable: 'DEV_ENV_FILE')]) {
@@ -226,7 +226,7 @@ pipeline {
             stages {
 
             // Собираем новые образы только после успешной компиляции и тестов.
-            stage('05 | Образы | Сборка Docker') {
+            stage('03.1 | Образы | Сборка Docker') {
                 steps {
                     echo '[DEV][DOCKER] Собираем Docker-образы приложений.'
                     withCredentials([file(credentialsId: 'dev-env-file', variable: 'DEV_ENV_FILE')]) {
@@ -240,7 +240,7 @@ pipeline {
             }
 
             // Пересоздаём только приложения; MySQL и Kafka не перезапускаются этим этапом.
-            stage('06 | Развёртывание | DEV-приложения') {
+            stage('03.2 | Развёртывание | DEV-приложения') {
                 steps {
                     echo '[DEV][DEPLOY] Обновляем контейнеры lb-calc-web и notification-service.'
                     withCredentials([file(credentialsId: 'dev-env-file', variable: 'DEV_ENV_FILE')]) {
@@ -255,7 +255,7 @@ pipeline {
             }
 
             // Smoke test проверяет HTTP-доступность web и факт работы notification-service.
-            stage('07 | Контроль | Smoke test') {
+            stage('03.3 | Контроль | Smoke test') {
                 steps {
                     echo '[DEV][VERIFY] Проверяем запуск web-приложения и notification-service.'
                     withCredentials([file(credentialsId: 'dev-env-file', variable: 'DEV_ENV_FILE')]) {
