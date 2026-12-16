@@ -324,9 +324,21 @@ pipeline {
                                 APP_VERSION='${env.APP_VERSION}' IMAGE_TAG='${env.IMAGE_TAG}' \
                                     docker compose --env-file environments/test/.env \
                                     -f environments/test/docker-compose.yml config -q
-                                APP_VERSION='${env.APP_VERSION}' IMAGE_TAG='${env.IMAGE_TAG}' \
+                                if APP_VERSION='${env.APP_VERSION}' IMAGE_TAG='${env.IMAGE_TAG}' \
                                     docker compose --env-file environments/test/.env \
-                                    -f environments/test/docker-compose.yml up -d --build --wait mysql kafka
+                                    -f environments/test/docker-compose.yml up -d --build --wait mysql kafka; then
+                                    echo '[TEST][INFRA] MySQL и Kafka перешли в состояние healthy.'
+                                else
+                                    compose_status=\$?
+                                    echo '[TEST][INFRA][ERROR] Не удалось запустить MySQL и Kafka. Диагностика MySQL:'
+                                    docker logs --timestamps --tail 200 lb-calc-test-mysql 2>&1 || true
+                                    echo '[TEST][INFRA][ERROR] История healthcheck и состояние MySQL:'
+                                    docker inspect --format='{{json .State.Health}}' lb-calc-test-mysql 2>&1 || true
+                                    docker inspect --format='Status={{.State.Status}} ExitCode={{.State.ExitCode}} Error={{.State.Error}}' lb-calc-test-mysql 2>&1 || true
+                                    echo '[TEST][INFRA][ERROR] Состояние Kafka:'
+                                    docker inspect --format='Status={{.State.Status}} Health={{if .State.Health}}{{.State.Health.Status}}{{else}}not-configured{{end}}' lb-calc-test-kafka 2>&1 || true
+                                    exit \$compose_status
+                                fi
                             """
                         )
                     }
