@@ -59,7 +59,7 @@ MySQL записывает Error Log в файл `/var/lib/mysql/logs/error.log`
 - DEV: `dev_mysql:/var/lib/mysql`;
 - TEST: `test_mysql:/var/lib/mysql`.
 
-Файл `error.log` сохраняется при пересоздании контейнера. Alloy получает доступ только к подкаталогу `logs) через read-only volume subpath. Отдельный volume для MySQL-логов не создаётся.
+Файл `error.log` сохраняется при пересоздании контейнера. Alloy получает доступ только к подкаталогу `logs` через read-only volume subpath. Отдельный volume для MySQL-логов не создаётся.
 
 Docker logging driver `json-file` ограничивает stdout/stderr контейнера размером 10 MB и тремя файлами. Поскольку MySQL направляет Error Log в файл через `--log-error`, Docker stdout/stderr не является его вторым получателем. Файловая ротация MySQL Error Log отдельно не настроена.
 
