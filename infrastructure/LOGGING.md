@@ -2,7 +2,16 @@
 
 ## Назначение
 
-Документ описывает локальное файловое логирование Web, Notification, MySQL и Kafka на DEV и TEST. Централизованный сбор Alloy/Loki, Grafana, Prometheus и настройка Docker stdout/stderr в этот этап не входят.
+Документ описывает локальное файловое логирование Web, Notification, MySQL и Kafka на DEV и TEST. Централизованный сбор Alloy/Loki, Grafana и Prometheus в этот этап не входят. Docker stdout/stderr ограничены ротацией `json-file` для всех восьми контейнеров DEV и TEST.
+
+## Docker stdout/stderr
+
+Для каждого из четырёх сервисов в обоих окружениях задан Docker logging driver:
+- driver: `json-file`;
+- максимальный размер одного файла: 10 MB;
+- количество файлов: 3 (текущий и два ротированных).
+
+Ограничение применяется отдельно к каждому контейнеру: Web, Notification, MySQL и Kafka. Оно не заменяет файловую ротацию Logback, Log4j2 или управление файлами MySQL внутри named volumes.
 
 ## Docker volumes
 
