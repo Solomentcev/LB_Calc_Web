@@ -1,6 +1,13 @@
 services:
   mysql:
     image: mysql:8.4
+    entrypoint:
+      - /bin/bash
+      - -c
+      - |
+        mkdir -p /var/lib/mysql/logs
+        exec /usr/local/bin/docker-entrypoint.sh mysqld "$@"
+      - --
     command:
       - --log-bin-trust-function-creators=1
       - --log-error=/var/lib/mysql/logs/error.log
