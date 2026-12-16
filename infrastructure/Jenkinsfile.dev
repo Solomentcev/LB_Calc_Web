@@ -121,6 +121,8 @@ pipeline {
                             compose_status=$?
                             echo '[DEV][INFRA][ERROR] Не удалось запустить MySQL и Kafka. Диагностика MySQL:'
                             docker logs --timestamps --tail 200 lb-calc-dev-mysql 2>&1 || true
+                            echo '[DEV][INFRA][ERROR] Файл ошибки MySQL и права каталога:'
+                            docker run --rm --network none --volumes-from lb-calc-dev-mysql:ro --entrypoint /bin/sh mysql:8.4 -c 'ls -ld /var/lib/mysql /var/lib/mysql/logs 2>&1; ls -l /var/lib/mysql/logs 2>&1; if [ -f /var/lib/mysql/logs/error.log ]; then tail -n 200 /var/lib/mysql/logs/error.log; else echo "Файл error.log отсутствует."; fi' 2>&1 || true
                             echo '[DEV][INFRA][ERROR] История healthcheck и состояние MySQL:'
                             docker inspect --format='{{json .State.Health}}' lb-calc-dev-mysql 2>&1 || true
                             docker inspect --format='Status={{.State.Status}} ExitCode={{.State.ExitCode}} Error={{.State.Error}}' lb-calc-dev-mysql 2>&1 || true
