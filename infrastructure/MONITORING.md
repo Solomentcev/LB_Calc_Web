@@ -124,7 +124,7 @@ CREATE USER 'metrics'@'%' IDENTIFIED BY '<MYSQL_EXPORTER_PASSWORD>' WITH MAX_USE
 GRANT PROCESS, REPLICATION CLIENT, SELECT ON *.* TO 'metrics'@'%';
 ```
 
-Если пользователь уже создан, для смены пароля использовать `ALTER USER` с тем же паролем. SQL выполняется в локальном клиенте внутри контейнера:
+Если пользователь уже создан, для смены пароля выполнить `ALTER USER 'metrics'@'%' IDENTIFIED BY '<MYSQL_EXPORTER_PASSWORD>' WITH MAX_USER_CONNECTIONS 3;`. Для генерации отдельного пароля можно использовать `openssl rand -hex 32`; значение нужно сохранить в `environments/.secrets/dev.env` и `environments/.secrets/test.env` отдельно. SQL выполняется в локальном клиенте внутри контейнера:
 - DEV: `docker exec -it lb-calc-dev-mysql mysql -uroot -p`
 - TEST: `docker exec -it lb-calc-test-mysql mysql -uroot -p`
 
