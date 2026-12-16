@@ -32,10 +32,12 @@ pipeline {
                                 set +x
                                 set -a
                                 . "$DEV_ENV_FILE"
+                                DEV_HOST_VALUE="${DOCKER_HOST_ADDRESS:?Не задан DOCKER_HOST_ADDRESS в dev-env-file}"
                                 . "$TEST_ENV_FILE"
+                                TEST_HOST_VALUE="${DOCKER_HOST_ADDRESS:?Не задан DOCKER_HOST_ADDRESS в test-env-file}"
                                 set +a
-                                printf 'DEV_HOST=%s\\n' "${DOCKER_HOST_ADDRESS:?Не задан DOCKER_HOST_ADDRESS в dev-env-file}"
-                                printf 'TEST_HOST=%s\\n' "${DOCKER_HOST_ADDRESS:?Не задан DOCKER_HOST_ADDRESS в test-env-file}"
+                                printf 'DEV_HOST=%s\\n' "$DEV_HOST_VALUE"
+                                printf 'TEST_HOST=%s\\n' "$TEST_HOST_VALUE"
                             ''',
                             returnStdout: true
                         ).readLines().collectEntries { line ->
@@ -219,8 +221,89 @@ EOF
                                         -e MYSQL_EXPORTER_PASSWORD="${'$'}MYSQL_EXPORTER_PASSWORD" \
                                         lb-calc-test-mysql sh -c '
                                             mysql --protocol=TCP -uroot -e "
-                                                CREATE USER IF NOT EXISTS metrics@'%' IDENTIFIED BY '$MYSQL_EXPORTER_PASSWORD' WITH MAX_USER_CONNECTIONS 3;
+                                                CREATE USER IF NOT EXISTS metrics@'%' IDENTIFIED BY '${'' WITH MAX_USER_CONNECTIONS 3;
                                                 ALTER USER metrics@'%' IDENTIFIED BY '$MYSQL_EXPORTER_PASSWORD' WITH MAX_USER_CONNECTIONS 3;
+                                                GRANT PROCESS, REPLICATION CLIENT, SELECT ON *.* TO metrics@'%';
+                                            "
+                                        '
+
+                                    docker compose \
+                                        --env-file infrastructure/monitoring/test.env \
+                                        --env-file environments-test.env \
+                                        -f infrastructure/monitoring/compose.test.yml config -q
+                                    docker compose \
+                                        --env-file infrastructure/monitoring/test.env \
+                                        --env-file environments-test.env \
+                                        -f infrastructure/monitoring/compose.test.yml up -d
+                                    docker compose \
+                                        --env-file infrastructure/monitoring/test.env \
+                                        --env-file environments-test.env \
+                                        -f infrastructure/monitoring/compose.test.yml ps
+                                """
+                            )
+                        } finally {
+                            sh 'rm -f monitoring-config.tar.gz test-env.upload'
+                        }
+                    }
+                }
+            }
+        }
+
+        stage('04 | Итог') {
+            steps {
+                echo '[MONITORING][DONE] Pipeline развернул центральный стек DEV и агент TEST. Проверка доступности targets выполняется в Prometheus.'
+            }
+        }
+    }
+
+    post {
+        always {
+            sh 'rm -f monitoring-config.tar.gz test-env.upload || true'
+        }
+    }
+}
+}MYSQL_EXPORTER_PASSWORD' WITH MAX_USER_CONNECTIONS 3;
+                                                ALTER USER metrics@'%' IDENTIFIED BY '${'' WITH MAX_USER_CONNECTIONS 3;
+                                                GRANT PROCESS, REPLICATION CLIENT, SELECT ON *.* TO metrics@'%';
+                                            "
+                                        '
+
+                                    docker compose \
+                                        --env-file infrastructure/monitoring/test.env \
+                                        --env-file environments-test.env \
+                                        -f infrastructure/monitoring/compose.test.yml config -q
+                                    docker compose \
+                                        --env-file infrastructure/monitoring/test.env \
+                                        --env-file environments-test.env \
+                                        -f infrastructure/monitoring/compose.test.yml up -d
+                                    docker compose \
+                                        --env-file infrastructure/monitoring/test.env \
+                                        --env-file environments-test.env \
+                                        -f infrastructure/monitoring/compose.test.yml ps
+                                """
+                            )
+                        } finally {
+                            sh 'rm -f monitoring-config.tar.gz test-env.upload'
+                        }
+                    }
+                }
+            }
+        }
+
+        stage('04 | Итог') {
+            steps {
+                echo '[MONITORING][DONE] Pipeline развернул центральный стек DEV и агент TEST. Проверка доступности targets выполняется в Prometheus.'
+            }
+        }
+    }
+
+    post {
+        always {
+            sh 'rm -f monitoring-config.tar.gz test-env.upload || true'
+        }
+    }
+}
+}MYSQL_EXPORTER_PASSWORD' WITH MAX_USER_CONNECTIONS 3;
                                                 GRANT PROCESS, REPLICATION CLIENT, SELECT ON *.* TO metrics@'%';
                                             "
                                         '
