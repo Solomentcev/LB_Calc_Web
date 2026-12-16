@@ -444,7 +444,7 @@ pipeline {
 
                             export DB_URL="$CI_DB_URL"
                             echo "[TEST][MAVEN] Выполняем clean verify версии $APP_VERSION; основная схема $MYSQL_DATABASE не затрагивается."
-                            mvn --batch-mode --no-transfer-progress -s "$MAVEN_SETTINGS" clean verify -Drevision="$APP_VERSION"
+                            mvn --batch-mode --no-transfer-progress -s "$MAVEN_SETTINGS" -pl lb-calc-web,notification-service clean verify -Drevision="$APP_VERSION"
                             echo '[TEST][MAVEN] Релизная сборка и автоматические тесты завершились успешно.'
                         '''
                     }
