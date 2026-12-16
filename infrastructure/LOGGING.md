@@ -46,20 +46,20 @@ Web и Notification монтируют собственные named volumes со
 
 ## MySQL 8.4
 
-MySQL записывает Error Log в файл `/var/log/mysql/error.log`; параметр `--log-error` задаёт этот путь. Slow Query Log и General Query Log выключены.
+MySQL записывает Error Log в файл `/var/lib/mysql/logs/error.log`; путь задаётся параметром `--log-error`. Slow Query Log и General Query Log выключены.
 
 Перед запуском официального entrypoint Compose:
-- создаёт каталог `/var/log/mysql`;
-- при наличии переносит прежние файлы из `/var/lib/mysql/logs` в `/var/log/mysql` и удаляет старый каталог из datadir;
-- назначает каталогу и перенесённым файлам владельца `mysql:mysql`.
+- создаёт каталог `/var/lib/mysql/logs` внутри существующего datadir;
+- назначает владельца `mysql:mysql` каталогу и его содержимому;
+- устанавливает права `750` на каталог.
 
-Это необходимо по двум причинам: каталог логов не должен оставаться внутри пустого datadir при первичной инициализации MySQL, а пользователь `mysql` должен иметь право создавать и дописывать `error.log`.
+Изменение прав ограничено только каталогом `logs`: весь datadir и файлы базы данных рекурсивно не изменяются. MySQL запускается штатным официальным entrypoint, а Error Log теперь находится внутри уже существующего named volume вместе с datadir. Это позволяет сохранять журнал при пересоздании контейнера и предоставлять сборщику логов доступ только к подкаталогу `logs`, а не ко всему хранилищу БД.
 
 Для MySQL используется только существующий named volume:
 - DEV: `dev_mysql:/var/lib/mysql`;
 - TEST: `test_mysql:/var/lib/mysql`.
 
-Отдельный volume для MySQL-логов не создаётся. Поэтому `/var/log/mysql/error.log` находится в writable layer контейнера и **не сохраняется при пересоздании контейнера**. Это осознанное ограничение текущей конфигурации; Docker volume с данными БД не затрагивается.
+Отдельный volume для MySQL-логов не создаётся. Файл `/var/lib/mysql/logs/error.log` сохраняется в существующем `dev_mysql` / `test_mysql` volume. При подключении Alloy следует монтировать только подкаталог `logs` в режиме read-only через volume subpath; монтировать весь datadir в сборщик логов нельзя.
 
 Docker logging driver `json-file` ограничивает stdout/stderr контейнера размером 10 MB и тремя файлами. Поскольку MySQL направляет Error Log в файл через `--log-error`, Docker stdout/stderr не является его вторым получателем. Файловая ротация MySQL Error Log отдельно не настроена.
 
