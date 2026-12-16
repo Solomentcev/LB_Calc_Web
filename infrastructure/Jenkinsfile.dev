@@ -114,8 +114,20 @@ pipeline {
                         : "${DEV_ENV_FILE:?Не получен Jenkins credential dev-env-file}"
                         APP_VERSION="$APP_VERSION" IMAGE_TAG="$IMAGE_TAG" \
                             docker compose --env-file "$DEV_ENV_FILE" -f "$DEV_COMPOSE" config -q
-                        APP_VERSION="$APP_VERSION" IMAGE_TAG="$IMAGE_TAG" \
-                            docker compose --env-file "$DEV_ENV_FILE" -f "$DEV_COMPOSE" up -d --build --wait mysql kafka
+                        if APP_VERSION="$APP_VERSION" IMAGE_TAG="$IMAGE_TAG" \
+                            docker compose --env-file "$DEV_ENV_FILE" -f "$DEV_COMPOSE" up -d --build --wait mysql kafka; then
+                            echo '[DEV][INFRA] MySQL и Kafka перешли в состояние healthy.'
+                        else
+                            compose_status=$?
+                            echo '[DEV][INFRA][ERROR] Не удалось запустить MySQL и Kafka. Диагностика MySQL:'
+                            docker logs --timestamps --tail 200 lb-calc-dev-mysql 2>&1 || true
+                            echo '[DEV][INFRA][ERROR] История healthcheck и состояние MySQL:'
+                            docker inspect --format='{{json .State.Health}}' lb-calc-dev-mysql 2>&1 || true
+                            docker inspect --format='Status={{.State.Status}} ExitCode={{.State.ExitCode}} Error={{.State.Error}}' lb-calc-dev-mysql 2>&1 || true
+                            echo '[DEV][INFRA][ERROR] Состояние Kafka:'
+                            docker inspect --format='Status={{.State.Status}} Health={{if .State.Health}}{{.State.Health.Status}}{{else}}not-configured{{end}}' lb-calc-dev-kafka 2>&1 || true
+                            exit "$compose_status"
+                        fi
                     '''
                 }
             }
