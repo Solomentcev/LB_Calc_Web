@@ -7,12 +7,12 @@ scrape_configs:
     metrics_path: /actuator/prometheus
     static_configs:
       - targets:
-          - 192.168.88.210:9081
+          - dev-host:9081
         labels:
           environment: dev
           service: web
       - targets:
-          - 192.168.88.183:9081
+          - test-host:9081
         labels:
           environment: test
           service: web
@@ -21,12 +21,12 @@ scrape_configs:
     metrics_path: /actuator/prometheus
     static_configs:
       - targets:
-          - 192.168.88.210:9082
+          - dev-host:9082
         labels:
           environment: dev
           service: notification
       - targets:
-          - 192.168.88.183:9082
+          - test-host:9082
         labels:
           environment: test
           service: notification
