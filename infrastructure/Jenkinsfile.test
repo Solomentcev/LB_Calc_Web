@@ -333,13 +333,13 @@ pipeline {
                                     echo '[TEST][INFRA][ERROR] Не удалось запустить MySQL и Kafka. Диагностика MySQL:'
                                     docker logs --timestamps --tail 200 lb-calc-test-mysql 2>&1 || true
                                     echo '[TEST][INFRA][ERROR] Читаем error.log из файловой системы контейнера:'
-                                    error_log=\\$(mktemp)
-                                    if docker cp lb-calc-test-mysql:/var/log/mysql/error.log "\\$error_log" >/dev/null 2>&1; then
-                                        tail -n 200 "\\$error_log"
+                                    error_log=\$(mktemp)
+                                    if docker cp lb-calc-test-mysql:/var/log/mysql/error.log "\$error_log" >/dev/null 2>&1; then
+                                        tail -n 200 "\$error_log"
                                     else
                                         echo '[TEST][INFRA][ERROR] Файл /var/log/mysql/error.log недоступен или ещё не создан.'
                                     fi
-                                    rm -f "\\$error_log"
+                                    rm -f "\$error_log"
                                     echo '[TEST][INFRA][ERROR] Состояние контейнера, mounts и healthcheck:'
                                     docker inspect --format='{{json .State.Health}}' lb-calc-test-mysql 2>&1 || true
                                     docker inspect --format='Status={{.State.Status}} ExitCode={{.State.ExitCode}} Error={{.State.Error}} Mounts={{json .Mounts}}' lb-calc-test-mysql 2>&1 || true
