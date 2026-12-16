@@ -48,9 +48,12 @@ services:
       - --storage.tsdb.path=/prometheus
       - --storage.tsdb.retention.time=15d
       - --web.enable-lifecycle
+      - --web.enable-remote-write-receiver
     extra_hosts:
       - "dev-host:${DEV_HOST:?Set DEV_HOST}"
       - "test-host:${TEST_HOST:?Set TEST_HOST}"
+    ports:
+      - "${DEV_HOST:?Set DEV_HOST}:9090:9090"
     volumes:
       - ./config/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - prometheus_data:/prometheus
@@ -170,9 +173,13 @@ services:
       ENVIRONMENT: dev
       LOKI_URL: http://loki:3100/loki/api/v1/push
       DOCKER_HOST: http://socket-proxy:2375
+      PROMETHEUS_REMOTE_WRITE_URL: http://prometheus:9090/api/v1/write
     volumes:
       - ./config/alloy.alloy:/etc/alloy/config.alloy:ro
       - alloy_data:/var/lib/alloy/data
+      - /:/host/root:ro
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
       - type: volume
         source: dev_web
         target: /var/log-sources/web
