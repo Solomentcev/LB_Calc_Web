@@ -16,7 +16,7 @@ services:
     ports:
       - "${MYSQL_PORT}:3306"
     volumes:
-      - dev_mysql_data:/var/lib/mysql
+      - dev_mysql:/var/lib/mysql
     logging:
       driver: json-file
       options:
@@ -50,7 +50,7 @@ services:
       KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
       LOG_DIR: /var/lib/kafka/logs
     volumes:
-      - dev_kafka_data:/var/lib/kafka
+      - dev_kafka:/var/lib/kafka
       - ../../infrastructure/config/kafka:/mnt/shared/config:ro
     logging:
       driver: json-file
@@ -145,7 +145,7 @@ volumes:
     name: dev_web
   dev_notification:
     name: dev_notification
-  dev_mysql_data:
-    name: dev_mysql_data
-  dev_kafka_data:
-    name: dev_kafka_data
+  dev_mysql:
+    name: dev_mysql
+  dev_kafka:
+    name: dev_kafka
