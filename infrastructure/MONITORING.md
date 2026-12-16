@@ -136,13 +136,11 @@ Kafka в проекте работает без SASL/TLS на внешнем lis
 
 cAdvisor версии 0.61.1 запускается контейнером на DEV и TEST. Он собирает CPU, RAM, сеть и дисковую активность Docker-контейнеров. Контейнеру требуется privileged-доступ и read-only mounts системных каталогов; Docker API доступен через существующий socket-proxy по внутренней сети, прямого mount Docker socket у cAdvisor нет. Для работы cAdvisor socket-proxy разрешает чтение информации о Docker-хосте (`INFO=1`) и контейнерах. Endpoint 8080 открыт только для Prometheus на DEV.
 
-Node Exporter версии 1.13.1 устанавливается непосредственно на Ubuntu/Linux-хост, а не в контейнере. Это принципиально для DEV с Docker Desktop: Node Exporter должен измерять ресурсы Ubuntu-хоста, а не Linux VM Docker Desktop. Установка выполняется на каждом хосте из корня репозитория:
+Node Exporter версии 1.13.1 устанавливается непосредственно на Ubuntu/Linux-хост, а не в контейнере. Это принципиально для DEV с Docker Desktop: Node Exporter должен измерять ресурсы Ubuntu-хоста, а не Linux VM Docker Desktop.
 
-```bash
-sudo bash infrastructure/monitoring/node-exporter/install-node-exporter.sh
-```
+Установка и обновление выполняются отдельным Jenkins pipeline `LB_Calc_Web-Monitoring` на обоих хостах. Pipeline передаёт на хосты существующие файлы `install-node-exporter.sh` и `node-exporter.service`, затем запускает установщик по SSH с повышением привилегий. Дополнительные установочные скрипты не создаются.
 
-Служба работает от системного пользователя `node_exporter` и публикует метрики на порту 9100. Доступ к нему ограничивается firewall: только с DEV-хоста/сети Prometheus. Установка и обновление Node Exporter пока выполняются отдельно от Jenkins Job: текущий Jenkins имеет локальный Docker socket для DEV и SSH-доступ к TEST, но не имеет подтверждённого канала управления systemd на DEV-хосте. Не запускать установочный скрипт внутри Jenkins-контейнера — он должен выполняться на самом Linux-хосте.
+Служба работает от системного пользователя `node_exporter` и публикует метрики на порту 9100. Доступ к нему ограничивается firewall: только с DEV-хоста/сети Prometheus. Не запускать установочный скрипт внутри Jenkins-контейнера — он должен выполняться на самом Linux-хосте.
 
 ### Grafana
 
@@ -164,16 +162,16 @@ Dashboards provisioned из Git и доступны после запуска Gr
 Pipeline использует существующие Jenkins credentials:
 - `dev-env-file` — secrets env-файл DEV, включая `MYSQL_ROOT_PASSWORD`, `MYSQL_EXPORTER_PASSWORD`, `MYSQL_PORT` и `KAFKA_EXTERNAL_PORT`;
 - `test-env-file` — соответствующий secrets env-файл TEST;
-- `test-host-ssh` — существующий SSH-доступ к TEST;
+- `dev-host-ssh` — SSH-доступ Jenkins к Linux-хосту DEV для установки Node Exporter;\n- `test-host-ssh` — существующий SSH-доступ к TEST, используемый для развёртывания агента и Node Exporter;
 - `grafana-admin-password` — Secret text с паролем администратора Grafana.
 
-Адреса `DEV_HOST` и `TEST_HOST` pipeline получает из `DOCKER_HOST_ADDRESS` соответствующих env-файлов. Проверка SSH host key выполняется по `/var/jenkins_home/.ssh/known_hosts`; отключать проверку host key нельзя.
+Адреса `DEV_HOST` и `TEST_HOST` pipeline получает из `DOCKER_HOST_ADDRESS` соответствующих env-файлов. Проверка SSH host key DEV и TEST выполняется по `/var/jenkins_home/.ssh/known_hosts`; отключать проверку host key нельзя. SSH-пользователи обоих хостов должны иметь возможность выполнить установщик через `sudo -n` без интерактивного ввода пароля. Jenkins не должен запускать установщик внутри своего контейнера.
 
 Для создания Job в Jenkins:
 1. Создать Pipeline Job с именем `LB_Calc_Web-Monitoring`.
 2. Выбрать Pipeline script from SCM и тот же GitHub repository/credential, что используются существующими pipeline.
 3. Указать ветку, содержащую изменения мониторинга, и Script Path `infrastructure/Jenkinsfile.monitoring`.
-4. Проверить наличие перечисленных Jenkins credentials и запустить Job вручную.
+4. Создать SSH credential `dev-host-ssh` для Linux-хоста DEV, проверить доступность SSH с Jenkins и наличие host key DEV в `known_hosts`.\n5. Проверить, что SSH-пользователи DEV и TEST могут выполнить установщик через `sudo -n` без запроса пароля.\n6. Проверить наличие остальных Jenkins credentials и запустить Job вручную.
 
 Локальные файлы `infrastructure/monitoring/dev.env` и `test.env` не коммитятся. Pipeline формирует их из Jenkins credentials и адресов стендов. На TEST передаются только Compose и Alloy config; DEV secrets и Grafana password на TEST не копируются.
 
