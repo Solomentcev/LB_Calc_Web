@@ -31,7 +31,7 @@ pipeline {
 
     stages {
         // Получаем код только из master и загружаем Git-теги для определения релизной версии.
-        stage('Checkout master') {
+        stage('01 | Исходный код | master') {
             steps {
                 echo '[TEST][GIT] Получаем исходный код из master.'
                 script {
@@ -59,7 +59,7 @@ pipeline {
 
         // Версия определяется по merged PR после предыдущего релиза и меткам version:patch/minor/major.
         // Если commit уже имеет релизный тег, повторный запуск использует его и не увеличивает версию повторно.
-        stage('Validate merged PR and resolve version') {
+        stage('02 | Релиз | Проверка PR и SemVer') {
             steps {
                 echo '[TEST][VERSION] Проверяем историю PR и определяем SemVer-версию релиза.'
                 withCredentials([string(credentialsId: 'github-api-token', variable: 'GITHUB_API_TOKEN')]) {
@@ -245,7 +245,7 @@ pipeline {
 
         // Проверяем SSH host key, передаём конфигурацию и запускаем MySQL/Kafka на TEST-сервере.
         // Секреты передаются через Jenkins Credentials и не выводятся в консоль.
-        stage('Prepare TEST dependencies') {
+        stage('03 | Инфраструктура | Подготовка TEST') {
             steps {
                 echo '[TEST][INFRA] Подготавливаем TEST-сервер и инфраструктурные зависимости.'
                 withCredentials([
@@ -332,11 +332,17 @@ pipeline {
                                     compose_status=\$?
                                     echo '[TEST][INFRA][ERROR] Не удалось запустить MySQL и Kafka. Диагностика MySQL:'
                                     docker logs --timestamps --tail 200 lb-calc-test-mysql 2>&1 || true
-                                    echo '[TEST][INFRA][ERROR] Файл ошибки MySQL и права каталога:'
-                                    docker run --rm --network none --volumes-from lb-calc-test-mysql:ro --entrypoint /bin/sh mysql:8.4 -c 'ls -ld /var/lib/mysql /var/log/mysql 2>&1; ls -l /var/log/mysql 2>&1; if [ -f /var/log/mysql/error.log ]; then tail -n 200 /var/log/mysql/error.log; else echo "Файл error.log отсутствует."; fi' 2>&1 || true
-                                    echo '[TEST][INFRA][ERROR] История healthcheck и состояние MySQL:'
+                                    echo '[TEST][INFRA][ERROR] Читаем error.log из файловой системы контейнера:'
+                                    error_log=\\$(mktemp)
+                                    if docker cp lb-calc-test-mysql:/var/log/mysql/error.log "\\$error_log" >/dev/null 2>&1; then
+                                        tail -n 200 "\\$error_log"
+                                    else
+                                        echo '[TEST][INFRA][ERROR] Файл /var/log/mysql/error.log недоступен или ещё не создан.'
+                                    fi
+                                    rm -f "\\$error_log"
+                                    echo '[TEST][INFRA][ERROR] Состояние контейнера, mounts и healthcheck:'
                                     docker inspect --format='{{json .State.Health}}' lb-calc-test-mysql 2>&1 || true
-                                    docker inspect --format='Status={{.State.Status}} ExitCode={{.State.ExitCode}} Error={{.State.Error}}' lb-calc-test-mysql 2>&1 || true
+                                    docker inspect --format='Status={{.State.Status}} ExitCode={{.State.ExitCode}} Error={{.State.Error}} Mounts={{json .Mounts}}' lb-calc-test-mysql 2>&1 || true
                                     echo '[TEST][INFRA][ERROR] Состояние Kafka:'
                                     docker inspect --format='Status={{.State.Status}} Health={{if .State.Health}}{{.State.Health.Status}}{{else}}not-configured{{end}}' lb-calc-test-kafka 2>&1 || true
                                     exit \$compose_status
@@ -350,7 +356,7 @@ pipeline {
 
         // Maven выполняется на Jenkins, подключаясь к MySQL TEST-сервера.
         // Для проверок создаётся CI-схема; основная lb_calc_web_test не используется.
-        stage('Build and test release') {
+        stage('04 | Проверки | Maven clean verify') {
             steps {
                 echo '[TEST][MAVEN] Начинаем релизную сборку и автоматические тесты.'
                 withCredentials([
@@ -426,7 +432,7 @@ pipeline {
 
                         export DB_URL="$CI_DB_URL"
                         echo "[TEST][MAVEN] Выполняем clean verify версии $APP_VERSION; основная схема $MYSQL_DATABASE не затрагивается."
-                        mvn -s "$MAVEN_SETTINGS" clean verify -Drevision="$APP_VERSION"
+                        mvn --batch-mode --no-transfer-progress -s "$MAVEN_SETTINGS" clean verify -Drevision="$APP_VERSION"
                         echo '[TEST][MAVEN] Релизная сборка и автоматические тесты завершились успешно.'
                     '''
                 }
@@ -435,7 +441,7 @@ pipeline {
 
         // Этап пропускается при INITIALIZE_TEST_DATABASE=false.
         // При включении параметра требуется отдельное подтверждение; удаляется только lb_calc_web_test.
-        stage('Однократная инициализация TEST БД') {
+        stage('05 | База данных | Инициализация TEST (опционально)') {
             when {
                 expression { params.INITIALIZE_TEST_DATABASE }
             }
@@ -506,7 +512,7 @@ pipeline {
 
         // Передаём собранные JAR и Dockerfile, затем пересоздаём только прикладные сервисы.
         // MySQL и Kafka этим этапом не перезапускаются.
-        stage('Deploy TEST applications') {
+        stage('06 | Развёртывание | TEST-приложения') {
             steps {
                 echo '[TEST][DEPLOY] Передаём артефакты и обновляем прикладные контейнеры.'
                 withCredentials([sshUserPrivateKey(
@@ -576,7 +582,7 @@ pipeline {
         }
 
         // Smoke test проверяет HTTP endpoint /login и состояние notification-service.
-        stage('Verify TEST') {
+        stage('07 | Контроль | Smoke test') {
             steps {
                 echo '[TEST][VERIFY] Проверяем доступность web и notification-service.'
                 withCredentials([sshUserPrivateKey(
@@ -640,7 +646,7 @@ pipeline {
         }
 
         // Git-тег фиксирует релизный commit только после успешного развёртывания и smoke test.
-        stage('Create release tag') {
+        stage('08 | Релиз | Публикация Git-тега') {
             steps {
                 echo "[TEST][GIT] Проверяем и публикуем релизный тег ${env.RELEASE_TAG}."
                 script {
@@ -677,8 +683,20 @@ pipeline {
             echo '[TEST][FAILURE] Развёртывание TEST завершилось ошибкой. Ищите первую ошибку выше в логе.'
         }
         always {
-            echo '[TEST][CLEANUP] Публикуем JUnit-отчёты и очищаем workspace.'
-            junit allowEmptyResults: true, testResults: '**/target/surefire-reports/*.xml, **/target/failsafe-reports/*.xml'
+            echo '[TEST][PIPELINE][END] Публикуем результаты и очищаем workspace.'
+            script {
+                def reportFiles = sh(
+                    script: "find . -type f \\( -path '*/target/surefire-reports/*.xml' -o -path '*/target/failsafe-reports/*.xml' \\) -print -quit",
+                    returnStdout: true
+                ).trim()
+
+                if (reportFiles) {
+                    echo '[TEST][REPORTS] Публикуем JUnit-отчёты.'
+                    junit testResults: '**/target/surefire-reports/*.xml, **/target/failsafe-reports/*.xml'
+                } else {
+                    echo '[TEST][REPORTS][SKIP] JUnit-отчёты отсутствуют: этап Maven не запускался или не создал XML.'
+                }
+            }
             deleteDir()
         }
     }
