@@ -114,8 +114,8 @@ RUN curl -fsSLo allure.tgz -L https://github.com/allure-framework/allure2/releas
 # Список плагинов поддерживается в plugins.txt.
 # jenkins-plugin-cli устанавливает перечисленные плагины
 # и необходимые им зависимости.
-# Загрузка файлов плагинов выполняется через основной адрес Jenkins Update Center.
-ENV JENKINS_UC_DOWNLOAD_URL=https://updates.jenkins.io/download/plugins
+# Загрузка файлов плагинов выполняется напрямую с доступного зеркала Jenkins.
+ENV JENKINS_UC_DOWNLOAD_URL=https://ftp.belnet.be/mirror/jenkins/plugins
 COPY plugins.txt /usr/share/jenkins/ref/plugins.txt
 RUN jenkins-plugin-cli --plugin-file /usr/share/jenkins/ref/plugins.txt
 
