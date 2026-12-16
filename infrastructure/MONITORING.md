@@ -6,11 +6,10 @@
 - Grafana — интерфейс просмотра логов и метрик;
 - Loki — централизованное хранение логов;
 - Prometheus — сбор и хранение метрик;
-- Alloy — сбор файловых логов и Docker stdout/stderr;
+- Alloy — сбор файловых логов, Docker stdout/stderr и системных метрик Linux через встроенный `prometheus.exporter.unix`;
 - cAdvisor — метрики CPU, RAM, сети и дискового I/O контейнеров;
 - mysqld-exporter — метрики MySQL;
 - kafka-exporter — метрики Kafka и consumer groups;
-- Node Exporter — метрики ОС Linux, установлен как systemd-служба непосредственно на каждом хосте;
 - socket-proxy — ограниченный read-only доступ Alloy и cAdvisor к Docker API.
 
 На TEST нет отдельной Grafana, Loki или Prometheus. TEST Alloy отправляет логи на DEV, а локальные exporters и cAdvisor опрашиваются центральным Prometheus на DEV.
@@ -31,9 +30,8 @@ Socket-proxy — вспомогательный контейнер. Он огр�
 | mysqld-exporter | Пользователь образа | Только чтение метрик MySQL через отдельную учётную запись |
 | kafka-exporter | Пользователь образа | Чтение метаданных брокера и consumer groups |
 | cAdvisor | Привилегированный контейнер | Чтение cgroups и Docker runtime для метрик контейнеров |
-| Node Exporter | `node_exporter` | Непривилегированный системный пользователь Linux-хоста |
 
-Alloy запускается от непривилегированного пользователя `473:473`. Дополнительные группы дают только чтение файлов MySQL и Kafka в сочетании с правами каталогов и файлов. Файлы Web и Notification доступны на чтение по правам `644`.
+Alloy запускается от непривилегированного пользователя `473:473`. Дополнительные группы дают только чтение файлов MySQL и Kafka в сочетании с правами каталогов и файлов. Файлы Web и Notification доступны на чтение по правам `644`. Для `prometheus.exporter.unix` Alloy получает read-only mounts `/`, `/proc` и `/sys` хоста.
 
 Socket-proxy остаётся root внутри контейнера, поскольку Docker socket на DEV/TEST принадлежит root и имеет режим `0660`. Его root-доступ ограничен ролью прокси: Alloy не монтирует socket напрямую, proxy не публикует порт на хост, POST-запросы запрещены. Это осознанное исключение, а не запуск прикладных сервисов от root.
 
@@ -93,13 +91,12 @@ Prometheus на DEV опрашивает Web и Notification на обоих о�
 - MySQL Exporter — порт 9104;
 - Kafka Exporter — порт 9308;
 - cAdvisor — порт 8080;
-- Node Exporter — порт 9100.
 
 Всего настроено 12 targets: четыре Actuator endpoints и по два target для каждого из четырёх инфраструктурных exporters.
 
 Подробности и список health-компонентов в HTTP-ответах отключены. Остальные Actuator endpoints не публикуются.
 
-**Сетевая защита обязательна:** порты 9081, 9082, 8080, 9100, 9104 и 9308 должны быть доступны только Prometheus на DEV. На TEST эти порты доступны только с DEV-хоста (`DEV_HOST`). На DEV для локальных targets необходимо разрешить источник Docker-сети Prometheus; её подсеть следует брать из фактической конфигурации Docker, а не задавать предположительно. Не открывать endpoints exporters для всей сети или Интернета.
+**Сетевая защита обязательна:** порты 9081, 9082, 8080, 9090, 9104 и 9308 должны быть доступны только Prometheus на DEV. На TEST эти порты доступны только с DEV-хоста (`DEV_HOST`). На DEV для локальных targets необходимо разрешить источник Docker-сети Prometheus; её подсеть следует брать из фактической конфигурации Docker, а не задавать предположительно. Не открывать endpoints exporters для всей сети или Интернета.
 
 Файлы `dev.env` и `test.env` содержат параметры, специфичные для соответствующего хоста: IP-адреса, путь к Docker socket и, для DEV, пароль администратора Grafana. Значения `DEV_HOST` и `TEST_HOST` должны совпадать с адресами `DOCKER_HOST_ADDRESS` в env-файлах приложений на соответствующих стендах. Общие настройки сбора логов остаются в одном `config/alloy.alloy`; отдельные копии конфигурации Alloy для окружений не создаются.
 
@@ -136,11 +133,9 @@ Kafka в проекте работает без SASL/TLS на внешнем lis
 
 cAdvisor версии 0.61.1 запускается контейнером на DEV и TEST. Он собирает CPU, RAM, сеть и дисковую активность Docker-контейнеров. Контейнеру требуется privileged-доступ и read-only mounts системных каталогов; Docker API доступен через существующий socket-proxy по внутренней сети, прямого mount Docker socket у cAdvisor нет. Для работы cAdvisor socket-proxy разрешает чтение информации о Docker-хосте (`INFO=1`) и контейнерах. Endpoint 8080 открыт только для Prometheus на DEV.
 
-Node Exporter версии 1.13.1 устанавливается непосредственно на Ubuntu/Linux-хост, а не в контейнере. Это принципиально для DEV с Docker Desktop: Node Exporter должен измерять ресурсы Ubuntu-хоста, а не Linux VM Docker Desktop.
+Alloy использует встроенный `prometheus.exporter.unix`, основанный на Node Exporter, поэтому отдельный бинарный файл, systemd-служба, SSH-установка и порт 9100 не нужны. Для сбора метрик exporter читает файловые системы, `/proc` и `/sys`, смонтированные в контейнер Alloy только для чтения. `prometheus.scrape` собирает метрики локально, `prometheus.relabel` добавляет метки `environment` и `instance`, а `prometheus.remote_write` отправляет их в центральный Prometheus на DEV.
 
-Установка и обновление выполняются отдельным Jenkins pipeline `LB_Calc_Web-Monitoring` на обоих хостах. Pipeline передаёт на хосты существующие файлы `install-node-exporter.sh` и `node-exporter.service`, затем запускает установщик по SSH с повышением привилегий. Дополнительные установочные скрипты не создаются.
-
-Служба работает от системного пользователя `node_exporter` и публикует метрики на порту 9100. Доступ к нему ограничивается firewall: только с DEV-хоста/сети Prometheus. Не запускать установочный скрипт внутри Jenkins-контейнера — он должен выполняться на самом Linux-хосте.
+На TEST Docker работает непосредственно на Linux-хосте, поэтому mounts относятся к файловым системам TEST-хоста. На DEV с Docker Desktop mounts `/`, `/proc` и `/sys` относятся к Linux VM Docker Desktop, а не к Ubuntu-хосту. Следовательно, системные метрики DEV в этой конфигурации характеризуют VM Docker Desktop. Это ограничение варианта без отдельного агента на Ubuntu.
 
 ### Grafana
 
@@ -162,8 +157,7 @@ Dashboards provisioned из Git и доступны после запуска Gr
 Pipeline использует существующие Jenkins credentials:
 - `dev-env-file` — secrets env-файл DEV, включая `MYSQL_ROOT_PASSWORD`, `MYSQL_EXPORTER_PASSWORD`, `MYSQL_PORT` и `KAFKA_EXTERNAL_PORT`;
 - `test-env-file` — соответствующий secrets env-файл TEST;
-- `dev-host-ssh` — SSH-доступ Jenkins к Linux-хосту DEV для установки Node Exporter;
-- `test-host-ssh` — существующий SSH-доступ к TEST, используемый для развёртывания агента и Node Exporter;
+- `test-host-ssh` — существующий SSH-доступ к TEST для развёртывания агента;
 - `grafana-admin-password` — Secret text с паролем администратора Grafana.
 
 Адреса `DEV_HOST` и `TEST_HOST` pipeline получает из `DOCKER_HOST_ADDRESS` соответствующих env-файлов. Проверка SSH host key DEV и TEST выполняется по `/var/jenkins_home/.ssh/known_hosts`; отключать проверку host key нельзя. SSH-пользователи обоих хостов должны иметь возможность выполнить установщик через `sudo -n` без интерактивного ввода пароля. Jenkins не должен запускать установщик внутри своего контейнера.
@@ -172,9 +166,7 @@ Pipeline использует существующие Jenkins credentials:
 1. Создать Pipeline Job с именем `LB_Calc_Web-Monitoring`.
 2. Выбрать Pipeline script from SCM и тот же GitHub repository/credential, что используются существующими pipeline.
 3. Указать ветку, содержащую изменения мониторинга, и Script Path `infrastructure/Jenkinsfile.monitoring`.
-4. Создать SSH credential `dev-host-ssh` для Linux-хоста DEV, проверить доступность SSH с Jenkins и наличие host key DEV в `known_hosts`.
-5. Проверить, что SSH-пользователи DEV и TEST могут выполнить установщик через `sudo -n` без запроса пароля.
-6. Проверить наличие остальных Jenkins credentials и запустить Job вручную.
+4. Проверить наличие Jenkins credentials и запустить Job вручную.
 
 Локальные файлы `infrastructure/monitoring/dev.env` и `test.env` не коммитятся. Pipeline формирует их из Jenkins credentials и адресов стендов. На TEST передаются только Compose и Alloy config; DEV secrets и Grafana password на TEST не копируются.
 
@@ -184,14 +176,14 @@ Pipeline использует существующие Jenkins credentials:
 
 1. Grafana доступна на порту 3000, вход выполняется локальной учётной записью admin.
 2. В Grafana оба datasource — Prometheus и Loki — имеют статус `OK`.
-3. Prometheus показывает 12 targets: четыре Actuator endpoints и по два target MySQL Exporter, Kafka Exporter, cAdvisor и Node Exporter.
+3. Prometheus показывает 10 scrape targets: четыре Actuator endpoints и по два target MySQL Exporter, Kafka Exporter и cAdvisor. Системные метрики DEV/TEST поступают через Remote Write от Alloy.
 4. Loki получает логи с метками `environment`, `service` и `source`.
 5. В Loki присутствуют файловые записи и Docker stdout/stderr для Web, Notification, MySQL и Kafka обоих окружений.
 6. Alloy не имеет прямого mount Docker socket.
 7. Socket-proxy не публикует порт на хост и отклоняет POST-запросы.
 8. Порт Loki 3100 доступен с TEST, но не открыт для посторонних источников.
 9. MySQL Exporter подключается под пользователем `metrics`, Kafka Exporter видит брокер и consumer groups.
-10. cAdvisor показывает контейнеры DEV/TEST, Node Exporter — системные метрики обоих Linux-хостов.
+10. cAdvisor показывает контейнеры DEV/TEST, Alloy передаёт системные метрики через встроенный unix exporter. На DEV с Docker Desktop это метрики Linux VM Docker Desktop, на TEST — Linux-хоста.
 11. После перезапуска Alloy позиции чтения сохраняются в его named volume.
 
 Конфигурация в Git сама по себе не подтверждает успешность запуска. После развертывания нужно выполнить проверки на DEV и TEST.
