@@ -686,9 +686,9 @@ pipeline {
                                     git tag -a "$RELEASE_TAG" "$DEPLOY_COMMIT" -m "Релиз $RELEASE_TAG"
                                     export GIT_SSH_COMMAND="ssh -i $GITHUB_SSH_KEY -o IdentitiesOnly=yes"
                                     git push origin "refs/tags/$RELEASE_TAG"
-                                    env.RELEASE_TAG_PUBLISHED = 'true'
                                 '''
                             }
+                            env.RELEASE_TAG_PUBLISHED = 'true'
                         } else {
                             echo "[TEST][GIT] Тег ${env.RELEASE_TAG} уже существует и указывает на целевой commit; повторно не создаём."
                         }
