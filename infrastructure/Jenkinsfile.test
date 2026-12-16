@@ -284,6 +284,7 @@ pipeline {
                                 identityFile: SSH_KEY,
                                 knownHosts: env.TEST_SSH_KNOWN_HOSTS,
                                 allowAnyHosts: false,
+                                logLevel: 'SEVERE',
                                 timeoutSec: 30,
                                 retryCount: 2,
                                 retryWaitSec: 5
@@ -338,7 +339,7 @@ pipeline {
                                         docker compose --env-file environments/test/.env \
                                         -f environments/test/docker-compose.yml config -q
                                     if APP_VERSION='${env.APP_VERSION}' IMAGE_TAG='${env.IMAGE_TAG}' \
-                                        docker compose --env-file environments/test/.env \
+                                        docker compose --progress=plain --env-file environments/test/.env \
                                         -f environments/test/docker-compose.yml up -d --build --wait mysql kafka; then
                                         echo '[TEST][INFRA] MySQL и Kafka перешли в состояние healthy.'
                                     else
@@ -554,6 +555,7 @@ pipeline {
                                 identityFile: SSH_KEY,
                                 knownHosts: env.TEST_SSH_KNOWN_HOSTS,
                                 allowAnyHosts: false,
+                                logLevel: 'SEVERE',
                                 timeoutSec: 30,
                                 retryCount: 2,
                                 retryWaitSec: 5
@@ -597,7 +599,7 @@ pipeline {
                                     set -eu
                                     cd '${env.TEST_DEPLOY_DIR}'
                                     APP_VERSION='${env.APP_VERSION}' IMAGE_TAG='${env.IMAGE_TAG}' \
-                                        docker compose --env-file environments/test/.env \
+                                        docker compose --progress=plain --env-file environments/test/.env \
                                         -f environments/test/docker-compose.yml \
                                         up -d --build --force-recreate --no-deps lb-calc-web notification-service
                                 """
@@ -624,6 +626,7 @@ pipeline {
                                 identityFile: SSH_KEY,
                                 knownHosts: env.TEST_SSH_KNOWN_HOSTS,
                                 allowAnyHosts: false,
+                                logLevel: 'SEVERE',
                                 timeoutSec: 40,
                                 retryCount: 2,
                                 retryWaitSec: 5
