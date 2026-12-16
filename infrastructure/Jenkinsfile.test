@@ -27,6 +27,7 @@ pipeline {
 
     environment {
         MAVEN_SETTINGS = '/var/jenkins_home/.m2/settings.xml'
+        MAVEN_REPOSITORY = "${WORKSPACE}/.maven-repository-${BUILD_NUMBER}"
         TEST_SSH_KNOWN_HOSTS = '/var/jenkins_home/.ssh/known_hosts'
         PS4 = '+[TEST][SHELL] '
     }
@@ -85,7 +86,7 @@ pipeline {
                                     fi
                                     base_version=
                                     if [ -z "\$latest_tag" ]; then
-                                        base_version=\$(mvn --batch-mode --no-transfer-progress -s "\$MAVEN_SETTINGS" help:evaluate -Dexpression=revision -q -DforceStdout | sed 's/-SNAPSHOT\$//')
+                                        base_version=\$(mvn --batch-mode --no-transfer-progress -s "\$MAVEN_SETTINGS" -Dmaven.repo.local="\$MAVEN_REPOSITORY" help:evaluate -Dexpression=revision -q -DforceStdout | sed 's/-SNAPSHOT\$//')
                                     fi
                                     printf 'DEPLOY_TAGS=%s\\n' "\$deploy_tags"
                                     printf 'LATEST_TAG=%s\\n' "\$latest_tag"
@@ -445,7 +446,7 @@ pipeline {
                             export DB_URL="$CI_DB_URL"
                             echo "[TEST][MAVEN] Выполняем clean verify версии $APP_VERSION; основная схема $MYSQL_DATABASE не затрагивается."
                             MAVEN_LOG="maven-build.log"
-                            if mvn --batch-mode --no-transfer-progress -s "$MAVEN_SETTINGS" -pl lb-calc-web,notification-service clean verify -Drevision="$APP_VERSION" >"$MAVEN_LOG" 2>&1; then
+                            if mvn --batch-mode --no-transfer-progress -s "$MAVEN_SETTINGS" -Dmaven.repo.local="$MAVEN_REPOSITORY" -pl lb-calc-web,notification-service clean verify -Drevision="$APP_VERSION" >"$MAVEN_LOG" 2>&1; then
                                 echo '[TEST][MAVEN] Релизная сборка и автоматические тесты завершились успешно.'
                             else
                                 MAVEN_STATUS=$?
