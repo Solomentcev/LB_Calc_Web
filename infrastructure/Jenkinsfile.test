@@ -271,7 +271,7 @@ pipeline {
                     ]) {
                         script {
                             if (sh(
-                                script: 'ssh-keygen -F "[$TEST_HOST]:22" -f "$TEST_SSH_KNOWN_HOSTS" >/dev/null',
+                                script: 'ssh-keygen -F "$TEST_HOST" -f "$TEST_SSH_KNOWN_HOSTS" >/dev/null',
                                 returnStatus: true
                             ) != 0) {
                                 error("Host key TEST-сервера ${env.TEST_HOST} не найден в ${env.TEST_SSH_KNOWN_HOSTS}.")
