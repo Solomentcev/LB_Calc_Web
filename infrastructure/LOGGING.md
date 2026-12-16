@@ -20,7 +20,7 @@
 | Web | `dev_web` | `test_web` | `/var` |
 | Notification | `dev_notification` | `test_notification` | `/var` |
 | MySQL | `dev_mysql_data` | `test_mysql_data` | `/var/lib/mysql` |
-| Kafka | `dev_kafka_data` | `test_kafka_data` | `/var/lib/kafka/data` |
+| Kafka | `dev_kafka_data` | `test_kafka_data` | `/var/lib/kafka` (`data/` и `logs/` рядом) |
 
 Web и Notification используют отдельные named volumes. Прежние bind mounts `/opt/lb-calc/logs/...` удалены.
 
@@ -58,7 +58,7 @@ MySQL пишет штатный Error log в `/var/lib/mysql/logs/error.log`. П
 
 ## Kafka 4.0
 
-Kafka использует штатный Log4j2 и конфигурацию `infrastructure/config/kafka/log4j2.yaml`. Каталог журналов задаётся переменной `LOG_DIR=/var/lib/kafka/data/logs`.
+Kafka использует штатный Log4j2 и конфигурацию `infrastructure/config/kafka/log4j2.yaml`. Каталог журналов задаётся переменной `LOG_DIR=/var/lib/kafka/logs`. Kafka volume монтируется в `/var/lib/kafka`: каталоги `data` и `logs` находятся на одном уровне. Существующий каталог `logs` в корне volume сохраняется; его содержимое не переносится и не удаляется.
 
 Файлы штатных категорий: `server.log`, `controller.log`, `state-change.log`, `kafka-request.log`, `log-cleaner.log`, `kafka-authorizer.log`.
 
@@ -94,7 +94,7 @@ Jenkins DEV и TEST запускает MySQL и Kafka как инфрастру�
 ```bash
 docker exec lb-calc-dev-web find /var/logs -maxdepth 1 -type f -ls
 docker exec lb-calc-dev-notification find /var/logs -maxdepth 1 -type f -ls
-docker exec lb-calc-dev-kafka find /var/lib/kafka/data/logs -maxdepth 1 -type f -ls
+docker exec lb-calc-dev-kafka find /var/lib/kafka/logs -maxdepth 1 -type f -ls
 ```
 
 Проверка должна дополнительно включать перезапуск и пересоздание контейнеров без удаления volumes. Для Web, Notification и Kafka проверяется создание архивов при срабатывании штатной политики ротации. Для MySQL проверяется сохранение и продолжение записи в `error.log` после перезапуска; автоматическая ротация для него не заявляется. Для TEST используются соответствующие TEST-имена контейнеров и volumes.
