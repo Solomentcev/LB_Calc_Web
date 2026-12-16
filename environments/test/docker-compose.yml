@@ -17,6 +17,11 @@ services:
       - "${MYSQL_PORT}:3306"
     volumes:
       - test_mysql_data:/var/lib/mysql
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p${MYSQL_ROOT_PASSWORD} --silent"]
       interval: 5s
@@ -48,6 +53,11 @@ services:
     volumes:
       - test_kafka_data:/var/lib/kafka/data
       - ../../infrastructure/config/kafka:/mnt/shared/config:ro
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     healthcheck:
       test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 >/dev/null 2>&1"]
       interval: 10s
