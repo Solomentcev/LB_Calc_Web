@@ -10,6 +10,7 @@ services:
           cp -a /var/lib/mysql/logs/. /var/log/mysql/
           rm -rf /var/lib/mysql/logs
         fi
+        chown -R mysql:mysql /var/log/mysql
         exec /usr/local/bin/docker-entrypoint.sh mysqld "$@"
       - --
     command:
