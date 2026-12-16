@@ -205,6 +205,7 @@ class PersistenceIntegrationTest {
     statistics.clear();
 
     List<ALS> restored = alsService.findByIds(ids);
+    long statementCount = statistics.getPrepareStatementCount();
 
     assertEquals(ids.size(), restored.size());
     assertTrue(
