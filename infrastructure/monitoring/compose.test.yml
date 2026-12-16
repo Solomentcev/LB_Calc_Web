@@ -109,9 +109,13 @@ services:
       ENVIRONMENT: test
       LOKI_URL: http://${DEV_HOST:?Set DEV_HOST}:3100/loki/api/v1/push
       DOCKER_HOST: http://socket-proxy:2375
+      PROMETHEUS_REMOTE_WRITE_URL: http://${DEV_HOST}:9090/api/v1/write
     volumes:
       - ./config/alloy.alloy:/etc/alloy/config.alloy:ro
       - alloy_data:/var/lib/alloy/data
+      - /:/host/root:ro
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
       - type: volume
         source: test_web
         target: /var/log-sources/web
