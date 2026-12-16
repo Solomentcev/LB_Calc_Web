@@ -35,6 +35,7 @@ pipeline {
             // Получаем код только из master и загружаем Git-теги для определения релизной версии.
             stage('01.1 | Исходный код | master') {
                 steps {
+                    echo "[TEST][PIPELINE][START] build=${env.BUILD_NUMBER}; sourceBranch=master"
                     echo '[TEST][GIT] Получаем исходный код из master.'
                     script {
                         def scmVars = checkout scm
@@ -702,7 +703,8 @@ pipeline {
             echo '[TEST][FAILURE] Развёртывание TEST завершилось ошибкой. Ищите первую ошибку выше в логе.'
         }
         always {
-            echo '[TEST][PIPELINE][END] Публикуем результаты и очищаем workspace.'
+            echo "[TEST][PIPELINE][END] result=${currentBuild.currentResult}; build=${env.BUILD_NUMBER}; commit=${env.DEPLOY_COMMIT ?: 'n/a'}; version=${env.APP_VERSION ?: 'n/a'}; tag=${env.RELEASE_TAG ?: 'n/a'}; image=${env.IMAGE_TAG ?: 'n/a'}"
+            echo '[TEST][REPORTS] Проверяем наличие JUnit-отчётов.'
             script {
                 def reportFiles = sh(
                     script: "find . -type f \\( -path '*/target/surefire-reports/*.xml' -o -path '*/target/failsafe-reports/*.xml' \\) -print -quit",
