@@ -48,13 +48,13 @@ discovery.relabel "application_containers" {
 
   rule {
     source_labels = ["__meta_docker_container_name"]
-    regex         = "/lb-calc-" + sys.env("ENVIRONMENT") + "-(web|notification|mysql|kafka)"
+    regex         = "/lb-calc-.*-(web|notification|mysql|kafka)"
     action        = "keep"
   }
 
   rule {
     source_labels = ["__meta_docker_container_name"]
-    regex         = "/lb-calc-" + sys.env("ENVIRONMENT") + "-(.*)"
+    regex         = "/lb-calc-.*-(.*)"
     target_label  = "service"
     replacement   = "$1"
   }
