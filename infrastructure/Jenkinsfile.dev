@@ -189,7 +189,7 @@ pipeline {
                                             error("PR #${pr.number} должен иметь ровно одну метку version:patch, version:minor или version:major.")
                                         }
 
-                                        echo "[TEST][VERSION] Учитывается PR #${pr.number} с меткой ${versionLabels[0]}."
+                                        echo "[DEV][VERSION] Учитывается PR #${pr.number} с меткой ${versionLabels[0]}."
                                         mergedPrs << [number: pr.number, label: versionLabels[0]]
                                     }
 
@@ -208,7 +208,7 @@ pipeline {
                                     'version:major': 3
                                 ]
                                 def selected = mergedPrs.max { priority[it.label] }
-                                echo "[TEST][VERSION] Выбрана наиболее значимая метка: ${selected.label}."
+                                echo "[DEV][VERSION] Выбрана наиболее значимая метка: ${selected.label}."
 
                                 def baseVersion = latestTag
                                     ? latestTag.substring(1)
