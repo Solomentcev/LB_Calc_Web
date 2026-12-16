@@ -49,9 +49,9 @@ services:
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
       KAFKA_NUM_PARTITIONS: ${KAFKA_TOPIC_USER_EVENTS_PARTITIONS:-3}
       KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
-      LOG_DIR: /var/lib/kafka/data/logs
+      LOG_DIR: /var/lib/kafka/logs
     volumes:
-      - test_kafka_data:/var/lib/kafka/data
+      - test_kafka_data:/var/lib/kafka
       - ../../infrastructure/config/kafka:/mnt/shared/config:ro
     logging:
       driver: json-file
