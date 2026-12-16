@@ -111,7 +111,7 @@ Prometheus на DEV опрашивает Web и Notification на обоих о�
 - DEV: Jenkins выполняет локальный `docker exec` для `lb-calc-dev-mysql`;
 - TEST: Jenkins передаёт команду на TEST по существующему SSH credential `test-host-ssh` и выполняет `docker exec` для `lb-calc-test-mysql`.
 
-Pipeline использует `MYSQL_ROOT_PASSWORD` и `MYSQL_EXPORTER_PASSWORD` из существующих Jenkins file credentials `dev-env-file` и `test-env-file`. Пароль root передаётся только в окружении команды `docker exec`; он не передаётся в monitoring Compose. Пароль пользователя `metrics` должен быть отдельным длинным случайным hex-значением. Скрипт `monitoring/provision-metrics-user.sh` проверяет формат пароля и идемпотентно выполняет `CREATE USER IF NOT EXISTS`, `ALTER USER` и выдачу минимально необходимых прав:
+Pipeline использует `MYSQL_ROOT_PASSWORD` и `MYSQL_EXPORTER_PASSWORD` из существующих Jenkins file credentials `dev-env-file` и `test-env-file`. Пароль root передаётся только в окружении команды `docker exec`; он не передаётся в monitoring Compose. Пароль пользователя `metrics` должен быть отдельным длинным случайным hex-значением. Общая функция `metricsUserProvisioningCommand` в `Jenkinsfile.monitoring` проверяет формат пароля и идемпотентно выполняет `CREATE USER IF NOT EXISTS`, `ALTER USER` и выдачу минимально необходимых прав:
 - `PROCESS`;
 - `REPLICATION CLIENT`;
 - `SELECT ON *.*`;
@@ -175,7 +175,7 @@ Pipeline использует существующие Jenkins credentials:
 3. Указать ветку, содержащую изменения мониторинга, и Script Path `infrastructure/Jenkinsfile.monitoring`.
 4. Проверить наличие перечисленных Jenkins credentials и запустить Job вручную.
 
-Локальные файлы `infrastructure/monitoring/dev.env` и `test.env` не коммитятся. Pipeline формирует их из Jenkins credentials и адресов стендов. На TEST передаются только Compose, Alloy config и скрипт provisioning; DEV secrets и Grafana password на TEST не копируются.
+Локальные файлы `infrastructure/monitoring/dev.env` и `test.env` не коммитятся. Pipeline формирует их из Jenkins credentials и адресов стендов. На TEST передаются только Compose и Alloy config; DEV secrets и Grafana password на TEST не копируются.
 
 Остановка или обновление мониторинга не удаляет volumes. Не использовать `docker compose down -v`; pipeline выполняет только `up -d` и не пересоздаёт прикладные, MySQL или Kafka контейнеры.
 
