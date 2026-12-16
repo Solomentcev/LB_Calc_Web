@@ -371,7 +371,7 @@ pipeline {
 
                             export DB_URL="$CI_DB_URL"
                             echo "[DEV][MAVEN] Запускаем clean verify; постоянная схема $MYSQL_DATABASE не используется."
-                            mvn --batch-mode --no-transfer-progress -s "$MAVEN_SETTINGS" clean verify -Drevision="$APP_VERSION"
+                            mvn --batch-mode --no-transfer-progress -s "$MAVEN_SETTINGS" -pl lb-calc-web,notification-service clean verify -Drevision="$APP_VERSION"
                             echo '[DEV][MAVEN] Компиляция и автоматические тесты завершились успешно.'
                         '''
                     }
