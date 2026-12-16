@@ -5,8 +5,14 @@ services:
     restart: unless-stopped
     privileged: true
     command:
+      - --docker=tcp://socket-proxy:2375
       - --docker_only=true
       - --housekeeping_interval=30s
+    networks:
+      - default
+      - docker_api
+    depends_on:
+      - socket-proxy
     ports:
       - "${TEST_HOST:?Set TEST_HOST}:8080:8080"
     devices:
@@ -100,6 +106,7 @@ services:
       EVENTS: "0"
       PING: "1"
       VERSION: "1"
+      INFO: "1"
       TIMEOUT_SERVER: "60"
     volumes:
       - ${DOCKER_SOCKET_PATH:?Set DOCKER_SOCKET_PATH}:/var/run/docker.sock:ro
