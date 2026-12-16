@@ -46,15 +46,22 @@ Web и Notification монтируют собственные named volumes со
 
 ## MySQL 8.4
 
-MySQL пишет штатный Error log в `/var/lib/mysql/logs/error.log`. Путь Slow Query Log заранее задан: `/var/lib/mysql/logs/slow-query.log`. Сам Slow Query Log оставлен выключенным. General Query Log не включается.
+MySQL записывает Error Log в файл `/var/log/mysql/error.log`; параметр `--log-error` задаёт этот путь. Slow Query Log и General Query Log выключены.
 
-Официальный entrypoint MySQL создаёт каталог для пути `slow-query-log-file` и назначает владельца mysql. Этот путь используется для подготовки каталога `logs`, а Error log направляется туда отдельным параметром `--log-error`.
+Перед запуском официального entrypoint Compose:
+- создаёт каталог `/var/log/mysql`;
+- при наличии переносит прежние файлы из `/var/lib/mysql/logs` в `/var/log/mysql` и удаляет старый каталог из datadir;
+- назначает каталогу и перенесённым файлам владельца `mysql:mysql`.
 
-Отдельный контейнер, скрипты и внешние планировщики для обслуживания MySQL не используются. MySQL продолжает записывать Error Log в указанный файл внутри постоянного volume.
+Это необходимо по двум причинам: каталог логов не должен оставаться внутри пустого datadir при первичной инициализации MySQL, а пользователь `mysql` должен иметь право создавать и дописывать `error.log`.
 
-**Ограничение MySQL 8.4:** штатный `log_sink_internal` направляет Error Log либо в файл, либо в `stderr` в зависимости от `log_error`. Встроенные дополнительные sink не предоставляют отдельного назначения для `stderr` контейнера: `log_sink_json` также использует назначение Error Log, а `log_sink_syseventlog` отправляет события в системный журнал ОС. Поэтому штатной конфигурацией MySQL нельзя продублировать один поток одновременно в `error.log` и Docker `stderr`. Автоматической ротации обычного Error Log по размеру и сроку хранения сервер MySQL также не предоставляет.
+Для MySQL используется только существующий named volume:
+- DEV: `dev_mysql:/var/lib/mysql`;
+- TEST: `test_mysql:/var/lib/mysql`.
 
-Для этого этапа сохраняется файловое назначение `--log-error=/var/lib/mysql/logs/error.log`. Docker `json-file` продолжает ограничивать stdout/stderr контейнера, но не является вторым получателем того же потока MySQL. Slow Query Log выключен.
+Отдельный volume для MySQL-логов не создаётся. Поэтому `/var/log/mysql/error.log` находится в writable layer контейнера и **не сохраняется при пересоздании контейнера**. Это осознанное ограничение текущей конфигурации; Docker volume с данными БД не затрагивается.
+
+Docker logging driver `json-file` ограничивает stdout/stderr контейнера размером 10 MB и тремя файлами. Поскольку MySQL направляет Error Log в файл через `--log-error`, Docker stdout/stderr не является его вторым получателем. Файловая ротация MySQL Error Log отдельно не настроена.
 
 ## Kafka 4.0
 
