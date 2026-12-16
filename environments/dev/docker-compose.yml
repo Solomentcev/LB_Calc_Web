@@ -1,4 +1,21 @@
 services:
+  prepare-log-permissions:
+    image: busybox:1.37.0
+    container_name: lb-calc-dev-prepare-log-permissions
+    user: "0:0"
+    restart: "no"
+    command:
+      - sh
+      - -c
+      - >
+        mkdir -p /web/logs /notification/logs
+        && chown -R 10001:10001 /web/logs /notification/logs
+        && chmod 755 /web/logs /notification/logs
+        && find /web/logs /notification/logs -type f -exec chmod 644 {} \;
+    volumes:
+      - dev_web:/web
+      - dev_notification:/notification
+
   mysql:
     image: mysql:8.4
     entrypoint:
@@ -6,7 +23,7 @@ services:
       - -c
       - |
         mkdir -p /var/lib/mysql/logs
-        chown -R mysql:mysql /var/lib/mysql/logs
+        chown mysql:mysql /var/lib/mysql/logs
         chmod 750 /var/lib/mysql/logs
         exec /usr/local/bin/docker-entrypoint.sh mysqld "$@"
       - --
@@ -37,6 +54,7 @@ services:
   kafka:
     image: apache/kafka:4.0.0
     container_name: lb-calc-dev-kafka
+    user: "1000:1000"
     restart: unless-stopped
     ports:
       - "${KAFKA_EXTERNAL_PORT}:29092"
@@ -78,6 +96,7 @@ services:
         APP_VERSION: ${APP_VERSION:-0.1.0-SNAPSHOT}
     image: lb-calc-web:${IMAGE_TAG:-local}
     container_name: lb-calc-dev-web
+    user: "10001:10001"
     restart: unless-stopped
     environment:
       DB_URL: "jdbc:mysql://mysql:3306/${MYSQL_DATABASE}?createDatabaseIfNotExist=true"
@@ -112,6 +131,7 @@ services:
         APP_VERSION: ${APP_VERSION:-0.1.0-SNAPSHOT}
     image: notification-service:${IMAGE_TAG:-local}
     container_name: lb-calc-dev-notification
+    user: "10001:10001"
     restart: unless-stopped
     environment:
       KAFKA_BOOTSTRAP_SERVERS: "kafka:9092"
@@ -149,6 +169,7 @@ services:
         max-file: "3"
     depends_on:
       kafka: {condition: service_healthy}
+      prepare-log-permissions: {condition: service_completed_successfully}
 volumes:
   dev_web:
     name: dev_web
