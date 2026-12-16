@@ -142,7 +142,7 @@ Node Exporter версии 1.13.1 устанавливается непосре�
 sudo bash infrastructure/monitoring/node-exporter/install-node-exporter.sh
 ```
 
-Служба работает от системного пользователя `node_exporter` и публикует метрики на порту 9100. Доступ к нему ограничивается firewall: только с DEV-хоста/сети Prometheus.
+Служба работает от системного пользователя `node_exporter` и публикует метрики на порту 9100. Доступ к нему ограничивается firewall: только с DEV-хоста/сети Prometheus. Установка и обновление Node Exporter пока выполняются отдельно от Jenkins Job: текущий Jenkins имеет локальный Docker socket для DEV и SSH-доступ к TEST, но не имеет подтверждённого канала управления systemd на DEV-хосте. Не запускать установочный скрипт внутри Jenkins-контейнера — он должен выполняться на самом Linux-хосте.
 
 ### Grafana
 
