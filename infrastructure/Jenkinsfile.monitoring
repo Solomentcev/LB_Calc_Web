@@ -141,7 +141,7 @@ EOF
                         sh '''
                             set -eu
                             set +x
-                            tar -czf monitoring-config.tar.gz infrastructure/monitoring
+                            tar -czf monitoring-config.tar.gz infrastructure/monitoring/compose.test.yml infrastructure/monitoring/config/alloy.alloy infrastructure/monitoring/provision-metrics-user.sh
                             umask 077
                             cp "$TEST_ENV_FILE" test-env.upload
                         '''
