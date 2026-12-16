@@ -241,6 +241,7 @@ pipeline {
                                 error("Тег ${env.RELEASE_TAG} уже указывает на другой commit.")
                             }
                             env.RELEASE_TAG_EXISTS = taggedCommit ? 'true' : 'false'
+                            env.RELEASE_TAG_PUBLISHED = taggedCommit ? 'true' : 'false'
 
                             env.IMAGE_TAG = "${env.APP_VERSION}-build-${env.BUILD_NUMBER}"
                             echo "Release commit: ${env.DEPLOY_COMMIT}; version: ${env.APP_VERSION}; image: ${env.IMAGE_TAG}"
@@ -685,6 +686,7 @@ pipeline {
                                     git tag -a "$RELEASE_TAG" "$DEPLOY_COMMIT" -m "Релиз $RELEASE_TAG"
                                     export GIT_SSH_COMMAND="ssh -i $GITHUB_SSH_KEY -o IdentitiesOnly=yes"
                                     git push origin "refs/tags/$RELEASE_TAG"
+                                    env.RELEASE_TAG_PUBLISHED = 'true'
                                 '''
                             }
                         } else {
@@ -706,7 +708,7 @@ pipeline {
             echo '[TEST][FAILURE] Развёртывание TEST завершилось ошибкой. Ищите первую ошибку выше в логе.'
         }
         always {
-            echo "[TEST][PIPELINE][END] result=${currentBuild.currentResult}; build=${env.BUILD_NUMBER}; commit=${env.DEPLOY_COMMIT ?: 'n/a'}; version=${env.APP_VERSION ?: 'n/a'}; tag=${env.RELEASE_TAG ?: 'n/a'}; image=${env.IMAGE_TAG ?: 'n/a'}"
+            echo "[TEST][PIPELINE][END] result=${currentBuild.currentResult}; build=${env.BUILD_NUMBER}; commit=${env.DEPLOY_COMMIT ?: 'n/a'}; version=${env.APP_VERSION ?: 'n/a'}; tag=${env.RELEASE_TAG_PUBLISHED == 'true' ? env.RELEASE_TAG : 'не опубликован'}; image=${env.IMAGE_TAG ?: 'n/a'}"
             echo '[TEST][REPORTS] Проверяем наличие JUnit-отчётов.'
             script {
                 def reportFiles = sh(
