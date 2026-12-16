@@ -19,14 +19,14 @@
 |---|---|---|---|
 | Web | `dev_web` | `test_web` | `/var/lib/web` |
 | Notification | `dev_notification` | `test_notification` | `/var/lib/notification` |
-| MySQL | `dev_mysql_data` | `test_mysql_data` | `/var/lib/mysql` |
-| Kafka | `dev_kafka_data` | `test_kafka_data` | `/var/lib/kafka` (`data/` и `logs/` рядом) |
+| MySQL | `dev_mysql` | `test_mysql` | `/var/lib/mysql` |
+| Kafka | `dev_kafka` | `test_kafka` | `/var/lib/kafka` (`data/` и `logs/` рядом) |
 
 Web и Notification используют отдельные named volumes. Прежние bind mounts `/opt/lb-calc/logs/...` удалены.
 
 MySQL и Kafka продолжают использовать существующие volumes данных. Их текущие файлы не перемещаются в новый каталог `data`: каталог `logs` создаётся рядом с существующим содержимым volume. Это сохраняет совместимость с уже инициализированными хранилищами.
 
-**Особенность Kafka 4.0:** штатный `docker/server.properties` задаёт `log.dirs=/tmp/kraft-combined-logs`. В текущем Compose `KAFKA_LOG_DIRS` не переопределён, поэтому смонтированный `dev_kafka_data` / `test_kafka_data` может не использоваться для хранения топиков и KRaft-метаданных. В рамках настройки файловых журналов путь данных Kafka намеренно не меняется: перевод broker data в volume требует отдельной проверки и миграции данных из работающего контейнера до его пересоздания. Сейчас в существующий volume записываются именно файловые журналы Kafka.
+**Особенность Kafka 4.0:** штатный `docker/server.properties` задаёт `log.dirs=/tmp/kraft-combined-logs`. В текущем Compose `KAFKA_LOG_DIRS` не переопределён, поэтому смонтированный `dev_kafka` / `test_kafka` может не использоваться для хранения топиков и KRaft-метаданных. В рамках настройки файловых журналов путь данных Kafka намеренно не меняется: перевод broker data в volume требует отдельной проверки и миграции данных из работающего контейнера до его пересоздания. Сейчас в существующий volume записываются именно файловые журналы Kafka.
 
 ## Web и Notification
 
