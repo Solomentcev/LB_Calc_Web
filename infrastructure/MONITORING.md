@@ -162,7 +162,8 @@ Dashboards provisioned из Git и доступны после запуска Gr
 Pipeline использует существующие Jenkins credentials:
 - `dev-env-file` — secrets env-файл DEV, включая `MYSQL_ROOT_PASSWORD`, `MYSQL_EXPORTER_PASSWORD`, `MYSQL_PORT` и `KAFKA_EXTERNAL_PORT`;
 - `test-env-file` — соответствующий secrets env-файл TEST;
-- `dev-host-ssh` — SSH-доступ Jenkins к Linux-хосту DEV для установки Node Exporter;\n- `test-host-ssh` — существующий SSH-доступ к TEST, используемый для развёртывания агента и Node Exporter;
+- `dev-host-ssh` — SSH-доступ Jenkins к Linux-хосту DEV для установки Node Exporter;
+- `test-host-ssh` — существующий SSH-доступ к TEST, используемый для развёртывания агента и Node Exporter;
 - `grafana-admin-password` — Secret text с паролем администратора Grafana.
 
 Адреса `DEV_HOST` и `TEST_HOST` pipeline получает из `DOCKER_HOST_ADDRESS` соответствующих env-файлов. Проверка SSH host key DEV и TEST выполняется по `/var/jenkins_home/.ssh/known_hosts`; отключать проверку host key нельзя. SSH-пользователи обоих хостов должны иметь возможность выполнить установщик через `sudo -n` без интерактивного ввода пароля. Jenkins не должен запускать установщик внутри своего контейнера.
@@ -171,7 +172,9 @@ Pipeline использует существующие Jenkins credentials:
 1. Создать Pipeline Job с именем `LB_Calc_Web-Monitoring`.
 2. Выбрать Pipeline script from SCM и тот же GitHub repository/credential, что используются существующими pipeline.
 3. Указать ветку, содержащую изменения мониторинга, и Script Path `infrastructure/Jenkinsfile.monitoring`.
-4. Создать SSH credential `dev-host-ssh` для Linux-хоста DEV, проверить доступность SSH с Jenkins и наличие host key DEV в `known_hosts`.\n5. Проверить, что SSH-пользователи DEV и TEST могут выполнить установщик через `sudo -n` без запроса пароля.\n6. Проверить наличие остальных Jenkins credentials и запустить Job вручную.
+4. Создать SSH credential `dev-host-ssh` для Linux-хоста DEV, проверить доступность SSH с Jenkins и наличие host key DEV в `known_hosts`.
+5. Проверить, что SSH-пользователи DEV и TEST могут выполнить установщик через `sudo -n` без запроса пароля.
+6. Проверить наличие остальных Jenkins credentials и запустить Job вручную.
 
 Локальные файлы `infrastructure/monitoring/dev.env` и `test.env` не коммитятся. Pipeline формирует их из Jenkins credentials и адресов стендов. На TEST передаются только Compose и Alloy config; DEV secrets и Grafana password на TEST не копируются.
 
