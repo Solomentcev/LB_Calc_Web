@@ -2,6 +2,7 @@ services:
   socket-proxy:
     image: lscr.io/linuxserver/socket-proxy:latest
     container_name: lb-calc-test-socket-proxy
+    user: "0:0"
     restart: unless-stopped
     read_only: true
     environment:
@@ -29,6 +30,10 @@ services:
   alloy:
     image: grafana/alloy:v1.23.0
     container_name: lb-calc-test-alloy
+    user: "473:473"
+    group_add:
+      - "999"
+      - "1000"
     restart: unless-stopped
     command:
       - run
