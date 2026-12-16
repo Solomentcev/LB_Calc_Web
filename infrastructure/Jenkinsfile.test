@@ -33,7 +33,7 @@ pipeline {
         stage('01 | Подготовка релиза') {
             stages {
             // Получаем код только из master и загружаем Git-теги для определения релизной версии.
-            stage('01 | Исходный код | master') {
+            stage('01.1 | Исходный код | master') {
                 steps {
                     echo '[TEST][GIT] Получаем исходный код из master.'
                     script {
@@ -61,7 +61,7 @@ pipeline {
 
             // Версия определяется по merged PR после предыдущего релиза и меткам version:patch/minor/major.
             // Если commit уже имеет релизный тег, повторный запуск использует его и не увеличивает версию повторно.
-            stage('02 | Релиз | Проверка PR и SemVer') {
+            stage('01.2 | Релиз | Проверка PR и SemVer') {
                 steps {
                     echo '[TEST][VERSION] Проверяем историю PR и определяем SemVer-версию релиза.'
                     withCredentials([string(credentialsId: 'github-api-token', variable: 'GITHUB_API_TOKEN')]) {
@@ -82,7 +82,7 @@ pipeline {
                                     fi
                                     base_version=
                                     if [ -z "\$latest_tag" ]; then
-                                        base_version=\$(mvn -s "\$MAVEN_SETTINGS" help:evaluate -Dexpression=revision -q -DforceStdout | sed 's/-SNAPSHOT\$//')
+                                        base_version=\$(mvn --batch-mode --no-transfer-progress -s "\$MAVEN_SETTINGS" help:evaluate -Dexpression=revision -q -DforceStdout | sed 's/-SNAPSHOT\$//')
                                     fi
                                     printf 'DEPLOY_TAGS=%s\\n' "\$deploy_tags"
                                     printf 'LATEST_TAG=%s\\n' "\$latest_tag"
@@ -252,7 +252,7 @@ pipeline {
 
             // Проверяем SSH host key, передаём конфигурацию и запускаем MySQL/Kafka на TEST-сервере.
             // Секреты передаются через Jenkins Credentials и не выводятся в консоль.
-            stage('03 | Инфраструктура | Подготовка TEST') {
+            stage('02.1 | Инфраструктура | Подготовка TEST') {
                 steps {
                     echo '[TEST][INFRA] Подготавливаем TEST-сервер и инфраструктурные зависимости.'
                     withCredentials([
@@ -363,7 +363,7 @@ pipeline {
 
             // Maven выполняется на Jenkins, подключаясь к MySQL TEST-сервера.
             // Для проверок создаётся CI-схема; основная lb_calc_web_test не используется.
-            stage('04 | Проверки | Maven clean verify') {
+            stage('02.2 | Проверки | Maven clean verify') {
                 steps {
                     echo '[TEST][MAVEN] Начинаем релизную сборку и автоматические тесты.'
                     withCredentials([
@@ -453,7 +453,7 @@ pipeline {
 
             // Этап пропускается при INITIALIZE_TEST_DATABASE=false.
             // При включении параметра требуется отдельное подтверждение; удаляется только lb_calc_web_test.
-            stage('05 | База данных | Инициализация TEST (опционально)') {
+            stage('03.1 | База данных | Инициализация TEST (опционально)') {
                 when {
                     expression { params.INITIALIZE_TEST_DATABASE }
                 }
@@ -524,7 +524,7 @@ pipeline {
 
             // Передаём собранные JAR и Dockerfile, затем пересоздаём только прикладные сервисы.
             // MySQL и Kafka этим этапом не перезапускаются.
-            stage('06 | Развёртывание | TEST-приложения') {
+            stage('03.2 | Развёртывание | TEST-приложения') {
                 steps {
                     echo '[TEST][DEPLOY] Передаём артефакты и обновляем прикладные контейнеры.'
                     withCredentials([sshUserPrivateKey(
@@ -594,7 +594,7 @@ pipeline {
             }
 
             // Smoke test проверяет HTTP endpoint /login и состояние notification-service.
-            stage('07 | Контроль | Smoke test') {
+            stage('03.3 | Контроль | Smoke test') {
                 steps {
                     echo '[TEST][VERIFY] Проверяем доступность web и notification-service.'
                     withCredentials([sshUserPrivateKey(
@@ -663,7 +663,7 @@ pipeline {
             stages {
 
             // Git-тег фиксирует релизный commit только после успешного развёртывания и smoke test.
-            stage('08 | Релиз | Публикация Git-тега') {
+            stage('04.1 | Релиз | Публикация Git-тега') {
                 steps {
                     echo "[TEST][GIT] Проверяем и публикуем релизный тег ${env.RELEASE_TAG}."
                     script {
