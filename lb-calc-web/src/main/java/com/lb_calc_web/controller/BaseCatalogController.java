@@ -1,84 +1,79 @@
 package com.lb_calc_web.controller;
 
-import com.lb_calc_web.domain.attributes.TypeLb;
 import com.lb_calc_web.domain.attributes.Colors;
 import com.lb_calc_web.domain.attributes.DirectionDoorOpening;
 import com.lb_calc_web.domain.attributes.PositionControlModule;
+import com.lb_calc_web.domain.attributes.TypeLb;
 import com.lb_calc_web.domain.equipment.AccessPurpose;
 import com.lb_calc_web.domain.equipment.DisplayPurpose;
+import com.lb_calc_web.domain.equipment.Equipment;
 import com.lb_calc_web.domain.equipment.PaymentPurpose;
 import com.lb_calc_web.domain.equipment.PrinterPurpose;
-import org.springframework.web.bind.annotation.ModelAttribute;
-
+import com.lb_calc_web.mapper.dto.EquipmentDtoMapper;
+import com.lb_calc_web.service.EquipmentService;
 import java.util.Arrays;
 import java.util.List;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.ModelAttribute;
 
 /** Общие справочные значения для серверных представлений. */
 public abstract class BaseCatalogController {
 
-    protected final List<Colors> colorsList = Arrays.asList(Colors.values());
-    protected final List<PositionControlModule> positionControlModuleList =
-            Arrays.asList(PositionControlModule.values());
+  /** Возвращает допустимые функциональные назначения дисплея. */
+  @ModelAttribute("displayPurposes")
+  public List<DisplayPurpose> displayPurposes() {
+    return List.of(DisplayPurpose.values());
+  }
 
-    protected final List<DirectionDoorOpening> directionDoorOpeningList =
-            Arrays.asList(DirectionDoorOpening.values());
+  /** Возвращает допустимые способы доступа. */
+  @ModelAttribute("accessPurposes")
+  public List<AccessPurpose> accessPurposes() {
+    return List.of(AccessPurpose.values());
+  }
 
-    /** Возвращает допустимые функциональные назначения дисплея. */
-    @ModelAttribute("displayPurposes")
-    public List<DisplayPurpose> displayPurposes() {
-        return Arrays.asList(DisplayPurpose.values());
-    }
+  /** Возвращает допустимые назначения оплаты. */
+  @ModelAttribute("paymentPurposes")
+  public List<PaymentPurpose> paymentPurposes() {
+    return List.of(PaymentPurpose.values());
+  }
 
-    /** Возвращает допустимые способы доступа. */
-    @ModelAttribute("accessPurposes")
-    public List<AccessPurpose> accessPurposes() {
-        return Arrays.asList(AccessPurpose.values());
-    }
+  /** Возвращает допустимые назначения печати. */
+  @ModelAttribute("printerPurposes")
+  public List<PrinterPurpose> printerPurposes() {
+    return List.of(PrinterPurpose.values());
+  }
 
-    /** Возвращает допустимые назначения оплаты. */
-    @ModelAttribute("paymentPurposes")
-    public List<PaymentPurpose> paymentPurposes() {
-        return Arrays.asList(PaymentPurpose.values());
-    }
+  /** Возвращает справочник цветов для выбора в формах каталога. */
+  @ModelAttribute("colorsList")
+  public List<Colors> colorsList() {
+    return List.of(Colors.values());
+  }
 
-    /** Возвращает допустимые назначения печати. */
-    @ModelAttribute("printerPurposes")
-    public List<PrinterPurpose> printerPurposes() {
-        return Arrays.asList(PrinterPurpose.values());
-    }
+  /** Возвращает допустимые положения управляющего модуля. */
+  @ModelAttribute("positionControlModuleList")
+  public List<PositionControlModule> positionControlModuleList() {
+    return List.of(PositionControlModule.values());
+  }
 
-    /** Возвращает справочник цветов для выбора в формах каталога. */
-    @ModelAttribute("colorsList")
-    public List<Colors> colorsList() {
-        return colorsList;
-    }
+  /** Возвращает типы LB, разрешённые конфигурацией приложения. */
+  @ModelAttribute("typeLbList")
+  public List<String> typeLbList() {
+    return Arrays.stream(TypeLb.values()).map(Enum::name).toList();
+  }
 
-    /** Возвращает допустимые положения управляющего модуля. */
-    @ModelAttribute("positionControlModuleList")
-    public List<PositionControlModule> positionControlModuleList() {
-        return positionControlModuleList;
-    }
+  /** Добавляет в модель список физического оборудования для форм настройки модулей. */
+  protected void addEquipmentList(Model model, EquipmentService equipmentService) {
+    addEquipmentList(model, equipmentService.findAll());
+  }
 
-    /** Возвращает настроенный список конструктивных типов модулей хранения. */
-    @ModelAttribute("typeList")
-    public List<String> typeList() {
-        return getTypeLbList();
-    }
+  /** Добавляет в модель уже загруженный каталог оборудования. */
+  protected void addEquipmentList(Model model, List<Equipment> equipment) {
+    model.addAttribute("equipmentList", equipment.stream().map(EquipmentDtoMapper::toDto).toList());
+  }
 
-    /** Возвращает типы LB, разрешённые конфигурацией приложения. */
-    @ModelAttribute("typeLbList")
-    public List<String> typeLbList() {
-        return getTypeLbList();
-    }
-
-    /** Возвращает допустимые направления открывания дверей. */
-    @ModelAttribute("directionDoorOpeningList")
-    public List<DirectionDoorOpening> directionDoorOpeningList() {
-        return directionDoorOpeningList;
-    }
-
-    /** Возвращает все поддерживаемые конструктивные типы модулей хранения. */
-    private List<String> getTypeLbList() {
-        return Arrays.stream(TypeLb.values()).map(Enum::name).toList();
-    }
+  /** Возвращает допустимые направления открывания дверей. */
+  @ModelAttribute("directionDoorOpeningList")
+  public List<DirectionDoorOpening> directionDoorOpeningList() {
+    return List.of(DirectionDoorOpening.values());
+  }
 }

@@ -1,45 +1,42 @@
 package com.lb_calc_web.dto;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
-/** Проверяет передачу признака явно заданной комплектации через REST JSON. */
+/** Проверяет игнорирование удалённого технического поля комплектации в REST JSON. */
 class EquipmentSelectionDtoJsonTest {
 
-    private final ObjectMapper objectMapper = new ObjectMapper();
+  private final ObjectMapper objectMapper = new ObjectMapper();
 
-    @Test
-    void lcDto_shouldAcceptEquipmentProvidedButNotSerializeIt() throws Exception {
-        String request = """
-                {
-                  "equipmentProvided": true,
-                  "selectedEquipment": []
-                }
-                """;
+  @Test
+  void lcDto_shouldIgnoreRemovedEquipmentProvidedProperty() throws Exception {
+    String request =
+        """
+        {
+          "selectedEquipment": []
+        }
+        """;
 
-        LCDTO dto = objectMapper.readValue(request, LCDTO.class);
-        String response = objectMapper.writeValueAsString(dto);
+    LCDTO dto = objectMapper.readValue(request, LCDTO.class);
+    String response = objectMapper.writeValueAsString(dto);
 
-        assertTrue(dto.isEquipmentProvided());
-        assertFalse(response.contains("equipmentProvided"));
-    }
+    assertFalse(response.contains("equipmentProvided"));
+  }
 
-    @Test
-    void lbcDto_shouldAcceptEquipmentProvidedButNotSerializeIt() throws Exception {
-        String request = """
-                {
-                  "equipmentProvided": true,
-                  "selectedEquipment": []
-                }
-                """;
+  @Test
+  void lbcDto_shouldIgnoreRemovedEquipmentProvidedProperty() throws Exception {
+    String request =
+        """
+        {
+          "selectedEquipment": []
+        }
+        """;
 
-        LBCDTO dto = objectMapper.readValue(request, LBCDTO.class);
-        String response = objectMapper.writeValueAsString(dto);
+    LBCDTO dto = objectMapper.readValue(request, LBCDTO.class);
+    String response = objectMapper.writeValueAsString(dto);
 
-        assertTrue(dto.isEquipmentProvided());
-        assertFalse(response.contains("equipmentProvided"));
-    }
+    assertFalse(response.contains("equipmentProvided"));
+  }
 }

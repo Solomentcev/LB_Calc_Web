@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ruleset name="LB Calc Web"
+         xmlns="http://pmd.sourceforge.net/ruleset/2.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://pmd.sourceforge.net/ruleset/2.0.0 https://pmd.github.io/schema/ruleset_2_0_0.xsd">
+    <description>
+        Стандартный набор PMD quickstart.
+        Проверка GuardLogStatement не применяется к параметризованным вызовам SLF4J:
+        форматирование аргументов выполняется логгером только при включённом уровне.
+        Проверка UnnecessaryConstructor не применяется: пустые конструкторы сохраняют
+        совместимость DTO и JPA-сущностей с механизмами Jackson и Hibernate.
+    </description>
+    <rule ref="rulesets/java/quickstart.xml">
+        <exclude name="GuardLogStatement"/>
+        <exclude name="UnnecessaryConstructor"/>
+    </rule>
+</ruleset>

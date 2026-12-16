@@ -1,47 +1,17 @@
 # Инфраструктура и руководство по эксплуатации
 
-Документ описывает фактическую конфигурацию DEV/TEST, Docker Compose и Jenkins для LB_Calc_Web. Он дополняет конфигурационные файлы: при расхождении сначала проверяется реализация в Compose/Jenkinsfile, затем актуализируется документация.
+Документ описывает общий порядок настройки DEV/TEST, Docker Compose и Jenkins для LB_Calc_Web. Конкретные адреса, имена машин, SSH fingerprints, персональные пути и внутренние реквизиты намеренно вынесены из публичного репозитория. Для выполнения операций используйте значения из внутреннего защищённого реестра инфраструктуры. При расхождении сначала проверяется реализация в Compose/Jenkinsfile, затем актуализируется документация.
 
 > Секреты, приватные ключи, пароли и содержимое `.env` в репозиторий не добавляются. В документации указаны только расположение файлов и идентификаторы Jenkins Credentials.
 
-## 1. Схема стендов
+## 1. Схема окружений
 
-Используются два физических хоста в локальной сети. Jenkins запущен в Docker на DEV-хосте и управляет DEV-развёртыванием локально, а TEST — по SSH.
+Используются два изолированных окружения:
 
-| Назначение | Хост | Адрес | ОС / пользователь | Рабочий каталог |
-|---|---|---|---|---|
-| DEV + Jenkins | `Denis-Asus-Ubuntu` | `192.168.88.210` | Ubuntu; пользователь `denis` | `~/JAVA_PROJECTS/LB_Calc_Web` |
-| TEST | `DENIS-ACER-UBUNTU` | `192.168.88.183` | Ubuntu 24.04.5; пользователь `denis` | `~/lb-calc-test` |
-| Jenkins | Docker-контейнер `jenkins` на DEV | `http://localhost:8080` на DEV | контейнер `jenkins-jenkins` | `/var/jenkins_home` |
+- **DEV** — среда разработки и проверки изменений; на ней также может работать Jenkins.
+- **TEST** — среда интеграционной проверки релизного кандидата.
 
-Jenkins доступен с DEV-хоста по адресу `http://localhost:8080`; при доступе из локальной сети — `http://192.168.88.210:8080`. Порт `50000` опубликован для inbound agents.
-
-### Состав окружений
-
-Каждый стенд имеет собственные контейнеры приложений, MySQL и Kafka:
-
-- `lb-calc-web` — основное web-приложение;
-- `notification-service` — обработчик событий;
-- `mysql` — база данных;
-- `kafka` — брокер сообщений.
-
-Внутри Docker Compose приложения используют адреса сервисов `mysql:3306` и `kafka:9092`. Внешние порты задаются переменными окружения `WEB_PORT`, `NOTIFICATION_PORT`, `MYSQL_PORT` и `KAFKA_EXTERNAL_PORT`.
-
-DEV и TEST изолированы друг от друга: отдельные Compose-файлы, имена контейнеров, Docker volumes, базы данных, Kafka и секретные env-файлы. Не переносите volumes между стендами и не удаляйте их при обычном перезапуске.
-
-| Ресурс | DEV | TEST |
-|---|---|---|
-| Compose | `environments/dev/docker-compose.yml` | `environments/test/docker-compose.yml` |
-| Env-шаблон | `environments/dev/.env.example` | `environments/test/.env.example` |
-| MySQL container | `lb-calc-dev-mysql` | `lb-calc-test-mysql` |
-| Kafka container | `lb-calc-dev-kafka` | `lb-calc-test-kafka` |
-| Web container | `lb-calc-dev-web` | `lb-calc-test-web` |
-| Notification container | `lb-calc-dev-notification` | `lb-calc-test-notification` |
-| MySQL volume | `dev_mysql_data` | `test_mysql_data` |
-| Kafka volume | `dev_kafka_data` | `test_kafka_data` |
-| База по шаблону | `lb_calc_web_dev` | `lb_calc_web_test` |
-
-Значения портов в `.env.example` являются примерами. Фактические значения стендов находятся в соответствующих секретных env-файлах Jenkins и не должны копироваться в Git.
+Физические адреса, имена хостов, учётные записи, SSH fingerprints и персональные пути не хранятся в публичном репозитории. Эти сведения должны находиться во внутреннем защищённом реестре инфраструктуры. В конфигурациях CI/CD используются переменные окружения и Jenkins Credentials.
 
 ## 2. Структура инфраструктурных файлов
 
@@ -78,13 +48,13 @@ Compose-конфигурация Jenkins:
 - порт inbound agents: `50000:50000`;
 - постоянный named volume: `jenkins_home:/var/jenkins_home`;
 - Docker socket хоста: `/var/run/docker.sock:/var/run/docker.sock`;
-- bind mount локального DEV env-файла, оставшийся в Jenkins Compose: `/home/denis/JAVA_PROJECTS/LB_Calc_Web/environments/dev/.env:/var/jenkins_env/dev/.env:ro`. Jenkinsfile не читает этот mount: оба pipeline получают DEV/TEST env-файлы через Credentials типа Secret file.
+- bind mount локального DEV env-файла, оставшийся в Jenkins Compose: `<DEV_PROJECT_DIR>/environments/dev/.env:/var/jenkins_env/dev/.env:ro`. Jenkinsfile не читает этот mount: оба pipeline получают DEV/TEST env-файлы через Credentials типа Secret file.
 
 В Compose задан пользователь контейнера `root`; Docker socket даёт Jenkins широкие полномочия на Docker-хосте. Доступ к Jenkins и его Credentials необходимо ограничивать.
 
 ### 3.2. Запуск и обслуживание
 
-Команды выполняются на DEV-хосте из корня репозитория `~/JAVA_PROJECTS/LB_Calc_Web`.
+Команды выполняются на DEV-хосте из корня репозитория `<DEV_PROJECT_DIR>`.
 
 Собрать образ и запустить Jenkins:
 
@@ -171,11 +141,11 @@ TEST pipeline запускается по изменениям `master` и до�
 
 ### 4.3. Глобальные настройки Jenkins
 
-В **Manage Jenkins → System → Global properties → Environment variables** задано:
+В **Manage Jenkins → System → Global properties → Environment variables** задаются внутренние адреса стендов. Их фактические значения хранятся в настройках Jenkins и не публикуются в документации:
 
 | Переменная | Значение / назначение |
 |---|---|
-| `TEST_HOST` | `192.168.88.183` — адрес TEST-хоста |
+| `TEST_HOST` | `<TEST_HOST>` — адрес TEST-хоста |
 
 В Jenkinsfile также задан путь к Maven settings:
 
@@ -195,10 +165,10 @@ Jenkins использует Credential `test-host-ssh` (SSH Username with priva
 
 ### 5.2. Проверка host key
 
-Host key TEST-сервера проверен по ED25519 fingerprint непосредственно на TEST-хосте:
+Host key TEST-сервера должен быть проверен по ED25519 fingerprint непосредственно на TEST-хосте. Фактический fingerprint хранится только во внутреннем защищённом реестре, в публичной документации он не приводится:
 
 ```text
-SHA256:EaNYTXsBdsEwgVmIz5MvdIOR40lSjdyUZ/rTmueFTak
+<ПРОВЕРЕННЫЙ_SSH_HOST_KEY_FINGERPRINT>
 ```
 
 На DEV-хосте ключ сервера добавлен в файл Jenkins:
@@ -219,7 +189,7 @@ sudo ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
 docker exec -u root -it jenkins bash
 mkdir -p /var/jenkins_home/.ssh
 chmod 700 /var/jenkins_home/.ssh
-ssh-keyscan -t ed25519 192.168.88.183 >> /var/jenkins_home/.ssh/known_hosts
+ssh-keyscan -t ed25519 <TEST_HOST> >> /var/jenkins_home/.ssh/known_hosts
 chown -R jenkins:jenkins /var/jenkins_home/.ssh
 chmod 600 /var/jenkins_home/.ssh/known_hosts
 ssh-keygen -lf /var/jenkins_home/.ssh/known_hosts
@@ -288,12 +258,12 @@ DEV pipeline не создаёт release tags.
 
 ### 7.1. Подготовка TEST-хоста
 
-TEST-хост: `DENIS-ACER-UBUNTU`, IP `192.168.88.183`, пользователь `denis`.
+TEST-хост: `<TEST_HOSTNAME>`, IP `<TEST_HOST>`, пользователь `<SSH_USER>`.
 
 Jenkins не клонирует репозиторий на TEST-хост. Он передаёт необходимые файлы через SSH Pipeline Steps (SFTP). Рабочий каталог создаётся автоматически:
 
 ```text
-/home/denis/lb-calc-test
+<TEST_PROJECT_DIR>
 ```
 
 Внутри каталога pipeline размещает:
@@ -310,7 +280,7 @@ Jenkins не клонирует репозиторий на TEST-хост. Он 
 Команды выполняются на TEST-хосте:
 
 ```bash
-cd ~/lb-calc-test
+cd <TEST_PROJECT_DIR>
 
 docker compose --env-file environments/test/.env \
   -f environments/test/docker-compose.yml ps
@@ -349,7 +319,7 @@ Docker tag TEST содержит релизную версию и номер Jen
 
 ## 8. GitHub Actions и Jenkins: разделение ответственности
 
-Workflow `.github/workflows/java-ci.yml` выполняет CI-проверки на GitHub Actions: проверку PR и Maven build/test. Он не развёртывает приложения.
+Workflow `.github/workflows/build-and-quality.yml` выполняет CI-проверки на GitHub Actions: проверку PR и Maven build/test. Он не развёртывает приложения.
 
 Jenkins отвечает за развёртывание:
 - DEV — только `master`, ручной запуск;
@@ -364,7 +334,7 @@ Jenkins отвечает за развёртывание:
 ```bash
 docker ps --filter name=jenkins
 docker logs --tail=200 jenkins
-docker exec -u jenkins jenkins sh -lc 'echo "$HOME"; ls -la "$HOME/.ssh"; ssh-keygen -F 192.168.88.183 -f "$HOME/.ssh/known_hosts"'
+docker exec -u jenkins jenkins sh -lc 'echo "$HOME"; ls -la "$HOME/.ssh"; ssh-keygen -F <TEST_HOST> -f "$HOME/.ssh/known_hosts"'
 ```
 
 ### DEV
@@ -377,7 +347,7 @@ docker volume ls | grep -E 'dev_mysql_data|dev_kafka_data'
 ### TEST
 
 ```bash
-ssh denis@192.168.88.183
+ssh <SSH_USER>@<TEST_HOST>
 docker ps --filter name=lb-calc-test
 docker volume ls | grep -E 'test_mysql_data|test_kafka_data'
 ```

@@ -1,204 +1,246 @@
 package com.lb_calc_web.service;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import com.lb_calc_web.TestDataFactory;
-import com.lb_calc_web.dto.LBDTO;
+import com.lb_calc_web.domain.equipment.Equipment;
 import com.lb_calc_web.domain.model.ALS;
+import com.lb_calc_web.domain.model.ControlModule;
 import com.lb_calc_web.domain.model.LB;
 import com.lb_calc_web.domain.model.LBC;
 import com.lb_calc_web.domain.model.LC;
-import com.lb_calc_web.mapper.dto.LBDtoMapper;
+import com.lb_calc_web.dto.LBDTO;
 import com.lb_calc_web.repository.LBRepository;
-import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.support.TransactionTemplate;
-
+import java.util.HashMap;
+import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/**
- * Проверяет блокировку Find-or-Create на реальной тестовой БД.
- */
+
+
+/** Проверяет блокировку Find-or-Create на реальной тестовой БД. */
 @SpringBootTest
 class FindOrCreateLockIntegrationTest {
 
-    @Autowired
-    private FindOrCreateLockService lockService;
+  @Autowired private FindOrCreateLockService lockService;
 
-    @Autowired
-    private PlatformTransactionManager transactionManager;
+  @Autowired private PlatformTransactionManager transactionManager;
 
-    @Autowired
-    private LBService lbService;
+  @Autowired private LBService lbService;
 
-    @Autowired
-    private LBRepository lbRepository;
+  @Autowired private LBRepository lbRepository;
 
-    @Autowired
-    private ALSService alsService;
+  @Autowired private ALSService alsService;
 
-    @Autowired
-    private LCService lcService;
+  @Autowired private LCService lcService;
 
-    @Autowired
-    private LBCService lbcService;
+  @Autowired private LBCService lbcService;
 
-    @Autowired
-    private EquipmentCatalogService equipmentCatalogService;
+  @Autowired private EquipmentService equipmentService;
 
-    @Test
-    void acquire_shouldSerializeConcurrentTransactions() throws Exception {
-        TransactionTemplate transactionTemplate =
-                new TransactionTemplate(transactionManager);
+  @Test
+  void acquire_shouldSerializeConcurrentTransactions() throws Exception {
+    TransactionTemplate transactionTemplate = new TransactionTemplate(transactionManager);
 
-        CountDownLatch firstAcquired = new CountDownLatch(1);
-        CountDownLatch releaseFirst = new CountDownLatch(1);
-        CountDownLatch secondAcquired = new CountDownLatch(1);
-        ExecutorService executor = Executors.newFixedThreadPool(2);
+    CountDownLatch firstAcquired = new CountDownLatch(1);
+    CountDownLatch releaseFirst = new CountDownLatch(1);
+    CountDownLatch secondAcquired = new CountDownLatch(1);
+    ExecutorService executor = Executors.newFixedThreadPool(2);
 
-        try {
-            Future<?> first = executor.submit(() ->
-                    transactionTemplate.executeWithoutResult(status -> {
+    try {
+      final Future<?> first =
+          executor.submit(
+              () ->
+                  transactionTemplate.executeWithoutResult(
+                      status -> {
                         lockService.acquire();
                         firstAcquired.countDown();
                         await(releaseFirst);
-                    })
-            );
+                      }));
 
-            assertTrue(firstAcquired.await(5, TimeUnit.SECONDS));
+      assertTrue(firstAcquired.await(5, TimeUnit.SECONDS));
 
-            Future<?> second = executor.submit(() ->
-                    transactionTemplate.executeWithoutResult(status -> {
+      final Future<?> second =
+          executor.submit(
+              () ->
+                  transactionTemplate.executeWithoutResult(
+                      status -> {
                         lockService.acquire();
                         secondAcquired.countDown();
-                    })
-            );
+                      }));
 
-            assertFalse(
-                    secondAcquired.await(200, TimeUnit.MILLISECONDS),
-                    "Вторая транзакция не должна получить блокировку до завершения первой"
-            );
+      assertFalse(
+          secondAcquired.await(200, TimeUnit.MILLISECONDS),
+          "Вторая транзакция не должна получить блокировку до завершения первой");
 
-            releaseFirst.countDown();
+      releaseFirst.countDown();
 
-            assertTrue(
-                    secondAcquired.await(5, TimeUnit.SECONDS),
-                    "Вторая транзакция должна получить блокировку после первой"
-            );
+      assertTrue(
+          secondAcquired.await(5, TimeUnit.SECONDS),
+          "Вторая транзакция должна получить блокировку после первой");
 
-            first.get(5, TimeUnit.SECONDS);
-            second.get(5, TimeUnit.SECONDS);
-        } finally {
-            releaseFirst.countDown();
-            executor.shutdownNow();
-        }
+      first.get(5, TimeUnit.SECONDS);
+      second.get(5, TimeUnit.SECONDS);
+    } finally {
+      releaseFirst.countDown();
+      executor.shutdownNow();
     }
+  }
 
-    @Test
-    void saveConfigurations_shouldExecuteLockingCandidateQueries() {
-        ALS als = alsService.saveALS(TestDataFactory.validALS(0L));
-        ALS lbcAls = alsService.saveALS(
-                TestDataFactory.restoreALS(TestDataFactory.validLBCALSDTO(0L))
-        );
-        LC lcDomain = TestDataFactory.validLC(0L);
-        configureEquipment(lcDomain);
-        LC lc = lcService.saveLC(lcDomain);
+  @Test
+  @Transactional
+  void saveConfigurations_shouldReuseIdenticalNestedConfigurations() {
+    ALS alsDomain = alsService.prepareConfiguration(null, TestDataFactory.validALS(null));
+    final ALS als = alsService.saveALS(alsDomain);
+    ALS sameAlsDomain = alsService.prepareConfiguration(null, TestDataFactory.validALS(null));
+    final ALS sameAls = alsService.saveALS(sameAlsDomain);
 
-        LBC lbcDomain = TestDataFactory.validLBC(0L);
-        configureEquipment(lbcDomain);
-        LBC lbc = lbcService.saveLBC(lbcDomain);
+    ALS lbcAlsDomain =
+        alsService.prepareConfiguration(
+            null, TestDataFactory.restoreALS(TestDataFactory.validLBCALSDTO(null)));
+    final ALS lbcAls = alsService.saveALS(lbcAlsDomain);
+    ALS sameLbcAlsDomain =
+        alsService.prepareConfiguration(
+            null, TestDataFactory.restoreALS(TestDataFactory.validLBCALSDTO(null)));
+    final ALS sameLbcAls = alsService.saveALS(sameLbcAlsDomain);
 
-        assertNotNull(als);
-        assertNotNull(lbcAls);
-        assertNotNull(lc);
-        assertNotNull(lbc);
-    }
+    LC lcDomain = TestDataFactory.validLC(null);
+    configureEquipment(lcDomain);
+    final LC lc = lcService.saveLC(lcDomain);
+    LC sameLcDomain = TestDataFactory.validLC(null);
+    configureEquipment(sameLcDomain);
+    final LC sameLc = lcService.saveLC(sameLcDomain);
 
-    @Test
-    void saveLB_shouldReuseConfigurationWhenSnapshotPredatesLock() throws Exception {
-        TransactionTemplate transactionTemplate =
-                new TransactionTemplate(transactionManager);
+    LBC lbcDomain = TestDataFactory.validLBC(null);
+    configureEquipment(lbcDomain);
+    final LBC lbc = lbcService.saveLBC(lbcDomain);
+    LBC sameLbcDomain = TestDataFactory.validLBC(null);
+    configureEquipment(sameLbcDomain);
+    final LBC sameLbc = lbcService.saveLBC(sameLbcDomain);
 
-        LBDTO firstDto = TestDataFactory.validLBDTO(0L);
-        firstDto.setColorBody("Red");
-        firstDto.setColorDoor("Green");
+    assertNotNull(als);
+    assertNotNull(lbcAls);
+    assertNotNull(lc);
+    assertNotNull(lbc);
+    assertEquals(
+        als.getId(), sameAls.getId(), "Идентичная ALS должна переиспользовать существующую запись");
+    assertEquals(
+        lbcAls.getId(),
+        sameLbcAls.getId(),
+        "Идентичная ALS с LBC должна переиспользовать существующую запись");
+    assertEquals(
+        lc.getId(),
+        sameLc.getId(),
+        "Идентичная LC с тем же составом оборудования должна переиспользоваться");
+    assertEquals(
+        lbc.getId(),
+        sameLbc.getId(),
+        "Идентичная LBC с тем же составом оборудования должна переиспользоваться");
 
-        LBDTO secondDto = TestDataFactory.validLBDTO(0L);
-        secondDto.setColorBody("Red");
-        secondDto.setColorDoor("Green");
+    LC differentLcDomain = TestDataFactory.validLC(null);
+    configureEquipment(differentLcDomain);
+    var changedConfiguration = differentLcDomain.getControlConfiguration();
+    Map<Equipment, Integer> changedEquipment =
+        new HashMap<>(changedConfiguration.getEquipment());
+    var selectedEquipment = changedEquipment.entrySet().iterator().next();
+    changedEquipment.put(selectedEquipment.getKey(), selectedEquipment.getValue() + 1);
+    changedConfiguration.setEquipment(changedEquipment);
+    differentLcDomain.setControlConfiguration(changedConfiguration);
 
-        LB firstLB = TestDataFactory.restoreLB(firstDto);
-        LB secondLB = TestDataFactory.restoreLB(secondDto);
+    LC differentLc = lcService.saveLC(differentLcDomain);
+    assertNotEquals(
+        lc.getId(),
+        differentLc.getId(),
+        "Та же LC с другим количеством оборудования является другой конфигурацией");
+  }
 
-        CountDownLatch firstLocked = new CountDownLatch(1);
-        CountDownLatch secondSnapshotReady = new CountDownLatch(1);
-        ExecutorService executor = Executors.newFixedThreadPool(2);
+  @Test
+  void saveLB_shouldReuseConfigurationWhenSnapshotPredatesLock() throws Exception {
+    TransactionTemplate transactionTemplate = new TransactionTemplate(transactionManager);
 
-        try {
-            Future<LB> first = executor.submit(() ->
-                    transactionTemplate.execute(status -> {
+    LBDTO firstDto = TestDataFactory.validLBDTO(0L);
+    firstDto.setColorBody("Red");
+    firstDto.setColorDoor("Green");
+
+    LBDTO secondDto = TestDataFactory.validLBDTO(0L);
+    secondDto.setColorBody("Red");
+    secondDto.setColorDoor("Green");
+
+    LB firstLB = TestDataFactory.restoreLB(firstDto);
+    LB secondLB = TestDataFactory.restoreLB(secondDto);
+
+    CountDownLatch firstLocked = new CountDownLatch(1);
+    CountDownLatch secondSnapshotReady = new CountDownLatch(1);
+    ExecutorService executor = Executors.newFixedThreadPool(2);
+
+    try {
+      final Future<LB> first =
+          executor.submit(
+              () ->
+                  transactionTemplate.execute(
+                      status -> {
                         lockService.acquire();
                         firstLocked.countDown();
                         await(secondSnapshotReady);
                         return lbService.saveLB(firstLB);
-                    })
-            );
+                      }));
 
-            assertTrue(firstLocked.await(5, TimeUnit.SECONDS));
+      assertTrue(firstLocked.await(5, TimeUnit.SECONDS));
 
-            Future<LB> second = executor.submit(() ->
-                    transactionTemplate.execute(status -> {
+      final Future<LB> second =
+          executor.submit(
+              () ->
+                  transactionTemplate.execute(
+                      status -> {
                         // Создаём REPEATABLE READ snapshot до ожидания mutex.
                         lbRepository.count();
                         secondSnapshotReady.countDown();
                         return lbService.saveLB(secondLB);
-                    })
-            );
+                      }));
 
-            LB firstResult = first.get(10, TimeUnit.SECONDS);
-            LB secondResult = second.get(10, TimeUnit.SECONDS);
+      LB firstResult = first.get(10, TimeUnit.SECONDS);
+      LB secondResult = second.get(10, TimeUnit.SECONDS);
 
-            assertTrue(firstResult.getId() > 0);
-            assertEquals(
-                    firstResult.getId(),
-                    secondResult.getId(),
-                    "Вторая транзакция должна переиспользовать запись первой"
-            );
-        } finally {
-            secondSnapshotReady.countDown();
-            executor.shutdownNow();
-        }
+      assertTrue(firstResult.getId() > 0);
+      assertEquals(
+          firstResult.getId(),
+          secondResult.getId(),
+          "Вторая транзакция должна переиспользовать запись первой");
+    } finally {
+      secondSnapshotReady.countDown();
+      executor.shutdownNow();
     }
+  }
 
-    /** Подбирает физические модели каталога для функциональных требований модуля. */
-    private void configureEquipment(com.lb_calc_web.domain.model.ControlModule module) {
-        var configuration = module.getControlConfiguration();
-        equipmentCatalogService.configureFunctionalEquipment(configuration);
-        module.setControlConfiguration(configuration);
-    }
+  /** Подбирает физические модели каталога для функциональных требований модуля. */
+  private void configureEquipment(ControlModule module) {
+    var configuration = module.getControlConfiguration();
+    configuration.prepareFunctionalEquipment(null, equipmentService.findAll());
+    module.setControlConfiguration(configuration);
+  }
 
-    private void await(CountDownLatch latch) {
-        try {
-            if (!latch.await(5, TimeUnit.SECONDS)) {
-                throw new IllegalStateException(
-                        "Истекло время ожидания освобождения блокировки"
-                );
-            }
-        } catch (InterruptedException exception) {
-            Thread.currentThread().interrupt();
-            throw new IllegalStateException(
-                    "Ожидание блокировки было прервано",
-                    exception
-            );
-        }
+  private void await(CountDownLatch latch) {
+    try {
+      if (!latch.await(5, TimeUnit.SECONDS)) {
+        throw new IllegalStateException("Истекло время ожидания освобождения блокировки");
+      }
+    } catch (InterruptedException exception) {
+      Thread.currentThread().interrupt();
+      throw new IllegalStateException("Ожидание блокировки было прервано", exception);
     }
+  }
 }

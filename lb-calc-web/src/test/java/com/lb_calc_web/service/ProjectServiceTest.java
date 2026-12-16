@@ -1,266 +1,324 @@
 package com.lb_calc_web.service;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.nullable;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.anyList;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
 import com.lb_calc_web.TestDataFactory;
 import com.lb_calc_web.domain.attributes.Role;
-import com.lb_calc_web.dto.ALSDTO;
-import com.lb_calc_web.domain.attributes.TypeLb;
-import com.lb_calc_web.mapper.dto.ALSDtoMapper;
-import com.lb_calc_web.mapper.dto.LBDtoMapper;
-import com.lb_calc_web.mapper.dto.ProjectDtoMapper;
-import com.lb_calc_web.mapper.dto.EmployeeDtoMapper;
+import com.lb_calc_web.domain.model.ALS;
 import com.lb_calc_web.domain.model.Employee;
-import com.lb_calc_web.dto.LBDTO;
+import com.lb_calc_web.domain.model.Project;
+import com.lb_calc_web.dto.ALSDTO;
 import com.lb_calc_web.dto.ProjectDTO;
 import com.lb_calc_web.entity.EmployeeEntity;
 import com.lb_calc_web.entity.ProjectEntity;
-import org.springframework.security.access.AccessDeniedException;
-import com.lb_calc_web.service.validation.ValidationSizeException;
+import com.lb_calc_web.mapper.dto.EmployeeDtoMapper;
+import com.lb_calc_web.mapper.dto.ProjectDtoMapper;
 import com.lb_calc_web.repository.ALSRepository;
 import com.lb_calc_web.repository.EmployeeRepository;
 import com.lb_calc_web.repository.ProjectRepository;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-
+import com.lb_calc_web.service.validation.ValidationResult;
+import com.lb_calc_web.service.validation.ValidationSizeException;
+import java.time.LocalDate;
+import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.security.access.AccessDeniedException;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
+
+
 
 class ProjectServiceTest {
 
-    private ProjectRepository projectRepository;
-    private ALSRepository alsRepository;
-    private EmployeeRepository employeeRepository;
-    private ALSService alsService;
-    private EmployeeService employeeService;
-    private ProjectService projectService;
+  private ProjectRepository projectRepository;
+  private ALSRepository alsRepository;
+  private EmployeeRepository employeeRepository;
+  private ALSService alsService;
+  private EmployeeService employeeService;
+  private ProjectService projectService;
 
-    @BeforeEach
-    void setUp() {
-        projectRepository = mock(ProjectRepository.class);
-        alsRepository = mock(ALSRepository.class);
-        employeeRepository = mock(EmployeeRepository.class);
-        alsService = mock(ALSService.class);
-        employeeService = mock(EmployeeService.class);
-        projectService =
-                new ProjectService(
-                        projectRepository,
-                        alsRepository,
-                        employeeRepository,
-                        alsService,
-                        employeeService,
-                        TestDataFactory.createSizeValidator(),
-                        TestDataFactory.createSizeBounds(java.util.Map.of("project.company.default", "TEST_COMPANY"))
-                );
-    }
+  @BeforeEach
+  void setUp() {
+    projectRepository = mock(ProjectRepository.class);
+    alsRepository = mock(ALSRepository.class);
+    employeeRepository = mock(EmployeeRepository.class);
+    alsService = mock(ALSService.class);
+    when(alsService.prepareConfiguration(
+            nullable(ALS.class),
+            any(ALS.class)))
+        .thenAnswer(invocation -> invocation.getArgument(1));
+    when(alsService.prepareConfigurations(anyList(), anyList()))
+        .thenAnswer(invocation -> invocation.getArgument(1));
+    employeeService = mock(EmployeeService.class);
+    projectService =
+        new ProjectService(
+            projectRepository,
+            alsRepository,
+            employeeRepository,
+            alsService,
+            employeeService,
+            TestDataFactory.createSizeValidator(),
+            TestDataFactory.createSizeBounds(),
+            "TEST_COMPANY");
+  }
 
-    @Test
-    void initProject_shouldUseCurrentEmployee() {
-        Employee employee = new Employee(1L, "Иван", "Иванов", "ivan@example.com",
-                java.time.LocalDate.of(2026, 9, 18), Role.ROLE_MANAGER);
+  @Test
+  void initProject_shouldUseCurrentEmployee() {
+    Employee employee =
+        new Employee(
+            1L,
+            "Иван",
+            "Иванов",
+            "ivan@example.com",
+            LocalDate.of(2026, 9, 18),
+            Role.ROLE_MANAGER);
 
-        when(employeeService.getCurrentEmployee())
-                .thenReturn(employee);
+    when(employeeService.findById(1L)).thenReturn(employee);
 
-        com.lb_calc_web.domain.model.Project result =
-                projectService.initProject("TEST_COMPANY");
+    Project result = projectService.initProject("TEST_COMPANY", 1L);
 
-        assertEquals("TEST_COMPANY", result.getCompany());
-        assertNotNull(result.getCreatedAt());
-        assertNotNull(result.getCreatedBy());
-        assertTrue(result.getName().startsWith("TEST_COMPANY_"));
-    }
+    assertEquals("TEST_COMPANY", result.getCompany());
+    assertNotNull(result.getCreatedAt());
+    assertNotNull(result.getCreatedBy());
+    assertTrue(result.getName().startsWith("TEST_COMPANY_"));
+  }
 
-    @Test
-    void createProject_shouldAddInitialALS() {
-        Employee employee = new Employee(1L, "Иван", "Иванов", "ivan@example.com",
-                java.time.LocalDate.of(2026, 9, 18), Role.ROLE_MANAGER);
+  @Test
+  void createProject_shouldAddInitialALS() {
+    Employee employee =
+        new Employee(
+            1L,
+            "Иван",
+            "Иванов",
+            "ivan@example.com",
+            LocalDate.of(2026, 9, 18),
+            Role.ROLE_MANAGER);
 
-        when(employeeService.getCurrentEmployee())
-                .thenReturn(employee);
+    when(employeeService.findById(1L)).thenReturn(employee);
 
-        ALSDTO alsDto = TestDataFactory.validALSDTO(10L);
-        com.lb_calc_web.domain.model.ALS als = TestDataFactory.restoreALS(alsDto);
+    ALSDTO alsDto = TestDataFactory.validALSDTO(10L);
+    ALS als = TestDataFactory.restoreALS(alsDto);
 
-        when(alsService.createALS()).thenReturn(als);
+    when(alsService.createALS()).thenReturn(als);
 
-        com.lb_calc_web.domain.model.Project result = projectService.createProject();
+    Project result = projectService.createProject(1L);
 
-        assertEquals(1, result.getQuantity(als));
-    }
+    assertEquals(1, result.getQuantity(als));
+  }
 
-    @Test
-    void saveProject_domain_shouldValidateBeforePersistingALS() {
-        Employee employee = new Employee(1L, "Иван", "Иванов", "ivan@example.com",
-                java.time.LocalDate.of(2026, 9, 18), Role.ROLE_MANAGER);
-        when(employeeService.getCurrentEmployee()).thenReturn(employee);
+  @Test
+  void saveProject_domain_shouldDelegateALSValidationToALSService() {
+    Employee employee =
+        new Employee(
+            1L,
+            "Иван",
+            "Иванов",
+            "ivan@example.com",
+            LocalDate.of(2026, 9, 18),
+            Role.ROLE_MANAGER);
+    when(employeeService.findById(1L)).thenReturn(employee);
+    when(alsService.findByIds(anyList())).thenReturn(List.of(TestDataFactory.validALS(10L)));
+    ValidationResult validation =
+        new ValidationResult("ALS", 10L);
+    validation.addError("height", "Некорректная высота", 10, 100, 3000);
+    when(alsService.savePreparedALSBatch(anyList()))
+        .thenThrow(new ValidationSizeException(validation));
 
-        ProjectDTO dto = TestDataFactory.validProject(1L);
-        dto.setId(null);
-        dto.setCreatedBy(EmployeeDtoMapper.toDto(employee));
-        dto.setUpdatedBy(EmployeeDtoMapper.toDto(employee));
-        dto.setCreatedAt(java.time.LocalDate.of(2026, 9, 18));
-        dto.setUpdatedAt(java.time.LocalDate.of(2026, 9, 18));
-        ALSDTO invalidALS = TestDataFactory.validALSDTO(10L);
-        invalidALS.setHeight(10);
-        dto.setAlsList(java.util.List.of(invalidALS));
+    ProjectDTO dto = TestDataFactory.validProject(1L);
+    dto.setId(null);
+    dto.setCreatedBy(EmployeeDtoMapper.toDto(employee));
+    dto.setUpdatedBy(EmployeeDtoMapper.toDto(employee));
+    dto.setCreatedAt(LocalDate.of(2026, 9, 18));
+    dto.setUpdatedAt(LocalDate.of(2026, 9, 18));
+    ALSDTO invalidALS = TestDataFactory.validALSDTO(10L);
+    invalidALS.setHeight(10);
+    dto.setAlsList(List.of(invalidALS));
 
-        com.lb_calc_web.domain.model.Project domain =
-                ProjectDtoMapper.toDomain(dto, TestDataFactory::restoreALS);
+    Project domain =
+        ProjectDtoMapper.toDomain(dto, TestDataFactory.createSizeBounds());
 
-        assertThrows(
-                ValidationSizeException.class,
-                () -> projectService.saveProject(domain)
-        );
+    assertThrows(ValidationSizeException.class, () -> projectService.saveProject(domain, 1L));
 
-        verify(alsService, never()).saveALS(any(com.lb_calc_web.domain.model.ALS.class));
-        verify(projectRepository, never()).save(any(ProjectEntity.class));
-    }
+    verify(alsService).savePreparedALSBatch(anyList());
+    verify(alsService).findByIds(List.of(10L));
+    verify(projectRepository, never()).save(any(ProjectEntity.class));
+  }
 
-    @Test
-    void deleteById_existing_shouldDelete() {
-        ProjectEntity entity = new ProjectEntity();
-        Employee admin = new Employee(1L, "Админ", "Админов", "admin@example.com",
-                java.time.LocalDate.of(2026, 9, 18), Role.ROLE_ADMIN);
+  @Test
+  void deleteById_existing_shouldDelete() {
+    ProjectEntity entity = new ProjectEntity();
+    Employee admin =
+        new Employee(
+            1L,
+            "Админ",
+            "Админов",
+            "admin@example.com",
+            LocalDate.of(2026, 9, 18),
+            Role.ROLE_ADMIN);
 
-        when(employeeService.getCurrentEmployee())
-                .thenReturn(admin);
-        when(projectRepository.findById(10L))
-                .thenReturn(Optional.of(entity));
+    when(employeeService.findById(1L)).thenReturn(admin);
+    when(projectRepository.findById(10L)).thenReturn(Optional.of(entity));
 
-        projectService.deleteById(10L);
+    projectService.deleteById(10L, 1L);
 
-        verify(projectRepository).delete(entity);
-    }
+    verify(projectRepository).delete(entity);
+  }
 
-    @Test
-    void saveLBAtProject_missingProject_shouldRejectBeforeRestoringReplacement() {
-        when(projectRepository.findById(1L)).thenReturn(Optional.empty());
+  @Test
+  void saveLBAtProject_missingProject_shouldRejectBeforeRestoringReplacement() {
+    when(projectRepository.findById(1L)).thenReturn(Optional.empty());
 
-        assertThrows(
-                NoSuchElementException.class,
-                () -> projectService.saveLBAtProject(
-                        1L,
-                        10L,
-                        100L,
-                        TestDataFactory.validLB(100L)
-                )
-        );
+    assertThrows(
+        NoSuchElementException.class,
+        () -> projectService.saveLBAtProject(1L, 10L, 100L, TestDataFactory.validLB(100L), 1L));
 
-        verify(projectRepository, never()).save(any(ProjectEntity.class));
-    }
+    verify(projectRepository, never()).save(any(ProjectEntity.class));
+  }
 
-    @Test
-    void replaceALSandSaveProject_missingProject_shouldRejectBeforeRestoringALS() {
-        when(projectRepository.findById(1L)).thenReturn(Optional.empty());
+  @Test
+  void replaceALSAndSaveProject_missingProject_shouldRejectBeforeRestoringALS() {
+    when(projectRepository.findById(1L)).thenReturn(Optional.empty());
 
-        ALSDTO replacementDto = TestDataFactory.validALSDTO(10L);
-        com.lb_calc_web.domain.model.ALS replacement = TestDataFactory.restoreALS(replacementDto);
+    ALSDTO replacementDto = TestDataFactory.validALSDTO(10L);
+    ALS replacement = TestDataFactory.restoreALS(replacementDto);
 
-        assertThrows(
-                NoSuchElementException.class,
-                () -> projectService.replaceALSandSaveProject(1L, 10L, replacement)
-        );
+    assertThrows(
+        NoSuchElementException.class,
+        () -> projectService.replaceALSAndSaveProject(1L, 10L, replacement, 1L));
 
-        verify(projectRepository, never()).save(any(ProjectEntity.class));
-    }
+    verify(projectRepository, never()).save(any(ProjectEntity.class));
+    verify(alsService, never()).prepareConfigurations(anyList(), anyList());
+  }
 
-    @Test
-    void previewProject_shouldValidateWithoutPersisting() {
-        Employee employee = new Employee(
-                1L,
-                "Иван",
-                "Иванов",
-                "preview@example.test",
-                java.time.LocalDate.of(2026, 9, 18),
-                Role.ROLE_MANAGER
-        );
-        com.lb_calc_web.domain.model.Project requested =
-                new com.lb_calc_web.domain.model.Project(
-                        "Проект",
-                        "TEST_COMPANY",
-                        java.time.LocalDate.of(2026, 9, 18),
-                        employee
-                );
-        requested.addALS(TestDataFactory.validALS(10L));
+  @Test
+  void previewProject_shouldValidateWithoutPersisting() {
+    Employee employee =
+        new Employee(
+            1L,
+            "Иван",
+            "Иванов",
+            "preview@example.test",
+            LocalDate.of(2026, 9, 18),
+            Role.ROLE_MANAGER);
+    Project requested =
+        new Project(
+            "Проект", "TEST_COMPANY", LocalDate.of(2026, 9, 18), employee);
+    requested.addALS(TestDataFactory.validALS(10L));
+    when(employeeService.findById(1L)).thenReturn(employee);
 
-        com.lb_calc_web.domain.model.Project result =
-                projectService.previewProject(requested);
+    Project result = projectService.previewProject(requested, 1L);
 
-        assertSame(requested, result);
-        verify(projectRepository, never()).save(any(ProjectEntity.class));
-        verify(alsService, never()).saveALS(any(com.lb_calc_web.domain.model.ALS.class));
-    }
+    assertNotSame(requested, result);
+    assertEquals(employee.getId(), result.getCreatedBy().getId());
+    verify(projectRepository, never()).save(any(ProjectEntity.class));
+    verify(alsService, never()).savePreparedALSBatch(anyList());
+  }
 
-    @Test
-    void findAll_shouldReturnDomainProjects() {
-        when(projectRepository.findAllWithUsers()).thenReturn(java.util.List.of());
-        assertTrue(projectService.findAll().isEmpty());
-    }
+  @Test
+  void findAll_shouldReturnDomainProjects() {
+    when(projectRepository.findAll(any(org.springframework.data.domain.Sort.class)))
+        .thenReturn(List.of());
+    assertTrue(projectService.findAll().isEmpty());
+  }
 
-    @Test
-    void findById_missingProject_shouldThrow() {
-        when(projectRepository.findById(1L)).thenReturn(Optional.empty());
-        assertThrows(NoSuchElementException.class, () -> projectService.findById(1L));
-    }
+  @Test
+  void findByIdAndDeleteById_shouldRejectInvalidIdsBeforeRepositoryAccess() {
+    assertThrows(NoSuchElementException.class, () -> projectService.findById(null));
+    assertThrows(NoSuchElementException.class, () -> projectService.findById(0L));
+    assertThrows(NoSuchElementException.class, () -> projectService.findById(-1L));
+    assertThrows(NoSuchElementException.class, () -> projectService.deleteById(null, 1L));
+    assertThrows(NoSuchElementException.class, () -> projectService.deleteById(0L, 1L));
+    assertThrows(NoSuchElementException.class, () -> projectService.deleteById(-1L, 1L));
 
-    @Test
-    void findALSInProject_missingProject_shouldThrow() {
-        when(projectRepository.findById(1L)).thenReturn(Optional.empty());
-        assertThrows(NoSuchElementException.class, () -> projectService.findALSInProject(1L, 10L));
-    }
+    verifyNoInteractions(projectRepository);
+  }
 
-    @Test
-    void saveProject_domain_managerNotOwner_shouldRejectBeforeSavingALS() {
-        ProjectEntity existing = mock(ProjectEntity.class);
-        EmployeeEntity owner = mock(EmployeeEntity.class);
-        when(existing.getCreatedBy()).thenReturn(owner);
-        when(owner.getId()).thenReturn(10L);
-        when(projectRepository.findById(1L)).thenReturn(Optional.of(existing));
+  @Test
+  void findById_missingProject_shouldThrow() {
+    when(projectRepository.findById(1L)).thenReturn(Optional.empty());
+    assertThrows(NoSuchElementException.class, () -> projectService.findById(1L));
+  }
 
-        Employee manager = new Employee(11L, "Иван", "Иванов", "ivan@example.com",
-                java.time.LocalDate.of(2026, 9, 18), Role.ROLE_MANAGER);
-        when(employeeService.getCurrentEmployee()).thenReturn(manager);
+  @Test
+  void findALSInProject_missingProject_shouldThrow() {
+    when(projectRepository.findById(1L)).thenReturn(Optional.empty());
+    assertThrows(NoSuchElementException.class, () -> projectService.findALSInProject(1L, 10L));
+  }
 
-        ProjectDTO dto = TestDataFactory.validProject(1L);
-        dto.setId(1L);
-        Employee ownerDomain = new Employee(10L, "Владелец", "Проекта",
-                "owner@example.com", java.time.LocalDate.of(2026, 9, 18), Role.ROLE_MANAGER);
-        dto.setCreatedBy(EmployeeDtoMapper.toDto(ownerDomain));
-        dto.setUpdatedBy(EmployeeDtoMapper.toDto(ownerDomain));
-        dto.setCreatedAt(java.time.LocalDate.of(2026, 9, 18));
-        dto.setUpdatedAt(java.time.LocalDate.of(2026, 9, 18));
-        com.lb_calc_web.domain.model.Project project =
-                ProjectDtoMapper.toDomain(dto, TestDataFactory::restoreALS);
+  @Test
+  void saveProject_domain_managerNotOwner_shouldRejectBeforeSavingALS() {
+    ProjectEntity existing = mock(ProjectEntity.class);
+    EmployeeEntity owner = mock(EmployeeEntity.class);
+    when(existing.getCreatedBy()).thenReturn(owner);
+    when(owner.getId()).thenReturn(10L);
+    when(projectRepository.findById(1L)).thenReturn(Optional.of(existing));
 
-        assertThrows(
-                AccessDeniedException.class,
-                () -> projectService.saveProject(project)
-        );
+    Employee manager =
+        new Employee(
+            11L,
+            "Иван",
+            "Иванов",
+            "ivan@example.com",
+            LocalDate.of(2026, 9, 18),
+            Role.ROLE_MANAGER);
+    when(employeeService.findById(1L)).thenReturn(manager);
 
-        verify(alsService, never()).saveALS(any(com.lb_calc_web.domain.model.ALS.class));
-        verify(projectRepository, never()).save(any(ProjectEntity.class));
-    }
+    ProjectDTO dto = TestDataFactory.validProject(1L);
+    dto.setId(1L);
+    Employee ownerDomain =
+        new Employee(
+            10L,
+            "Владелец",
+            "Проекта",
+            "owner@example.com",
+            LocalDate.of(2026, 9, 18),
+            Role.ROLE_MANAGER);
+    dto.setCreatedBy(EmployeeDtoMapper.toDto(ownerDomain));
+    dto.setUpdatedBy(EmployeeDtoMapper.toDto(ownerDomain));
+    dto.setCreatedAt(LocalDate.of(2026, 9, 18));
+    dto.setUpdatedAt(LocalDate.of(2026, 9, 18));
+    Project project =
+        ProjectDtoMapper.toDomain(dto, TestDataFactory.createSizeBounds());
 
-    @Test
-    void deleteById_managerNotOwner_shouldReject() {
-        ProjectEntity existing = mock(ProjectEntity.class);
-        EmployeeEntity owner = mock(EmployeeEntity.class);
-        when(existing.getCreatedBy()).thenReturn(owner);
-        when(owner.getId()).thenReturn(10L);
-        when(projectRepository.findById(1L)).thenReturn(Optional.of(existing));
+    assertThrows(AccessDeniedException.class, () -> projectService.saveProject(project, 1L));
 
-        Employee manager = new Employee(11L, "Иван", "Иванов", "ivan@example.com",
-                java.time.LocalDate.of(2026, 9, 18), Role.ROLE_MANAGER);
-        when(employeeService.getCurrentEmployee()).thenReturn(manager);
+    verify(alsService, never()).savePreparedALSBatch(anyList());
+    verify(projectRepository, never()).save(any(ProjectEntity.class));
+  }
 
-        assertThrows(
-                AccessDeniedException.class,
-                () -> projectService.deleteById(1L)
-        );
+  @Test
+  void deleteById_managerNotOwner_shouldReject() {
+    ProjectEntity existing = mock(ProjectEntity.class);
+    EmployeeEntity owner = mock(EmployeeEntity.class);
+    when(existing.getCreatedBy()).thenReturn(owner);
+    when(owner.getId()).thenReturn(10L);
+    when(projectRepository.findById(1L)).thenReturn(Optional.of(existing));
 
-        verify(projectRepository, never()).delete(any(ProjectEntity.class));
-    }
+    Employee manager =
+        new Employee(
+            11L,
+            "Иван",
+            "Иванов",
+            "ivan@example.com",
+            LocalDate.of(2026, 9, 18),
+            Role.ROLE_MANAGER);
+    when(employeeService.findById(1L)).thenReturn(manager);
 
+    assertThrows(AccessDeniedException.class, () -> projectService.deleteById(1L, 1L));
+
+    verify(projectRepository, never()).delete(any(ProjectEntity.class));
+  }
 }

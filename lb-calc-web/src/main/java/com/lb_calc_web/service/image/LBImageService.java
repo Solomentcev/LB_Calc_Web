@@ -1,438 +1,267 @@
 package com.lb_calc_web.service.image;
 
-import com.lb_calc_web.domain.attributes.Colors;
 import com.lb_calc_web.domain.attributes.DirectionDoorOpening;
 import com.lb_calc_web.domain.model.LB;
-
-import javax.imageio.ImageIO;
-import java.awt.*;
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.Image;
+import java.awt.RenderingHints;
 import java.awt.geom.AffineTransform;
 import java.awt.image.AffineTransformOp;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.Base64;
+import java.util.Objects;
+import javax.imageio.ImageIO;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /** Генерирует графическое представление модуля хранения LB. */
 public final class LBImageService {
 
-    private LBImageService() {
+  private static final Logger logger = LoggerFactory.getLogger(LBImageService.class);
+
+  private LBImageService() {}
+
+  static Image createLBImage(LB lb) {
+    Objects.requireNonNull(lb, "LB для изображения не должен быть null");
+    logger.debug("Выполнение createLBImage: lbId={}", lb.getId());
+
+    BufferedImage img =
+        new BufferedImage(
+            lb.getWidth() / 10 + 1, lb.getHeight() / 10 + 1, BufferedImage.TYPE_INT_ARGB);
+
+    AffineTransform scalingTransform = new AffineTransform();
+
+    scalingTransform.scale(3, 3);
+
+    AffineTransformOp scaleOp =
+        new AffineTransformOp(scalingTransform, AffineTransformOp.TYPE_BILINEAR);
+
+    drawLB(img, lb, 0);
+
+    BufferedImage scaledImg =
+        new BufferedImage(img.getWidth() * 3, img.getHeight() * 3, BufferedImage.TYPE_INT_ARGB);
+
+    scaledImg = scaleOp.filter(img, scaledImg);
+
+    int leftMargin = 90;
+    int topMargin = 15;
+    int bottomMargin = 75;
+    BufferedImage result =
+        ImageDimensionDrawer.addMargins(scaledImg, leftMargin, topMargin, 15, bottomMargin);
+
+    int bodyRight = leftMargin + scaledImg.getWidth();
+    int bodyBottom = topMargin + scaledImg.getHeight();
+    int topCellBottom =
+        topMargin + ImageDimensionDrawer.px(lb.getUpperFrame() + lb.getCellHeight());
+
+    if (lb.getCountCells() > 0) {
+      ImageDimensionDrawer.drawVertical(
+          result,
+          leftMargin - 22,
+          topMargin + ImageDimensionDrawer.px(lb.getUpperFrame()),
+          topCellBottom,
+          leftMargin,
+          lb.getCellHeight());
     }
+    ImageDimensionDrawer.drawVertical(
+        result, leftMargin - 58, topMargin, bodyBottom, leftMargin, lb.getHeight());
+    ImageDimensionDrawer.drawHorizontal(
+        result, leftMargin, bodyRight, bodyBottom + 38, bodyBottom, lb.getWidth());
+    return result;
+  }
 
-static Image createLBImage(
-            LB lb
-    ) {
+  static void drawLB(Image img, LB lb, int x) {
+    Objects.requireNonNull(img, "Изображение не должно быть null");
+    Objects.requireNonNull(lb, "LB не должен быть null");
+    logger.debug("Выполнение drawLB: lbId={}, x={}", lb.getId(), x);
 
-        BufferedImage img =
-                new BufferedImage(
-                        lb.getWidth() / 10 + 1,
-                        lb.getHeight() / 10 + 1,
-                        BufferedImage.TYPE_INT_ARGB
-                );
+    Graphics2D g2d = (Graphics2D) img.getGraphics();
 
-        AffineTransform scalingTransform =
-                new AffineTransform();
+    g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
-        scalingTransform.scale(3, 3);
+    g2d.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
 
-        AffineTransformOp scaleOp =
-                new AffineTransformOp(
-                        scalingTransform,
-                        AffineTransformOp.TYPE_BILINEAR
-                );
+    final int serviceZoneWidth = lb.getServiceZoneWidth();
 
-        drawLB(
-                img,
-                lb,
-                0
-        );
+    final int shelfThickness = lb.getShelfThickness();
 
-        BufferedImage scaledImg =
-                new BufferedImage(
-                        img.getWidth() * 3,
-                        img.getHeight() * 3,
-                        BufferedImage.TYPE_INT_ARGB
-                );
+    final boolean directionLeft = DirectionDoorOpening.LEFT == lb.getDirectionDoorOpening();
 
-        scaledImg =
-                scaleOp.filter(
-                        img,
-                        scaledImg
-                );
+    // Двери
+    g2d.setColor(new Color(lb.getColorDoor().getRgb()));
 
-        int leftMargin = 90;
-        int topMargin = 15;
-        int bottomMargin = 75;
-        BufferedImage result = ImageDimensionDrawer.addMargins(
-                scaledImg, leftMargin, topMargin, 15, bottomMargin);
+    g2d.fillRoundRect(x, 0, lb.getWidth() / 10, lb.getHeight() / 10, 1, 1);
 
-        int bodyRight = leftMargin + scaledImg.getWidth();
-        int bodyBottom = topMargin + scaledImg.getHeight();
-        int topCellBottom = topMargin + ImageDimensionDrawer.px(
-                lb.getUpperFrame() + lb.getCellHeight());
+    // Корпус
+    g2d.setColor(new Color(lb.getColorBody().getRgb()));
 
-        if (lb.getCountCells() > 0) {
-            ImageDimensionDrawer.drawVertical(result, leftMargin - 22,
-                    topMargin + ImageDimensionDrawer.px(lb.getUpperFrame()),
-                    topCellBottom, leftMargin, lb.getCellHeight());
-        }
-        ImageDimensionDrawer.drawVertical(result, leftMargin - 58,
-                topMargin, bodyBottom, leftMargin, lb.getHeight());
-        ImageDimensionDrawer.drawHorizontal(result, leftMargin, bodyRight,
-                bodyBottom + 38, bodyBottom, lb.getWidth());
-        return result;
-    }
+    // Верхняя рама
+    g2d.fillRoundRect(x, 0, lb.getWidth() / 10, lb.getUpperFrame() / 10, 1, 1);
 
-    static void drawLB(
-            Image img,
-            LB lb,
-            int x
-    ) {
+    // Нижняя рама
+    g2d.fillRoundRect(
+        x,
+        (lb.getHeight() - lb.getBottomFrame()) / 10,
+        lb.getWidth() / 10,
+        lb.getBottomFrame() / 10,
+        1,
+        1);
 
-        Graphics2D g2d =
-                (Graphics2D) img.getGraphics();
+    if (directionLeft) {
 
-        g2d.setRenderingHint(
-                RenderingHints.KEY_ANTIALIASING,
-                RenderingHints.VALUE_ANTIALIAS_ON
-        );
+      // Сервисная зона
+      g2d.fillRoundRect(
+          x + (lb.getWidth() - serviceZoneWidth) / 10,
+          lb.getUpperFrame() / 10,
+          serviceZoneWidth / 10,
+          (lb.getHeight() - lb.getUpperFrame() - lb.getBottomFrame()) / 10,
+          1,
+          1);
 
-        g2d.setRenderingHint(
-                RenderingHints.KEY_RENDERING,
-                RenderingHints.VALUE_RENDER_QUALITY
-        );
-
-        int serviceZoneWidth =
-                lb.getServiceZoneWidth();
-
-        int shelfThickness =
-                lb.getShelfThickness();
-
-        boolean directionLeft =
-                DirectionDoorOpening.LEFT == lb.getDirectionDoorOpening();
-
-        // Двери
-        g2d.setColor(
-                new Color(lb.getColorDoor().getRgb())
-        );
+      // Полки
+      for (int i = 2; i <= lb.getCountCells(); i++) {
 
         g2d.fillRoundRect(
-                x,
-                0,
-                lb.getWidth() / 10,
-                lb.getHeight() / 10,
-                1,
-                1
-        );
+            x,
+            (int)
+                ((lb.getHeight()
+                        - lb.getBottomFrame()
+                        - (lb.getCellHeight() + shelfThickness) * (i - 1))
+                    / 10),
+            (lb.getWidth() - serviceZoneWidth) / 10,
+            shelfThickness / 10,
+            1,
+            1);
+      }
 
-        // Корпус
-        g2d.setColor(
-                new Color(lb.getColorBody().getRgb())
-        );
+    } else {
 
-        // Верхняя рама
+      // Сервисная зона
+      g2d.fillRoundRect(
+          x,
+          lb.getUpperFrame() / 10,
+          serviceZoneWidth / 10,
+          (lb.getHeight() - lb.getUpperFrame() - lb.getBottomFrame()) / 10,
+          1,
+          1);
+
+      // Полки
+      for (int i = 2; i <= lb.getCountCells(); i++) {
+
         g2d.fillRoundRect(
-                x,
-                0,
-                lb.getWidth() / 10,
-                lb.getUpperFrame() / 10,
-                1,
-                1
-        );
-
-        // Нижняя рама
-        g2d.fillRoundRect(
-                x,
-                (
-                        lb.getHeight()
-                                - lb.getBottomFrame()
-                ) / 10,
-                lb.getWidth() / 10,
-                lb.getBottomFrame() / 10,
-                1,
-                1
-        );
-
-        if (directionLeft) {
-
-            // Сервисная зона
-            g2d.fillRoundRect(
-                    x
-                            + (
-                            lb.getWidth()
-                                    - serviceZoneWidth
-                    ) / 10,
-                    lb.getUpperFrame() / 10,
-                    serviceZoneWidth / 10,
-                    (
-                            lb.getHeight()
-                                    - lb.getUpperFrame()
-                                    - lb.getBottomFrame()
-                    ) / 10,
-                    1,
-                    1
-            );
-
-            // Полки
-            for (
-                    int i = 2;
-                    i <= lb.getCountCells();
-                    i++
-            ) {
-
-                g2d.fillRoundRect(
-                        x,
-                        (
-                                int
-                                ) (
-                                (
-                                        lb.getHeight()
-                                                - lb.getBottomFrame()
-                                                - (
-                                                lb.getCellHeight()
-                                                        + shelfThickness
-                                        ) * (i - 1)
-                                ) / 10
-                        ),
-                        (
-                                lb.getWidth()
-                                        - serviceZoneWidth
-                        ) / 10,
-                        shelfThickness / 10,
-                        1,
-                        1
-                );
-            }
-
-        } else {
-
-            // Сервисная зона
-            g2d.fillRoundRect(
-                    x,
-                    lb.getUpperFrame() / 10,
-                    serviceZoneWidth / 10,
-                    (
-                            lb.getHeight()
-                                    - lb.getUpperFrame()
-                                    - lb.getBottomFrame()
-                    ) / 10,
-                    1,
-                    1
-            );
-
-            // Полки
-            for (
-                    int i = 2;
-                    i <= lb.getCountCells();
-                    i++
-            ) {
-
-                g2d.fillRoundRect(
-                        x
-                                + serviceZoneWidth / 10,
-                        (
-                                int
-                                ) (
-                                (
-                                        lb.getHeight()
-                                                - lb.getBottomFrame()
-                                                - (
-                                                lb.getCellHeight()
-                                                        + shelfThickness
-                                        ) * (i - 1)
-                                ) / 10
-                        ),
-                        (
-                                lb.getWidth()
-                                        - serviceZoneWidth
-                        ) / 10,
-                        shelfThickness / 10,
-                        1,
-                        1
-                );
-            }
-        }
-
-        // Чёрные границы
-        g2d.setColor(Color.BLACK);
-
-        // Габариты
-        g2d.drawRoundRect(
-                x,
-                0,
-                lb.getWidth() / 10,
-                lb.getHeight() / 10,
-                1,
-                1
-        );
-
-        // Верхняя рама
-        g2d.drawRoundRect(
-                x,
-                0,
-                lb.getWidth() / 10,
-                lb.getUpperFrame() / 10,
-                1,
-                1
-        );
-
-        // Нижняя рама
-        g2d.drawRoundRect(
-                x,
-                (
-                        lb.getHeight()
-                                - lb.getBottomFrame()
-                ) / 10,
-                lb.getWidth() / 10,
-                lb.getBottomFrame() / 10,
-                1,
-                1
-        );
-
-        if (directionLeft) {
-
-            g2d.drawRoundRect(
-                    x
-                            + (
-                            lb.getWidth()
-                                    - serviceZoneWidth
-                    ) / 10,
-                    lb.getUpperFrame() / 10,
-                    serviceZoneWidth / 10,
-                    (
-                            lb.getHeight()
-                                    - lb.getUpperFrame()
-                                    - lb.getBottomFrame()
-                    ) / 10,
-                    1,
-                    1
-            );
-
-            for (
-                    int i = 2;
-                    i <= lb.getCountCells();
-                    i++
-            ) {
-
-                g2d.drawRoundRect(
-                        x,
-                        (
-                                int
-                                ) (
-                                (
-                                        lb.getHeight()
-                                                - lb.getBottomFrame()
-                                                - (
-                                                lb.getCellHeight()
-                                                        * (i - 1)
-                                                        + shelfThickness
-                                                        * (i - 1)
-                                        )
-                                ) / 10
-                        ),
-                        (
-                                lb.getWidth()
-                                        - serviceZoneWidth
-                        ) / 10,
-                        shelfThickness / 10,
-                        1,
-                        1
-                );
-            }
-
-        } else {
-
-            g2d.drawRoundRect(
-                    x,
-                    lb.getUpperFrame() / 10,
-                    serviceZoneWidth / 10,
-                    (
-                            lb.getHeight()
-                                    - lb.getUpperFrame()
-                                    - lb.getBottomFrame()
-                    ) / 10,
-                    1,
-                    1
-            );
-
-            for (
-                    int i = 2;
-                    i <= lb.getCountCells();
-                    i++
-            ) {
-
-                g2d.drawRoundRect(
-                        x
-                                + serviceZoneWidth / 10,
-                        (
-                                int
-                                ) (
-                                (
-                                        lb.getHeight()
-                                                - lb.getBottomFrame()
-                                                - (
-                                                lb.getCellHeight()
-                                                        * (i - 1)
-                                                        + shelfThickness
-                                                        * (i - 1)
-                                        )
-                                ) / 10
-                        ),
-                        (
-                                lb.getWidth()
-                                        - serviceZoneWidth
-                        ) / 10,
-                        shelfThickness / 10,
-                        1,
-                        1
-                );
-            }
-        }
-
-        g2d.dispose();
+            x + serviceZoneWidth / 10,
+            (int)
+                ((lb.getHeight()
+                        - lb.getBottomFrame()
+                        - (lb.getCellHeight() + shelfThickness) * (i - 1))
+                    / 10),
+            (lb.getWidth() - serviceZoneWidth) / 10,
+            shelfThickness / 10,
+            1,
+            1);
+      }
     }
 
-    /**
-     * Формирует изображение LB для представления.
-     */
-    /** Создаёт PNG-файл изображения модуля хранения LB. */
-    public static byte[] getBytesArrayLBImage(
-            LB lb
-    ) {
+    // Чёрные границы
+    g2d.setColor(Color.BLACK);
 
-        BufferedImage img =
-                (BufferedImage) createLBImage(lb);
+    // Габариты
+    g2d.drawRoundRect(x, 0, lb.getWidth() / 10, lb.getHeight() / 10, 1, 1);
 
-        ByteArrayOutputStream baos =
-                new ByteArrayOutputStream();
+    // Верхняя рама
+    g2d.drawRoundRect(x, 0, lb.getWidth() / 10, lb.getUpperFrame() / 10, 1, 1);
 
-        try {
+    // Нижняя рама
+    g2d.drawRoundRect(
+        x,
+        (lb.getHeight() - lb.getBottomFrame()) / 10,
+        lb.getWidth() / 10,
+        lb.getBottomFrame() / 10,
+        1,
+        1);
 
-            ImageIO.write(
-                    img,
-                    "png",
-                    baos
-            );
+    if (directionLeft) {
 
-        } catch (IOException e) {
+      g2d.drawRoundRect(
+          x + (lb.getWidth() - serviceZoneWidth) / 10,
+          lb.getUpperFrame() / 10,
+          serviceZoneWidth / 10,
+          (lb.getHeight() - lb.getUpperFrame() - lb.getBottomFrame()) / 10,
+          1,
+          1);
 
-            throw new RuntimeException(
-                    "Error creating image: "
-                            + e.getMessage(),
-                    e
-            );
-        }
+      for (int i = 2; i <= lb.getCountCells(); i++) {
 
-        return baos.toByteArray();
+        g2d.drawRoundRect(
+            x,
+            (int)
+                ((lb.getHeight()
+                        - lb.getBottomFrame()
+                        - (lb.getCellHeight() * (i - 1) + shelfThickness * (i - 1)))
+                    / 10),
+            (lb.getWidth() - serviceZoneWidth) / 10,
+            shelfThickness / 10,
+            1,
+            1);
+      }
+
+    } else {
+
+      g2d.drawRoundRect(
+          x,
+          lb.getUpperFrame() / 10,
+          serviceZoneWidth / 10,
+          (lb.getHeight() - lb.getUpperFrame() - lb.getBottomFrame()) / 10,
+          1,
+          1);
+
+      for (int i = 2; i <= lb.getCountCells(); i++) {
+
+        g2d.drawRoundRect(
+            x + serviceZoneWidth / 10,
+            (int)
+                ((lb.getHeight()
+                        - lb.getBottomFrame()
+                        - (lb.getCellHeight() * (i - 1) + shelfThickness * (i - 1)))
+                    / 10),
+            (lb.getWidth() - serviceZoneWidth) / 10,
+            shelfThickness / 10,
+            1,
+            1);
+      }
     }
 
-    /** Возвращает изображение LB в кодировке Base64. */
-    public static String getStringLBImage(
-            LB lb
-    ) {
+    g2d.dispose();
+  }
 
-        return Base64.getEncoder().encodeToString(
-                getBytesArrayLBImage(lb)
-        );
+  /** Создаёт PNG-файл изображения модуля хранения LB. */
+  public static byte[] getBytesArrayLBImage(LB lb) {
+    Objects.requireNonNull(lb, "LB для изображения не должен быть null");
+    logger.debug("Выполнение getBytesArrayLBImage: lbId={}", lb.getId());
+
+    BufferedImage img = (BufferedImage) createLBImage(lb);
+
+    ByteArrayOutputStream baos = new ByteArrayOutputStream();
+
+    try {
+
+      ImageIO.write(img, "png", baos);
+
+    } catch (IOException e) {
+
+      throw new RuntimeException("Error creating image: " + e.getMessage(), e);
     }
+
+    return baos.toByteArray();
+  }
+
+  /** Возвращает изображение LB в кодировке Base64. */
+  public static String getStringLBImage(LB lb) {
+    logger.debug("Выполнение getStringLBImage: lbId={}", lb.getId());
+
+    return Base64.getEncoder().encodeToString(getBytesArrayLBImage(lb));
+  }
 }

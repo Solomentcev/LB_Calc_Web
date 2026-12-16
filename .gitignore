@@ -1,16 +1,27 @@
 # Maven
 target/
-!**/src/main/**/target/
-!**/src/test/**/target/
 
 # Maven Wrapper
 .mvn/wrapper/maven-wrapper.jar
 
-# AI
-.junie
+# AI assistant tooling
+.junie/
 .clinerules
-.cline
-.agents
+.cline/
+.gigacode/
+.agents/
+.claude/
+.cursor/
+.windsurf/
+.aider*
+.continue/
+.gemini/
+.opencode/
+.roo/
+.trae/
+.kiro/
+.augment/
+.qodo/
 
 # Environment / secrets
 .env
@@ -30,7 +41,7 @@ environments/.secrets/
 .classpath
 .factorypath
 .project
-.settings/
+.settings
 .springBeans
 .sts4-cache
 
@@ -55,3 +66,6 @@ src/main/resources/static/images/
 # OS
 .DS_Store
 Thumbs.db
+
+# Локальные отчёты качества (не добавлять в Git)
+.quality-reports/

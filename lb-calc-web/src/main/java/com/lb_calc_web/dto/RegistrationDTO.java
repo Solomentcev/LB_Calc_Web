@@ -1,64 +1,103 @@
 package com.lb_calc_web.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 /** Данные регистрации новой учётной записи. */
+@Schema(description = "Данные регистрации учётной записи.")
 public class RegistrationDTO {
-    @NotBlank
-    private String firstName;
-    @NotBlank
-    @Size(max = 20)
-    private String lastName;
-    @NotBlank
-    @Size(max = 50)
-    @Email
-    private String email;
-    @NotBlank
-    @Size(max = 120)
-    private String password;
-    @NotBlank
-    @Size(max = 120)
-    private String confirmPassword;
+  @NotBlank(message = "Укажите имя")
+  @Size(max = 255, message = "Имя не должно превышать 255 символов")
+  @Schema(
+      description = "Имя сотрудника.",
+      example = "Иван",
+      requiredMode = Schema.RequiredMode.REQUIRED)
+  private String firstName;
 
-    public @NotBlank String getFirstName() {
-        return firstName;
-    }
+  @NotBlank(message = "Укажите фамилию")
+  @Size(max = 20, message = "Фамилия не должна превышать 20 символов")
+  @Schema(
+      description = "Фамилия сотрудника, не более 20 символов.",
+      example = "Иванов",
+      requiredMode = Schema.RequiredMode.REQUIRED)
+  private String lastName;
 
-    public void setFirstName(@NotBlank String firstName) {
-        this.firstName = firstName;
-    }
+  @NotBlank(message = "Укажите адрес электронной почты")
+  @Size(max = 50, message = "Адрес электронной почты не должен превышать 50 символов")
+  @Email(message = "Укажите корректный адрес электронной почты")
+  @Schema(
+      description = "Уникальный адрес электронной почты.",
+      example = "user@example.com",
+      requiredMode = Schema.RequiredMode.REQUIRED)
+  private String email;
 
-    public @NotBlank @Size(max = 20) String getLastName() {
-        return lastName;
-    }
+  @NotBlank(message = "Укажите пароль")
+  @Size(max = 120, message = "Пароль не должен превышать 120 символов")
+  @Schema(
+      description = "Пароль длиной не более 120 символов.",
+      example = "StrongPassword123",
+      requiredMode = Schema.RequiredMode.REQUIRED,
+      accessMode = Schema.AccessMode.WRITE_ONLY)
+  private String password;
 
-    public void setLastName(@NotBlank @Size(max = 20) String lastName) {
-        this.lastName = lastName;
-    }
+  @NotBlank(message = "Повторите пароль")
+  @Size(max = 120, message = "Повтор пароля не должен превышать 120 символов")
+  @Schema(
+      description = "Повтор пароля. Должен совпадать с password.",
+      example = "StrongPassword123",
+      requiredMode = Schema.RequiredMode.REQUIRED,
+      accessMode = Schema.AccessMode.WRITE_ONLY)
+  private String confirmPassword;
 
-    public @NotBlank @Size(max = 50) @Email String getEmail() {
-        return email;
-    }
+  /** Проверяет совпадение пароля и его подтверждения. */
+  @AssertTrue(message = "Пароли не совпадают")
+  @JsonIgnore
+  @Schema(hidden = true)
+  public boolean isPasswordConfirmationValid() {
+    return password == null || confirmPassword == null || password.equals(confirmPassword);
+  }
 
-    public void setEmail(@NotBlank @Size(max = 50) @Email String email) {
-        this.email = email;
-    }
+  public String getFirstName() {
+    return firstName;
+  }
 
-    public @NotBlank @Size(max = 120) String getPassword() {
-        return password;
-    }
+  public void setFirstName(String firstName) {
+    this.firstName = firstName;
+  }
 
-    public void setPassword(@NotBlank @Size(max = 120) String password) {
-        this.password = password;
-    }
+  public String getLastName() {
+    return lastName;
+  }
 
-    public @NotBlank @Size(max = 120) String getConfirmPassword() {
-        return confirmPassword;
-    }
+  public void setLastName(String lastName) {
+    this.lastName = lastName;
+  }
 
-    public void setConfirmPassword(@NotBlank @Size(max = 120) String confirmPassword) {
-        this.confirmPassword = confirmPassword;
-    }
+  public String getEmail() {
+    return email;
+  }
+
+  public void setEmail(String email) {
+    this.email = email;
+  }
+
+  public String getPassword() {
+    return password;
+  }
+
+  public void setPassword(String password) {
+    this.password = password;
+  }
+
+  public String getConfirmPassword() {
+    return confirmPassword;
+  }
+
+  public void setConfirmPassword(String confirmPassword) {
+    this.confirmPassword = confirmPassword;
+  }
 }

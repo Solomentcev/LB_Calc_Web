@@ -1,196 +1,225 @@
 package com.lb_calc_web.controller.api;
 
-import com.lb_calc_web.controller.api.response.ApiResponse;
+import com.lb_calc_web.controller.api.response.ApiResult;
+import com.lb_calc_web.domain.configuration.SizeBounds;
 import com.lb_calc_web.domain.model.LC;
 import com.lb_calc_web.dto.LCDTO;
 import com.lb_calc_web.mapper.dto.LCDtoMapper;
 import com.lb_calc_web.service.LCService;
-import com.lb_calc_web.service.EquipmentCatalogService;
-import com.lb_calc_web.service.validation.size.SizeBounds;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
+import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
+
 
 /** REST-контроллер операций с управляющими модулями LC. */
 @RestController
 @Validated
 @RequestMapping("/api/v1/lcs")
 @PreAuthorize("isAuthenticated()")
-@Tag(
-        name = "LC",
-        description = "REST API модулей управления LC"
-)
+@Tag(name = "LC", description = "Каталог управляющих модулей LC")
 @SecurityRequirement(name = "bearerAuth")
-@io.swagger.v3.oas.annotations.responses.ApiResponse(
-        responseCode = "400",
-        description = "Некорректный запрос или ошибка валидации",
-        content = @io.swagger.v3.oas.annotations.media.Content(
-                schema = @io.swagger.v3.oas.annotations.media.Schema(
-                        implementation = com.lb_calc_web.controller.api.response.ApiResponse.class
-                )
-        )
-)
-@io.swagger.v3.oas.annotations.responses.ApiResponse(
-        responseCode = "401",
-        description = "Требуется аутентификация",
-        content = @io.swagger.v3.oas.annotations.media.Content(
-                schema = @io.swagger.v3.oas.annotations.media.Schema(
-                        implementation = com.lb_calc_web.controller.api.response.ApiResponse.class
-                )
-        )
-)
-@io.swagger.v3.oas.annotations.responses.ApiResponse(
-        responseCode = "403",
-        description = "Недостаточно прав для выполнения операции",
-        content = @io.swagger.v3.oas.annotations.media.Content(
-                schema = @io.swagger.v3.oas.annotations.media.Schema(
-                        implementation = com.lb_calc_web.controller.api.response.ApiResponse.class
-                )
-        )
-)
-@io.swagger.v3.oas.annotations.responses.ApiResponse(
-        responseCode = "404",
-        description = "Запрашиваемый ресурс не найден",
-        content = @io.swagger.v3.oas.annotations.media.Content(
-                schema = @io.swagger.v3.oas.annotations.media.Schema(
-                        implementation = com.lb_calc_web.controller.api.response.ApiResponse.class
-                )
-        )
-)
-@io.swagger.v3.oas.annotations.responses.ApiResponse(
-        responseCode = "405",
-        description = "HTTP-метод не поддерживается",
-        content = @io.swagger.v3.oas.annotations.media.Content(
-                schema = @io.swagger.v3.oas.annotations.media.Schema(
-                        implementation = com.lb_calc_web.controller.api.response.ApiResponse.class
-                )
-        )
-)
-@io.swagger.v3.oas.annotations.responses.ApiResponse(
-        responseCode = "409",
-        description = "Конфликт текущего состояния данных",
-        content = @io.swagger.v3.oas.annotations.media.Content(
-                schema = @io.swagger.v3.oas.annotations.media.Schema(
-                        implementation = com.lb_calc_web.controller.api.response.ApiResponse.class
-                )
-        )
-)
-@io.swagger.v3.oas.annotations.responses.ApiResponse(
-        responseCode = "415",
-        description = "Формат содержимого запроса не поддерживается",
-        content = @io.swagger.v3.oas.annotations.media.Content(
-                schema = @io.swagger.v3.oas.annotations.media.Schema(
-                        implementation = com.lb_calc_web.controller.api.response.ApiResponse.class
-                )
-        )
-)
-@io.swagger.v3.oas.annotations.responses.ApiResponse(
-        responseCode = "500",
-        description = "Внутренняя ошибка сервера",
-        content = @io.swagger.v3.oas.annotations.media.Content(
-                schema = @io.swagger.v3.oas.annotations.media.Schema(
-                        implementation = com.lb_calc_web.controller.api.response.ApiResponse.class
-                )
-        )
-)
 public class LCRestController {
 
-    private static final Logger logger =
-            LoggerFactory.getLogger(LCRestController.class);
+  private static final Logger logger = LoggerFactory.getLogger(LCRestController.class);
 
-    private final LCService lcService;
-    private final EquipmentCatalogService equipmentCatalogService;
-    private final SizeBounds sizeBounds;
+  private final LCService lcService;
+  private final SizeBounds sizeBounds;
 
-    public LCRestController(
-            LCService lcService,
-            EquipmentCatalogService equipmentCatalogService,
-            SizeBounds sizeBounds
-    ) {
-        this.lcService = lcService;
-        this.equipmentCatalogService = equipmentCatalogService;
-        this.sizeBounds = sizeBounds;
+  /** Создаёт REST-контроллер модулей LC.
+   *
+   * @param lcService сервис управления модулями LC
+   * @param sizeBounds геометрические ограничения модулей
+   */
+  public LCRestController(LCService lcService, SizeBounds sizeBounds) {
+    this.lcService = lcService;
+    this.sizeBounds = sizeBounds;
+  }
+
+  /** Получить список всех LC. */
+  @GetMapping
+  @Operation(
+      summary = "Получить все LC",
+      description = "Возвращает список всех модулей управления LC")
+  @ApiResponse(
+      responseCode = "200", description = "Операция успешно выполнена.")
+  @ApiResponse(
+      responseCode = "401", ref = "#/components/responses/Unauthorized")
+  @ApiResponse(
+      responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
+  @ApiResponse(
+      responseCode = "406", ref = "#/components/responses/NotAcceptable")
+  @ApiResponse(
+      responseCode = "500", ref = "#/components/responses/InternalServerError")
+  public ResponseEntity<ApiResult<List<LCDTO>>> getAllLC() {
+    logger.debug("GET /api/v1/lcs");
+    List<LCDTO> lcList = LCDtoMapper.toDtoList(lcService.findAll());
+    return ResponseEntity.ok(ApiResult.success(lcList));
+  }
+
+  /** Получить LC по ID. */
+  @GetMapping("/{id}")
+  @Operation(
+      summary = "Получить LC по ID",
+      description = "Возвращает модуль управления LC по идентификатору")
+  @ApiResponse(
+      responseCode = "200", description = "Операция успешно выполнена.")
+  @ApiResponse(
+      responseCode = "401", ref = "#/components/responses/Unauthorized")
+  @ApiResponse(
+      responseCode = "400", ref = "#/components/responses/BadRequest")
+  @ApiResponse(
+      responseCode = "404", ref = "#/components/responses/NotFound")
+  @ApiResponse(
+      responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
+  @ApiResponse(
+      responseCode = "406", ref = "#/components/responses/NotAcceptable")
+  @ApiResponse(
+      responseCode = "500", ref = "#/components/responses/InternalServerError")
+  public ResponseEntity<ApiResult<LCDTO>> getLCById(
+      @Parameter(description = "Идентификатор LC", example = "1") @PathVariable @Positive Long id) {
+    logger.debug("GET /api/v1/lcs/{}", id);
+    LCDTO lc = LCDtoMapper.toDto(lcService.findById(id));
+    return ResponseEntity.ok(ApiResult.success(lc));
+  }
+
+  /** Получить шаблон нового LC. */
+  @GetMapping("/create")
+  @Operation(
+      summary = "Создать шаблон LC",
+      description = "Возвращает LC с параметрами по умолчанию без сохранения в БД")
+  @ApiResponse(
+      responseCode = "200", description = "Операция успешно выполнена.")
+  @ApiResponse(
+      responseCode = "401", ref = "#/components/responses/Unauthorized")
+  @ApiResponse(
+      responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
+  @ApiResponse(
+      responseCode = "406", ref = "#/components/responses/NotAcceptable")
+  @ApiResponse(
+      responseCode = "500", ref = "#/components/responses/InternalServerError")
+  public ResponseEntity<ApiResult<LCDTO>> createLC() {
+    logger.debug("GET /api/v1/lcs/create");
+    LCDTO lc = LCDtoMapper.toDto(lcService.createLC());
+    return ResponseEntity.ok(ApiResult.success(lc));
+  }
+
+  /** Создать конфигурацию LC в каталоге. */
+  @PostMapping
+  @ApiResponse(
+      responseCode = "201",
+      description = "Модуль LC создан")
+  @Operation(
+      summary = "Создать LC",
+      description = "Проверяет и создаёт конфигурацию модуля управления LC")
+  
+  @ApiResponse(
+      responseCode = "404", ref = "#/components/responses/NotFound")
+  @ApiResponse(
+      responseCode = "401", ref = "#/components/responses/Unauthorized")
+  @ApiResponse(
+      responseCode = "400", ref = "#/components/responses/BadRequest")
+  @ApiResponse(
+      responseCode = "409", ref = "#/components/responses/Conflict")
+  @ApiResponse(
+      responseCode = "415", ref = "#/components/responses/UnsupportedMediaType")
+  @ApiResponse(
+      responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
+  @ApiResponse(
+      responseCode = "406", ref = "#/components/responses/NotAcceptable")
+  @ApiResponse(
+      responseCode = "500", ref = "#/components/responses/InternalServerError")
+  public ResponseEntity<ApiResult<LCDTO>> saveLC(@RequestBody @Valid LCDTO dto) {
+    if (dto == null) {
+      throw new IllegalArgumentException("Тело запроса LC обязательно");
     }
 
-    /**
-     * Получить список всех LC.
-     */
-    @GetMapping
-    @Operation(
-            summary = "Получить все LC",
-            description = "Возвращает список всех модулей управления LC"
-    )
-    public ResponseEntity<ApiResponse<List<LCDTO>>> getAllLC() {
-        logger.debug("GET /api/v1/lcs");
-        List<LCDTO> lcList = LCDtoMapper.toDtoList(lcService.findAll());
-        return ResponseEntity.ok(ApiResponse.success(lcList));
+    logger.debug(
+        "POST /api/v1/lcs: display={}",
+        dto.getFunctionalConfiguration() == null
+            ? null
+            : dto.getFunctionalConfiguration().getDisplay());
+    dto.setId(0L);
+    LC domain = LCDtoMapper.toDomain(dto, sizeBounds);
+    LCDTO saved = LCDtoMapper.toDto(lcService.saveLC(domain));
+    return ResponseEntity.status(HttpStatus.CREATED)
+        .body(ApiResult.success("LC успешно создан", saved));
+  }
+
+  /** Обновляет существующую конфигурацию LC. */
+  @PutMapping("/{id}")
+  @Operation(summary = "Обновить LC")
+  @ApiResponse(
+      responseCode = "200", description = "Операция успешно выполнена.")
+  @ApiResponse(
+      responseCode = "401", ref = "#/components/responses/Unauthorized")
+  @ApiResponse(
+      responseCode = "400", ref = "#/components/responses/BadRequest")
+  @ApiResponse(
+      responseCode = "404", ref = "#/components/responses/NotFound")
+  @ApiResponse(
+      responseCode = "409", ref = "#/components/responses/Conflict")
+  @ApiResponse(
+      responseCode = "415", ref = "#/components/responses/UnsupportedMediaType")
+  @ApiResponse(
+      responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
+  @ApiResponse(
+      responseCode = "406", ref = "#/components/responses/NotAcceptable")
+  @ApiResponse(
+      responseCode = "500", ref = "#/components/responses/InternalServerError")
+  public ResponseEntity<ApiResult<LCDTO>> updateLC(
+      @PathVariable @Positive Long id, @RequestBody @Valid LCDTO dto) {
+    if (dto == null) {
+      throw new IllegalArgumentException("Тело запроса LC обязательно");
     }
 
-    /**
-     * Получить LC по ID.
-     */
-    @GetMapping("/{id}")
-    @Operation(
-            summary = "Получить LC по ID",
-            description = "Возвращает модуль управления LC по идентификатору"
-    )
-    public ResponseEntity<ApiResponse<LCDTO>> getLCById(
-            @Parameter(description = "Идентификатор LC", example = "1")
-            @PathVariable @Positive Long id
-    ) {
-        logger.debug("GET /api/v1/lcs/{}", id);
-        LCDTO lc = LCDtoMapper.toDto(lcService.findById(id));
-        return ResponseEntity.ok(ApiResponse.success(lc));
-    }
+    dto.setId(id);
+    LCDTO saved = LCDtoMapper.toDto(lcService.saveLC(LCDtoMapper.toDomain(dto, sizeBounds)));
+    return ResponseEntity.ok(ApiResult.success("LC успешно обновлён", saved));
+  }
 
-    /**
-     * Получить шаблон нового LC.
-     */
-    @GetMapping("/create")
-    @Operation(
-            summary = "Создать шаблон LC",
-            description = "Возвращает LC с параметрами по умолчанию без сохранения в БД"
-    )
-    public ResponseEntity<ApiResponse<LCDTO>> createLC() {
-        logger.debug("GET /api/v1/lcs/create");
-        LCDTO lc = LCDtoMapper.toDto(lcService.createLC());
-        return ResponseEntity.ok(ApiResponse.success(lc));
-    }
-
-    /**
-     * Сохранить LC.
-     */
-    @PostMapping
-    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "Модуль LC создан")
-    @Operation(
-            summary = "Сохранить LC",
-            description = "Проверяет и сохраняет модуль управления LC"
-    )
-    public ResponseEntity<ApiResponse<LCDTO>> saveLC(@RequestBody @Valid LCDTO dto) {
-        logger.debug(
-                "POST /api/v1/lcs: display={}",
-                dto != null && dto.getFunctionalConfiguration() != null
-                        ? dto.getFunctionalConfiguration().getDisplay() : null
-        );
-        LC domain = LCDtoMapper.toDomain(
-                dto, equipmentCatalogService::findById, sizeBounds);
-        lcService.prepareFunctionalEquipment(domain, dto.isEquipmentProvided());
-        LCDTO saved = LCDtoMapper.toDto(lcService.saveLC(domain));
-        return ResponseEntity.status(HttpStatus.CREATED).body(
-                ApiResponse.success("LC успешно сохранён", saved)
-        );
-    }
-
+  /** Удаляет LC из каталога, если он не используется в ALS. */
+  @DeleteMapping("/{id}")
+  @Operation(
+      summary = "Удалить LC",
+      description = "Удаляет LC, не связанный ни с одной конфигурацией ALS")
+  @ApiResponse(
+      responseCode = "200", description = "Операция успешно выполнена.")
+  @ApiResponse(
+      responseCode = "401", ref = "#/components/responses/Unauthorized")
+  @ApiResponse(
+      responseCode = "400", ref = "#/components/responses/BadRequest")
+  @ApiResponse(
+      responseCode = "404", ref = "#/components/responses/NotFound")
+  @ApiResponse(
+      responseCode = "409", ref = "#/components/responses/Conflict")
+  @ApiResponse(
+      responseCode = "405", ref = "#/components/responses/MethodNotAllowed")
+  @ApiResponse(
+      responseCode = "406", ref = "#/components/responses/NotAcceptable")
+  @ApiResponse(
+      responseCode = "500", ref = "#/components/responses/InternalServerError")
+  public ResponseEntity<ApiResult<Void>> deleteLC(@PathVariable @Positive Long id) {
+    lcService.deleteLC(id);
+    return ResponseEntity.ok(ApiResult.success("LC удалён"));
+  }
 }

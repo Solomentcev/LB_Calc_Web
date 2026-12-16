@@ -1,160 +1,179 @@
 package com.lb_calc_web.domain.model;
 
 import com.lb_calc_web.domain.attributes.Colors;
-
 import java.util.Objects;
 
 /**
  * Базовая доменная модель физического модуля автоматизированной камеры хранения.
  *
- * <p>Содержит общие идентификационные, геометрические и визуальные характеристики.
- * Специфические параметры и правила пересчёта определяются конкретными типами модулей.</p>
+ * <p>Содержит общие идентификационные, геометрические и визуальные характеристики. Специфические
+ * параметры и правила пересчёта определяются конкретными типами модулей.
  */
 public abstract class Module {
 
-    /** Идентификатор сохранённого модуля. */
-    private Long id;
+  /** Идентификатор каталожной конфигурации модуля. */
+  private Long id;
 
-    /** @return идентификатор сохранённого модуля или {@code null} для нового */
-    public Long getId() {
-        return id;
-    }
+  /** Идентификатор физического вхождения модуля в ALS. */
+  private Long instanceId;
 
-    /** @param id идентификатор, назначенный хранилищем */
-    public void setId(Long id) {
-        this.id = id;
-    }
+  /** Возвращает идентификатор каталожной конфигурации модуля.
+   *
+   * @return идентификатор сохранённого модуля или {@code null} для нового
+   */
+  public Long getId() {
+    return id;
+  }
 
-    /** Переносит идентификатор в независимую копию модуля. */
-    protected <T extends Module> T copyIdentityTo(T copy) {
-        copy.setId(id);
-        return copy;
-    }
+  /** Устанавливает идентификатор каталожной конфигурации модуля.
+   *
+   * @param id идентификатор, назначенный хранилищем
+   */
+  public void setId(Long id) {
+    this.id = id;
+  }
 
-    private String name;
-    private String description;
+  /** Возвращает идентификатор физического вхождения модуля в ALS.
+   *
+   * @return идентификатор физического вхождения модуля в ALS
+   */
+  public Long getInstanceId() {
+    return instanceId;
+  }
 
-    private int height;
-    private int width;
-    private int depth;
+  /** Устанавливает идентификатор физического вхождения модуля в ALS.
+   *
+   * @param instanceId идентификатор физического вхождения
+   */
+  public void setInstanceId(Long instanceId) {
+    this.instanceId = instanceId;
+  }
 
-    private int upperFrame;
-    private int bottomFrame;
+  /** Переносит идентификаторы в независимую копию модуля. */
+  protected <T extends Module> T copyIdentityTo(T copy) {
+    copy.setId(id);
+    copy.setInstanceId(instanceId);
+    return copy;
+  }
 
-    private Colors colorBody;
-    private Colors colorDoor;
+  private String name;
+  private String description;
 
-    public String getName() {
-        return name;
-    }
+  private int height;
+  private int width;
+  private int depth;
 
-    protected void setName(String name) {
-        this.name = name;
-    }
+  private int upperFrame;
+  private int bottomFrame;
 
-    public String getDescription() {
-        return description;
-    }
+  private Colors colorBody;
+  private Colors colorDoor;
 
-    protected void setDescription(String description) {
-        this.description = description;
-    }
+  public String getName() {
+    return name;
+  }
 
-    /**
-     * Создаёт независимую копию модуля с сохранёнными пользовательскими текстами.
-     *
-     * <p>Используется при восстановлении ранее сохранённого состояния.</p>
-     *
-     * @param source исходный модуль
-     * @param name сохранённое наименование
-     * @param description сохранённое описание
-     * @return независимая копия модуля с указанными текстами
-     */
-    public static Module restoreText(Module source, String name, String description) {
-        Objects.requireNonNull(source, "Исходный модуль не должен быть null");
-        Module restored = source.copy();
-        restored.setName(name);
-        // Нормализуем старые описания, в которых переносы были сохранены как "\\n".
-        restored.setDescription(description == null ? null : description.replace("\\n", "\n"));
-        return restored;
-    }
+  protected void setName(String name) {
+    this.name = name;
+  }
 
-    /** Копирует пользовательские тексты в независимую копию модуля. */
-    protected final <T extends Module> T copyTextTo(T copy) {
-        copy.setName(name);
-        copy.setDescription(description);
-        return copy;
-    }
+  public String getDescription() {
+    return description;
+  }
 
-    public int getHeight() {
-        return height;
-    }
+  protected void setDescription(String description) {
+    this.description = description;
+  }
 
-    protected void setHeight(int height) {
-        this.height = height;
-    }
+  /**
+   * Создаёт независимую копию модуля с сохранёнными пользовательскими текстами.
+   *
+   * <p>Используется при восстановлении ранее сохранённого состояния.
+   *
+   * @param source исходный модуль
+   * @param name сохранённое наименование
+   * @param description сохранённое описание
+   * @return независимая копия модуля с указанными текстами
+   */
+  public static Module restoreText(Module source, String name, String description) {
+    Objects.requireNonNull(source, "Исходный модуль не должен быть null");
+    Module restored = source.copy();
+    restored.setName(name);
+    // Нормализуем старые описания, в которых переносы были сохранены как "\\n".
+    restored.setDescription(description == null ? null : description.replace("\\n", "\n"));
+    return restored;
+  }
 
-    public int getWidth() {
-        return width;
-    }
+  /** Копирует пользовательские тексты в независимую копию модуля. */
+  protected final <T extends Module> T copyTextTo(T copy) {
+    copy.setName(name);
+    copy.setDescription(description);
+    return copy;
+  }
 
-    protected void setWidth(int width) {
-        this.width = width;
-    }
+  public int getHeight() {
+    return height;
+  }
 
-    public int getDepth() {
-        return depth;
-    }
+  protected void setHeight(int height) {
+    this.height = height;
+  }
 
-    protected void setDepth(int depth) {
-        this.depth = depth;
-    }
+  public int getWidth() {
+    return width;
+  }
 
-    public int getUpperFrame() {
-        return upperFrame;
-    }
+  protected void setWidth(int width) {
+    this.width = width;
+  }
 
-    protected void setUpperFrame(int upperFrame) {
-        this.upperFrame = upperFrame;
-    }
+  public int getDepth() {
+    return depth;
+  }
 
-    public int getBottomFrame() {
-        return bottomFrame;
-    }
+  protected void setDepth(int depth) {
+    this.depth = depth;
+  }
 
-    protected void setBottomFrame(int bottomFrame) {
-        this.bottomFrame = bottomFrame;
-    }
+  public int getUpperFrame() {
+    return upperFrame;
+  }
 
-    public Colors getColorBody() {
-        return colorBody;
-    }
+  protected void setUpperFrame(int upperFrame) {
+    this.upperFrame = upperFrame;
+  }
 
-    protected void setColorBody(Colors colorBody) {
-        this.colorBody = Objects.requireNonNull(
-                colorBody,
-                "Цвет корпуса не должен быть null"
-        );
-    }
+  public int getBottomFrame() {
+    return bottomFrame;
+  }
 
-    public Colors getColorDoor() {
-        return colorDoor;
-    }
+  protected void setBottomFrame(int bottomFrame) {
+    this.bottomFrame = bottomFrame;
+  }
 
-    protected void setColorDoor(Colors colorDoor) {
-        this.colorDoor = Objects.requireNonNull(
-                colorDoor,
-                "Цвет дверей не должен быть null"
-        );
-    }
+  public Colors getColorBody() {
+    return colorBody;
+  }
 
-    /**
-     * Создаёт независимую копию конфигурации модуля.
-     *
-     * @return копия модуля без общих изменяемых внутренних объектов
-     */
-    public abstract Module copy();
+  protected void setColorBody(Colors colorBody) {
+    this.colorBody = Objects.requireNonNull(colorBody, "Цвет корпуса не должен быть null");
+  }
 
-    /** Пересчитывает производные характеристики после изменения исходных параметров. */
-    public abstract void recalculate();
+  public Colors getColorDoor() {
+    return colorDoor;
+  }
+
+  protected void setColorDoor(Colors colorDoor) {
+    this.colorDoor = Objects.requireNonNull(colorDoor, "Цвет дверей не должен быть null");
+  }
+
+  /**
+   * Создаёт независимую копию конфигурации модуля.
+   *
+   * @return копия модуля без общих изменяемых внутренних объектов
+   */
+  public abstract Module copy();
+
+  /** Пересчитывает производные характеристики после изменения исходных параметров. */
+  public abstract void recalculate();
 }

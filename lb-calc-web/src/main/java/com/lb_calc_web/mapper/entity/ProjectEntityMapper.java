@@ -1,5 +1,6 @@
 package com.lb_calc_web.mapper.entity;
 
+import com.lb_calc_web.domain.configuration.SizeBounds;
 import com.lb_calc_web.domain.model.ALS;
 import com.lb_calc_web.domain.model.Employee;
 import com.lb_calc_web.domain.model.Project;
@@ -7,256 +8,182 @@ import com.lb_calc_web.entity.ALSEntity;
 import com.lb_calc_web.entity.EmployeeEntity;
 import com.lb_calc_web.entity.ProjectALSEntity;
 import com.lb_calc_web.entity.ProjectEntity;
-
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.function.Function;
 
 /**
  * Маппер проекта между доменной и persistence-моделями.
  *
- * <p>Не работает с репозиториями и не содержит логики
- * поиска сущностей в базе данных.</p>
+ * <p>Не работает с репозиториями и не содержит логики поиска сущностей в базе данных.
  */
 public final class ProjectEntityMapper {
 
-    private ProjectEntityMapper() {
+  private ProjectEntityMapper() {}
+
+  /**
+   * Преобразует основные поля ProjectEntity в доменный Project без загрузки состава ALS.
+   *
+   * @param entity persistence-модель проекта
+   * @return доменный проект без состава ALS
+   */
+  public static Project toDomainWithoutALS(ProjectEntity entity) {
+    Objects.requireNonNull(entity, "ProjectEntity не должен быть null");
+
+    Project project =
+        Project.restore(
+            entity.getName(),
+            entity.getCompany(),
+            entity.getCreatedAt(),
+            EmployeeEntityMapper.toDomain(entity.getCreatedBy()),
+            entity.getUpdatedAt(),
+            EmployeeEntityMapper.toDomain(entity.getUpdatedBy()),
+            entity.getDescription(),
+            Map.of());
+
+    project.setId(entity.getId());
+    return project;
+  }
+
+  /**
+   * Преобразует ProjectEntity в доменный Project.
+   *
+   * @param entity persistence-модель проекта
+   * @param bounds настройки геометрии для восстановления вложенных модулей
+   * @return доменный проект
+   */
+  public static Project toDomain(ProjectEntity entity, SizeBounds bounds) {
+    Objects.requireNonNull(entity, "ProjectEntity не должен быть null");
+    Employee createdBy = EmployeeEntityMapper.toDomain(entity.getCreatedBy());
+
+    Employee updatedBy = EmployeeEntityMapper.toDomain(entity.getUpdatedBy());
+
+    Map<ALS, Integer> quantityALS = new LinkedHashMap<>();
+
+    for (ProjectALSEntity entry : entity.getAlsEntries()) {
+
+      ALS als = ALSEntityMapper.toDomain(entry.getAls(), bounds);
+
+      quantityALS.merge(als, entry.getQuantity(), Math::addExact);
     }
 
-    /**
-     * Преобразует ProjectEntity в доменный Project.
-     *
-     * @param entity persistence-модель проекта
-     * @param alsMapper восстановление доменной ALS из JPA-сущности
-     * @return доменный проект
+    Project project =
+        Project.restore(
+            entity.getName(),
+            entity.getCompany(),
+            entity.getCreatedAt(),
+            createdBy,
+            entity.getUpdatedAt(),
+            updatedBy,
+            entity.getDescription(),
+            quantityALS);
+
+    project.setId(entity.getId());
+
+    return project;
+  }
+
+  /**
+   * Создаёт новую ProjectEntity из доменного проекта.
+   *
+   * @param domain доменный проект
+   * @param createdBy сохранённая сущность автора проекта
+   * @param updatedBy сохранённая сущность последнего редактора
+   * @param alsEntities заранее разрешённые сущности ALS
+   * @return новая persistence-сущность
+   */
+  public static ProjectEntity toEntity(
+      Project domain,
+      EmployeeEntity createdBy,
+      EmployeeEntity updatedBy,
+      Map<ALS, ALSEntity> alsEntities) {
+    Objects.requireNonNull(domain, "Project не должен быть null");
+
+    ProjectEntity entity = new ProjectEntity();
+
+    updateEntity(domain, entity, createdBy, updatedBy, alsEntities);
+
+    return entity;
+  }
+
+  /**
+   * Обновляет существующую ProjectEntity данными из доменного проекта.
+   *
+   * @param domain доменный проект
+   * @param entity существующая persistence-сущность
+   * @param createdBy сохранённая сущность автора проекта
+   * @param updatedBy сохранённая сущность последнего редактора
+   * @param alsEntities заранее разрешённые сущности ALS
+   */
+  public static void updateEntity(
+      Project domain,
+      ProjectEntity entity,
+      EmployeeEntity createdBy,
+      EmployeeEntity updatedBy,
+      Map<ALS, ALSEntity> alsEntities) {
+    Objects.requireNonNull(domain, "Project не должен быть null");
+
+    Objects.requireNonNull(entity, "ProjectEntity не должен быть null");
+
+    Objects.requireNonNull(createdBy, "createdBy не должен быть null");
+    Objects.requireNonNull(updatedBy, "updatedBy не должен быть null");
+
+    Objects.requireNonNull(alsEntities, "Сопоставление ALS не должно быть null");
+
+    entity.setName(domain.getName());
+
+    entity.setDescription(domain.getDescription());
+
+    entity.setCompany(domain.getCompany());
+
+    entity.setCreatedAt(domain.getCreatedAt());
+
+    entity.setUpdatedAt(domain.getUpdatedAt());
+
+    entity.setCreatedBy(createdBy);
+    entity.setUpdatedBy(updatedBy);
+
+    /*
+     * Сохраняем существующие строки связи, если ALS остаётся
+     * в составе проекта. Это сохраняет ID ProjectALSEntity
+     * и не создаёт лишние DELETE/INSERT при обычном обновлении.
      */
-    public static Project toDomain(
-            ProjectEntity entity,
-            Function<ALSEntity, ALS> alsMapper
-    ) {
-        Objects.requireNonNull(
-                entity,
-                "ProjectEntity не должен быть null"
-        );
-        Objects.requireNonNull(alsMapper, "alsMapper не должен быть null");
-        Employee createdBy =
-                EmployeeEntityMapper.toDomain(
-                        entity.getCreatedBy()
-                );
+    Map<Long, Integer> desiredQuantities = new LinkedHashMap<>();
 
-        Employee updatedBy =
-                EmployeeEntityMapper.toDomain(
-                        entity.getUpdatedBy()
-                );
+    Map<Long, ALSEntity> desiredALSEntities = new LinkedHashMap<>();
 
-        Map<ALS, Integer> quantityALS =
-                new LinkedHashMap<>();
+    for (Map.Entry<ALS, Integer> entry : domain.getQuantityALS().entrySet()) {
 
-        for (ProjectALSEntity entry :
-                entity.getAlsEntries()) {
+      ALS als = Objects.requireNonNull(entry.getKey(), "ALS не должен быть null");
 
-            ALS als = Objects.requireNonNull(
-                    alsMapper.apply(entry.getAls()),
-                    "ALS не должна быть null"
-            );
+      ALSEntity alsEntity =
+          Objects.requireNonNull(alsEntities.get(als), "Для ALS не найдена ALSEntity");
 
-            quantityALS.merge(
-                    als,
-                    entry.getQuantity(),
-                    Math::addExact
-            );
-        }
+      desiredQuantities.put(alsEntity.getId(), entry.getValue());
 
-        Project project = Project.restore(
-                entity.getName(),
-                entity.getCompany(),
-                entity.getCreatedAt(),
-                createdBy,
-                entity.getUpdatedAt(),
-                updatedBy,
-                quantityALS
-        );
-
-        project.setId(entity.getId());
-
-        /*
-         * Описание проекта полностью формируется доменной моделью
-         * из состава ALS. Сохранённое значение является производным
-         * и не должно препятствовать восстановлению проекта.
-         */
-
-        return project;
+      desiredALSEntities.put(alsEntity.getId(), alsEntity);
     }
 
-    /**
-     * Создаёт новую ProjectEntity из доменного проекта.
-     *
-     * @param domain доменный проект
-     * @param employeeResolver преобразователь Employee → EmployeeEntity
-     * @param alsResolver функция разрешения ALS в ALSEntity
-     * @return новая persistence-сущность
-     */
-    public static ProjectEntity toEntity(
-            Project domain,
-            java.util.function.Function<
-                    Employee,
-                    EmployeeEntity
-                    > employeeResolver,
-            Function<ALS, ALSEntity> alsResolver
-    ) {
-        Objects.requireNonNull(
-                domain,
-                "Project не должен быть null"
-        );
+    List<ProjectALSEntity> entriesToRemove = new ArrayList<>();
 
-        ProjectEntity entity =
-                new ProjectEntity();
+    for (ProjectALSEntity current : entity.getAlsEntries()) {
+      Long alsId = current.getAls().getId();
+      Integer quantity = desiredQuantities.remove(alsId);
 
-        updateEntity(
-                domain,
-                entity,
-                employeeResolver,
-                alsResolver
-        );
-
-        return entity;
+      if (quantity == null) {
+        entriesToRemove.add(current);
+      } else {
+        current.setQuantity(quantity);
+      }
     }
 
-    /**
-     * Обновляет существующую ProjectEntity данными
-     * из доменного проекта.
-     *
-     * @param domain доменный проект
-     * @param entity существующая persistence-сущность
-     * @param employeeResolver преобразователь Employee → EmployeeEntity
-     * @param alsResolver функция разрешения ALS в ALSEntity
-     */
-    public static void updateEntity(
-            Project domain,
-            ProjectEntity entity,
-            java.util.function.Function<
-                    Employee,
-                    EmployeeEntity
-                    > employeeResolver,
-            Function<ALS, ALSEntity> alsResolver
-    ) {
-        Objects.requireNonNull(
-                domain,
-                "Project не должен быть null"
-        );
+    entriesToRemove.forEach(entity::removeAlsEntry);
 
-        Objects.requireNonNull(
-                entity,
-                "ProjectEntity не должен быть null"
-        );
+    for (Map.Entry<Long, Integer> entry : desiredQuantities.entrySet()) {
 
-        Objects.requireNonNull(
-                employeeResolver,
-                "employeeResolver не должен быть null"
-        );
-
-        Objects.requireNonNull(
-                alsResolver,
-                "alsResolver не должен быть null"
-        );
-
-        entity.setName(
-                domain.getName()
-        );
-
-        entity.setDescription(domain.getDescription());
-
-        entity.setCompany(
-                domain.getCompany()
-        );
-
-        entity.setCreatedAt(
-                domain.getCreatedAt()
-        );
-
-        entity.setUpdatedAt(
-                domain.getUpdatedAt()
-        );
-
-        entity.setCreatedBy(
-                Objects.requireNonNull(
-                        employeeResolver.apply(
-                                domain.getCreatedBy()
-                        ),
-                        "createdBy не найден"
-                )
-        );
-
-        entity.setUpdatedBy(
-                Objects.requireNonNull(
-                        employeeResolver.apply(
-                                domain.getUpdatedBy()
-                        ),
-                        "updatedBy не найден"
-                )
-        );
-
-        /*
-         * Сохраняем существующие строки связи, если ALS остаётся
-         * в составе проекта. Это сохраняет ID ProjectALSEntity
-         * и не создаёт лишние DELETE/INSERT при обычном обновлении.
-         */
-        Map<Long, Integer> desiredQuantities =
-                new LinkedHashMap<>();
-
-        Map<Long, ALSEntity> desiredALSEntities =
-                new LinkedHashMap<>();
-
-        for (Map.Entry<ALS, Integer> entry :
-                domain.getQuantityALS().entrySet()) {
-
-            ALS als = Objects.requireNonNull(
-                    entry.getKey(),
-                    "ALS не должен быть null"
-            );
-
-            ALSEntity alsEntity = Objects.requireNonNull(
-                    alsResolver.apply(als),
-                    "Для ALS не найдена ALSEntity"
-            );
-
-            desiredQuantities.put(
-                    alsEntity.getId(),
-                    entry.getValue()
-            );
-
-            desiredALSEntities.put(
-                    alsEntity.getId(),
-                    alsEntity
-            );
-        }
-
-        List<ProjectALSEntity> entriesToRemove =
-                new ArrayList<>();
-
-        for (ProjectALSEntity current : entity.getAlsEntries()) {
-            Long alsId = current.getAls().getId();
-            Integer quantity = desiredQuantities.remove(alsId);
-
-            if (quantity == null) {
-                entriesToRemove.add(current);
-            } else {
-                current.setQuantity(quantity);
-            }
-        }
-
-        entriesToRemove.forEach(entity::removeAlsEntry);
-
-        for (Map.Entry<Long, Integer> entry :
-                desiredQuantities.entrySet()) {
-
-            entity.addAlsEntry(
-                    desiredALSEntities.get(entry.getKey()),
-                    entry.getValue()
-            );
-        }
+      entity.addAlsEntry(desiredALSEntities.get(entry.getKey()), entry.getValue());
     }
+  }
 }

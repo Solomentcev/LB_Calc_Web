@@ -2,597 +2,897 @@ package com.lb_calc_web.service;
 
 import com.lb_calc_web.domain.attributes.Colors;
 import com.lb_calc_web.domain.attributes.PositionControlModule;
+import com.lb_calc_web.domain.configuration.SizeBounds;
+import com.lb_calc_web.domain.equipment.AccessPurpose;
+import com.lb_calc_web.domain.equipment.Equipment;
 import com.lb_calc_web.domain.model.ALS;
-import com.lb_calc_web.domain.model.ControlModule;
 import com.lb_calc_web.domain.model.ControlConfiguration;
+import com.lb_calc_web.domain.model.ControlModule;
 import com.lb_calc_web.domain.model.LB;
 import com.lb_calc_web.domain.model.LBC;
 import com.lb_calc_web.domain.model.LC;
 import com.lb_calc_web.domain.model.Module;
 import com.lb_calc_web.entity.ALSEntity;
-import com.lb_calc_web.entity.EquipmentEntity;
 import com.lb_calc_web.entity.ALSModuleEntity;
-import com.lb_calc_web.entity.LBEntity;
-import com.lb_calc_web.entity.LBCEntity;
-import com.lb_calc_web.entity.LCEntity;
 import com.lb_calc_web.entity.ModuleEntity;
 import com.lb_calc_web.mapper.entity.ALSEntityMapper;
-import com.lb_calc_web.mapper.entity.ModuleEntityMapper;
 import com.lb_calc_web.repository.ALSRepository;
-import com.lb_calc_web.repository.EquipmentRepository;
-import com.lb_calc_web.repository.ModuleEntityRepository;
+import com.lb_calc_web.repository.LBCRepository;
+import com.lb_calc_web.repository.LBRepository;
+import com.lb_calc_web.repository.LCRepository;
 import com.lb_calc_web.repository.ProjectALSRepository;
+import com.lb_calc_web.repository.specification.CatalogSpecifications;
+import com.lb_calc_web.service.validation.ValidationResult;
 import com.lb_calc_web.service.validation.ValidationSizeException;
 import com.lb_calc_web.service.validation.size.SizeValidator;
-import com.lb_calc_web.service.validation.size.SizeBounds;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.function.Function;
+import java.util.function.UnaryOperator;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+
 
 /** Сервис координации доменных операций с конфигурациями ALS и вложенными модулями. */
 @Service
 public class ALSService {
 
-    private static final Logger logger = LoggerFactory.getLogger(ALSService.class);
+  private static final Logger logger = LoggerFactory.getLogger(ALSService.class);
 
-    private final FindOrCreateLockService findOrCreateLockService;
-    private final ALSRepository alsRepository;
-    private final ProjectALSRepository projectALSRepository;
-    private final ModuleEntityRepository moduleRepository;
-    private final LBService lbService;
-    private final LCService lcService;
-    private final LBCService lbcService;
-    private final SizeValidator sizeValidator;
-    private final EquipmentRepository equipmentRepository;
-    private final EquipmentCatalogService equipmentCatalogService;
-    private final SizeBounds sizeBounds;
+  private final FindOrCreateLockService findOrCreateLockService;
+  private final ALSRepository alsRepository;
+  private final LBRepository lbRepository;
+  private final LCRepository lcRepository;
+  private final LBCRepository lbcRepository;
+  private final ProjectALSRepository projectALSRepository;
+  private final LBService lbService;
+  private final LCService lcService;
+  private final LBCService lbcService;
+  private final SizeValidator sizeValidator;
+  private final EquipmentService equipmentService;
+  private final SizeBounds sizeBounds;
 
-    public ALSService(
-            ALSRepository alsRepository,
-            ProjectALSRepository projectALSRepository,
-            ModuleEntityRepository moduleRepository,
-            LBService lbService,
-            LCService lcService,
-            LBCService lbcService,
-            FindOrCreateLockService findOrCreateLockService,
-            SizeValidator sizeValidator,
-            EquipmentRepository equipmentRepository,
-            EquipmentCatalogService equipmentCatalogService,
-            SizeBounds sizeBounds
-    ) {
-        this.alsRepository = Objects.requireNonNull(alsRepository);
-        this.projectALSRepository = Objects.requireNonNull(projectALSRepository);
-        this.moduleRepository = Objects.requireNonNull(moduleRepository);
-        this.lbService = Objects.requireNonNull(lbService);
-        this.lcService = Objects.requireNonNull(lcService);
-        this.lbcService = Objects.requireNonNull(lbcService);
-        this.findOrCreateLockService = Objects.requireNonNull(findOrCreateLockService);
-        this.sizeValidator = Objects.requireNonNull(sizeValidator);
-        this.equipmentRepository = Objects.requireNonNull(equipmentRepository);
-        this.equipmentCatalogService = Objects.requireNonNull(equipmentCatalogService);
-        this.sizeBounds = Objects.requireNonNull(sizeBounds);
+  /** Создаёт сервис управления агрегатами АКХ и их вложенными модулями.
+   *
+   * @param alsRepository репозиторий АКХ
+   * @param lbRepository репозиторий модулей LB
+   * @param lcRepository репозиторий модулей LC
+   * @param lbcRepository репозиторий модулей LBC
+   * @param projectALSRepository репозиторий связей проектов и АКХ
+   * @param lbService сервис управления LB
+   * @param lcService сервис управления LC
+   * @param lbcService сервис управления LBC
+   * @param findOrCreateLockService сервис синхронизации операций создания
+   * @param sizeValidator валидатор геометрии и комплектации
+   * @param equipmentService сервис каталога оборудования
+   * @param sizeBounds общие геометрические ограничения
+   */
+  public ALSService(
+      ALSRepository alsRepository,
+      LBRepository lbRepository,
+      LCRepository lcRepository,
+      LBCRepository lbcRepository,
+      ProjectALSRepository projectALSRepository,
+      LBService lbService,
+      LCService lcService,
+      LBCService lbcService,
+      FindOrCreateLockService findOrCreateLockService,
+      SizeValidator sizeValidator,
+      EquipmentService equipmentService,
+      SizeBounds sizeBounds) {
+    this.alsRepository = Objects.requireNonNull(alsRepository);
+    this.lbRepository = Objects.requireNonNull(lbRepository);
+    this.lcRepository = Objects.requireNonNull(lcRepository);
+    this.lbcRepository = Objects.requireNonNull(lbcRepository);
+    this.projectALSRepository = Objects.requireNonNull(projectALSRepository);
+    this.lbService = Objects.requireNonNull(lbService);
+    this.lcService = Objects.requireNonNull(lcService);
+    this.lbcService = Objects.requireNonNull(lbcService);
+    this.findOrCreateLockService = Objects.requireNonNull(findOrCreateLockService);
+    this.sizeValidator = Objects.requireNonNull(sizeValidator);
+    this.equipmentService = Objects.requireNonNull(equipmentService);
+    this.sizeBounds = Objects.requireNonNull(sizeBounds);
+  }
+
+  /**
+   * Возвращает страницу ALS с фильтрами по информационным столбцам. Access проверяется через
+   * EXISTS, чтобы не размножать строки из ElementCollection.
+   */
+  @Transactional(readOnly = true)
+  public Page<ALS> findPage(ModuleCatalogFilter filter, Pageable pageable) {
+    Objects.requireNonNull(filter, "Фильтр не должен быть null");
+    Objects.requireNonNull(pageable, "Параметры страницы не должны быть null");
+
+    logger.debug("Поиск АКХ: page={}, size={}", pageable.getPageNumber(), pageable.getPageSize());
+
+    List<Specification<ALSEntity>> specifications =
+        Arrays.asList(
+            CatalogSpecifications.id(filter.id()),
+            CatalogSpecifications.containsIgnoreCase("name", filter.name()),
+            CatalogSpecifications.range("height", filter.heightMin(), filter.heightMax()),
+            CatalogSpecifications.range("width", filter.widthMin(), filter.widthMax()),
+            CatalogSpecifications.range("depth", filter.depthMin(), filter.depthMax()),
+            CatalogSpecifications.range(
+                "upperFrame", filter.upperFrameMin(), filter.upperFrameMax()),
+            CatalogSpecifications.range(
+                "bottomFrame", filter.bottomFrameMin(), filter.bottomFrameMax()),
+            CatalogSpecifications.range(
+                "countCells", filter.countCellsMin(), filter.countCellsMax()),
+            CatalogSpecifications.equal(
+                "positionControlModule",
+                filter.positionControlModule() == null
+                    ? null
+                    : filter.positionControlModule().name()),
+            CatalogSpecifications.equal("displayPurpose", filter.displayPurpose()),
+            CatalogSpecifications.accessPurpose(filter.accessPurpose()),
+            CatalogSpecifications.equal("paymentPurpose", filter.paymentPurpose()),
+            CatalogSpecifications.equal("printerPurpose", filter.printerPurpose()),
+            CatalogSpecifications.equal("colorBody", filter.colorBody()),
+            CatalogSpecifications.equal("colorDoor", filter.colorDoor()));
+    Specification<ALSEntity> specification = CatalogSpecifications.all(specifications);
+    return alsRepository
+        .findAll(specification, pageable)
+        .map(entity -> ALSEntityMapper.toDomain(entity, sizeBounds));
+  }
+
+  /** Возвращает все сохранённые конфигурации ALS. */
+  @Transactional(readOnly = true)
+  public List<ALS> findAll() {
+    logger.debug("Получение списка АКХ");
+    return alsRepository.findAll().stream()
+        .sorted(Comparator.comparing(ALSEntity::getId))
+        .map(entity -> ALSEntityMapper.toDomain(entity, sizeBounds))
+        .toList();
+  }
+
+  /** Находит конфигурацию ALS по идентификатору. */
+  @Transactional(readOnly = true)
+  public ALS findById(Long id) {
+    logger.debug("Загрузка АКХ: id={}", id);
+    if (id == null || id <= 0) {
+      throw new NoSuchElementException("ALS с id=" + id + " не найден");
+    }
+    return ALSEntityMapper.toDomain(
+        alsRepository
+            .findById(id)
+            .orElseThrow(
+                () -> new NoSuchElementException("ALS с id=" + id + " не найден")),
+        sizeBounds);
+  }
+
+  /** Пакетно загружает конфигурации ALS по идентификаторам. */
+  @Transactional(readOnly = true)
+  public List<ALS> findByIds(Collection<Long> ids) {
+    Objects.requireNonNull(ids, "Список идентификаторов ALS не должен быть null");
+    logger.debug("Пакетная загрузка ALS: count={}", ids.size());
+    if (ids.stream().anyMatch(id -> id == null || id <= 0)) {
+      throw new IllegalArgumentException(
+          "Список должен содержать только положительные идентификаторы ALS");
+    }
+    if (ids.isEmpty()) {
+      return List.of();
+    }
+    return alsRepository.findAllById(ids).stream()
+        .map(entity -> ALSEntityMapper.toDomain(entity, sizeBounds))
+        .toList();
+  }
+
+  /** Создаёт доменную конфигурацию ALS с параметрами по умолчанию. */
+  @Transactional
+  public ALS createALS() {
+    logger.debug("Создание новой конфигурации ALS со значениями по умолчанию");
+    int height = sizeBounds.getHeightDefault();
+    int depth = sizeBounds.getDepthDefault();
+    int upperFrame = sizeBounds.getUpperFrameDefault();
+    int bottomFrame = sizeBounds.getBottomFrameDefault();
+    Colors colorBody = sizeBounds.getAlsDefaultBodyColor();
+    Colors colorDoor = sizeBounds.getAlsDefaultDoorColor();
+
+    LC lc = lcService.createLC(height, depth, upperFrame, bottomFrame, colorBody);
+    LB lb = lbService.createLB(height, depth, upperFrame, bottomFrame, colorBody, colorDoor);
+
+    PositionControlModule position = sizeBounds.getAlsDefaultControlPosition();
+
+    List<Module> modules = new ArrayList<>();
+    switch (position) {
+      case LEFT -> {
+        modules.add(lc);
+        modules.add(lb);
+      }
+      case RIGHT -> {
+        modules.add(lb);
+        modules.add(lc);
+      }
+      case CENTER ->
+          throw new IllegalStateException("Положение CENTER недопустимо для ALS с одним LB");
+      default -> throw new IllegalStateException("Неизвестное положение управляющего модуля");
     }
 
-    /**
-     * Возвращает страницу ALS с фильтрами по информационным столбцам.
-     * Access проверяется через EXISTS, чтобы не размножать строки из ElementCollection.
-     */
-    @Transactional(readOnly = true)
-    public org.springframework.data.domain.Page<ALS> findPage(
-            ModuleCatalogFilter filter, org.springframework.data.domain.Pageable pageable
-    ) {
-        java.util.List<org.springframework.data.jpa.domain.Specification<ALSEntity>> specifications =
-                new java.util.ArrayList<>();
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.id(filter.id()));
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.containsIgnoreCase(
-                "name", filter.name()));
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.integerRange(
-                "height", filter.heightMin(), filter.heightMax()));
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.integerRange(
-                "width", filter.widthMin(), filter.widthMax()));
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.integerRange(
-                "depth", filter.depthMin(), filter.depthMax()));
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.integerRange(
-                "upperFrame", filter.upperFrameMin(), filter.upperFrameMax()));
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.integerRange(
-                "bottomFrame", filter.bottomFrameMin(), filter.bottomFrameMax()));
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.integerRange(
-                "countCells", filter.countCellsMin(), filter.countCellsMax()));
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.equal(
-                "positionControlModule", filter.positionControlModule() == null
-                        ? null : filter.positionControlModule().name()));
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.equal(
-                "displayPurpose", filter.displayPurpose()));
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.collectionContains(
-                "accessPurposes", filter.accessPurpose()));
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.equal(
-                "paymentPurpose", filter.paymentPurpose()));
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.equal(
-                "printerPurpose", filter.printerPurpose()));
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.equal(
-                "colorBody", filter.colorBody()));
-        specifications.add(com.lb_calc_web.repository.specification.CatalogSpecifications.equal(
-                "colorDoor", filter.colorDoor()));
-        var specification = com.lb_calc_web.repository.specification.CatalogSpecifications.all(specifications);
-        return alsRepository.findAll(specification, pageable).map(entity -> toDomain(entity));
+    ALS als = new ALS(height, depth, upperFrame, bottomFrame, colorBody, colorDoor, modules);
+    logger.info("Создана АКХ: {}", als.getName());
+    return als;
+  }
+
+  /** Сохраняет доменную конфигурацию ALS, подготавливая её перед записью. */
+  @Transactional
+  public ALS saveALS(ALS domain) {
+    logger.debug("Сохранение ALS: id={}", domain.getId());
+    Objects.requireNonNull(domain, "ALS не должен быть null");
+    findOrCreateLockService.acquire();
+    Optional<ALSEntity> existing = Optional.empty();
+    if (domain.getId() != null) {
+      existing =
+          Optional.of(
+              alsRepository
+                  .findById(domain.getId())
+                  .orElseThrow(
+                      () ->
+                          new NoSuchElementException(
+                              "ALS с id=" + domain.getId() + " не найден")));
+    }
+    ALS existingDomain =
+        existing.map(entity -> ALSEntityMapper.toDomain(entity, sizeBounds)).orElse(null);
+    ALS prepared = prepareConfiguration(existingDomain, domain);
+    validatePreparedForSave(prepared);
+    return persistALS(domain, prepared, existing, new ArrayList<>(), new ArrayList<>());
+  }
+
+  /**
+   * Сохраняет уже подготовленную конфигурацию без повторного разрешения оборудования. Используется
+   * только внутри application-сценариев, которые выполнили prepareConfiguration.
+   */
+  ALS savePreparedALS(ALS domain) {
+    Objects.requireNonNull(domain, "ALS не должен быть null");
+    findOrCreateLockService.acquire();
+    return savePreparedALSWithinLockedTransaction(domain, new ArrayList<>(), new ArrayList<>());
+  }
+
+  /**
+   * Сохраняет несколько подготовленных конфигураций ALS под одной общей блокировкой. Используется
+   * при сохранении проекта с несколькими новыми конфигурациями. Кэш модулей общий для всего пакета,
+   * поэтому одинаковые модули разрешаются один раз.
+   */
+  List<ALS> savePreparedALSBatch(Collection<ALS> domains) {
+    Objects.requireNonNull(domains, "Список конфигураций ALS не должен быть null");
+    List<ALS> requested = List.copyOf(domains);
+    if (requested.isEmpty()) {
+      return List.of();
     }
 
-    /** Преобразует загруженную JPA-сущность ALS в доменную модель. */
-    @Transactional(readOnly = true)
-    public ALS restoreDomain(ALSEntity entity) {
-        Objects.requireNonNull(entity, "ALSEntity не должна быть null");
-        return toDomain(entity);
+    logger.debug("Пакетное сохранение подготовленных ALS: count={}", requested.size());
+    findOrCreateLockService.acquire();
+
+    List<Module> resolvedDomains = new ArrayList<>();
+    List<ModuleEntity> resolvedEntities = new ArrayList<>();
+    return requested.stream()
+        .map(
+            domain ->
+                savePreparedALSWithinLockedTransaction(domain, resolvedDomains, resolvedEntities))
+        .toList();
+  }
+
+  /** Сохраняет одну подготовленную ALS при уже полученной блокировке Find-or-Create. */
+  private ALS savePreparedALSWithinLockedTransaction(
+      ALS domain, List<Module> resolvedDomains, List<ModuleEntity> resolvedEntities) {
+    logger.debug("Сохранение подготовленной ALS: id={}", domain.getId());
+    Objects.requireNonNull(domain, "ALS не должен быть null");
+    validatePreparedForSave(domain);
+    Optional<ALSEntity> existing = Optional.empty();
+    if (domain.getId() != null) {
+      existing =
+          Optional.of(
+              alsRepository
+                  .findById(domain.getId())
+                  .orElseThrow(
+                      () ->
+                          new NoSuchElementException(
+                              "ALS с id=" + domain.getId() + " не найден")));
+    }
+    return persistALS(domain, domain, existing, resolvedDomains, resolvedEntities);
+  }
+
+  /** Выполняет persistence-сценарий для уже проверенной доменной конфигурации. */
+  @SuppressWarnings("PMD.CompareObjectsWithEquals")
+  private ALS persistALS(
+      ALS requested,
+      ALS domain,
+      Optional<ALSEntity> existing,
+      List<Module> resolvedDomains,
+      List<ModuleEntity> resolvedEntities) {
+    Objects.requireNonNull(requested, "Исходная ALS не должна быть null");
+    Objects.requireNonNull(domain, "Подготовленная ALS не должна быть null");
+    Objects.requireNonNull(existing, "Состояние сохранённой ALS не должно быть null");
+    Objects.requireNonNull(resolvedDomains, "Кэш доменных модулей не должен быть null");
+    Objects.requireNonNull(resolvedEntities, "Кэш JPA-модулей не должен быть null");
+    logger.debug(
+        "Сохранение ALS в хранилище: requestedId={}, domainId={}, existing={}",
+        requested.getId(),
+        domain.getId(),
+        existing.isPresent());
+    Optional<ALSEntity> duplicate = findDuplicate(domain);
+    if (duplicate.isPresent()) {
+      domain.setId(duplicate.get().getId());
+      ALSEntityMapper.restoreModuleIdentities(domain, duplicate.get());
+      if (requested != domain) {
+        ALSEntityMapper.restoreModuleIdentities(requested, duplicate.get());
+      }
+      requested.setId(domain.getId());
+      logger.info("Такая ALS уже существует: id={}", domain.getId());
+      return domain;
     }
 
-    /** Возвращает все сохранённые конфигурации ALS. */
-    @Transactional(readOnly = true)
-    public List<ALS> findAll() {
-        logger.debug("Получение списка АКХ");
-        return alsRepository.findAll().stream()
-                .sorted(Comparator.comparing(ALSEntity::getId))
-                .map(entity -> toDomain(entity))
-                .toList();
+    List<ModuleEntity> moduleEntities =
+        domain.getModules().stream()
+            .map(module -> resolveModule(module, resolvedDomains, resolvedEntities))
+            .toList();
+    ALSEntity entity;
+    if (existing.isPresent()) {
+      entity = existing.get();
+      List<Long> existingInstanceIds =
+          entity.getModules().stream().map(ALSModuleEntity::getId).toList();
+      List<Long> requestedInstanceIds =
+          domain.getModules().stream().map(Module::getInstanceId).toList();
+      if (!existingInstanceIds.equals(requestedInstanceIds)) {
+        entity.moveModuleOrdersToTemporary();
+        alsRepository.flush();
+      }
+      ALSEntityMapper.updateEntity(domain, entity, moduleEntities);
+    } else {
+      entity = ALSEntityMapper.toEntity(domain, moduleEntities);
+    }
+    ALSEntity saved = alsRepository.save(entity);
+    domain.setId(saved.getId());
+    ALSEntityMapper.restoreModuleIdentities(domain, saved);
+    if (requested != domain) {
+      ALSEntityMapper.restoreModuleIdentities(requested, saved);
+    }
+    requested.setId(saved.getId());
+    logger.info("АКХ сохранена: id={}", saved.getId());
+    return domain;
+  }
+
+  /** Удаляет сохранённую конфигурацию ALS. */
+  @Transactional
+  public void deleteALS(Long id) {
+    logger.debug("Удаление АКХ: id={}", id);
+    if (id == null || id <= 0) {
+      throw new NoSuchElementException("ALS с id=" + id + " не найден");
     }
 
-    /** Находит конфигурацию ALS по идентификатору. */
-    @Transactional(readOnly = true)
-    public ALS findById(Long id) {
-        if (id == null || id <= 0) {
-            throw new NoSuchElementException("АКХ с id=" + id + " не найдена");
+    if (projectALSRepository.existsByAlsId(id)) {
+      throw new IllegalStateException(
+          "Нельзя удалить ALS с id=" + id + ": конфигурация используется в проектах");
+    }
+    ALSEntity entity =
+        alsRepository
+            .findById(id)
+            .orElseThrow(
+                () -> new NoSuchElementException("ALS с id=" + id + " не найден"));
+    alsRepository.delete(entity);
+  }
+
+  /** Добавляет в ALS новый модуль хранения LB. */
+  public ALS addNewLB(ALS als) {
+    logger.debug("Добавление LB в АКХ: alsId={}", als.getId());
+
+    Objects.requireNonNull(als, "ALS не должен быть null");
+    als.addStorageModule(
+        lbService.createLB(
+            als.getHeight(),
+            als.getDepth(),
+            als.getUpperFrame(),
+            als.getBottomFrame(),
+            als.getColorBody(),
+            als.getColorDoor()));
+    return als;
+  }
+
+  /** Удаляет из ALS выбранный экземпляр LB. */
+  public ALS deleteLB(ALS als, Long lbInstanceId) {
+    logger.debug(
+        "Удаление LB из АКХ: alsId={}, instanceId={}",
+        als.getId(),
+        lbInstanceId);
+    Objects.requireNonNull(als, "ALS не должен быть null");
+    als.removeModuleAt(als.findLBIndexByInstanceId(lbInstanceId));
+    return als;
+  }
+
+  /** Заменяет только выбранный экземпляр LB в конфигурации ALS. */
+  public ALS replaceLB(ALS als, Long lbInstanceId, LB replacement) {
+    logger.debug(
+        "Замена LB в АКХ: alsId={}, instanceId={}, replacementId={}",
+        als.getId(),
+        lbInstanceId,
+        replacement.getId());
+    Objects.requireNonNull(als, "ALS не должен быть null");
+    Objects.requireNonNull(replacement, "Новый LB не должен быть null");
+    als.replaceModuleAt(als.findLBIndexByInstanceId(lbInstanceId), replacement);
+    return als;
+  }
+
+  /** Заменяет модуль управления ALS, проверяя его тип и идентификатор. */
+  public ALS replaceControlModule(ALS als, ControlModule replacement) {
+    logger.debug(
+        "Замена модуля управления АКХ: alsId={}, replacementType={}",
+        als.getId(),
+        replacement == null ? null : replacement.getClass().getSimpleName());
+
+    Objects.requireNonNull(als, "ALS не должен быть null");
+    Objects.requireNonNull(replacement, "Новый модуль управления не должен быть null");
+    if (!(replacement instanceof Module replacementModule)) {
+      throw new IllegalArgumentException("Управляющий модуль должен быть модулем ALS");
+    }
+    ControlModule current = als.getControlModule();
+    if (!(current instanceof Module currentModule)
+        || current.getClass() != replacement.getClass()
+        || !Objects.equals(currentModule.getId(), replacementModule.getId())) {
+      throw new NoSuchElementException(
+          "Модуль управления с id "
+              + replacementModule.getId()
+              + " не найден в ALS "
+              + als.getId());
+    }
+    prepareForReplacement(als, replacement);
+    als.replaceControlModule(replacement);
+    return als;
+  }
+
+  /** Заменяет LBC модулем LC. Встроенная часть хранения LBC удаляется. */
+  public ALS replaceWithNewLC(ALS als) {
+    logger.debug("Преобразование LBC в LC: alsId={}", als.getId());
+
+    Objects.requireNonNull(als, "ALS не должен быть null");
+    LBC current = als.getLBC();
+    if (current == null) {
+      throw new NoSuchElementException("В ALS " + als.getId() + " отсутствует модуль LBC");
+    }
+
+    LC replacement =
+        new LC(
+            current.getHeight(),
+            current.getWidth(),
+            current.getDepth(),
+            current.getUpperFrame(),
+            current.getBottomFrame(),
+            current.getColorBody(),
+            current.getColorDoor(),
+            current.getControlConfiguration(),
+            sizeBounds);
+
+    als.replaceLBCWithLC(replacement);
+    return als;
+  }
+
+  /** Заменяет LBC на LC и сохраняет обновлённую ALS. */
+  @Transactional
+  public ALS replaceWithNewLCAndSaveALS(Long alsId) {
+    logger.debug("Преобразование LBC в LC с сохранением АКХ: alsId={}", alsId);
+
+    return updateExistingALS(alsId, this::replaceWithNewLC);
+  }
+
+  /** Заменяет управляющий модуль ALS новым модулем LBC. */
+  public ALS replaceWithNewLBC(ALS als) {
+    logger.debug("Замена модуля управления на LBC: alsId={}", als.getId());
+
+    Objects.requireNonNull(als, "ALS не должен быть null");
+    LBC replacement =
+        lbcService.createLBC(
+            als.getHeight(),
+            als.getDepth(),
+            als.getUpperFrame(),
+            als.getBottomFrame(),
+            als.getColorBody(),
+            als.getColorDoor());
+    ControlModule current = als.getControlModule();
+    if (current != null) {
+      replacement.setControlConfiguration(current.getControlConfiguration());
+    }
+    // Новый LBC получает новую идентичность, поэтому не проходит проверку замены по старому ID.
+    als.replaceControlModule(replacement);
+    return als;
+  }
+
+  /** Добавляет LB в сохранённую ALS и сохраняет обновлённую конфигурацию. */
+  @Transactional
+  public ALS addNewLBAndSaveALS(Long alsId) {
+    logger.debug("Добавление LB с сохранением АКХ: alsId={}", alsId);
+
+    return updateExistingALS(alsId, this::addNewLB);
+  }
+
+  /** Удаляет выбранный LB из сохранённой ALS и сохраняет результат. */
+  @Transactional
+  public ALS deleteLBAndSaveALS(Long alsId, Long lbId) {
+    logger.debug("Удаление LB с сохранением АКХ: alsId={}, lbId={}", alsId, lbId);
+
+    return updateExistingALS(alsId, als -> deleteLB(als, lbId));
+  }
+
+  /** Заменяет выбранный LB в сохранённой ALS и сохраняет результат.
+   *
+   * @return сохранённая доменная модель LB
+   */
+  @Transactional
+  public LB replaceLBAndSaveALS(Long alsId, Long lbId, LB replacement) {
+    logger.debug("Замена LB с сохранением АКХ: alsId={}, lbId={}", alsId, lbId);
+
+    Objects.requireNonNull(replacement, "Новый LB не должен быть null");
+    ALS saved = updateExistingALS(alsId, als -> replaceLB(als, lbId, replacement));
+    return saved.findModule(lbId, LB.class);
+  }
+
+  /**
+   * Загружает существующую ALS один раз, изменяет агрегат и сохраняет его. Блокировка берётся до
+   * чтения, чтобы сценарий целиком выполнялся относительно актуального состояния конфигурации.
+   */
+  private ALS updateExistingALS(Long alsId, UnaryOperator<ALS> operation) {
+    logger.debug("Обновление существующей ALS: id={}", alsId);
+    if (alsId == null || alsId <= 0) {
+      throw new NoSuchElementException("ALS с id=" + alsId + " не найден");
+    }
+    Objects.requireNonNull(operation, "Операция изменения ALS не должна быть null");
+
+    findOrCreateLockService.acquire();
+    ALSEntity existingEntity =
+        alsRepository
+            .findById(alsId)
+            .orElseThrow(
+                () -> new NoSuchElementException("ALS с id=" + alsId + " не найден"));
+    ALS original = ALSEntityMapper.toDomain(existingEntity, sizeBounds);
+    ALS updated =
+        Objects.requireNonNull(
+            operation.apply(original), "Операция изменения ALS не должна возвращать null");
+    validatePreparedForSave(updated);
+    return persistALS(
+        updated, updated, Optional.of(existingEntity), new ArrayList<>(), new ArrayList<>());
+  }
+
+  /** Заменяет модуль управления в ALS и сохраняет обновлённую конфигурацию. */
+  @Transactional
+  public ALS replaceControlModuleAndSaveALS(Long alsId, ControlModule replacement) {
+    logger.debug(
+        "Замена модуля управления с сохранением АКХ: alsId={}, replacementType={}",
+        alsId,
+        replacement == null ? null : replacement.getClass().getSimpleName());
+    Objects.requireNonNull(replacement, "Новый модуль управления не должен быть null");
+
+    return updateExistingALS(alsId, als -> replaceControlModule(als, replacement));
+  }
+
+  /** Заменяет управляющий модуль на новый LBC и сохраняет ALS. */
+  @Transactional
+  public ALS replaceWithNewLBCAndSaveALS(Long alsId) {
+    logger.debug("Замена модуля управления на LBC с сохранением АКХ: alsId={}", alsId);
+
+    return updateExistingALS(alsId, this::replaceWithNewLBC);
+  }
+
+  /**
+   * Подготавливает восстановленную конфигурацию ALS к использованию. Подбирает недостающую
+   * физическую комплектацию и сохраняет идентичность неизменённых модулей относительно исходной
+   * конфигурации.
+   */
+  public ALS prepareConfiguration(ALS existing, ALS restored) {
+    logger.debug(
+        "Подготовка конфигурации АКХ: existingId={}, restoredId={}",
+        existing == null ? null : existing.getId(),
+        restored.getId());
+    return prepareConfiguration(existing, restored, null);
+  }
+
+  private ALS prepareConfiguration(ALS existing, ALS restored, Collection<Equipment> catalog) {
+    Objects.requireNonNull(restored, "Восстановленная ALS не должна быть null");
+    logger.debug(
+        "Подготовка ALS с каталогом: existingId={}, restoredId={}, catalogLoaded={}",
+        existing == null ? null : existing.getId(),
+        restored.getId(),
+        catalog != null);
+    ControlConfiguration fallback =
+        existing == null ? null : existing.getControlModule().getControlConfiguration();
+    ControlConfiguration configuration = restored.getControlModule().getControlConfiguration();
+    if (canReuseFallback(existing, restored)) {
+      restored.setControlConfiguration(fallback.copy());
+    } else {
+      Collection<Equipment> availableEquipment =
+          catalog == null ? equipmentService.findAll() : catalog;
+      configuration.prepareFunctionalEquipment(fallback, availableEquipment);
+      restored.setControlConfiguration(configuration);
+    }
+    return preserveExistingModules(existing, restored);
+  }
+
+
+  /**
+   * Пакетно подготавливает конфигурации ALS, используя один снимок каталога оборудования. Порядок
+   * результатов соответствует порядку входных списков.
+   */
+  List<ALS> prepareConfigurations(
+      List<ALS> existingConfigurations, List<ALS> restoredConfigurations) {
+    logger.debug(
+        "Пакетная подготовка конфигураций ALS: count={}",
+        restoredConfigurations == null ? null : restoredConfigurations.size());
+    Objects.requireNonNull(existingConfigurations, "Список исходных ALS не должен быть null");
+    Objects.requireNonNull(
+        restoredConfigurations, "Список восстанавливаемых ALS не должен быть null");
+    if (existingConfigurations.size() != restoredConfigurations.size()) {
+      throw new IllegalArgumentException(
+          "Списки исходных и восстанавливаемых ALS должны иметь одинаковый размер");
+    }
+    if (restoredConfigurations.isEmpty()) {
+      return List.of();
+    }
+
+    boolean needsCatalog = false;
+    for (int index = 0; index < restoredConfigurations.size(); index++) {
+      ALS existing = existingConfigurations.get(index);
+      ALS restored =
+          Objects.requireNonNull(
+              restoredConfigurations.get(index), "Восстанавливаемая ALS не должна быть null");
+      if (!canReuseFallback(existing, restored)) {
+        needsCatalog = true;
+        break;
+      }
+    }
+    List<Equipment> catalog = needsCatalog ? equipmentService.findAll() : List.of();
+    List<ALS> prepared = new ArrayList<>(restoredConfigurations.size());
+    for (int index = 0; index < restoredConfigurations.size(); index++) {
+      prepared.add(
+          prepareConfiguration(
+              existingConfigurations.get(index), restoredConfigurations.get(index), catalog));
+    }
+    return List.copyOf(prepared);
+  }
+
+  private boolean canReuseFallback(ALS existing, ALS restored) {
+    logger.debug(
+        "Проверка возможности повторного использования комплектации: existingId={}, restoredId={}",
+        existing == null ? null : existing.getId(),
+        restored.getId());
+    if (existing == null) {
+      return false;
+    }
+    ControlConfiguration fallback = existing.getControlModule().getControlConfiguration();
+    ControlConfiguration configuration = restored.getControlModule().getControlConfiguration();
+    return configuration.canReuseEquipmentFrom(fallback);
+  }
+
+  /**
+   * Подготавливает модуль управления к замене в ALS: согласует физическую комплектацию и проверяет
+   * требования конкретного типа модуля.
+   */
+  private void prepareForReplacement(ALS existing, ControlModule domain) {
+    logger.debug(
+        "Подготовка замены модуля управления: alsId={}, replacementType={}",
+        existing.getId(),
+        domain == null ? null : domain.getClass().getSimpleName());
+
+    Objects.requireNonNull(existing, "Исходная ALS не должна быть null");
+    Objects.requireNonNull(domain, "Новый модуль управления не должен быть null");
+
+    if (!(domain instanceof LC) && !(domain instanceof LBC)) {
+      throw new IllegalArgumentException("Неподдерживаемый тип модуля управления");
+    }
+
+    ALS candidate = existing.copy();
+    candidate.replaceControlModule(domain);
+    ALS prepared = prepareConfiguration(existing, candidate);
+    domain.setControlConfiguration(prepared.getControlModule().getControlConfiguration());
+
+    try {
+      domain.getControlConfiguration().validateEquipmentRequirements();
+    } catch (IllegalStateException exception) {
+      ValidationResult result =
+          new ValidationResult(
+              domain instanceof LC lc ? "LC" : "LBC",
+              domain instanceof LC lc ? lc.getId() : ((LBC) domain).getId());
+      result.addError("domainModel", exception.getMessage(), null, null, null);
+      throw new ValidationSizeException(result, exception);
+    }
+  }
+
+  /**
+   * Сохраняет идентичность и пользовательские тексты неизменённых модулей при обновлении агрегата
+   * из представленной конфигурации.
+   */
+  private ALS preserveExistingModules(ALS existingALS, ALS restored) {
+    Objects.requireNonNull(restored, "Восстановленная ALS не должна быть null");
+    logger.debug(
+        "Выполнение preserveExistingModules: existingALSId={}, restoredId={}",
+        existingALS == null ? null : existingALS.getId(),
+        restored.getId());
+    if (existingALS == null) {
+      return restored;
+    }
+
+    List<Module> previousModules = existingALS.getModules();
+    List<Module> restoredModules = restored.getModules();
+    List<Module> mergedModules = new ArrayList<>(restoredModules.size());
+    boolean[] matchedPreviousModules = new boolean[previousModules.size()];
+    for (Module currentModule : restoredModules) {
+      int previousIndex = -1;
+      if (currentModule.getInstanceId() != null) {
+        for (int index = 0; index < previousModules.size(); index++) {
+          Module previousModule = previousModules.get(index);
+          if (!matchedPreviousModules[index]
+              && previousModule.getClass() == currentModule.getClass()
+              && Objects.equals(previousModule.getInstanceId(), currentModule.getInstanceId())) {
+            previousIndex = index;
+            break;
+          }
         }
-        ALSEntity entity = alsRepository.findById(id)
-                .orElseThrow(() -> new NoSuchElementException("АКХ с id=" + id + " не найдена"));
-        return toDomain(entity);
-    }
-
-    /** Создаёт доменную конфигурацию ALS с параметрами по умолчанию. */
-    @Transactional
-    public ALS createALS() {
-        int height = sizeBounds.getHeightDefault();
-        int depth = sizeBounds.getDepthDefault();
-        int upperFrame = sizeBounds.getUpperFrameDefault();
-        int bottomFrame = sizeBounds.getBottomFrameDefault();
-        Colors colorBody = sizeBounds.getAlsDefaultBodyColor();
-        Colors colorDoor = sizeBounds.getAlsDefaultDoorColor();
-
-        LC lc = lcService.createLC(height, depth, upperFrame, bottomFrame, colorBody);
-        LB lb = lbService.createLB(height, depth, upperFrame, bottomFrame, colorBody, colorDoor);
-
-        PositionControlModule position = sizeBounds.getAlsDefaultControlPosition();
-
-        List<Module> modules = new ArrayList<>();
-        switch (position) {
-            case LEFT -> {
-                modules.add(lc);
-                modules.add(lb);
-            }
-            case RIGHT -> {
-                modules.add(lb);
-                modules.add(lc);
-            }
-            case CENTER -> throw new IllegalStateException(
-                    "Положение CENTER недопустимо для ALS с одним LB");
+      } else if (currentModule.getId() != null) {
+        for (int index = 0; index < previousModules.size(); index++) {
+          Module previousModule = previousModules.get(index);
+          if (!matchedPreviousModules[index]
+              && previousModule.getClass() == currentModule.getClass()
+              && previousModule.getInstanceId() == null
+              && Objects.equals(previousModule.getId(), currentModule.getId())) {
+            previousIndex = index;
+            break;
+          }
         }
-
-        ALS als = new ALS(height, depth, upperFrame, bottomFrame, colorBody, colorDoor, modules);
-        logger.info("Создана АКХ: {}", als.getName());
-        return als;
-    }
-
-    /** Сохраняет доменную конфигурацию ALS, переиспользуя идентичные модули и агрегаты. */
-    @Transactional
-    public ALS saveALS(ALS domain) {
-        Objects.requireNonNull(domain, "ALS не должен быть null");
-        validateForSave(domain);
-        findOrCreateLockService.acquire();
-
-        Optional<ALSEntity> existing = domain.getId() == null
-                ? Optional.empty()
-                : alsRepository.findById(domain.getId());
-        if (domain.getId() != null && existing.isEmpty()) {
-            throw new NoSuchElementException("ALS с id=" + domain.getId() + " не найдена");
+      }
+      if (previousIndex < 0 && currentModule.getInstanceId() == null) {
+        for (int index = 0; index < previousModules.size(); index++) {
+          if (!matchedPreviousModules[index] && previousModules.get(index).equals(currentModule)) {
+            previousIndex = index;
+            break;
+          }
         }
+      }
 
-        Optional<ALSEntity> duplicate = findDuplicate(domain);
-        if (duplicate.isPresent()) {
-            domain.setId(duplicate.get().getId());
-            logger.info("Такая ALS уже существует: id={}", domain.getId());
-            return domain;
-        }
-
-        List<ModuleEntity> cache = new ArrayList<>();
-        Function<Module, ModuleEntity> moduleResolver =
-                module -> resolveModule(module, cache);
-        ALSEntity entity;
-        if (existing.isPresent()) {
-            entity = existing.get();
-            entity.moveModuleOrdersToTemporary();
-            alsRepository.flush();
-            ALSEntityMapper.updateEntity(domain, entity, moduleResolver);
-        } else {
-            entity = ALSEntityMapper.toEntity(domain, moduleResolver);
-        }
-        ALSEntity saved = alsRepository.save(entity);
-        domain.setId(saved.getId());
-        logger.info("АКХ сохранена: id={}", saved.getId());
-        return domain;
+      if (previousIndex >= 0) {
+        matchedPreviousModules[previousIndex] = true;
+        Module previousModule = previousModules.get(previousIndex);
+        mergedModules.add(previousModule.equals(currentModule) ? previousModule : currentModule);
+      } else {
+        mergedModules.add(currentModule);
+      }
     }
 
-    /** Удаляет сохранённую конфигурацию ALS. */
-    @Transactional
-    public void deleteALS(Long id) {
-        if (id == null || id <= 0) {
-            throw new NoSuchElementException("АКХ с id=" + id + " не найдена");
-        }
-        ALSEntity entity = alsRepository.findById(id)
-                .orElseThrow(() -> new NoSuchElementException("АКХ с id=" + id + " не найдена"));
-        if (projectALSRepository.existsByAls_Id(id)) {
-            throw new IllegalStateException(
-                    "Нельзя удалить ALS с id=" + id + ": конфигурация используется в проектах");
-        }
-        alsRepository.delete(entity);
+    boolean unchangedConfiguration = existingALS.equals(restored);
+    return ALS.restoreText(
+        restored,
+        unchangedConfiguration ? existingALS.getName() : restored.getName(),
+        unchangedConfiguration ? existingALS.getDescription() : restored.getDescription(),
+        mergedModules);
+  }
+
+  private Optional<ALSEntity> findDuplicate(ALS domain) {
+    Objects.requireNonNull(domain, "ALS для поиска дубликата не должна быть null");
+    logger.debug("Выполнение findDuplicate: domainId={}", domain.getId());
+
+    return alsRepository
+        .findCandidates(
+            domain.getHeight(),
+            domain.getWidth(),
+            domain.getDepth(),
+            domain.getUpperFrame(),
+            domain.getBottomFrame(),
+            domain.getColorBody(),
+            domain.getColorDoor(),
+            domain.getFunctionalConfiguration().getDisplay(),
+            domain
+                .getFunctionalConfiguration()
+                .getAccess()
+                .contains(AccessPurpose.PIN),
+            domain
+                .getFunctionalConfiguration()
+                .getAccess()
+                .contains(AccessPurpose.RFID),
+            domain
+                .getFunctionalConfiguration()
+                .getAccess()
+                .contains(AccessPurpose.BAR_CODE),
+            domain
+                .getFunctionalConfiguration()
+                .getAccess()
+                .contains(AccessPurpose.QR_CODE),
+            domain.getFunctionalConfiguration().getPayment(),
+            domain.getFunctionalConfiguration().getPrinter())
+        .stream()
+        .filter(entity -> !Objects.equals(entity.getId(), domain.getId()))
+        .filter(entity -> domain.equals(ALSEntityMapper.toDomain(entity, sizeBounds)))
+        .findFirst();
+  }
+
+  /**
+   * Разрешает каталожные конфигурации модулей и переиспользует уже разрешённые доменные модели, не
+   * загружая повторно JPA-сущности для сравнения.
+   */
+  private ModuleEntity resolveModule(
+      Module domain, List<Module> resolvedDomains, List<ModuleEntity> resolvedEntities) {
+    logger.debug("Выполнение resolveModule: domainId={}", domain.getId());
+
+    Objects.requireNonNull(domain, "Доменный модуль не должен быть null");
+    Objects.requireNonNull(resolvedDomains, "Кэш доменных модулей не должен быть null");
+    Objects.requireNonNull(resolvedEntities, "Кэш JPA-модулей не должен быть null");
+    logger.debug(
+        "Поиск модуля в кэше: type={}, id={}, cacheSize={}",
+        domain.getClass().getSimpleName(),
+        domain.getId(),
+        resolvedDomains.size());
+    if (resolvedDomains.size() != resolvedEntities.size()) {
+      throw new IllegalArgumentException(
+          "Кэши доменных и JPA-модулей должны иметь одинаковый размер");
     }
 
-    /** Добавляет в ALS новый модуль хранения LB. */
-    @Transactional(readOnly = true)
-    public ALS addNewLB(ALS als) {
-        Objects.requireNonNull(als, "ALS не должен быть null");
-        als.addStorageModule(lbService.createLB(
-                als.getHeight(), als.getDepth(), als.getUpperFrame(), als.getBottomFrame(),
-                als.getColorBody(), als.getColorDoor()));
-        return als;
+    for (int index = 0; index < resolvedDomains.size(); index++) {
+      Module resolvedDomain = resolvedDomains.get(index);
+      if (domain.getClass() == resolvedDomain.getClass() && domain.equals(resolvedDomain)) {
+        logger.debug(
+            "Повторное использование модуля из кэша: type={}, cachedId={}",
+            domain.getClass().getSimpleName(),
+            resolvedDomain.getId());
+        return resolvedEntities.get(index);
+      }
     }
 
-    /** Удаляет из ALS выбранный экземпляр LB. */
-    @Transactional(readOnly = true)
-    public ALS deleteLB(ALS als, Long lbId) {
-        Objects.requireNonNull(als, "ALS не должен быть null");
-        Objects.requireNonNull(lbId, "Идентификатор LB не должен быть null");
-        List<Module> modules = als.getModules();
-        for (int index = 0; index < modules.size(); index++) {
-            Module module = modules.get(index);
-            if (module instanceof LB lb && Objects.equals(lb.getId(), lbId)) {
-                als.removeModuleAt(index);
-                return als;
-            }
-        }
-        throw new NoSuchElementException("LB с id " + lbId + " не найден в ALS " + als.getId());
+    Module savedDomain;
+    ModuleEntity resolved;
+    if (domain instanceof LB lb) {
+      LB candidate = lb.copy();
+      candidate.setId(null);
+      lbService.validateForSave(candidate);
+      savedDomain = lbService.saveLBWithinLockedTransaction(candidate);
+      resolved = lbRepository.getReferenceById(savedDomain.getId());
+    } else if (domain instanceof LC lc) {
+      LC candidate = lc.copy();
+      candidate.setId(null);
+      savedDomain = lcService.saveLCWithinLockedTransaction(candidate, null);
+      resolved = lcRepository.getReferenceById(savedDomain.getId());
+    } else if (domain instanceof LBC lbc) {
+      LBC candidate = lbc.copy();
+      candidate.setId(null);
+      savedDomain = lbcService.saveLBCWithinLockedTransaction(candidate, null);
+      resolved = lbcRepository.getReferenceById(savedDomain.getId());
+    } else {
+      throw new IllegalArgumentException(
+          "Неподдерживаемый тип доменного модуля: " + domain.getClass().getName());
     }
 
-    /** Заменяет только выбранный экземпляр LB в конфигурации ALS. */
-    @Transactional(readOnly = true)
-    public ALS replaceLB(ALS als, Long lbId, LB replacement) {
-        Objects.requireNonNull(als, "ALS не должен быть null");
-        Objects.requireNonNull(lbId, "Идентификатор LB не должен быть null");
-        Objects.requireNonNull(replacement, "Новый LB не должен быть null");
-        List<Module> modules = als.getModules();
-        for (int index = 0; index < modules.size(); index++) {
-            Module module = modules.get(index);
-            if (module instanceof LB current && Objects.equals(current.getId(), lbId)) {
-                als.replaceModuleAt(index, replacement);
-                return als;
-            }
-        }
-        throw new NoSuchElementException("LB с id " + lbId + " не найден в ALS " + als.getId());
+    resolvedDomains.add(savedDomain);
+    resolvedEntities.add(resolved);
+    return resolved;
+  }
+
+  /** Восстанавливает комплектацию ALS и проверяет геометрию агрегата и вложенных модулей. */
+  public ALS validateForSave(ALS existing, ALS domain) {
+    Objects.requireNonNull(domain, "ALS не должен быть null");
+    logger.debug(
+        "Подготовка и проверка конфигурации АКХ перед сохранением: alsId={}", domain.getId());
+
+    ALS prepared = prepareConfiguration(existing, domain);
+    validatePreparedForSave(prepared);
+    return prepared;
+  }
+
+  /** Проверяет геометрию уже подготовленной конфигурации без повторного разрешения оборудования. */
+  public void validatePreparedForSave(ALS prepared) {
+    logger.debug("Проверка подготовленной ALS: id={}", prepared.getId());
+    Objects.requireNonNull(prepared, "Подготовленная ALS не должна быть null");
+    var errors =
+        sizeValidator.deepValidateALS(prepared).stream()
+            .filter(result -> !result.isValid())
+            .flatMap(result -> result.getErrors().stream())
+            .toList();
+    if (!errors.isEmpty()) {
+      var result = new ValidationResult("ALS", null);
+      errors.forEach(result::addError);
+      throw new ValidationSizeException(result);
     }
-
-    /** Находит выбранный экземпляр LBC внутри ALS. */
-    public LBC findLBCInALS(ALS als, Long lbcId) {
-        Objects.requireNonNull(als, "ALS не должен быть null");
-        LBC lbc = als.getLBC();
-        if (lbc == null || !Objects.equals(lbc.getId(), lbcId)) {
-            throw new NoSuchElementException("LBC с id " + lbcId + " не найден в ALS " + als.getId());
-        }
-        return lbc;
-    }
-
-    /** Заменяет управляющий модуль LC и синхронизирует функциональные назначения ALS. */
-    @Transactional(readOnly = true)
-    public ALS replaceLC(ALS als, LC replacement) {
-        Objects.requireNonNull(als, "ALS не должен быть null");
-        Objects.requireNonNull(replacement, "Новый LC не должен быть null");
-        ControlModule current = als.getControlModule();
-        if (!(current instanceof LC currentLC)
-                || !Objects.equals(currentLC.getId(), replacement.getId())) {
-            throw new NoSuchElementException(
-                    "LC с id " + replacement.getId() + " не найден в ALS " + als.getId());
-        }
-        als.replaceControlModule(replacement);
-        return als;
-    }
-
-    /** Заменяет комбинированный модуль LBC и синхронизирует функциональные назначения ALS. */
-    @Transactional(readOnly = true)
-    public ALS replaceLBC(ALS als, LBC replacement) {
-        Objects.requireNonNull(als, "ALS не должен быть null");
-        Objects.requireNonNull(replacement, "Новый LBC не должен быть null");
-        ControlModule current = als.getControlModule();
-        if (!(current instanceof LBC currentLBC)
-                || !Objects.equals(currentLBC.getId(), replacement.getId())) {
-            throw new NoSuchElementException(
-                    "LBC с id " + replacement.getId() + " не найден в ALS " + als.getId());
-        }
-        als.replaceControlModule(replacement);
-        return als;
-    }
-
-    /**
-     * Заменяет LBC модулем LC. Встроенная часть хранения LBC удаляется.
-     */
-    @Transactional(readOnly = true)
-    public ALS replaceWithNewLC(ALS als) {
-        Objects.requireNonNull(als, "ALS не должен быть null");
-        LBC current = als.getLBC();
-        if (current == null) {
-            throw new NoSuchElementException(
-                    "В ALS " + als.getId() + " отсутствует модуль LBC");
-        }
-
-        LC replacement = new LC(
-                current.getHeight(),
-                current.getWidth(),
-                current.getDepth(),
-                current.getUpperFrame(),
-                current.getBottomFrame(),
-                current.getColorBody(),
-                current.getColorDoor(),
-                current.getControlConfiguration(),
-                sizeBounds
-        );
-
-        als.replaceLBCWithLC(replacement);
-        return als;
-    }
-
-    /** Заменяет LBC на LC и сохраняет обновлённую ALS. */
-    @Transactional
-    public ALS replaceWithNewLCandSaveALS(Long alsId) {
-        return saveALS(replaceWithNewLC(findById(alsId)));
-    }
-
-    /** Заменяет управляющий модуль ALS новым модулем LBC. */
-    @Transactional(readOnly = true)
-    public ALS replaceWithNewLBC(ALS als) {
-        Objects.requireNonNull(als, "ALS не должен быть null");
-        LBC replacement = lbcService.createLBC(
-                als.getHeight(), als.getDepth(), als.getUpperFrame(), als.getBottomFrame(),
-                als.getColorBody(), als.getColorDoor());
-        ControlModule current = als.getControlModule();
-        if (current != null) {
-            replacement.setControlConfiguration(current.getControlConfiguration());
-        }
-        // Новый LBC получает новую идентичность, поэтому не проходит проверку замены по старому ID.
-        als.replaceControlModule(replacement);
-        return als;
-    }
-
-    /** Добавляет LB в сохранённую ALS и сохраняет обновлённую конфигурацию. */
-    @Transactional
-    public ALS addNewLBandSaveALS(Long alsId) {
-        return saveALS(addNewLB(findById(alsId)));
-    }
-
-    /** Удаляет выбранный LB из сохранённой ALS и сохраняет результат. */
-    @Transactional
-    public ALS deleteLBandSaveALS(Long alsId, Long lbId) {
-        return saveALS(deleteLB(findById(alsId), lbId));
-    }
-
-    /** Заменяет LC в ALS и сохраняет обновлённую конфигурацию. */
-    @Transactional
-    public ALS replaceLCandSaveALS(ALS als, LC replacement, boolean equipmentSelectionProvided) {
-        prepareForReplacement(als, replacement, equipmentSelectionProvided);
-        return saveALS(replaceLC(als, replacement));
-    }
-
-    /** Заменяет LBC в ALS и сохраняет обновлённую конфигурацию. */
-    @Transactional
-    public ALS replaceLBCandSaveALS(ALS als, LBC replacement, boolean equipmentSelectionProvided) {
-        prepareForReplacement(als, replacement, equipmentSelectionProvided);
-        return saveALS(replaceLBC(als, replacement));
-    }
-
-    /** Заменяет управляющий модуль на новый LBC и сохраняет ALS. */
-    @Transactional
-    public ALS replaceWithNewLBCandSaveALS(Long alsId) {
-        return saveALS(replaceWithNewLBC(findById(alsId)));
-    }
-
-    /**
-     * Подготавливает восстановленную конфигурацию ALS к использованию.
-     * Подбирает недостающую физическую комплектацию и сохраняет идентичность
-     * неизменённых модулей относительно исходной конфигурации.
-     */
-    public ALS prepareConfiguration(
-            ALS existing, ALS restored, boolean equipmentSelectionProvided
-    ) {
-        Objects.requireNonNull(restored, "Восстановленная ALS не должна быть null");
-        ControlConfiguration fallback = existing == null ? null
-                : existing.getControlModule().getControlConfiguration();
-        restored.setControlConfiguration(equipmentCatalogService.prepareFunctionalEquipment(
-                restored.getControlModule().getControlConfiguration(),
-                fallback,
-                equipmentSelectionProvided));
-        return preserveExistingModules(existing, restored);
-    }
-
-    /**
-     * Подготавливает LC для замены в ALS: согласует комплектацию и проверяет
-     * физические требования и геометрию перед сохранением агрегата.
-     */
-    public void prepareForReplacement(
-            ALS existing, LC domain, boolean equipmentSelectionProvided
-    ) {
-        Objects.requireNonNull(existing, "Исходная ALS не должна быть null");
-        lcService.prepareFunctionalEquipment(
-                domain, existing.getControlModule().getControlConfiguration(),
-                equipmentSelectionProvided);
-        lcService.validateForSave(domain);
-    }
-
-
-
-    /**
-     * Подготавливает LBC для замены в ALS: согласует комплектацию и проверяет
-     * физические требования и геометрию перед сохранением агрегата.
-     */
-    public void prepareForReplacement(
-            ALS existing, LBC domain, boolean equipmentSelectionProvided
-    ) {
-        Objects.requireNonNull(existing, "Исходная ALS не должна быть null");
-        lbcService.prepareFunctionalEquipment(
-                domain, existing.getControlModule().getControlConfiguration(),
-                equipmentSelectionProvided);
-        lbcService.validateForSave(domain);
-    }
-
-
-
-    /**
-     * Сохраняет идентичность и пользовательские тексты неизменённых модулей
-     * при обновлении агрегата из представленной конфигурации.
-     */
-    private ALS preserveExistingModules(ALS existingALS, ALS restored) {
-        Objects.requireNonNull(restored, "Восстановленная ALS не должна быть null");
-        if (existingALS == null) {
-            return restored;
-        }
-
-        List<Module> previousModules = existingALS.getModules();
-        List<Module> restoredModules = restored.getModules();
-        List<Module> mergedModules = new ArrayList<>(restoredModules.size());
-        boolean[] matchedPreviousModules = new boolean[previousModules.size()];
-        for (Module currentModule : restoredModules) {
-            int previousIndex = -1;
-            if (currentModule.getId() != null) {
-                for (int index = 0; index < previousModules.size(); index++) {
-                    if (!matchedPreviousModules[index]
-                            && Objects.equals(previousModules.get(index).getId(), currentModule.getId())) {
-                        previousIndex = index;
-                        break;
-                    }
-                }
-            }
-            if (previousIndex < 0) {
-                for (int index = 0; index < previousModules.size(); index++) {
-                    if (!matchedPreviousModules[index]
-                            && previousModules.get(index).equals(currentModule)) {
-                        previousIndex = index;
-                        break;
-                    }
-                }
-            }
-
-            if (previousIndex >= 0) {
-                matchedPreviousModules[previousIndex] = true;
-                Module previousModule = previousModules.get(previousIndex);
-                mergedModules.add(previousModule.equals(currentModule) ? previousModule : currentModule);
-            } else {
-                mergedModules.add(currentModule);
-            }
-        }
-
-        boolean unchangedConfiguration = existingALS.equals(restored);
-        return ALS.restoreText(
-                restored,
-                unchangedConfiguration ? existingALS.getName() : restored.getName(),
-                unchangedConfiguration ? existingALS.getDescription() : restored.getDescription(),
-                mergedModules
-        );
-    }
-
-    private Optional<ALSEntity> findDuplicate(ALS domain) {
-        return alsRepository.findCandidates(
-                        domain.getHeight(), domain.getDepth(), domain.getUpperFrame(),
-                        domain.getBottomFrame(), domain.getColorBody(), domain.getColorDoor())
-                .stream()
-                .filter(entity -> !Objects.equals(entity.getId(), domain.getId()))
-                .filter(entity -> domain.equals(toDomain(entity)))
-                .findFirst();
-    }
-
-    private ModuleEntity resolveModule(Module domain, List<ModuleEntity> cache) {
-        for (ModuleEntity entity : cache) {
-            if (isSameModuleType(domain, entity)
-                    && domain.equals(toDomain(entity))) {
-                return entity;
-            }
-        }
-
-        List<ModuleEntity> candidates = moduleRepository.findCandidates(
-                domain.getHeight(), domain.getWidth(), domain.getDepth(),
-                domain.getUpperFrame(), domain.getBottomFrame(),
-                domain.getColorBody(), domain.getColorDoor());
-        cache.addAll(candidates);
-
-        for (ModuleEntity entity : candidates) {
-            if (isSameModuleType(domain, entity)
-                    && domain.equals(toDomain(entity))) {
-                return entity;
-            }
-        }
-
-        ModuleEntity created = ModuleEntityMapper.toEntity(domain, this::findEquipmentEntity);
-        ModuleEntity saved = moduleRepository.save(created);
-        cache.add(saved);
-        return saved;
-    }
-
-    private boolean isSameModuleType(Module domain, ModuleEntity entity) {
-        return (domain instanceof LBC && entity instanceof LBCEntity)
-                || (domain instanceof LB && entity instanceof LBEntity)
-                || (domain instanceof LC && entity instanceof LCEntity);
-    }
-
-    private ALS toDomain(ALSEntity entity) {
-        return ALSEntityMapper.toDomain(
-                entity,
-                sizeBounds
-        );
-    }
-
-    private Module toDomain(ModuleEntity entity) {
-        return ModuleEntityMapper.toDomain(
-                entity,
-                sizeBounds
-        );
-    }
-
-    private EquipmentEntity findEquipmentEntity(
-            com.lb_calc_web.domain.equipment.Equipment equipment
-    ) {
-        Objects.requireNonNull(equipment, "Оборудование не должно быть null");
-        Long id = equipment.getId();
-        if (id == null || id <= 0) {
-            throw new IllegalArgumentException(
-                    "Модель оборудования должна иметь положительный идентификатор");
-        }
-        return equipmentRepository.findById(id)
-                .orElseThrow(() -> new NoSuchElementException(
-                        "Модель оборудования с id=" + id + " не найдена"));
-    }
-
-    /** Проверяет геометрию ALS и всех вложенных модулей перед сохранением или предварительным просмотром. */
-    public void validateForSave(ALS domain) {
-        var errors = sizeValidator.deepValidateALS(domain).stream()
-                .filter(result -> !result.isValid())
-                .flatMap(result -> result.getErrors().stream())
-                .toList();
-        if (!errors.isEmpty()) {
-            var result = new com.lb_calc_web.service.validation.ValidationResult("ALS", null);
-            errors.forEach(result::addError);
-            throw new ValidationSizeException(result);
-        }
-    }
-
-
+  }
 }

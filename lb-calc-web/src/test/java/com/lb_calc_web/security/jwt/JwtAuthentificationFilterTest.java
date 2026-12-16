@@ -1,450 +1,347 @@
 package com.lb_calc_web.security.jwt;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
 import com.lb_calc_web.domain.attributes.Role;
 import com.lb_calc_web.security.EmployeePrincipal;
-import com.lb_calc_web.service.EmployeeService;
+import com.lb_calc_web.security.EmployeeUserDetailsService;
+import com.lb_calc_web.service.AuthService;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.impl.DefaultClaims;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletResponse;
+import java.util.Arrays;
+import java.util.Date;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 
-import java.util.Date;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
+
 
 class JwtAuthentificationFilterTest {
 
-    private JwtService jwtService;
-    private EmployeeService employeeService;
-    private JwtAuthentificationFilter filter;
-    private FilterChain chain;
+  private JwtService jwtService;
+  private EmployeeUserDetailsService employeeUserDetailsService;
+  private AuthService authService;
+  private JwtAuthentificationFilter filter;
+  private FilterChain chain;
 
-    @BeforeEach
-    void setUp() {
-        jwtService = mock(JwtService.class);
-        employeeService = mock(EmployeeService.class);
-        filter =
-                new JwtAuthentificationFilter(
-                        jwtService,
-                        employeeService
-                );
-        chain = mock(FilterChain.class);
-        SecurityContextHolder.clearContext();
+  @BeforeEach
+  void setUp() {
+    jwtService = mock(JwtService.class);
+    employeeUserDetailsService = mock(EmployeeUserDetailsService.class);
+    authService = mock(AuthService.class);
+    filter = new JwtAuthentificationFilter(jwtService, employeeUserDetailsService, authService);
+    chain = mock(FilterChain.class);
+    doAnswer(
+            invocation -> {
+              MockHttpServletResponse response = invocation.getArgument(0);
+              Cookie access = new Cookie("jwtAccess", "");
+              access.setMaxAge(0);
+              response.addCookie(access);
+              Cookie refresh = new Cookie("jwtRefresh", "");
+              refresh.setMaxAge(0);
+              response.addCookie(refresh);
+              return null;
+            })
+        .when(jwtService)
+        .clearTokenCookies(any(HttpServletResponse.class));
+    SecurityContextHolder.clearContext();
+  }
+
+  private EmployeePrincipal principal(String email) {
+    return new EmployeePrincipal(10L, email, "HASH", Role.ROLE_MANAGER, true);
+  }
+
+  private Claims claims(String subject, String type, Date expiration) {
+    Claims claims = new DefaultClaims();
+    claims.setSubject(subject);
+    claims.put("type", type);
+    claims.setExpiration(expiration);
+    return claims;
+  }
+
+  @Test
+  void missingAccessToken_shouldContinueWithoutAuthentication() throws Exception {
+
+    MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v1/lbcs");
+    final MockHttpServletResponse response = new MockHttpServletResponse();
+
+    filter.doFilter(request, response, chain);
+
+    verify(chain).doFilter(request, response);
+    assertNull(SecurityContextHolder.getContext().getAuthentication());
+  }
+
+  @Test
+  void actuatorEndpoints_shouldSkipJwtProcessing() throws Exception {
+    MockHttpServletRequest request = new MockHttpServletRequest("GET", "/actuator/prometheus");
+    MockHttpServletResponse response = new MockHttpServletResponse();
+    request.addHeader("Authorization", "Bearer expired-access");
+
+    filter.doFilter(request, response, chain);
+
+    verifyNoInteractions(authService, jwtService, employeeUserDetailsService);
+    verify(chain).doFilter(request, response);
+  }
+
+  @Test
+  void validAccessToken_shouldAuthenticatePrincipal() throws Exception {
+
+    MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v1/lbcs");
+    final MockHttpServletResponse response = new MockHttpServletResponse();
+
+    request.addHeader("Authorization", "Bearer access-ok");
+
+    Claims accessClaims =
+        claims("u@test.local", "access", new Date(System.currentTimeMillis() + 60_000));
+
+    EmployeePrincipal principal = principal("u@test.local");
+
+    when(jwtService.getAccessClaims("access-ok")).thenReturn(accessClaims);
+    when(jwtService.isAccess(accessClaims)).thenReturn(true);
+    when(jwtService.isExpired(accessClaims)).thenReturn(false);
+    when(employeeUserDetailsService.loadUserByUsername("u@test.local")).thenReturn(principal);
+
+    filter.doFilter(request, response, chain);
+
+    assertSame(principal, SecurityContextHolder.getContext().getAuthentication().getPrincipal());
+    verify(chain).doFilter(request, response);
+  }
+
+  @Test
+  void bearerScheme_shouldBeCaseInsensitive() throws Exception {
+    MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v1/projects");
+    final MockHttpServletResponse response = new MockHttpServletResponse();
+    request.addHeader("Authorization", "bearer access-ok");
+
+    Claims accessClaims =
+        claims("lowercase@test.local", "access", new Date(System.currentTimeMillis() + 60_000));
+    EmployeePrincipal principal = principal("lowercase@test.local");
+    when(jwtService.getAccessClaims("access-ok")).thenReturn(accessClaims);
+    when(jwtService.isAccess(accessClaims)).thenReturn(true);
+    when(employeeUserDetailsService.loadUserByUsername("lowercase@test.local"))
+        .thenReturn(principal);
+
+    filter.doFilter(request, response, chain);
+
+    assertSame(principal, SecurityContextHolder.getContext().getAuthentication().getPrincipal());
+    verify(chain).doFilter(request, response);
+  }
+
+  @Test
+  void publicAuthenticationEndpoints_shouldSkipJwtProcessing() throws Exception {
+    for (String uri : List.of("/api/v1/login", "/api/v1/registration")) {
+      MockHttpServletRequest request = new MockHttpServletRequest("POST", uri);
+      final MockHttpServletResponse response = new MockHttpServletResponse();
+      request.addHeader("Authorization", "Bearer expired-access");
+      request.addHeader("Refresh-Token", "refresh-token");
+
+      filter.doFilter(request, response, chain);
     }
 
-    private EmployeePrincipal principal(String email) {
-        return new EmployeePrincipal(
-                10L,
-                email,
-                "HASH",
-                Role.ROLE_MANAGER,
-                true
-        );
-    }
+    verifyNoInteractions(authService, jwtService, employeeUserDetailsService);
+    verify(chain, times(2)).doFilter(any(), any());
+  }
 
-    private Claims claims(
-            String subject,
-            String type,
-            Date expiration
-    ) {
-        Claims claims = new DefaultClaims();
-        claims.setSubject(subject);
-        claims.put("type", type);
-        claims.setExpiration(expiration);
-        return claims;
-    }
+  @Test
+  void validAccessCookie_shouldAuthenticatePrincipal() throws Exception {
+    MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v1/projects");
+    final MockHttpServletResponse response = new MockHttpServletResponse();
+    request.setCookies(new Cookie("jwtAccess", "access-ok"));
 
-    @Test
-    void missingAccessToken_shouldContinueWithoutAuthentication()
-            throws Exception {
+    Claims accessClaims =
+        claims("cookie@test.local", "access", new Date(System.currentTimeMillis() + 60_000));
+    EmployeePrincipal principal = principal("cookie@test.local");
+    when(jwtService.getAccessClaims("access-ok")).thenReturn(accessClaims);
+    when(jwtService.isAccess(accessClaims)).thenReturn(true);
+    when(employeeUserDetailsService.loadUserByUsername("cookie@test.local")).thenReturn(principal);
 
-        MockHttpServletRequest request =
-                new MockHttpServletRequest(
-                        "GET",
-                        "/api/v1/lbcs"
-                );
-        MockHttpServletResponse response =
-                new MockHttpServletResponse();
+    filter.doFilter(request, response, chain);
 
-        filter.doFilter(request, response, chain);
+    assertSame(principal, SecurityContextHolder.getContext().getAuthentication().getPrincipal());
+    verify(chain).doFilter(request, response);
+  }
 
-        verify(chain).doFilter(request, response);
-        assertNull(
-                SecurityContextHolder
-                        .getContext()
-                        .getAuthentication()
-        );
-    }
+  @Test
+  void expiredAccess_withRefresh_restRequest_shouldRenewHeaders() throws Exception {
 
-    @Test
-    void validAccessToken_shouldAuthenticatePrincipal()
-            throws Exception {
+    MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v1/lbcs");
+    final MockHttpServletResponse response = new MockHttpServletResponse();
 
-        MockHttpServletRequest request =
-                new MockHttpServletRequest(
-                        "GET",
-                        "/api/v1/lbcs"
-                );
-        MockHttpServletResponse response =
-                new MockHttpServletResponse();
+    request.addHeader("Authorization", "Bearer access-expired");
+    request.addHeader("Refresh-Token", "refresh-ok");
 
-        request.addHeader(
-                "Authorization",
-                "Bearer access-ok"
-        );
+    EmployeePrincipal principal = principal("rest@test.local");
+    when(authService.refresh("refresh-ok"))
+        .thenAnswer(
+            invocation -> {
+              SecurityContextHolder.getContext()
+                  .setAuthentication(
+                      new UsernamePasswordAuthenticationToken(
+                          principal, null, principal.getAuthorities()));
+              return new AuthTokens("new-access", "new-refresh");
+            });
 
-        Claims accessClaims =
-                claims(
-                        "u@test.local",
-                        "access",
-                        new Date(
-                                System.currentTimeMillis()
-                                        + 60_000
-                        )
-                );
+    when(jwtService.getAccessClaims("access-expired")).thenThrow(new JwtException("expired"));
 
-        EmployeePrincipal principal =
-                principal("u@test.local");
+    filter.doFilter(request, response, chain);
 
-        when(jwtService.getAccessClaims("access-ok"))
-                .thenReturn(accessClaims);
-        when(jwtService.isAccess(accessClaims))
-                .thenReturn(true);
-        when(jwtService.isExpired(accessClaims))
-                .thenReturn(false);
-        when(employeeService.loadUserByUsername("u@test.local"))
-                .thenReturn(principal);
+    assertSame(principal, SecurityContextHolder.getContext().getAuthentication().getPrincipal());
+    assertEquals("Bearer new-access", response.getHeader("Authorization"));
+    assertEquals("new-refresh", response.getHeader("Refresh-Token"));
+    verify(chain).doFilter(request, response);
+  }
 
-        filter.doFilter(request, response, chain);
+  @Test
+  void expiredAccess_withRefresh_webRequest_shouldRenewCookies() throws Exception {
 
-        assertSame(
-                principal,
-                SecurityContextHolder
-                        .getContext()
-                        .getAuthentication()
-                        .getPrincipal()
-        );
-        verify(chain).doFilter(request, response);
-    }
+    MockHttpServletRequest request = new MockHttpServletRequest("GET", "/myprofile");
+    final MockHttpServletResponse response = new MockHttpServletResponse();
 
-    @Test
-    void expiredAccess_withRefresh_restRequest_shouldRenewHeaders()
-            throws Exception {
+    request.setCookies(
+        new Cookie("jwtAccess", "access-expired"), new Cookie("jwtRefresh", "refresh-ok"));
 
-        MockHttpServletRequest request =
-                new MockHttpServletRequest(
-                        "GET",
-                        "/api/v1/lbcs"
-                );
-        MockHttpServletResponse response =
-                new MockHttpServletResponse();
+    EmployeePrincipal principal = principal("web@test.local");
+    when(authService.refresh("refresh-ok"))
+        .thenAnswer(
+            invocation -> {
+              SecurityContextHolder.getContext()
+                  .setAuthentication(
+                      new UsernamePasswordAuthenticationToken(
+                          principal, null, principal.getAuthorities()));
+              return new AuthTokens("new-access", "new-refresh");
+            });
 
-        request.addHeader(
-                "Authorization",
-                "Bearer access-expired"
-        );
-        request.addHeader(
-                "Refresh-Token",
-                "refresh-ok"
-        );
+    when(jwtService.getAccessClaims("access-expired")).thenThrow(new JwtException("expired"));
+    when(jwtService.generateAccessTokenCookie("new-access"))
+        .thenReturn(new Cookie("jwtAccess", "new-access"));
+    when(jwtService.generateRefreshTokenCookie("new-refresh"))
+        .thenReturn(new Cookie("jwtRefresh", "new-refresh"));
 
-        Claims refreshClaims =
-                claims(
-                        "rest@test.local",
-                        "refresh",
-                        new Date(
-                                System.currentTimeMillis()
-                                        + 60_000
-                        )
-                );
+    filter.doFilter(request, response, chain);
 
-        EmployeePrincipal principal =
-                principal("rest@test.local");
+    Cookie[] cookies = response.getCookies();
 
-        when(jwtService.getAccessClaims("access-expired"))
-                .thenThrow(
-                        new JwtException("expired")
-                );
-        when(jwtService.getRefreshClaims("refresh-ok"))
-                .thenReturn(refreshClaims);
-        when(jwtService.isRefresh(refreshClaims))
-                .thenReturn(true);
-        when(jwtService.isExpired(refreshClaims))
-                .thenReturn(false);
-        when(employeeService.loadUserByUsername("rest@test.local"))
-                .thenReturn(principal);
-        when(jwtService.generateAccessToken(principal))
-                .thenReturn("new-access");
-        when(jwtService.generateRefreshToken(principal))
-                .thenReturn("new-refresh");
+    assertTrue(
+        Arrays.stream(cookies).anyMatch(cookie -> "jwtAccess".equals(cookie.getName())));
 
-        filter.doFilter(request, response, chain);
+    assertTrue(
+        Arrays.stream(cookies).anyMatch(cookie -> "jwtRefresh".equals(cookie.getName())));
 
-        assertSame(
-                principal,
-                SecurityContextHolder
-                        .getContext()
-                        .getAuthentication()
-                        .getPrincipal()
-        );
-        assertEquals(
-                "Bearer new-access",
-                response.getHeader("Authorization")
-        );
-        assertEquals(
-                "new-refresh",
-                response.getHeader("Refresh-Token")
-        );
-        verify(chain).doFilter(request, response);
-    }
+    assertNull(response.getHeader("Authorization"));
+    verify(chain).doFilter(request, response);
+  }
 
-    @Test
-    void expiredAccess_withRefresh_webRequest_shouldRenewCookies()
-            throws Exception {
+  @Test
+  void deactivatedEmployee_shouldRejectAccessAndRefreshTokens() throws Exception {
 
-        MockHttpServletRequest request =
-                new MockHttpServletRequest(
-                        "GET",
-                        "/myprofile"
-                );
-        MockHttpServletResponse response =
-                new MockHttpServletResponse();
+    MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v1/lbcs");
+    final MockHttpServletResponse response = new MockHttpServletResponse();
 
-        request.setCookies(
-                new Cookie("jwtAccess", "access-expired"),
-                new Cookie("jwtRefresh", "refresh-ok")
-        );
+    request.addHeader("Authorization", "Bearer access-ok");
+    request.addHeader("Refresh-Token", "refresh-ok");
 
-        Claims refreshClaims =
-                claims(
-                        "web@test.local",
-                        "refresh",
-                        new Date(
-                                System.currentTimeMillis()
-                                        + 60_000
-                        )
-                );
+    Claims accessClaims =
+        claims("disabled@test.local", "access", new Date(System.currentTimeMillis() + 60_000));
 
-        EmployeePrincipal principal =
-                principal("web@test.local");
+    Claims refreshClaims =
+        claims("disabled@test.local", "refresh", new Date(System.currentTimeMillis() + 60_000));
 
-        when(jwtService.getAccessClaims("access-expired"))
-                .thenThrow(
-                        new JwtException("expired")
-                );
-        when(jwtService.getRefreshClaims("refresh-ok"))
-                .thenReturn(refreshClaims);
-        when(jwtService.isRefresh(refreshClaims))
-                .thenReturn(true);
-        when(jwtService.isExpired(refreshClaims))
-                .thenReturn(false);
-        when(employeeService.loadUserByUsername("web@test.local"))
-                .thenReturn(principal);
-        when(jwtService.generateAccessToken(principal))
-                .thenReturn("new-access");
-        when(jwtService.generateRefreshToken(principal))
-                .thenReturn("new-refresh");
-        when(jwtService.generateAccessTokenCookie("new-access"))
-                .thenReturn(
-                        new Cookie(
-                                "jwtAccess",
-                                "new-access"
-                        )
-                );
-        when(jwtService.generateRefreshTokenCookie("new-refresh"))
-                .thenReturn(
-                        new Cookie(
-                                "jwtRefresh",
-                                "new-refresh"
-                        )
-                );
+    EmployeePrincipal inactivePrincipal =
+        new EmployeePrincipal(10L, "disabled@test.local", "HASH", Role.ROLE_MANAGER, false);
 
-        filter.doFilter(request, response, chain);
+    when(jwtService.getAccessClaims("access-ok")).thenReturn(accessClaims);
+    when(jwtService.isAccess(accessClaims)).thenReturn(true);
+    when(jwtService.isExpired(accessClaims)).thenReturn(false);
+    when(employeeUserDetailsService.loadUserByUsername("disabled@test.local"))
+        .thenReturn(inactivePrincipal);
+    when(authService.refresh("refresh-ok"))
+        .thenThrow(new JwtException("Учётная запись деактивирована"));
 
-        Cookie[] cookies = response.getCookies();
+    filter.doFilter(request, response, chain);
 
-        assertTrue(
-                java.util.Arrays.stream(cookies)
-                        .anyMatch(
-                                cookie ->
-                                        "jwtAccess".equals(
-                                                cookie.getName()
-                                        )
-                        )
-        );
+    assertNull(SecurityContextHolder.getContext().getAuthentication());
+    assertTrue(
+        Arrays.stream(response.getCookies())
+            .filter(
+                cookie ->
+                    "jwtAccess".equals(cookie.getName()) || "jwtRefresh".equals(cookie.getName()))
+            .allMatch(cookie -> cookie.getMaxAge() == 0));
+    verify(authService).refresh("refresh-ok");
+    verify(chain).doFilter(request, response);
+  }
 
-        assertTrue(
-                java.util.Arrays.stream(cookies)
-                        .anyMatch(
-                                cookie ->
-                                        "jwtRefresh".equals(
-                                                cookie.getName()
-                                        )
-                        )
-        );
+  @Test
+  void invalidRefresh_shouldClearAuthenticationAndCookies() throws Exception {
 
-        assertNull(
-                response.getHeader("Authorization")
-        );
-        verify(chain).doFilter(request, response);
-    }
+    MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v1/lbcs");
+    final MockHttpServletResponse response = new MockHttpServletResponse();
 
-    @Test
-    void deactivatedEmployee_shouldRejectAccessAndRefreshTokens()
-            throws Exception {
+    request.setCookies(
+        new Cookie("jwtAccess", "bad-access"), new Cookie("jwtRefresh", "bad-refresh"));
 
-        MockHttpServletRequest request =
-                new MockHttpServletRequest(
-                        "GET",
-                        "/api/v1/lbcs"
-                );
-        MockHttpServletResponse response =
-                new MockHttpServletResponse();
+    when(jwtService.getAccessClaims("bad-access")).thenThrow(new JwtException("invalid"));
+    when(authService.refresh("bad-refresh")).thenThrow(new JwtException("invalid"));
 
-        request.addHeader(
-                "Authorization",
-                "Bearer access-ok"
-        );
-        request.addHeader(
-                "Refresh-Token",
-                "refresh-ok"
-        );
+    filter.doFilter(request, response, chain);
 
-        Claims accessClaims =
-                claims(
-                        "disabled@test.local",
-                        "access",
-                        new Date(
-                                System.currentTimeMillis()
-                                        + 60_000
-                        )
-                );
+    assertNull(SecurityContextHolder.getContext().getAuthentication());
 
-        Claims refreshClaims =
-                claims(
-                        "disabled@test.local",
-                        "refresh",
-                        new Date(
-                                System.currentTimeMillis()
-                                        + 60_000
-                        )
-                );
+    assertTrue(
+        Arrays.stream(response.getCookies())
+            .filter(
+                cookie ->
+                    "jwtAccess".equals(cookie.getName()) || "jwtRefresh".equals(cookie.getName()))
+            .allMatch(cookie -> cookie.getMaxAge() == 0));
 
-        EmployeePrincipal inactivePrincipal =
-                new EmployeePrincipal(
-                        10L,
-                        "disabled@test.local",
-                        "HASH",
-                        Role.ROLE_MANAGER,
-                        false
-                );
+    verify(chain).doFilter(request, response);
+  }
 
-        when(jwtService.getAccessClaims("access-ok"))
-                .thenReturn(accessClaims);
-        when(jwtService.isAccess(accessClaims))
-                .thenReturn(true);
-        when(jwtService.isExpired(accessClaims))
-                .thenReturn(false);
-        when(jwtService.getRefreshClaims("refresh-ok"))
-                .thenReturn(refreshClaims);
-        when(jwtService.isRefresh(refreshClaims))
-                .thenReturn(true);
-        when(jwtService.isExpired(refreshClaims))
-                .thenReturn(false);
-        when(employeeService.loadUserByUsername("disabled@test.local"))
-                .thenReturn(inactivePrincipal);
+  @Test
+  void explicitRefreshEndpoint_shouldNotTriggerAutomaticRefresh() throws Exception {
+    MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/v1/refresh");
+    final MockHttpServletResponse response = new MockHttpServletResponse();
+    request.addHeader("Authorization", "Bearer expired-access");
+    request.addHeader("Refresh-Token", "refresh-token");
 
-        filter.doFilter(request, response, chain);
+    filter.doFilter(request, response, chain);
 
-        assertNull(
-                SecurityContextHolder
-                        .getContext()
-                        .getAuthentication()
-        );
-        assertTrue(
-                java.util.Arrays.stream(response.getCookies())
-                        .filter(cookie ->
-                                "jwtAccess".equals(cookie.getName())
-                                        || "jwtRefresh".equals(cookie.getName()))
-                        .allMatch(cookie -> cookie.getMaxAge() == 0)
-        );
-        verify(jwtService, never()).generateAccessToken(inactivePrincipal);
-        verify(jwtService, never()).generateRefreshToken(inactivePrincipal);
-        verify(chain).doFilter(request, response);
-    }
+    verifyNoInteractions(authService, jwtService, employeeUserDetailsService);
+    verify(chain).doFilter(request, response);
+    assertNull(SecurityContextHolder.getContext().getAuthentication());
+  }
 
-    @Test
-    void invalidRefresh_shouldClearAuthenticationAndCookies()
-            throws Exception {
+  @Test
+  void downstreamFailure_shouldNotBeSwallowedOrExecuteChainTwice() throws Exception {
+    MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v1/lbcs");
+    final MockHttpServletResponse response = new MockHttpServletResponse();
+    ServletException failure = new ServletException("Ошибка нижележащего компонента");
+    doThrow(failure).when(chain).doFilter(request, response);
 
-        MockHttpServletRequest request =
-                new MockHttpServletRequest(
-                        "GET",
-                        "/api/v1/lbcs"
-                );
-        MockHttpServletResponse response =
-                new MockHttpServletResponse();
-
-        request.setCookies(
-                new Cookie("jwtAccess", "bad-access"),
-                new Cookie("jwtRefresh", "bad-refresh")
-        );
-
-        when(jwtService.getAccessClaims("bad-access"))
-                .thenThrow(new JwtException("invalid"));
-        when(jwtService.getRefreshClaims("bad-refresh"))
-                .thenThrow(new JwtException("invalid"));
-
-        filter.doFilter(request, response, chain);
-
-        assertNull(
-                SecurityContextHolder
-                        .getContext()
-                        .getAuthentication()
-        );
-
-        assertTrue(
-                java.util.Arrays.stream(
-                                response.getCookies()
-                        )
-                        .filter(
-                                cookie ->
-                                        "jwtAccess".equals(
-                                                cookie.getName()
-                                        )
-                                                || "jwtRefresh".equals(
-                                                cookie.getName()
-                                        )
-                        )
-                        .allMatch(
-                                cookie ->
-                                        cookie.getMaxAge() == 0
-                        )
-        );
-
-        verify(chain).doFilter(request, response);
-    }
-    @Test
-    void downstreamFailure_shouldNotBeSwallowedOrExecuteChainTwice() throws Exception {
-        MockHttpServletRequest request =
-                new MockHttpServletRequest("GET", "/api/v1/lbcs");
-        MockHttpServletResponse response = new MockHttpServletResponse();
-        ServletException failure = new ServletException("Ошибка нижележащего компонента");
-        doThrow(failure).when(chain).doFilter(request, response);
-
-        ServletException actual = assertThrows(
-                ServletException.class,
-                () -> filter.doFilter(request, response, chain)
-        );
-        assertSame(failure, actual);
-        verify(chain, times(1)).doFilter(request, response);
-    }
+    ServletException actual =
+        assertThrows(ServletException.class, () -> filter.doFilter(request, response, chain));
+    assertSame(failure, actual);
+    verify(chain, times(1)).doFilter(request, response);
+  }
 }
