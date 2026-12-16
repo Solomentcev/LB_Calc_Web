@@ -5,7 +5,8 @@ services:
       - /bin/bash
       - -c
       - |
-        if [ ! -d /var/lib/mysql/mysql ] && [ -d /var/lib/mysql/logs ]; then
+        mkdir -p /var/log/mysql
+        if [ -d /var/lib/mysql/logs ]; then
           cp -a /var/lib/mysql/logs/. /var/log/mysql/
           rm -rf /var/lib/mysql/logs
         fi
@@ -25,7 +26,6 @@ services:
       - "${MYSQL_PORT}:3306"
     volumes:
       - test_mysql:/var/lib/mysql
-      - test_mysql_log:/var/log/mysql
     logging:
       driver: json-file
       options:
@@ -146,7 +146,5 @@ volumes:
     name: test_notification
   test_mysql:
     name: test_mysql
-  test_mysql_log:
-    name: test_mysql_log
   test_kafka:
     name: test_kafka
