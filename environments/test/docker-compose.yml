@@ -5,14 +5,15 @@ services:
       - /bin/bash
       - -c
       - |
-        mkdir -p /var/lib/mysql/logs
+        if [ ! -d /var/lib/mysql/mysql ] && [ -d /var/lib/mysql/logs ]; then
+          cp -a /var/lib/mysql/logs/. /var/log/mysql/
+          rm -rf /var/lib/mysql/logs
+        fi
         exec /usr/local/bin/docker-entrypoint.sh mysqld "$@"
       - --
     command:
       - --log-bin-trust-function-creators=1
-      - --log-error=/var/lib/mysql/logs/error.log
-      - --slow-query-log=OFF
-      - --slow-query-log-file=/var/lib/mysql/logs/slow-query.log
+      - --log-error=/var/log/mysql/error.log
     container_name: lb-calc-test-mysql
     restart: unless-stopped
     environment:
@@ -24,6 +25,7 @@ services:
       - "${MYSQL_PORT}:3306"
     volumes:
       - test_mysql:/var/lib/mysql
+      - test_mysql_log:/var/log/mysql
     logging:
       driver: json-file
       options:
@@ -144,5 +146,7 @@ volumes:
     name: test_notification
   test_mysql:
     name: test_mysql
+  test_mysql_log:
+    name: test_mysql_log
   test_kafka:
     name: test_kafka
