@@ -107,26 +107,19 @@ Prometheus на DEV опрашивает Web и Notification на обоих о�
 
 ### MySQL
 
-На каждом стенде запускается `mysqld-exporter`, который подключается к MySQL под отдельной учётной записью `metrics`. Учётная запись создаётся один раз локально через `docker exec` внутри соответствующего MySQL-контейнера. Это позволяет не открывать удалённый root-доступ и не передавать пароль root в monitoring Compose. Для учётной записи используются права:
+На каждом стенде запускается `mysqld-exporter`, который подключается к MySQL под отдельной учётной записью `metrics`. Учётная запись автоматически создаётся или обновляется отдельным Jenkins pipeline `LB_Calc_Web-Monitoring`:
+- DEV: Jenkins выполняет локальный `docker exec` для `lb-calc-dev-mysql`;
+- TEST: Jenkins передаёт команду на TEST по существующему SSH credential `test-host-ssh` и выполняет `docker exec` для `lb-calc-test-mysql`.
+
+Pipeline использует `MYSQL_ROOT_PASSWORD` и `MYSQL_EXPORTER_PASSWORD` из существующих Jenkins file credentials `dev-env-file` и `test-env-file`. Пароль root передаётся только в окружении команды `docker exec`; он не передаётся в monitoring Compose. Пароль пользователя `metrics` должен быть отдельным длинным случайным hex-значением. Скрипт `monitoring/provision-metrics-user.sh` проверяет формат пароля и идемпотентно выполняет `CREATE USER IF NOT EXISTS`, `ALTER USER` и выдачу минимально необходимых прав:
 - `PROCESS`;
 - `REPLICATION CLIENT`;
 - `SELECT ON *.*`;
 - ограничение `MAX_USER_CONNECTIONS 3`.
 
-Пароль `MYSQL_EXPORTER_PASSWORD` задаётся отдельно для DEV и TEST в соответствующих secrets env-файлах приложений. Он должен быть длинным случайным hex-значением: такой формат исключает проблемы экранирования в SQL и Compose. Пароль root не передаётся в monitoring Compose. Сам exporter получает только пароль пользователя `metrics` через `MYSQLD_EXPORTER_PASSWORD`.
+Пароль `MYSQL_EXPORTER_PASSWORD` также передаётся exporter через поддерживаемую переменную окружения `MYSQLD_EXPORTER_PASSWORD`. Не использовать root или прикладную учётную запись приложения для сбора метрик.
 
-Exporter слушает порт 9104. Не использовать root или прикладную учётную запись приложения для сбора метрик.
-
-Перед первым запуском exporter нужно создать учётную запись в существующей базе локально, без удалённого root-доступа. Пароль берётся из соответствующего secrets env-файла:
-
-```sql
-CREATE USER 'metrics'@'%' IDENTIFIED BY '<MYSQL_EXPORTER_PASSWORD>' WITH MAX_USER_CONNECTIONS 3;
-GRANT PROCESS, REPLICATION CLIENT, SELECT ON *.* TO 'metrics'@'%';
-```
-
-Если пользователь уже создан, для смены пароля выполнить `ALTER USER 'metrics'@'%' IDENTIFIED BY '<MYSQL_EXPORTER_PASSWORD>' WITH MAX_USER_CONNECTIONS 3;`. Для генерации отдельного пароля можно использовать `openssl rand -hex 32`; значение нужно сохранить в `environments/.secrets/dev.env` и `environments/.secrets/test.env` отдельно. SQL выполняется в локальном клиенте внутри контейнера:
-- DEV: `docker exec -it lb-calc-dev-mysql mysql -uroot -p`
-- TEST: `docker exec -it lb-calc-test-mysql mysql -uroot -p`
+Exporter слушает порт 9104. Ручное выполнение SQL для создания пользователя не требуется.
 
 ### Kafka
 
@@ -164,45 +157,27 @@ Dashboards provisioned из Git и доступны после запуска Gr
 
 ## Развёртывание
 
-### DEV
+Мониторинг развёртывается независимо от сборки и публикации приложения отдельной Jenkins Pipeline Job `LB_Calc_Web-Monitoring`. Pipeline запускается вручную и последовательно обновляет оба окружения:
+- DEV: создаёт/обновляет MySQL metrics user и запускает центральные Grafana, Loki, Prometheus, Alloy и exporters через локальный Docker Compose;
+- TEST: передаёт Compose и конфигурацию Alloy по SSH, создаёт/обновляет MySQL metrics user и запускает Alloy, exporters и socket-proxy.
 
-Создать локальный файл окружения из шаблона, указать реальные IP-адреса DEV и TEST в `DEV_HOST` и `TEST_HOST`, а также задать надёжный пароль Grafana:
+Pipeline использует существующие Jenkins credentials:
+- `dev-env-file` — secrets env-файл DEV, включая `MYSQL_ROOT_PASSWORD`, `MYSQL_EXPORTER_PASSWORD`, `MYSQL_PORT` и `KAFKA_EXTERNAL_PORT`;
+- `test-env-file` — соответствующий secrets env-файл TEST;
+- `test-host-ssh` — существующий SSH-доступ к TEST;
+- `grafana-admin-password` — Secret text с паролем администратора Grafana.
 
-```bash
-cp infrastructure/monitoring/dev.env.example infrastructure/monitoring/dev.env
-```
+Адреса `DEV_HOST` и `TEST_HOST` pipeline получает из `DOCKER_HOST_ADDRESS` соответствующих env-файлов. Проверка SSH host key выполняется по `/var/jenkins_home/.ssh/known_hosts`; отключать проверку host key нельзя.
 
-Проверить и запустить центральный стек:
+Для создания Job в Jenkins:
+1. Создать Pipeline Job с именем `LB_Calc_Web-Monitoring`.
+2. Выбрать Pipeline script from SCM и тот же GitHub repository/credential, что используются существующими pipeline.
+3. Указать ветку, содержащую изменения мониторинга, и Script Path `infrastructure/Jenkinsfile.monitoring`.
+4. Проверить наличие перечисленных Jenkins credentials и запустить Job вручную.
 
-```bash
-# В environments/.secrets/dev.env должны быть MYSQL_PORT, KAFKA_EXTERNAL_PORT
-# и отдельный MYSQL_EXPORTER_PASSWORD.
-docker compose --env-file infrastructure/monitoring/dev.env --env-file environments/.secrets/dev.env -f infrastructure/monitoring/compose.dev.yml config -q
-docker compose --env-file infrastructure/monitoring/dev.env --env-file environments/.secrets/dev.env -f infrastructure/monitoring/compose.dev.yml up -d
-```
+Локальные файлы `infrastructure/monitoring/dev.env` и `test.env` не коммитятся. Pipeline формирует их из Jenkins credentials и адресов стендов. На TEST передаются только Compose, Alloy config и скрипт provisioning; DEV secrets и Grafana password на TEST не копируются.
 
-Перед первым запуском Alloy необходимо пересоздать MySQL DEV по обновлённому Compose приложения, чтобы entrypoint создал `/var/lib/mysql/logs` в существующем volume. Пересоздание контейнера выполняется без удаления volume.
-
-### TEST
-
-Создать локальный файл окружения и указать в `DEV_HOST` адрес DEV-хоста, на котором доступен Loki:
-
-```bash
-cp infrastructure/monitoring/test.env.example infrastructure/monitoring/test.env
-```
-
-Проверить и запустить агент:
-
-```bash
-# В environments/.secrets/test.env должны быть MYSQL_PORT, KAFKA_EXTERNAL_PORT
-# и отдельный MYSQL_EXPORTER_PASSWORD.
-docker compose --env-file infrastructure/monitoring/test.env --env-file environments/.secrets/test.env -f infrastructure/monitoring/compose.test.yml config -q
-docker compose --env-file infrastructure/monitoring/test.env --env-file environments/.secrets/test.env -f infrastructure/monitoring/compose.test.yml up -d
-```
-
-Перед первым запуском Alloy TEST необходимо пересоздать MySQL TEST по обновлённому Compose приложения, чтобы каталог `logs` появился в существующем volume.
-
-Обычная остановка мониторинга выполняется командой `docker compose down` без `-v`. Удаление volumes недопустимо при штатном обслуживании.
+Остановка или обновление мониторинга не удаляет volumes. Не использовать `docker compose down -v`; pipeline выполняет только `up -d` и не пересоздаёт прикладные, MySQL или Kafka контейнеры.
 
 ## Проверки после запуска
 
