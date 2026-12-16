@@ -14,7 +14,7 @@ services:
       VERSION: "1"
       TIMEOUT_SERVER: "60"
     volumes:
-      - ${DOCKER_SOCKET_PATH:-/var/run/docker.sock}:/var/run/docker.sock:ro
+      - ${DOCKER_SOCKET_PATH:?Set DOCKER_SOCKET_PATH}:/var/run/docker.sock:ro
     tmpfs:
       - /run
     networks:
@@ -42,7 +42,7 @@ services:
       - /etc/alloy/config.alloy
     environment:
       ENVIRONMENT: test
-      LOKI_URL: http://192.168.88.210:3100/loki/api/v1/push
+      LOKI_URL: http://${DEV_HOST:?Set DEV_HOST}:3100/loki/api/v1/push
       DOCKER_HOST: http://socket-proxy:2375
     volumes:
       - ./config/alloy.alloy:/etc/alloy/config.alloy:ro
