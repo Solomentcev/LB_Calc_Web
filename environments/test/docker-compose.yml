@@ -85,11 +85,11 @@ services:
       KAFKA_BOOTSTRAP_SERVERS: "kafka:9092"
       KAFKA_TOPIC_USER_EVENTS: ${KAFKA_TOPIC_USER_EVENTS}
       LOGGING_LEVEL_COM_LB_CALC_WEB: ${LOGGING_LEVEL_COM_LB_CALC_WEB:-DEBUG}
-      LOGGING_FILE_NAME: /var/log/lb-calc-web/logs/application.log
+      LOGGING_FILE_NAME: /var/logs/application.log
     ports:
       - "${WEB_PORT}:8081"
     volumes:
-      - test_web:/var/log/lb-calc-web
+      - test_web:/var
     logging:
       driver: json-file
       options:
@@ -114,11 +114,11 @@ services:
       KAFKA_BOOTSTRAP_SERVERS: "kafka:9092"
       KAFKA_TOPIC_USER_EVENTS: ${KAFKA_TOPIC_USER_EVENTS}
       KAFKA_TOPIC_USER_EVENTS_PARTITIONS: ${KAFKA_TOPIC_USER_EVENTS_PARTITIONS:-3}
-      LOGGING_FILE_NAME: /var/log/notification-service/logs/application.log
+      LOGGING_FILE_NAME: /var/logs/application.log
     ports:
       - "${NOTIFICATION_PORT}:8082"
     volumes:
-      - test_notification:/var/log/notification-service
+      - test_notification:/var
     logging:
       driver: json-file
       options:
