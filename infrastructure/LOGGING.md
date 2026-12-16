@@ -17,8 +17,8 @@
 
 | Компонент | DEV | TEST | Каталог внутри контейнера |
 |---|---|---|---|
-| Web | `dev_web` | `test_web` | `/var/log/lb-calc-web` |
-| Notification | `dev_notification` | `test_notification` | `/var/log/notification-service` |
+| Web | `dev_web` | `test_web` | `/var` |
+| Notification | `dev_notification` | `test_notification` | `/var` |
 | MySQL | `dev_mysql_data` | `test_mysql_data` | `/var/lib/mysql` |
 | Kafka | `dev_kafka_data` | `test_kafka_data` | `/var/lib/kafka/data` |
 
@@ -32,8 +32,10 @@ MySQL и Kafka продолжают использовать существую�
 
 Оба приложения используют штатный Spring Boot Logback.
 
-- Web: `/var/log/lb-calc-web/logs/application.log`.
-- Notification: `/var/log/notification-service/logs/application.log`.
+- Web: `/var/logs/application.log`.
+- Notification: `/var/logs/application.log`.
+
+Web и Notification монтируют каждый собственный named volume в `/var`. Каталог `logs` и файл `application.log` находятся внутри соответствующего volume. Одинаковый путь внутри контейнеров не приводит к смешиванию данных: volumes разные.
 - Консольный вывод сохраняется.
 - Максимальный размер активного файла: 20 MB.
 - История: 14 дней.
@@ -90,8 +92,8 @@ Jenkins DEV и TEST запускает MySQL и Kafka как инфрастру�
 ## Проверка
 
 ```bash
-docker exec lb-calc-dev-web find /var/log/lb-calc-web/logs -maxdepth 1 -type f -ls
-docker exec lb-calc-dev-notification find /var/log/notification-service/logs -maxdepth 1 -type f -ls
+docker exec lb-calc-dev-web find /var/logs -maxdepth 1 -type f -ls
+docker exec lb-calc-dev-notification find /var/logs -maxdepth 1 -type f -ls
 docker exec lb-calc-dev-kafka find /var/lib/kafka/data/logs -maxdepth 1 -type f -ls
 ```
 
