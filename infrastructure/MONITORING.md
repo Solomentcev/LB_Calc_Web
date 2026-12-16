@@ -90,9 +90,9 @@ Prometheus на DEV опрашивает Web и Notification на обоих о�
 Дополнительно Prometheus опрашивает на обоих стендах:
 - MySQL Exporter — порт 9104;
 - Kafka Exporter — порт 9308;
-- cAdvisor — порт 8080;
+- cAdvisor — порт 8080.
 
-Всего настроено 12 targets: четыре Actuator endpoints и по два target для каждого из четырёх инфраструктурных exporters.
+Всего настроено 10 scrape targets: четыре Actuator endpoints и по два target MySQL Exporter, Kafka Exporter и cAdvisor. Системные метрики не входят в этот список: Alloy собирает их локально и передаёт в Prometheus через Remote Write.
 
 Подробности и список health-компонентов в HTTP-ответах отключены. Остальные Actuator endpoints не публикуются.
 
