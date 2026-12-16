@@ -1,4 +1,89 @@
 services:
+  cadvisor:
+    image: ghcr.io/google/cadvisor:v0.61.1
+    container_name: lb-calc-test-cadvisor
+    restart: unless-stopped
+    privileged: true
+    command:
+      - --docker_only=true
+      - --housekeeping_interval=30s
+    ports:
+      - "${TEST_HOST:?Set TEST_HOST}:8080:8080"
+    devices:
+      - /dev/kmsg
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker:/var/lib/docker:ro
+      - /dev/disk:/dev/disk:ro
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  mysql-exporter-user:
+    image: mysql:8.4
+    container_name: lb-calc-test-mysql-exporter-user
+    restart: "no"
+    environment:
+      MYSQL_PWD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD}
+    extra_hosts:
+      - "test-host:${TEST_HOST:?Set TEST_HOST}"
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        mysql --protocol=tcp --host=test-host --port=${MYSQL_PORT:?Set MYSQL_PORT} --user=root --execute="
+          CREATE USER IF NOT EXISTS 'metrics'@'%' IDENTIFIED BY '${MYSQL_EXPORTER_PASSWORD:?Set MYSQL_EXPORTER_PASSWORD}';
+          ALTER USER 'metrics'@'%' IDENTIFIED BY '${MYSQL_EXPORTER_PASSWORD:?Set MYSQL_EXPORTER_PASSWORD}';
+          GRANT PROCESS, REPLICATION CLIENT, SELECT ON *.* TO 'metrics'@'%';
+        "
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  mysqld-exporter:
+    image: prom/mysqld-exporter:v0.21.0
+    container_name: lb-calc-test-mysqld-exporter
+    restart: unless-stopped
+    command:
+      - --mysqld.address=test-host:${MYSQL_PORT:?Set MYSQL_PORT}
+      - --mysqld.username=metrics
+    environment:
+      DATA_SOURCE_NAME: "metrics:${MYSQL_EXPORTER_PASSWORD:?Set MYSQL_EXPORTER_PASSWORD}@(test-host:${MYSQL_PORT:?Set MYSQL_PORT})/"
+    extra_hosts:
+      - "test-host:${TEST_HOST:?Set TEST_HOST}"
+    ports:
+      - "${TEST_HOST:?Set TEST_HOST}:9104:9104"
+    depends_on:
+      mysql-exporter-user:
+        condition: service_completed_successfully
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  kafka-exporter:
+    image: danielqsj/kafka-exporter:v1.10.0
+    container_name: lb-calc-test-kafka-exporter
+    restart: unless-stopped
+    command:
+      - --kafka.server=test-host:${KAFKA_EXTERNAL_PORT:?Set KAFKA_EXTERNAL_PORT}
+    extra_hosts:
+      - "test-host:${TEST_HOST:?Set TEST_HOST}"
+    ports:
+      - "${TEST_HOST:?Set TEST_HOST}:9308:9308"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
   socket-proxy:
     image: lscr.io/linuxserver/socket-proxy:latest
     container_name: lb-calc-test-socket-proxy
