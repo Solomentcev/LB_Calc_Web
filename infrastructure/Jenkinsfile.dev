@@ -36,6 +36,7 @@ pipeline {
             // Это позволяет менять ветку приложения, не теряя актуальную конфигурацию DEV pipeline.
             stage('01.1 | Исходный код | Checkout') {
                 steps {
+                    echo "[DEV][PIPELINE][START] build=${env.BUILD_NUMBER}; sourceBranch=${params.SOURCE_BRANCH}"
                     echo "[DEV][GIT] Подготавливаем исходный код ветки: ${params.SOURCE_BRANCH}"
                     script {
                         def sourceBranch = (params.SOURCE_BRANCH ?: 'master').trim()
@@ -305,7 +306,8 @@ pipeline {
             echo '[DEV][FAILURE] Сборка или развёртывание DEV завершились ошибкой. Выше ищите первый упавший этап.'
         }
         always {
-            echo '[DEV][PIPELINE][END] Публикуем результаты и очищаем workspace.'
+            echo "[DEV][PIPELINE][END] result=${currentBuild.currentResult}; build=${env.BUILD_NUMBER}; branch=${env.SOURCE_BRANCH ?: 'n/a'}; commit=${env.DEPLOY_COMMIT ?: 'n/a'}; version=${env.APP_VERSION ?: 'n/a'}; image=${env.IMAGE_TAG ?: 'n/a'}"
+            echo '[DEV][REPORTS] Проверяем наличие JUnit-отчётов.'
             script {
                 def reportFiles = sh(
                     script: "find . -type f \\( -path '*/target/surefire-reports/*.xml' -o -path '*/target/failsafe-reports/*.xml' \\) -print -quit",
