@@ -1,21 +1,4 @@
 services:
-  prepare-log-permissions:
-    image: busybox:1.37.0
-    container_name: lb-calc-test-prepare-log-permissions
-    user: "0:0"
-    restart: "no"
-    command:
-      - sh
-      - -c
-      - >
-        mkdir -p /web/logs /notification/logs
-        && chown -R 10001:10001 /web/logs /notification/logs
-        && chmod 755 /web/logs /notification/logs
-        && find /web/logs /notification/logs -type f -exec chmod 644 {} \;
-    volumes:
-      - test_web:/web
-      - test_notification:/notification
-
   mysql:
     image: mysql:8.4
     entrypoint:
@@ -98,7 +81,6 @@ services:
         APP_VERSION: ${APP_VERSION:-0.1.0-SNAPSHOT}
     image: lb-calc-web:${IMAGE_TAG:-local}
     container_name: lb-calc-test-web
-    user: "10001:10001"
     restart: unless-stopped
     environment:
       DB_URL: "jdbc:mysql://mysql:3306/${MYSQL_DATABASE}?createDatabaseIfNotExist=true"
@@ -127,8 +109,6 @@ services:
         condition: service_healthy
       kafka:
         condition: service_healthy
-      prepare-log-permissions:
-        condition: service_completed_successfully
 
   notification-service:
     build:
@@ -138,7 +118,6 @@ services:
         APP_VERSION: ${APP_VERSION:-0.1.0-SNAPSHOT}
     image: notification-service:${IMAGE_TAG:-local}
     container_name: lb-calc-test-notification
-    user: "10001:10001"
     restart: unless-stopped
     environment:
       KAFKA_BOOTSTRAP_SERVERS: "kafka:9092"
@@ -158,8 +137,6 @@ services:
     depends_on:
       kafka:
         condition: service_healthy
-      prepare-log-permissions:
-        condition: service_completed_successfully
 
 volumes:
   test_web:
