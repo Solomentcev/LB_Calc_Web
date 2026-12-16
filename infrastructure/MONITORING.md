@@ -107,15 +107,26 @@ Prometheus на DEV опрашивает Web и Notification на обоих о�
 
 ### MySQL
 
-На каждом стенде запускаются `mysqld-exporter` и одноразовый сервис `mysql-exporter-user`. Последний ожидает доступности MySQL и идемпотентно создаёт отдельную учётную запись `metrics`:
+На каждом стенде запускается `mysqld-exporter`, который подключается к MySQL под отдельной учётной записью `metrics`. Учётная запись создаётся один раз локально через `docker exec` внутри соответствующего MySQL-контейнера. Это позволяет не открывать удалённый root-доступ и не передавать пароль root в monitoring Compose. Для учётной записи используются права:
 - `PROCESS`;
 - `REPLICATION CLIENT`;
 - `SELECT ON *.*`;
 - ограничение `MAX_USER_CONNECTIONS 3`.
 
-Пароль `MYSQL_EXPORTER_PASSWORD` задаётся отдельно для DEV и TEST в соответствующих secrets env-файлах приложений. Он должен быть длинным случайным hex-значением: такой формат исключает проблемы экранирования в SQL и Compose. Пароль root MySQL передаётся только одноразовому сервису создания пользователя; сам exporter подключается под `metrics`.
+Пароль `MYSQL_EXPORTER_PASSWORD` задаётся отдельно для DEV и TEST в соответствующих secrets env-файлах приложений. Он должен быть длинным случайным hex-значением: такой формат исключает проблемы экранирования в SQL и Compose. Пароль root не передаётся в monitoring Compose. Сам exporter получает только пароль пользователя `metrics` через `MYSQLD_EXPORTER_PASSWORD`.
 
 Exporter слушает порт 9104. Не использовать root или прикладную учётную запись приложения для сбора метрик.
+
+Перед первым запуском exporter нужно создать учётную запись в существующей базе локально, без удалённого root-доступа. Пароль берётся из соответствующего secrets env-файла:
+
+```sql
+CREATE USER 'metrics'@'%' IDENTIFIED BY '<MYSQL_EXPORTER_PASSWORD>' WITH MAX_USER_CONNECTIONS 3;
+GRANT PROCESS, REPLICATION CLIENT, SELECT ON *.* TO 'metrics'@'%';
+```
+
+Если пользователь уже создан, для смены пароля использовать `ALTER USER` с тем же паролем. SQL выполняется в локальном клиенте внутри контейнера:
+- DEV: `docker exec -it lb-calc-dev-mysql mysql -uroot -p`
+- TEST: `docker exec -it lb-calc-test-mysql mysql -uroot -p`
 
 ### Kafka
 
@@ -164,8 +175,8 @@ cp infrastructure/monitoring/dev.env.example infrastructure/monitoring/dev.env
 Проверить и запустить центральный стек:
 
 ```bash
-# В environments/.secrets/dev.env должны быть MYSQL_ROOT_PASSWORD,
-# MYSQL_PORT, KAFKA_EXTERNAL_PORT и отдельный MYSQL_EXPORTER_PASSWORD.
+# В environments/.secrets/dev.env должны быть MYSQL_PORT, KAFKA_EXTERNAL_PORT
+# и отдельный MYSQL_EXPORTER_PASSWORD.
 docker compose --env-file infrastructure/monitoring/dev.env --env-file environments/.secrets/dev.env -f infrastructure/monitoring/compose.dev.yml config -q
 docker compose --env-file infrastructure/monitoring/dev.env --env-file environments/.secrets/dev.env -f infrastructure/monitoring/compose.dev.yml up -d
 ```
@@ -183,8 +194,8 @@ cp infrastructure/monitoring/test.env.example infrastructure/monitoring/test.env
 Проверить и запустить агент:
 
 ```bash
-# В environments/.secrets/test.env должны быть MYSQL_ROOT_PASSWORD,
-# MYSQL_PORT, KAFKA_EXTERNAL_PORT и отдельный MYSQL_EXPORTER_PASSWORD.
+# В environments/.secrets/test.env должны быть MYSQL_PORT, KAFKA_EXTERNAL_PORT
+# и отдельный MYSQL_EXPORTER_PASSWORD.
 docker compose --env-file infrastructure/monitoring/test.env --env-file environments/.secrets/test.env -f infrastructure/monitoring/compose.test.yml config -q
 docker compose --env-file infrastructure/monitoring/test.env --env-file environments/.secrets/test.env -f infrastructure/monitoring/compose.test.yml up -d
 ```
