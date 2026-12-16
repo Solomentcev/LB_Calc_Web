@@ -96,9 +96,12 @@ services:
       - /bin/sh
       - -ec
       - |
+        until mysql --protocol=tcp --connect-timeout=5 --host=dev-host --port=${MYSQL_PORT:?Set MYSQL_PORT} --user=root --execute="SELECT 1" >/dev/null 2>&1; do
+          sleep 2
+        done
         mysql --protocol=tcp --host=dev-host --port=${MYSQL_PORT:?Set MYSQL_PORT} --user=root --execute="
-          CREATE USER IF NOT EXISTS 'metrics'@'%' IDENTIFIED BY '${MYSQL_EXPORTER_PASSWORD:?Set MYSQL_EXPORTER_PASSWORD}';
-          ALTER USER 'metrics'@'%' IDENTIFIED BY '${MYSQL_EXPORTER_PASSWORD:?Set MYSQL_EXPORTER_PASSWORD}';
+          CREATE USER IF NOT EXISTS 'metrics'@'%' IDENTIFIED BY '${MYSQL_EXPORTER_PASSWORD:?Set MYSQL_EXPORTER_PASSWORD}' WITH MAX_USER_CONNECTIONS 3;
+          ALTER USER 'metrics'@'%' IDENTIFIED BY '${MYSQL_EXPORTER_PASSWORD:?Set MYSQL_EXPORTER_PASSWORD}' WITH MAX_USER_CONNECTIONS 3;
           GRANT PROCESS, REPLICATION CLIENT, SELECT ON *.* TO 'metrics'@'%';
         "
     logging:
@@ -115,7 +118,7 @@ services:
       - --mysqld.address=dev-host:${MYSQL_PORT:?Set MYSQL_PORT}
       - --mysqld.username=metrics
     environment:
-      DATA_SOURCE_NAME: "metrics:${MYSQL_EXPORTER_PASSWORD:?Set MYSQL_EXPORTER_PASSWORD}@(dev-host:${MYSQL_PORT:?Set MYSQL_PORT})/"
+      MYSQLD_EXPORTER_PASSWORD: ${MYSQL_EXPORTER_PASSWORD:?Set MYSQL_EXPORTER_PASSWORD}
     extra_hosts:
       - "dev-host:${DEV_HOST:?Set DEV_HOST}"
     ports:
