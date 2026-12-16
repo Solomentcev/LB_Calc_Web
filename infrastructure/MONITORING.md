@@ -1,6 +1,49 @@
-# Actuator, Prometheus и OpenAPI
+# Мониторинг и Actuator
 
-## Actuator
+## Схема размещения
+
+Центральный стек работает только на DEV:
+- Grafana — интерфейс просмотра логов и метрик;
+- Loki — централизованное хранение логов;
+- Prometheus — сбор и хранение метрик;
+- Alloy — агент сбора логов с DEV-контейнеров;
+- socket-proxy — ограниченный read-only доступ Alloy к Docker API.
+
+На TEST устанавливаются только Alloy и socket-proxy. TEST не получает отдельные Grafana, Loki или Prometheus.
+
+Итого: пять контейнеров мониторинга на DEV и два на TEST. Socket-proxy — вспомогательный контейнер, необходимый для безопасного доступа Alloy к Docker API.
+
+## Сбор логов
+
+Alloy собирает оба типа источников:
+1. Файловые журналы Web, Notification, MySQL и Kafka из существующих named volumes.
+2. Docker stdout/stderr этих же четырёх контейнеров через Docker API.
+
+Файловые журналы монтируются в Alloy только read-only подкаталогами `logs` через volume subpath. В частности, Alloy не получает доступ ко всему datadir MySQL. Для работы subpath каталог должен существовать до запуска Alloy.
+
+Для Docker API используется socket-proxy:
+- Alloy подключается к proxy по внутренней Docker-сети;
+- доступ к API ограничен чтением контейнеров и их логов;
+- POST-запросы запрещены;
+- Docker socket не монтируется непосредственно в Alloy;
+- порт proxy не публикуется на хост.
+
+На DEV путь к Docker socket задаётся в локальном `dev.env`. Для Docker Desktop используется `/run/host-services/docker.proxy.sock`. На TEST по умолчанию используется `/var/run/docker.sock`.
+
+Alloy DEV отправляет журналы в локальный Loki по внутренней сети. Alloy TEST отправляет их на `http://192.168.88.210:3100`. Порт 3100 на DEV должен быть доступен с TEST и закрыт для остальных источников правилами firewall. Не публиковать его в Интернет.
+
+## Хранение
+
+| Компонент | DEV volume | TEST volume | Retention |
+|---|---|---|---:|
+| Grafana | `dev_grafana_data` | — | По заполнению |
+| Loki | `dev_loki_data` | — | 30 дней |
+| Prometheus | `dev_prometheus_data` | — | 15 дней |
+| Alloy positions | `dev_alloy_data` | `test_alloy_data` | Пока используется агентом |
+
+Для файловых журналов используются существующие volumes `dev_web`, `dev_notification`, `dev_mysql`, `dev_kafka` и их TEST-аналоги. Новые volumes для MySQL или Kafka не создаются.
+
+## Actuator и Prometheus
 
 Оба приложения публикуют служебные endpoints на отдельном management-порту. Основной HTTP-порт приложения и пользовательские маршруты не меняются.
 
@@ -10,71 +53,66 @@
 | Notification | `192.168.88.210:9082` | `192.168.88.183:9082` | 9082 |
 
 Публикуются только:
-- `/actuator/health` — общее состояние приложения и его зависимостей;
-- `/actuator/health/liveness` — liveness probe;
-- `/actuator/health/readiness` — readiness probe;
-- `/actuator/info` — информация о сборке;
-- `/actuator/prometheus` — метрики Micrometer в формате Prometheus.
+- `/actuator/health`;
+- `/actuator/health/liveness`;
+- `/actuator/health/readiness`;
+- `/actuator/info`;
+- `/actuator/prometheus`.
+
+Prometheus на DEV опрашивает Web и Notification на обоих окружениях с интервалом 15 секунд. Конфигурация целей находится в `config/prometheus.yml`.
 
 Подробности и список health-компонентов в HTTP-ответах отключены. Остальные Actuator endpoints не публикуются.
 
-Prometheus Registry подключён в Web и Notification. Для `/actuator/prometheus` и остальных Actuator endpoints используется отдельный management-порт, а не пользовательские порты 8081/8082.
+**Сетевая защита обязательна:** порты 9081 и 9082 на DEV должны быть доступны только Prometheus на DEV; на TEST — только Prometheus на DEV (`192.168.88.210`). Не открывать эти порты для всей сети или Интернета. Для DEV необходимо разрешить источник Docker-сети, в которой работает Prometheus; её подсеть следует брать из фактической конфигурации Docker, а не задавать предположительно.
 
-**Сетевая защита обязательна до развёртывания:** порты 9081 и 9082 на DEV должны быть доступны только Prometheus на этом сервере; на TEST — только Prometheus на DEV (`192.168.88.210`). Не открывать эти порты для всей сети или Интернета. Для DEV необходимо разрешить источник Docker-сети, в которой работает Prometheus; её подсеть следует брать из фактической конфигурации Docker, а не задавать предположительно. На TEST разрешить источник `192.168.88.210`.
+## Развёртывание
 
-## Цели Prometheus
+### DEV
 
-Пример целей для центрального Prometheus на DEV:
+Создать локальный файл окружения из шаблона и задать надёжный пароль Grafana:
 
-```yaml
-scrape_configs:
-  - job_name: lb-calc-web
-    metrics_path: /actuator/prometheus
-    static_configs:
-      - targets: ["192.168.88.210:9081"]
-        labels:
-          environment: dev
-          service: web
-      - targets: ["192.168.88.183:9081"]
-        labels:
-          environment: test
-          service: web
-
-  - job_name: notification-service
-    metrics_path: /actuator/prometheus
-    static_configs:
-      - targets: ["192.168.88.210:9082"]
-        labels:
-          environment: dev
-          service: notification
-      - targets: ["192.168.88.183:9082"]
-        labels:
-          environment: test
-          service: notification
+```bash
+cp infrastructure/monitoring/dev.env.example infrastructure/monitoring/dev.env
 ```
 
-Отдельные Prometheus и Grafana на TEST не устанавливаются.
+Проверить и запустить центральный стек:
 
-## Swagger / OpenAPI
+```bash
+docker compose --env-file infrastructure/monitoring/dev.env -f infrastructure/monitoring/compose.dev.yml config -q
+docker compose --env-file infrastructure/monitoring/dev.env -f infrastructure/monitoring/compose.dev.yml up -d
+```
 
-Swagger UI и OpenAPI относятся к Web API:
-- DEV: `http://192.168.88.210:<WEB_PORT>/swagger-ui.html`;
-- TEST: `http://192.168.88.183:<WEB_PORT>/swagger-ui.html`;
-- спецификация: `/v3/api-docs`.
+Перед первым запуском Alloy необходимо пересоздать MySQL DEV по обновлённому Compose приложения, чтобы entrypoint создал `/var/lib/mysql/logs` в существующем volume. Пересоздание контейнера выполняется без удаления volume.
 
-Документация доступна без JWT. Защищённые операции описывают JWT Bearer и cookie `jwtAccess`; публичные операции входа, регистрации, обновления и выхода не требуют авторизации.
+### TEST
 
-Notification не содержит REST-контроллеров: он потребляет события Kafka и отправляет уведомления. Поэтому Swagger для него не подключается — отдельного HTTP API для документирования сейчас нет.
+Создать локальный файл окружения:
 
-## Проверки после развёртывания
+```bash
+cp infrastructure/monitoring/test.env.example infrastructure/monitoring/test.env
+```
 
-Для каждого приложения и окружения проверить:
-1. `/actuator/health` возвращает HTTP 200 и только агрегированный статус без деталей компонентов.
-2. `/actuator/health/liveness` и `/actuator/health/readiness` доступны.
-3. `/actuator/info` возвращает информацию о сборке.
-4. `/actuator/prometheus` возвращает текст метрик Prometheus.
-5. Другие Actuator endpoints, например `/actuator/env`, не доступны.
-6. Management-порты недоступны с рабочих станций и из внешней сети.
-7. Swagger UI загружает спецификацию, а авторизованные операции поддерживают Bearer JWT и cookie.
+Проверить и запустить агент:
 
-Проверки реальных DEV/TEST контейнеров выполняются после настройки сетевых правил и развёртывания. Добавление конфигурации в репозиторий само по себе не подтверждает доступность endpoints на серверах.
+```bash
+docker compose --env-file infrastructure/monitoring/test.env -f infrastructure/monitoring/compose.test.yml config -q
+docker compose --env-file infrastructure/monitoring/test.env -f infrastructure/monitoring/compose.test.yml up -d
+```
+
+Перед первым запуском Alloy TEST необходимо пересоздать MySQL TEST по обновлённому Compose приложения, чтобы каталог `logs` появился в существующем volume.
+
+Обычная остановка мониторинга выполняется командой `docker compose down` без `-v`. Удаление volumes недопустимо при штатном обслуживании.
+
+## Проверки после запуска
+
+1. Grafana доступна на порту 3000, вход выполняется локальной учётной записью admin.
+2. В Grafana оба datasource — Prometheus и Loki — имеют статус `OK`.
+3. Prometheus показывает четыре цели: Web и Notification на DEV и TEST.
+4. Loki получает логи с метками `environment`, `service` и `source`.
+5. В Loki присутствуют файловые записи и Docker stdout/stderr для Web, Notification, MySQL и Kafka обоих окружений.
+6. Alloy не имеет прямого mount Docker socket.
+7. Socket-proxy не публикует порт на хост и отклоняет POST-запросы.
+8. Порт Loki 3100 доступен с TEST, но не открыт для посторонних источников.
+9. После перезапуска Alloy позиции чтения сохраняются в его named volume.
+
+Конфигурация в Git сама по себе не подтверждает успешность запуска. После развертывания нужно выполнить проверки на DEV и TEST.

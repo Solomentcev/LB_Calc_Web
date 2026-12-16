@@ -1,0 +1,71 @@
+loki.write "central" {
+  endpoint {
+    url = sys.env("LOKI_URL")
+  }
+}
+
+local.file_match "service_logs" {
+  path_targets = [
+    {
+      "__path__"    = "/var/log-sources/web/*.log",
+      "service"     = "web",
+      "source"      = "file",
+      "environment" = sys.env("ENVIRONMENT"),
+    },
+    {
+      "__path__"    = "/var/log-sources/notification/*.log",
+      "service"     = "notification",
+      "source"      = "file",
+      "environment" = sys.env("ENVIRONMENT"),
+    },
+    {
+      "__path__"    = "/var/log-sources/mysql/*.log",
+      "service"     = "mysql",
+      "source"      = "file",
+      "environment" = sys.env("ENVIRONMENT"),
+    },
+    {
+      "__path__"    = "/var/log-sources/kafka/*.log",
+      "service"     = "kafka",
+      "source"      = "file",
+      "environment" = sys.env("ENVIRONMENT"),
+    },
+  ]
+}
+
+loki.source.file "service_logs" {
+  targets    = local.file_match.service_logs.targets
+  forward_to = [loki.write.central.receiver]
+}
+
+discovery.docker "containers" {
+  host             = sys.env("DOCKER_HOST")
+  refresh_interval = "30s"
+}
+
+discovery.relabel "application_containers" {
+  targets = discovery.docker.containers.targets
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/lb-calc-" + sys.env("ENVIRONMENT") + "-(web|notification|mysql|kafka)"
+    action        = "keep"
+  }
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/lb-calc-" + sys.env("ENVIRONMENT") + "-(.*)"
+    target_label  = "service"
+    replacement   = "$1"
+  }
+}
+
+loki.source.docker "containers" {
+  host       = sys.env("DOCKER_HOST")
+  targets    = discovery.relabel.application_containers.output
+  labels     = {
+    "environment" = sys.env("ENVIRONMENT"),
+    "source"      = "docker",
+  }
+  forward_to = [loki.write.central.receiver]
+}
