@@ -1,0 +1,242 @@
+// Отдельный pipeline развёртывания централизованного мониторинга DEV и агентов TEST.
+pipeline {
+    agent any
+
+    options {
+        disableConcurrentBuilds()
+        skipDefaultCheckout(true)
+        timestamps()
+        buildDiscarder(logRotator(numToKeepStr: '20'))
+    }
+
+    environment {
+        MONITORING_DIR = 'infrastructure/monitoring'
+        TEST_SSH_KNOWN_HOSTS = '/var/jenkins_home/.ssh/known_hosts'
+        TEST_DEPLOY_DIR = ''
+        PS4 = '+[MONITORING][SHELL] '
+    }
+
+    stages {
+        stage('01 | Подготовка') {
+            steps {
+                echo '[MONITORING][GIT] Получаем конфигурацию мониторинга из SCM.'
+                checkout scm
+                script {
+                    env.DEPLOY_COMMIT = sh(
+                        script: 'git rev-parse HEAD',
+                        returnStdout: true
+                    ).trim()
+                    if (!env.DEV_HOST?.trim() || !env.TEST_HOST?.trim()) {
+                        error('В Jenkins должны быть заданы глобальные переменные DEV_HOST и TEST_HOST.')
+                    }
+                    echo "[MONITORING][GIT] Commit: ${env.DEPLOY_COMMIT}; DEV: ${env.DEV_HOST}; TEST: ${env.TEST_HOST}."
+                }
+            }
+        }
+
+        stage('02 | DEV | Центральный мониторинг') {
+            steps {
+                echo '[MONITORING][DEV] Подготавливаем учётную запись MySQL и запускаем центральный стек.'
+                withCredentials([
+                    file(credentialsId: 'dev-env-file', variable: 'DEV_ENV_FILE'),
+                    string(credentialsId: 'grafana-admin-password', variable: 'GRAFANA_ADMIN_PASSWORD')
+                ]) {
+                    sh '''
+                        set -eu
+                        set +x
+                        set -a
+                        . "$DEV_ENV_FILE"
+                        set +a
+
+                        : "${MYSQL_ROOT_PASSWORD:?Не задан MYSQL_ROOT_PASSWORD в dev-env-file}"
+                        : "${MYSQL_EXPORTER_PASSWORD:?Не задан MYSQL_EXPORTER_PASSWORD в dev-env-file}"
+                        : "${MYSQL_PORT:?Не задан MYSQL_PORT в dev-env-file}"
+                        : "${KAFKA_EXTERNAL_PORT:?Не задан KAFKA_EXTERNAL_PORT в dev-env-file}"
+
+                        case "$MYSQL_EXPORTER_PASSWORD" in
+                            *[!0-9a-fA-F]*|'')
+                                echo '[MONITORING][DEV][ERROR] MYSQL_EXPORTER_PASSWORD должен быть непустым hex-значением.'
+                                exit 1
+                                ;;
+                        esac
+
+                        mkdir -p "$MONITORING_DIR"
+                        cat > "$MONITORING_DIR/dev.env" <<EOF
+DEV_HOST=$DEV_HOST
+TEST_HOST=$TEST_HOST
+DOCKER_SOCKET_PATH=/run/host-services/docker.proxy.sock
+GRAFANA_ADMIN_PASSWORD=$GRAFANA_ADMIN_PASSWORD
+EOF
+                        chmod 600 "$MONITORING_DIR/dev.env"
+
+                        echo '[MONITORING][DEV] Создаём/обновляем MySQL metrics user.'
+                        MYSQL_PWD="$MYSQL_ROOT_PASSWORD" docker exec \
+                            -e MYSQL_PWD="$MYSQL_ROOT_PASSWORD" \
+                            -e MYSQL_EXPORTER_PASSWORD="$MYSQL_EXPORTER_PASSWORD" \
+                            lb-calc-dev-mysql sh -c '
+                                mysql --protocol=TCP -uroot -e "
+                                    CREATE USER IF NOT EXISTS '\''metrics'\''@'\''%'\'' IDENTIFIED BY '\''$MYSQL_EXPORTER_PASSWORD'\'' WITH MAX_USER_CONNECTIONS 3;
+                                    ALTER USER '\''metrics'\''@'\''%'\'' IDENTIFIED BY '\''$MYSQL_EXPORTER_PASSWORD'\'' WITH MAX_USER_CONNECTIONS 3;
+                                    GRANT PROCESS, REPLICATION CLIENT, SELECT ON *.* TO '\''metrics'\''@'\''%'\'';
+                                "
+                            '
+
+                        echo '[MONITORING][DEV] Проверяем Compose и запускаем мониторинг.'
+                        docker compose \
+                            --env-file "$MONITORING_DIR/dev.env" \
+                            --env-file "$DEV_ENV_FILE" \
+                            -f "$MONITORING_DIR/compose.dev.yml" config -q
+                        docker compose \
+                            --env-file "$MONITORING_DIR/dev.env" \
+                            --env-file "$DEV_ENV_FILE" \
+                            -f "$MONITORING_DIR/compose.dev.yml" up -d
+                        docker compose \
+                            --env-file "$MONITORING_DIR/dev.env" \
+                            --env-file "$DEV_ENV_FILE" \
+                            -f "$MONITORING_DIR/compose.dev.yml" ps
+                    '''
+                }
+            }
+        }
+
+        stage('03 | TEST | Агент и exporters') {
+            steps {
+                echo '[MONITORING][TEST] Передаём конфигурацию, настраиваем MySQL metrics user и запускаем агент.'
+                withCredentials([
+                    sshUserPrivateKey(
+                        credentialsId: 'test-host-ssh',
+                        keyFileVariable: 'SSH_KEY',
+                        usernameVariable: 'SSH_USER'
+                    ),
+                    file(credentialsId: 'test-env-file', variable: 'TEST_ENV_FILE')
+                ]) {
+                    script {
+                        if (sh(
+                            script: 'ssh-keygen -F "$TEST_HOST" -f "$TEST_SSH_KNOWN_HOSTS" >/dev/null',
+                            returnStatus: true
+                        ) != 0) {
+                            error("Host key TEST-сервера ${env.TEST_HOST} не найден в ${env.TEST_SSH_KNOWN_HOSTS}.")
+                        }
+
+                        def remote = [
+                            name: 'test-server',
+                            host: env.TEST_HOST,
+                            user: SSH_USER,
+                            identityFile: SSH_KEY,
+                            knownHosts: env.TEST_SSH_KNOWN_HOSTS,
+                            allowAnyHosts: false,
+                            logLevel: 'SEVERE',
+                            timeoutSec: 40,
+                            retryCount: 2,
+                            retryWaitSec: 5
+                        ]
+
+                        env.TEST_DEPLOY_DIR = sshCommand(
+                            remote: remote,
+                            command: 'printf "%s" "$HOME"'
+                        ).trim() + '/lb-calc-test'
+
+                        sh '''
+                            set -eu
+                            set +x
+                            tar -czf monitoring-config.tar.gz infrastructure/monitoring
+                            umask 077
+                            cp "$TEST_ENV_FILE" test-env.upload
+                        '''
+
+                        try {
+                            sshCommand(
+                                remote: remote,
+                                command: "mkdir -p '${env.TEST_DEPLOY_DIR}'"
+                            )
+                            sshPut(
+                                remote: remote,
+                                from: 'monitoring-config.tar.gz',
+                                into: "${env.TEST_DEPLOY_DIR}/"
+                            )
+                            sshPut(
+                                remote: remote,
+                                from: 'test-env.upload',
+                                into: "${env.TEST_DEPLOY_DIR}/"
+                            )
+                            sshCommand(
+                                remote: remote,
+                                command: """
+                                    set -eu
+                                    cd '${env.TEST_DEPLOY_DIR}'
+                                    tar -xzf monitoring-config.tar.gz
+                                    rm -f monitoring-config.tar.gz
+                                    install -m 600 test-env.upload environments-test.env
+                                    rm -f test-env.upload
+                                    mkdir -p infrastructure/monitoring
+                                    cat > infrastructure/monitoring/test.env <<'EOF'
+DEV_HOST=${env.DEV_HOST}
+TEST_HOST=${env.TEST_HOST}
+DOCKER_SOCKET_PATH=/var/run/docker.sock
+EOF
+                                    chmod 600 infrastructure/monitoring/test.env
+                                """
+                            )
+                            sshCommand(
+                                remote: remote,
+                                command: """
+                                    set -eu
+                                    cd '${env.TEST_DEPLOY_DIR}'
+                                    set -a
+                                    . ./environments-test.env
+                                    set +a
+                                    : "${'$'}{MYSQL_ROOT_PASSWORD:?Не задан MYSQL_ROOT_PASSWORD}"
+                                    : "${'$'}{MYSQL_EXPORTER_PASSWORD:?Не задан MYSQL_EXPORTER_PASSWORD}"
+                                    : "${'$'}{MYSQL_PORT:?Не задан MYSQL_PORT}"
+                                    : "${'$'}{KAFKA_EXTERNAL_PORT:?Не задан KAFKA_EXTERNAL_PORT}"
+                                    case "${'$'}MYSQL_EXPORTER_PASSWORD" in
+                                        *[!0-9a-fA-F]*|'') echo 'MYSQL_EXPORTER_PASSWORD должен быть hex-значением.'; exit 1 ;;
+                                    esac
+
+                                    echo '[MONITORING][TEST] Создаём/обновляем MySQL metrics user.'
+                                    docker exec \
+                                        -e MYSQL_PWD="${'$'}MYSQL_ROOT_PASSWORD" \
+                                        -e MYSQL_EXPORTER_PASSWORD="${'$'}MYSQL_EXPORTER_PASSWORD" \
+                                        lb-calc-test-mysql sh -c '
+                                            mysql --protocol=TCP -uroot -e "
+                                                CREATE USER IF NOT EXISTS '\''metrics'\''@'\''%'\'' IDENTIFIED BY '\''$MYSQL_EXPORTER_PASSWORD'\'' WITH MAX_USER_CONNECTIONS 3;
+                                                ALTER USER '\''metrics'\''@'\''%'\'' IDENTIFIED BY '\''$MYSQL_EXPORTER_PASSWORD'\'' WITH MAX_USER_CONNECTIONS 3;
+                                                GRANT PROCESS, REPLICATION CLIENT, SELECT ON *.* TO '\''metrics'\''@'\''%'\'';
+                                            "
+                                        '
+
+                                    docker compose \
+                                        --env-file infrastructure/monitoring/test.env \
+                                        --env-file environments-test.env \
+                                        -f infrastructure/monitoring/compose.test.yml config -q
+                                    docker compose \
+                                        --env-file infrastructure/monitoring/test.env \
+                                        --env-file environments-test.env \
+                                        -f infrastructure/monitoring/compose.test.yml up -d
+                                    docker compose \
+                                        --env-file infrastructure/monitoring/test.env \
+                                        --env-file environments-test.env \
+                                        -f infrastructure/monitoring/compose.test.yml ps
+                                """
+                            )
+                        } finally {
+                            sh 'rm -f monitoring-config.tar.gz test-env.upload'
+                        }
+                    }
+                }
+            }
+        }
+
+        stage('04 | Итог') {
+            steps {
+                echo '[MONITORING][DONE] Pipeline развернул центральный стек DEV и агент TEST. Проверка доступности targets выполняется в Prometheus.'
+            }
+        }
+    }
+
+    post {
+        always {
+            sh 'rm -f monitoring-config.tar.gz test-env.upload || true'
+        }
+    }
+}
