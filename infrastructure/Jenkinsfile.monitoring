@@ -84,15 +84,13 @@ pipeline {
                     file(credentialsId: 'dev-env-file', variable: 'DEV_ENV_FILE'),
                     string(credentialsId: 'grafana-admin-password', variable: 'GRAFANA_ADMIN_PASSWORD')
                 ]) {
-                    sh '''
+                    sh('''
                         set -eu
                         set +x
                         set -a
                         . "$DEV_ENV_FILE"
                         set +a
 
-                        : "${MYSQL_ROOT_PASSWORD:?Не задан MYSQL_ROOT_PASSWORD в dev-env-file}"
-                        : "${MYSQL_EXPORTER_PASSWORD:?Не задан MYSQL_EXPORTER_PASSWORD в dev-env-file}"
                         : "${MYSQL_PORT:?Не задан MYSQL_PORT в dev-env-file}"
                         : "${KAFKA_EXTERNAL_PORT:?Не задан KAFKA_EXTERNAL_PORT в dev-env-file}"
 
@@ -105,8 +103,7 @@ GRAFANA_ADMIN_PASSWORD=$GRAFANA_ADMIN_PASSWORD
 EOF
                         chmod 600 "$MONITORING_DIR/dev.env"
 
-                        ${metricsUserProvisioningCommand('lb-calc-dev-mysql')}
-
+                    ''' + metricsUserProvisioningCommand('lb-calc-dev-mysql') + '''
                         docker compose \
                             --env-file "$MONITORING_DIR/dev.env" \
                             --env-file "$DEV_ENV_FILE" \
@@ -119,7 +116,7 @@ EOF
                             --env-file "$MONITORING_DIR/dev.env" \
                             --env-file "$DEV_ENV_FILE" \
                             -f "$MONITORING_DIR/compose.dev.yml" ps
-                    '''
+                    ''')
                 }
             }
         }
@@ -207,8 +204,7 @@ EOF
                                     : "${MYSQL_PORT:?Не задан MYSQL_PORT}"
                                     : "${KAFKA_EXTERNAL_PORT:?Не задан KAFKA_EXTERNAL_PORT}"
 
-                                    ${remoteProvisioning}
-
+                                ''' + remoteProvisioning + '''
                                     docker compose \
                                         --env-file infrastructure/monitoring/test.env \
                                         --env-file environments-test.env \
