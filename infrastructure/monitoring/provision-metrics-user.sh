@@ -25,7 +25,7 @@ esac
 # в SQL из hex-значения, поэтому не требует дополнительного SQL-экранирования.
 docker exec -i \
     -e MYSQL_PWD="$MYSQL_ROOT_PASSWORD" \
-    "$container_name" mysql --protocol=TCP -uroot <<SQL
+    "$container_name" mysql -uroot <<SQL
 CREATE USER IF NOT EXISTS 'metrics'@'%' IDENTIFIED BY '$MYSQL_EXPORTER_PASSWORD' WITH MAX_USER_CONNECTIONS 3;
 ALTER USER 'metrics'@'%' IDENTIFIED BY '$MYSQL_EXPORTER_PASSWORD' WITH MAX_USER_CONNECTIONS 3;
 GRANT PROCESS, REPLICATION CLIENT, SELECT ON *.* TO 'metrics'@'%';
