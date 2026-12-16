@@ -58,6 +58,10 @@ public class SecurityConfiguration {
                         "/v3/api-docs.yaml")
                     .permitAll()
                     .requestMatchers(
+                        "/actuator/health", "/actuator/health/**", "/actuator/info",
+                        "/actuator/prometheus")
+                    .permitAll()
+                    .requestMatchers(
                         "/api/v1/login", "/api/v1/registration",
                         "/api/v1/logout", "/api/v1/refresh")
                     .permitAll()
