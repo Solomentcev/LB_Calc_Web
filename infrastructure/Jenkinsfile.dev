@@ -6,6 +6,7 @@ pipeline {
     // Не допускаем параллельные развёртывания одного окружения; timestamps добавляет время к каждой строке лога.
     options {
         disableConcurrentBuilds()
+        skipDefaultCheckout(true)
         timestamps()
         buildDiscarder(logRotator(numToKeepStr: '20'))
     }
@@ -13,6 +14,7 @@ pipeline {
     environment {
         MAVEN_SETTINGS = '/var/jenkins_home/.m2/settings.xml'
         DEV_COMPOSE = 'environments/dev/docker-compose.yml'
+        PS4 = '+[DEV][SHELL] '
     }
 
     // Git Parameter формирует выпадающий список реально существующих удалённых веток.
