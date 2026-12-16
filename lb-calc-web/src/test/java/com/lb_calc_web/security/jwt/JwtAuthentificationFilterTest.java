@@ -94,6 +94,18 @@ class JwtAuthentificationFilterTest {
   }
 
   @Test
+  void actuatorEndpoints_shouldSkipJwtProcessing() throws Exception {
+    MockHttpServletRequest request = new MockHttpServletRequest("GET", "/actuator/prometheus");
+    MockHttpServletResponse response = new MockHttpServletResponse();
+    request.addHeader("Authorization", "Bearer expired-access");
+
+    filter.doFilter(request, response, chain);
+
+    verifyNoInteractions(authService, jwtService, employeeUserDetailsService);
+    verify(chain).doFilter(request, response);
+  }
+
+  @Test
   void validAccessToken_shouldAuthenticatePrincipal() throws Exception {
 
     MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v1/lbcs");
