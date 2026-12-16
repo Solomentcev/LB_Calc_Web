@@ -30,3 +30,51 @@ scrape_configs:
         labels:
           environment: test
           service: notification
+
+  - job_name: mysql-exporter
+    static_configs:
+      - targets:
+          - dev-host:9104
+        labels:
+          environment: dev
+          service: mysql
+      - targets:
+          - test-host:9104
+        labels:
+          environment: test
+          service: mysql
+
+  - job_name: kafka-exporter
+    static_configs:
+      - targets:
+          - dev-host:9308
+        labels:
+          environment: dev
+          service: kafka
+      - targets:
+          - test-host:9308
+        labels:
+          environment: test
+          service: kafka
+
+  - job_name: cadvisor
+    static_configs:
+      - targets:
+          - dev-host:8080
+        labels:
+          environment: dev
+      - targets:
+          - test-host:8080
+        labels:
+          environment: test
+
+  - job_name: node-exporter
+    static_configs:
+      - targets:
+          - dev-host:9100
+        labels:
+          environment: dev
+      - targets:
+          - test-host:9100
+        labels:
+          environment: test
