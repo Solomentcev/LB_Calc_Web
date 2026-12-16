@@ -1,4 +1,27 @@
 // Отдельный pipeline развёртывания централизованного мониторинга DEV и агентов TEST.
+// Общая команда создания/обновления учётной записи exporter для локального и удалённого MySQL.
+def metricsUserProvisioningCommand(String containerName) {
+    return '''
+: "${MYSQL_ROOT_PASSWORD:?Не задан MYSQL_ROOT_PASSWORD}"
+: "${MYSQL_EXPORTER_PASSWORD:?Не задан MYSQL_EXPORTER_PASSWORD}"
+
+case "$MYSQL_EXPORTER_PASSWORD" in
+    *[!0-9a-fA-F]*|'')
+        echo "MYSQL_EXPORTER_PASSWORD должен быть непустым hex-значением." >&2
+        exit 1
+        ;;
+esac
+
+docker exec -i \\
+    -e MYSQL_PWD="$MYSQL_ROOT_PASSWORD" \\
+    "''' + containerName + '''" mysql -uroot <<SQL
+CREATE USER IF NOT EXISTS 'metrics'@'%' IDENTIFIED BY '$MYSQL_EXPORTER_PASSWORD' WITH MAX_USER_CONNECTIONS 3;
+ALTER USER 'metrics'@'%' IDENTIFIED BY '$MYSQL_EXPORTER_PASSWORD' WITH MAX_USER_CONNECTIONS 3;
+GRANT PROCESS, REPLICATION CLIENT, SELECT ON *.* TO 'metrics'@'%';
+SQL
+'''
+}
+
 pipeline {
     agent any
 
@@ -82,7 +105,7 @@ GRAFANA_ADMIN_PASSWORD=$GRAFANA_ADMIN_PASSWORD
 EOF
                         chmod 600 "$MONITORING_DIR/dev.env"
 
-                        sh "$MONITORING_DIR/provision-metrics-user.sh" lb-calc-dev-mysql
+                        ${metricsUserProvisioningCommand('lb-calc-dev-mysql')}
 
                         docker compose \
                             --env-file "$MONITORING_DIR/dev.env" \
@@ -141,7 +164,7 @@ EOF
                         sh '''
                             set -eu
                             set +x
-                            tar -czf monitoring-config.tar.gz infrastructure/monitoring/compose.test.yml infrastructure/monitoring/config/alloy.alloy infrastructure/monitoring/provision-metrics-user.sh
+                            tar -czf monitoring-config.tar.gz infrastructure/monitoring/compose.test.yml infrastructure/monitoring/config/alloy.alloy
                             umask 077
                             cp "$TEST_ENV_FILE" test-env.upload
                         '''
@@ -161,6 +184,7 @@ EOF
                                 from: 'test-env.upload',
                                 into: "${env.TEST_DEPLOY_DIR}/"
                             )
+                            def remoteProvisioning = metricsUserProvisioningCommand('lb-calc-test-mysql')
                             sshCommand(
                                 remote: remote,
                                 command: "cd '${env.TEST_DEPLOY_DIR}' && " + '''
@@ -183,7 +207,7 @@ EOF
                                     : "${MYSQL_PORT:?Не задан MYSQL_PORT}"
                                     : "${KAFKA_EXTERNAL_PORT:?Не задан KAFKA_EXTERNAL_PORT}"
 
-                                    sh infrastructure/monitoring/provision-metrics-user.sh lb-calc-test-mysql
+                                    ${remoteProvisioning}
 
                                     docker compose \
                                         --env-file infrastructure/monitoring/test.env \
