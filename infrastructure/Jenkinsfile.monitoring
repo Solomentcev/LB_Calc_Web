@@ -21,15 +21,35 @@ pipeline {
             steps {
                 echo '[MONITORING][GIT] Получаем конфигурацию мониторинга из SCM.'
                 checkout scm
-                script {
-                    env.DEPLOY_COMMIT = sh(
-                        script: 'git rev-parse HEAD',
-                        returnStdout: true
-                    ).trim()
-                    if (!env.DEV_HOST?.trim() || !env.TEST_HOST?.trim()) {
-                        error('В Jenkins должны быть заданы глобальные переменные DEV_HOST и TEST_HOST.')
+                withCredentials([
+                    file(credentialsId: 'dev-env-file', variable: 'DEV_ENV_FILE'),
+                    file(credentialsId: 'test-env-file', variable: 'TEST_ENV_FILE')
+                ]) {
+                    script {
+                        def hosts = sh(
+                            script: '''
+                                set -eu
+                                set +x
+                                set -a
+                                . "$DEV_ENV_FILE"
+                                . "$TEST_ENV_FILE"
+                                set +a
+                                printf 'DEV_HOST=%s\\n' "${DOCKER_HOST_ADDRESS:?Не задан DOCKER_HOST_ADDRESS в dev-env-file}"
+                                printf 'TEST_HOST=%s\\n' "${DOCKER_HOST_ADDRESS:?Не задан DOCKER_HOST_ADDRESS в test-env-file}"
+                            ''',
+                            returnStdout: true
+                        ).readLines().collectEntries { line ->
+                            def pair = line.split('=', 2)
+                            [(pair[0]): pair.length == 2 ? pair[1] : '']
+                        }
+                        env.DEV_HOST = hosts.DEV_HOST
+                        env.TEST_HOST = hosts.TEST_HOST
+                        env.DEPLOY_COMMIT = sh(
+                            script: 'git rev-parse HEAD',
+                            returnStdout: true
+                        ).trim()
+                        echo "[MONITORING][GIT] Commit: ${env.DEPLOY_COMMIT}; DEV: ${env.DEV_HOST}; TEST: ${env.TEST_HOST}."
                     }
-                    echo "[MONITORING][GIT] Commit: ${env.DEPLOY_COMMIT}; DEV: ${env.DEV_HOST}; TEST: ${env.TEST_HOST}."
                 }
             }
         }
