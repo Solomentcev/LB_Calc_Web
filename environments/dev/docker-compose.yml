@@ -123,6 +123,7 @@ services:
     depends_on:
       mysql: {condition: service_healthy}
       kafka: {condition: service_healthy}
+      prepare-log-permissions: {condition: service_completed_successfully}
   notification-service:
     build:
       context: ../..
