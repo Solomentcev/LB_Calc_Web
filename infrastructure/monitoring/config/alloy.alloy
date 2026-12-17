@@ -71,7 +71,8 @@ loki.source.docker "containers" {
 }
 
 prometheus.exporter.unix "host" {
-  procfs_path = "/host/proc"
+  disable_collectors = ["arp", "ipvs", "netdev", "netstat", "network_route", "sockstat", "tcpstat", "udp_queues"]
+  procfs_path         = "/host/proc"
   sysfs_path  = "/host/sys"
   rootfs_path = "/host/root"
 }
