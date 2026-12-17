@@ -91,13 +91,13 @@ Prometheus на DEV опрашивает Web и Notification на обоих о�
 Дополнительно Prometheus опрашивает на обоих стендах:
 - MySQL Exporter — порт 9104;
 - Kafka Exporter — порт 9308;
-- cAdvisor — порт 8080.
+- cAdvisor — порт 8080. На DEV Prometheus обращается к cAdvisor по внутреннему DNS-имени `cadvisor` в общей Docker-сети, без публикации порта на хосте; на TEST порт 8080 опубликован для доступа центрального Prometheus с DEV.
 
 Всего настроено 10 scrape targets: четыре Actuator endpoints и по два target MySQL Exporter, Kafka Exporter и cAdvisor. Системные метрики не входят в этот список: Alloy собирает их локально и передаёт в Prometheus через Remote Write.
 
 Подробности и список health-компонентов в HTTP-ответах отключены. Остальные Actuator endpoints не публикуются.
 
-**Сетевая защита обязательна:** порты 9081, 9082, 8080, 9104 и 9308 должны быть доступны только Prometheus на DEV. На TEST эти exporter/Actuator endpoints доступны только с DEV-хоста (`DEV_HOST`). Порт 9090 Prometheus на DEV используется для приёма Remote Write от Alloy на TEST и должен быть разрешён только с TEST-хоста (`TEST_HOST`). На этом же порту доступны UI и HTTP API Prometheus; Remote Write endpoint не имеет отдельной аутентификации. Поэтому ограничение firewall обязательно для всего порта 9090. На DEV для локальных scrape targets необходимо разрешить источник Docker-сети Prometheus; её подсеть следует брать из фактической конфигурации Docker, а не задавать предположительно. Не открывать endpoints exporters и Prometheus для посторонних источников или Интернета.
+**Сетевая защита обязательна:** на DEV порты 9081, 9082, 9104 и 9308 должны быть доступны Prometheus; endpoint cAdvisor доступен ему только во внутренней Docker-сети и не публикуется на хост. На TEST порты 9081, 9082, 8080, 9104 и 9308 доступны только с DEV-хоста (`DEV_HOST`). Порт 9090 Prometheus на DEV используется для приёма Remote Write от Alloy на TEST и должен быть разрешён только с TEST-хоста (`TEST_HOST`). На этом же порту доступны UI и HTTP API Prometheus; Remote Write endpoint не имеет отдельной аутентификации. Поэтому ограничение firewall обязательно для всего порта 9090. На DEV для локальных scrape targets необходимо разрешить источник Docker-сети Prometheus; её подсеть следует брать из фактической конфигурации Docker, а не задавать предположительно. Не открывать endpoints exporters и Prometheus для посторонних источников или Интернета.
 
 Файлы `dev.env` и `test.env` содержат параметры, специфичные для соответствующего хоста: IP-адреса, путь к Docker socket и, для DEV, пароль администратора Grafana. Значения `DEV_HOST` и `TEST_HOST` должны совпадать с адресами `DOCKER_HOST_ADDRESS` в env-файлах приложений на соответствующих стендах. Общие настройки сбора логов остаются в одном `config/alloy.alloy`; отдельные копии конфигурации Alloy для окружений не создаются.
 
@@ -132,7 +132,7 @@ Kafka в проекте работает без SASL/TLS на внешнем lis
 
 ### Контейнеры и хосты
 
-cAdvisor версии 0.61.1 запускается контейнером на DEV и TEST. Он собирает CPU, RAM, сеть и дисковую активность Docker-контейнеров. Контейнеру требуется privileged-доступ и read-only mounts системных каталогов; Docker API доступен через существующий socket-proxy по внутренней сети, прямого mount Docker socket у cAdvisor нет. Для работы cAdvisor socket-proxy разрешает чтение информации о Docker-хосте (`INFO=1`) и контейнерах. Endpoint 8080 открыт только для Prometheus на DEV.
+cAdvisor версии 0.61.1 запускается контейнером на DEV и TEST. Он собирает CPU, RAM, сеть и дисковую активность Docker-контейнеров. Контейнеру требуется privileged-доступ и read-only mounts системных каталогов; Docker API доступен через существующий socket-proxy по внутренней сети, прямого mount Docker socket у cAdvisor нет. Для работы cAdvisor socket-proxy разрешает чтение информации о Docker-хосте (`INFO=1`) и контейнерах. На DEV endpoint cAdvisor доступен Prometheus по внутренней Docker-сети и не публикуется на хост; на TEST порт 8080 опубликован для опроса центральным Prometheus с DEV.
 
 Alloy использует встроенный `prometheus.exporter.unix`, поэтому отдельный бинарный файл, systemd-служба, SSH-установка и порт 9100 не нужны. Exporter читает файловые системы, `/proc` и `/sys`, смонтированные в контейнер только для чтения. `prometheus.scrape` собирает метрики локально, `prometheus.relabel` добавляет метки `environment` и `instance`, а `prometheus.remote_write` отправляет их в центральный Prometheus на DEV. Сборщики сетевой статистики отключены: Alloy остаётся в сетевом namespace контейнера, поэтому такие показатели не отражали бы сетевую активность хоста.
 
