@@ -152,8 +152,10 @@ Dashboards provisioned из Git и доступны после запуска Gr
 ## Развёртывание
 
 Мониторинг развёртывается независимо от сборки и публикации приложения отдельной Jenkins Pipeline Job `LB_Calc_Web-Monitoring`. Pipeline запускается вручную и последовательно обновляет оба окружения:
-- DEV: копирует конфигурацию из workspace Jenkins в `dev_monitoring_config`, создаёт/обновляет MySQL metrics user и запускает центральные Grafana, Loki, Prometheus, Alloy и exporters через локальный Docker Compose;
-- TEST: передаёт Compose и конфигурацию Alloy по SSH, создаёт/обновляет MySQL metrics user и запускает Alloy, exporters и socket-proxy.
+- DEV: формирует защищённый env-файл, копирует конфигурацию из workspace Jenkins в `dev_monitoring_config`, проверяет наличие `/var/lib/mysql/logs` в уже работающем MySQL-контейнере, создаёт/обновляет MySQL metrics user, проверяет Compose и запускает центральные Grafana, Loki, Prometheus, Alloy и exporters;
+- TEST: проверяет SSH host key, передаёт Compose, конфигурацию Alloy и env-файл по SSH, затем отдельными удалёнными командами подготавливает конфигурацию, проверяет переменные и MySQL metrics user, проверяет каталог логов MySQL, валидирует Compose, запускает Alloy/exporters/socket-proxy и выводит состояние контейнеров.
+
+Каждый этап пишет сообщения `[MONITORING][DEV|TEST][START|DONE|ERROR]` с временными метками Jenkins. Для DEV ошибки дополнительно указывают текущий этап и код завершения; для TEST отдельные SSH-команды позволяют Jenkins точно определить упавший этап. Каталог `/var/lib/mysql/logs` monitoring pipeline не создаёт и не меняет: он должен быть подготовлен entrypoint MySQL при пересоздании прикладного MySQL-контейнера. Если каталога нет, pipeline останавливается с инструкцией пересоздать только сервис MySQL, не затрагивая volume.
 
 Pipeline использует существующие Jenkins credentials:
 - `dev-env-file` — secrets env-файл DEV, включая `MYSQL_ROOT_PASSWORD`, `MYSQL_EXPORTER_PASSWORD`, `MYSQL_PORT` и `KAFKA_EXTERNAL_PORT`;
