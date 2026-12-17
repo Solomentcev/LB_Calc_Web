@@ -110,16 +110,22 @@ EOF
 
                         STEP="копирование конфигурации в Docker volume"
                         echo "[MONITORING][DEV][START] Копирование конфигурации в dev_monitoring_config."
-                        tar -czf dev-monitoring-config.tar.gz -C "$MONITORING_DIR" config
+                        tar -czf dev-monitoring-config.tar.gz -C "$MONITORING_DIR/config" .
                         docker volume create dev_monitoring_config >/dev/null
                         docker run --rm -i \
                             -v dev_monitoring_config:/config \
                             alpine:3.21 sh -ec '
                                 find /config -mindepth 1 -maxdepth 1 -exec rm -rf {} +
                                 tar -xzf - -C /config
+                                test -s /config/loki.yml
+                                test -s /config/prometheus.yml
+                                test -s /config/alloy.alloy
+                                test -s /config/grafana/provisioning/datasources/datasources.yml
+                                test -s /config/grafana/provisioning/dashboards/dashboards.yml
+                                test -d /config/grafana/dashboards
                             ' < dev-monitoring-config.tar.gz
                         rm -f dev-monitoring-config.tar.gz
-                        echo "[MONITORING][DEV][DONE] Конфигурация скопирована."
+                        echo "[MONITORING][DEV][DONE] Конфигурация скопирована и проверена в dev_monitoring_config."
 
                         STEP="проверка каталога логов MySQL"
                         echo "[MONITORING][DEV][START] Проверка готовности MySQL volume subpath."
@@ -149,6 +155,25 @@ EOF
                             --env-file "$DEV_ENV_FILE" \
                             -f "$MONITORING_DIR/compose.dev.yml" up -d
                         echo "[MONITORING][DEV][DONE] Команда запуска центрального стека завершена."
+
+                        STEP="проверка запуска центральных сервисов"
+                        echo "[MONITORING][DEV][START] Проверка состояния Grafana, Loki и Prometheus."
+                        sleep 10
+                        for container in lb-calc-dev-grafana lb-calc-dev-loki lb-calc-dev-prometheus lb-calc-dev-alloy; do
+                            status="$(docker inspect --format '{{.State.Status}}' "$container")"
+                            if [ "$status" != "running" ]; then
+                                docker logs --tail 80 "$container" >&2 || true
+                                echo "[MONITORING][DEV][ERROR] Контейнер $container находится в состоянии $status." >&2
+                                exit 1
+                            fi
+                            restart_count="$(docker inspect --format '{{.RestartCount}}' "$container")"
+                            if [ "$restart_count" -gt 0 ]; then
+                                docker logs --tail 80 "$container" >&2 || true
+                                echo "[MONITORING][DEV][ERROR] Контейнер $container перезапускался $restart_count раз(а)." >&2
+                                exit 1
+                            fi
+                        done
+                        echo "[MONITORING][DEV][DONE] Центральные сервисы запущены без перезапусков."
 
                         STEP="проверка состояния контейнеров"
                         echo "[MONITORING][DEV][START] Состояние контейнеров."
