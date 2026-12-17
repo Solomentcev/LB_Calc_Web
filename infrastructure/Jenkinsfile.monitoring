@@ -194,11 +194,14 @@ EOF
                             retryWaitSec: 5
                         ]
 
+                        echo '[MONITORING][TEST][START] Проверка SSH-доступа и определение каталога развёртывания.'
                         env.TEST_DEPLOY_DIR = sshCommand(
                             remote: remote,
-                            command: 'printf "%s" "$HOME"'
+                            command: 'set -eu; printf "%s" "$HOME"'
                         ).trim() + '/lb-calc-test'
+                        echo "[MONITORING][TEST][DONE] SSH-доступ подтверждён; каталог: ${env.TEST_DEPLOY_DIR}."
 
+                        echo '[MONITORING][TEST][START] Упаковка файлов для передачи.'
                         sh '''
                             set -eu
                             set +x
@@ -206,6 +209,7 @@ EOF
                             umask 077
                             cp "$TEST_ENV_FILE" test-env.upload
                         '''
+                        echo '[MONITORING][TEST][DONE] Файлы подготовлены к передаче.'
 
                         try {
                             echo '[MONITORING][TEST][START] Подготовка удалённого каталога и передача файлов.'
@@ -297,7 +301,7 @@ EOF
                                         --env-file infrastructure/monitoring/test.env \
                                         --env-file environments-test.env \
                                         -f infrastructure/monitoring/compose.test.yml config -q
-                                    echo "[MONITORING][TEST][3/5] Compose-конфигурация корректна."
+                                    echo "[MONITORING][TEST][4/6][DONE] Compose-конфигурация корректна."
                                 '''
                             )
 
@@ -312,7 +316,7 @@ EOF
                                         --env-file infrastructure/monitoring/test.env \
                                         --env-file environments-test.env \
                                         -f infrastructure/monitoring/compose.test.yml up -d
-                                    echo "[MONITORING][TEST][4/5] Контейнеры запущены."
+                                    echo "[MONITORING][TEST][5/6][DONE] Команда запуска завершена."
                                 '''
                             )
 
@@ -327,7 +331,7 @@ EOF
                                         --env-file infrastructure/monitoring/test.env \
                                         --env-file environments-test.env \
                                         -f infrastructure/monitoring/compose.test.yml ps
-                                    echo "[MONITORING][TEST][5/5] Проверка завершена."
+                                    echo "[MONITORING][TEST][6/6][DONE] Проверка завершена."
                                 '''
                             )
                         } finally {
