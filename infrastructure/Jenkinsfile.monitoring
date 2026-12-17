@@ -116,6 +116,14 @@ EOF
                         rm -f dev-monitoring-config.tar.gz
 
                     ''' + metricsUserProvisioningCommand('lb-calc-dev-mysql') + '''
+                        # Каталог должен существовать до подключения Docker volume subpath.
+                        # Это также покрывает уже работающий MySQL-контейнер, созданный до настройки логирования.
+                        docker exec lb-calc-dev-mysql sh -ec '
+                            mkdir -p /var/lib/mysql/logs
+                            chown mysql:mysql /var/lib/mysql/logs
+                            chmod 750 /var/lib/mysql/logs
+                        '
+
                         docker compose \
                             --env-file "$MONITORING_DIR/dev.env" \
                             --env-file "$DEV_ENV_FILE" \
@@ -215,6 +223,13 @@ EOF
                                     : "${KAFKA_EXTERNAL_PORT:?Не задан KAFKA_EXTERNAL_PORT}"
 
                                 ''' + remoteProvisioning + '''
+                                    # Каталог должен существовать до подключения Docker volume subpath.
+                                    docker exec lb-calc-test-mysql sh -ec '
+                                        mkdir -p /var/lib/mysql/logs
+                                        chown mysql:mysql /var/lib/mysql/logs
+                                        chmod 750 /var/lib/mysql/logs
+                                    '
+
                                     docker compose \
                                         --env-file infrastructure/monitoring/test.env \
                                         --env-file environments-test.env \
