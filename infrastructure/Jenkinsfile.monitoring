@@ -103,6 +103,18 @@ GRAFANA_ADMIN_PASSWORD=$GRAFANA_ADMIN_PASSWORD
 EOF
                         chmod 600 "$MONITORING_DIR/dev.env"
 
+                        # Конфигурация передаётся в Docker named volume: Docker Desktop
+                        # не обязан видеть файловую систему контейнера Jenkins.
+                        tar -czf dev-monitoring-config.tar.gz -C "$MONITORING_DIR" config
+                        docker volume create dev_monitoring_config >/dev/null
+                        docker run --rm -i \
+                            -v dev_monitoring_config:/config \
+                            alpine:3.21 sh -ec '
+                                find /config -mindepth 1 -maxdepth 1 -exec rm -rf {} +
+                                tar -xzf - -C /config
+                            ' < dev-monitoring-config.tar.gz
+                        rm -f dev-monitoring-config.tar.gz
+
                     ''' + metricsUserProvisioningCommand('lb-calc-dev-mysql') + '''
                         docker compose \
                             --env-file "$MONITORING_DIR/dev.env" \
@@ -234,7 +246,7 @@ EOF
 
     post {
         always {
-            sh 'rm -f monitoring-config.tar.gz test-env.upload || true'
+            sh 'rm -f dev-monitoring-config.tar.gz monitoring-config.tar.gz test-env.upload || true'
         }
     }
 }
