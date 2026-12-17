@@ -30,7 +30,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "mysql_up{environment=~\"$environment\"}",
+          "expr": "mysql_up{environment=\"dev\"}",
           "instant": false,
           "range": true
         }
@@ -81,7 +81,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "mysql_global_status_threads_connected{environment=~\"$environment\"}",
+          "expr": "mysql_global_status_threads_connected{environment=\"dev\"}",
           "instant": false,
           "range": true
         }
@@ -129,7 +129,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "mysql_global_status_max_used_connections{environment=~\"$environment\"}",
+          "expr": "mysql_global_status_max_used_connections{environment=\"dev\"}",
           "instant": false,
           "range": true
         }
@@ -177,7 +177,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "rate(mysql_global_status_queries{environment=~\"$environment\"}[5m])",
+          "expr": "rate(mysql_global_status_queries{environment=\"dev\"}[5m])",
           "instant": false,
           "range": true
         }
@@ -225,7 +225,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "rate(mysql_global_status_innodb_buffer_pool_reads{environment=~\"$environment\"}[5m])",
+          "expr": "rate(mysql_global_status_innodb_buffer_pool_reads{environment=\"dev\"}[5m])",
           "instant": false,
           "range": true
         }
@@ -256,37 +256,11 @@
   "schemaVersion": 39,
   "tags": [
     "lb-calc",
-    "monitoring"
+    "monitoring",
+    "dev"
   ],
   "templating": {
-    "list": [
-      {
-        "name": "environment",
-        "label": "Стенд",
-        "type": "custom",
-        "query": "dev,test",
-        "current": {
-          "selected": true,
-          "text": "dev",
-          "value": "dev"
-        },
-        "options": [
-          {
-            "selected": true,
-            "text": "dev",
-            "value": "dev"
-          },
-          {
-            "selected": false,
-            "text": "test",
-            "value": "test"
-          }
-        ],
-        "multi": true,
-        "includeAll": true,
-        "allValue": ".*"
-      }
-    ]
+    "list": []
   },
   "time": {
     "from": "now-6h",
@@ -294,7 +268,7 @@
   },
   "timepicker": {},
   "timezone": "browser",
-  "title": "LB Calc — MySQL",
+  "title": "LB Calc — MySQL — DEV",
   "uid": "lbcalc-mysql",
   "version": 1
 }
