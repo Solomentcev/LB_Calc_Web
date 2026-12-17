@@ -133,9 +133,9 @@ Kafka в проекте работает без SASL/TLS на внешнем lis
 
 cAdvisor версии 0.61.1 запускается контейнером на DEV и TEST. Он собирает CPU, RAM, сеть и дисковую активность Docker-контейнеров. Контейнеру требуется privileged-доступ и read-only mounts системных каталогов; Docker API доступен через существующий socket-proxy по внутренней сети, прямого mount Docker socket у cAdvisor нет. Для работы cAdvisor socket-proxy разрешает чтение информации о Docker-хосте (`INFO=1`) и контейнерах. Endpoint 8080 открыт только для Prometheus на DEV.
 
-Alloy использует встроенный `prometheus.exporter.unix`, основанный на Node Exporter, поэтому отдельный бинарный файл, systemd-служба, SSH-установка и порт 9100 не нужны. Для сбора метрик exporter читает файловые системы, `/proc` и `/sys`, смонтированные в контейнер Alloy только для чтения. `prometheus.scrape` собирает метрики локально, `prometheus.relabel` добавляет метки `environment` и `instance`, а `prometheus.remote_write` отправляет их в центральный Prometheus на DEV.
+Alloy использует встроенный `prometheus.exporter.unix`, поэтому отдельный бинарный файл, systemd-служба, SSH-установка и порт 9100 не нужны. Exporter читает файловые системы, `/proc` и `/sys`, смонтированные в контейнер только для чтения. `prometheus.scrape` собирает метрики локально, `prometheus.relabel` добавляет метки `environment` и `instance`, а `prometheus.remote_write` отправляет их в центральный Prometheus на DEV. Сборщики сетевой статистики отключены: Alloy остаётся в сетевом namespace контейнера, поэтому такие показатели не отражали бы сетевую активность хоста.
 
-На TEST Docker работает непосредственно на Linux-хосте, поэтому mounts относятся к файловым системам TEST-хоста. На DEV с Docker Desktop mounts `/`, `/proc` и `/sys` относятся к Linux VM Docker Desktop, а не к Ubuntu-хосту. Следовательно, системные метрики DEV в этой конфигурации характеризуют VM Docker Desktop. Это ограничение варианта без отдельного агента на Ubuntu.
+На TEST Docker работает непосредственно на Linux-хосте, поэтому mounts относятся к файловым системам TEST-хоста. На DEV с Docker Desktop mounts `/`, `/proc` и `/sys` относятся к Linux VM Docker Desktop, а не к Ubuntu-хосту. Следовательно, системные метрики DEV в этой конфигурации характеризуют VM Docker Desktop. Это ограничение варианта без отдельного агента на Ubuntu. В текущей конфигурации собираются CPU, память, дисковый ввод-вывод и файловые системы; сетевые метрики именно хоста не собираются.
 
 ### Grafana
 
@@ -160,7 +160,7 @@ Pipeline использует существующие Jenkins credentials:
 - `test-host-ssh` — существующий SSH-доступ к TEST для развёртывания агента;
 - `grafana-admin-password` — Secret text с паролем администратора Grafana.
 
-Адреса `DEV_HOST` и `TEST_HOST` pipeline получает из `DOCKER_HOST_ADDRESS` соответствующих env-файлов. Проверка SSH host key DEV и TEST выполняется по `/var/jenkins_home/.ssh/known_hosts`; отключать проверку host key нельзя. SSH-пользователи обоих хостов должны иметь возможность выполнить установщик через `sudo -n` без интерактивного ввода пароля. Jenkins не должен запускать установщик внутри своего контейнера.
+Адреса `DEV_HOST` и `TEST_HOST` pipeline получает из `DOCKER_HOST_ADDRESS` соответствующих env-файлов. Проверка SSH host key TEST выполняется по `/var/jenkins_home/.ssh/known_hosts`; отключать проверку host key нельзя. SSH-пользователь TEST должен иметь доступ к Docker для выполнения команд развёртывания. Для DEV SSH-доступ не используется: Jenkins управляет Docker Compose локально.
 
 Для создания Job в Jenkins:
 1. Создать Pipeline Job с именем `LB_Calc_Web-Monitoring`.
