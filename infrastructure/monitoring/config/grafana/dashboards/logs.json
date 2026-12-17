@@ -30,7 +30,7 @@
             "uid": "loki"
           },
           "editorMode": "code",
-          "expr": "{environment=~\"$environment\"}",
+          "expr": "{environment=\"dev\"}",
           "queryType": "range"
         }
       ],
@@ -58,37 +58,11 @@
   "schemaVersion": 39,
   "tags": [
     "lb-calc",
-    "monitoring"
+    "monitoring",
+    "dev"
   ],
   "templating": {
-    "list": [
-      {
-        "name": "environment",
-        "label": "Стенд",
-        "type": "custom",
-        "query": "dev,test",
-        "current": {
-          "selected": true,
-          "text": "dev",
-          "value": "dev"
-        },
-        "options": [
-          {
-            "selected": true,
-            "text": "dev",
-            "value": "dev"
-          },
-          {
-            "selected": false,
-            "text": "test",
-            "value": "test"
-          }
-        ],
-        "multi": true,
-        "includeAll": true,
-        "allValue": ".*"
-      }
-    ]
+    "list": []
   },
   "time": {
     "from": "now-6h",
@@ -96,7 +70,7 @@
   },
   "timepicker": {},
   "timezone": "browser",
-  "title": "LB Calc — Логи",
+  "title": "LB Calc — Логи — DEV",
   "uid": "lbcalc-logs",
   "version": 1
 }
