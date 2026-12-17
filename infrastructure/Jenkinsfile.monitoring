@@ -129,8 +129,9 @@ EOF
                         fi
                         echo "[MONITORING][DEV][DONE] Каталог логов MySQL существует."
 
-                    ''' + metricsUserProvisioningCommand('lb-calc-dev-mysql') + '''
                         STEP="создание MySQL metrics user"
+                        echo "[MONITORING][DEV][START] Создание MySQL metrics user."
+                    ''' + metricsUserProvisioningCommand('lb-calc-dev-mysql') + '''
                         echo "[MONITORING][DEV][DONE] MySQL metrics user создан или обновлён."
 
                         STEP="проверка Compose"
@@ -252,11 +253,15 @@ EOF
                                 remote: remote,
                                 command: "cd '${env.TEST_DEPLOY_DIR}' && " + '''
                                     set -eu
+                                    STEP="загрузка и проверка TEST env"
+                                    trap 'status=$?; if [ "$status" -ne 0 ]; then printf "[MONITORING][TEST][ERROR] Этап: %s; код завершения: %s\\n" "$STEP" "$status"; fi' EXIT
                                     set -a
                                     . ./environments-test.env
                                     set +a
                                     : "${MYSQL_PORT:?Не задан MYSQL_PORT}"
                                     : "${KAFKA_EXTERNAL_PORT:?Не задан KAFKA_EXTERNAL_PORT}"
+                                    : "${MYSQL_ROOT_PASSWORD:?Не задан MYSQL_ROOT_PASSWORD}"
+                                    : "${MYSQL_EXPORTER_PASSWORD:?Не задан MYSQL_EXPORTER_PASSWORD}"
                                     STEP="создание MySQL metrics user"
                                     echo "[MONITORING][TEST][2/6][START] Создание MySQL metrics user..."
                                 ''' + remoteProvisioning + '''
