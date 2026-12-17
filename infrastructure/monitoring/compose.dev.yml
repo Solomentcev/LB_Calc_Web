@@ -77,8 +77,6 @@ services:
       - docker_api
     depends_on:
       - socket-proxy
-    ports:
-      - "${DEV_HOST:?Set DEV_HOST}:8080:8080"
     devices:
       - /dev/kmsg
     volumes:
@@ -218,6 +216,7 @@ services:
 
 volumes:
   monitoring_config:
+    external: true
     name: dev_monitoring_config
   grafana_data:
     name: dev_grafana_data
