@@ -116,14 +116,6 @@ EOF
                         rm -f dev-monitoring-config.tar.gz
 
                     ''' + metricsUserProvisioningCommand('lb-calc-dev-mysql') + '''
-                        # Каталог должен существовать до подключения Docker volume subpath.
-                        # Это также покрывает уже работающий MySQL-контейнер, созданный до настройки логирования.
-                        docker exec lb-calc-dev-mysql sh -ec '
-                            mkdir -p /var/lib/mysql/logs
-                            chown mysql:mysql /var/lib/mysql/logs
-                            chmod 750 /var/lib/mysql/logs
-                        '
-
                         docker compose \
                             --env-file "$MONITORING_DIR/dev.env" \
                             --env-file "$DEV_ENV_FILE" \
@@ -202,10 +194,12 @@ EOF
                                 into: "${env.TEST_DEPLOY_DIR}/"
                             )
                             def remoteProvisioning = metricsUserProvisioningCommand('lb-calc-test-mysql')
+                            // Подготовка файлов — отдельная SSH-команда, чтобы ошибка не маскировала следующие шаги.
                             sshCommand(
                                 remote: remote,
                                 command: "cd '${env.TEST_DEPLOY_DIR}' && " + '''
                                     set -eu
+                                    echo "[MONITORING][TEST][1/5] Подготовка конфигурации..."
                                     tar -xzf monitoring-config.tar.gz
                                     rm -f monitoring-config.tar.gz
                                     install -m 600 test-env.upload environments-test.env
@@ -216,32 +210,63 @@ TEST_HOST=''' + env.TEST_HOST + '''
 DOCKER_SOCKET_PATH=/var/run/docker.sock
 EOF
                                     chmod 600 infrastructure/monitoring/test.env
+                                    echo "[MONITORING][TEST][1/5] Конфигурация подготовлена."
+                                '''
+                            )
+
+                            // Проверка окружения и создание учётной записи MySQL — отдельный шаг.
+                            sshCommand(
+                                remote: remote,
+                                command: "cd '${env.TEST_DEPLOY_DIR}' && " + '''
+                                    set -eu
                                     set -a
                                     . ./environments-test.env
                                     set +a
                                     : "${MYSQL_PORT:?Не задан MYSQL_PORT}"
                                     : "${KAFKA_EXTERNAL_PORT:?Не задан KAFKA_EXTERNAL_PORT}"
-
+                                    echo "[MONITORING][TEST][2/5] Создание MySQL metrics user..."
                                 ''' + remoteProvisioning + '''
-                                    # Каталог должен существовать до подключения Docker volume subpath.
-                                    docker exec lb-calc-test-mysql sh -ec '
-                                        mkdir -p /var/lib/mysql/logs
-                                        chown mysql:mysql /var/lib/mysql/logs
-                                        chmod 750 /var/lib/mysql/logs
-                                    '
+                                    echo "[MONITORING][TEST][2/5] MySQL metrics user создан."
+                                '''
+                            )
 
+                            // Проверка Compose отдельно от запуска контейнеров.
+                            sshCommand(
+                                remote: remote,
+                                command: "cd '${env.TEST_DEPLOY_DIR}' && " + '''
+                                    set -eu
+                                    echo "[MONITORING][TEST][3/5] Проверка Compose-конфигурации..."
                                     docker compose \
                                         --env-file infrastructure/monitoring/test.env \
                                         --env-file environments-test.env \
                                         -f infrastructure/monitoring/compose.test.yml config -q
+                                    echo "[MONITORING][TEST][3/5] Compose-конфигурация корректна."
+                                '''
+                            )
+
+                            sshCommand(
+                                remote: remote,
+                                command: "cd '${env.TEST_DEPLOY_DIR}' && " + '''
+                                    set -eu
+                                    echo "[MONITORING][TEST][4/5] Запуск TEST monitoring stack..."
                                     docker compose \
                                         --env-file infrastructure/monitoring/test.env \
                                         --env-file environments-test.env \
                                         -f infrastructure/monitoring/compose.test.yml up -d
+                                    echo "[MONITORING][TEST][4/5] Контейнеры запущены."
+                                '''
+                            )
+
+                            sshCommand(
+                                remote: remote,
+                                command: "cd '${env.TEST_DEPLOY_DIR}' && " + '''
+                                    set -eu
+                                    echo "[MONITORING][TEST][5/5] Проверка состояния контейнеров..."
                                     docker compose \
                                         --env-file infrastructure/monitoring/test.env \
                                         --env-file environments-test.env \
                                         -f infrastructure/monitoring/compose.test.yml ps
+                                    echo "[MONITORING][TEST][5/5] Проверка завершена."
                                 '''
                             )
                         } finally {
