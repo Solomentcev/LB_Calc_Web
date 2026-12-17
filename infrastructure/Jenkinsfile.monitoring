@@ -154,10 +154,30 @@ EOF
                             --env-file "$MONITORING_DIR/dev.env" \
                             --env-file "$DEV_ENV_FILE" \
                             -f "$MONITORING_DIR/compose.dev.yml" up -d
-                        echo "[MONITORING][DEV][DONE] Команда запуска центрального стека завершена."
+                        echo "[MONITORING][DEV][DONE] Команда запуска стека завершена."
+
+                        STEP="пересоздание центральных контейнеров"
+                        echo "[MONITORING][DEV][START] Пересоздание Grafana, Loki, Prometheus и Alloy с актуальным config volume."
+                        docker compose \
+                            --env-file "$MONITORING_DIR/dev.env" \
+                            --env-file "$DEV_ENV_FILE" \
+                            -f "$MONITORING_DIR/compose.dev.yml" up -d --force-recreate grafana loki prometheus alloy
+                        echo "[MONITORING][DEV][DONE] Центральные контейнеры пересозданы."
+
+                        STEP="проверка подключения config volume"
+                        echo "[MONITORING][DEV][START] Проверка config volume в центральных контейнерах."
+                        for container in lb-calc-dev-grafana lb-calc-dev-loki lb-calc-dev-prometheus lb-calc-dev-alloy; do
+                            config_volume="$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/etc/monitoring"}}{{.Name}}{{end}}{{end}}' "$container")"
+                            if [ "$config_volume" != "dev_monitoring_config" ]; then
+                                docker inspect --format '{{json .Mounts}}' "$container" >&2
+                                echo "[MONITORING][DEV][ERROR] Контейнер $container подключил config volume '$config_volume' вместо dev_monitoring_config." >&2
+                                exit 1
+                            fi
+                        done
+                        echo "[MONITORING][DEV][DONE] Все центральные контейнеры используют dev_monitoring_config."
 
                         STEP="проверка запуска центральных сервисов"
-                        echo "[MONITORING][DEV][START] Проверка состояния Grafana, Loki и Prometheus."
+                        echo "[MONITORING][DEV][START] Проверка состояния Grafana, Loki, Prometheus и Alloy."
                         sleep 10
                         for container in lb-calc-dev-grafana lb-calc-dev-loki lb-calc-dev-prometheus lb-calc-dev-alloy; do
                             status="$(docker inspect --format '{{.State.Status}}' "$container")"
