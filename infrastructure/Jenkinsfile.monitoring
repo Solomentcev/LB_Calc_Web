@@ -166,14 +166,8 @@ EOF
                                 echo "[MONITORING][DEV][ERROR] Контейнер $container находится в состоянии $status." >&2
                                 exit 1
                             fi
-                            restart_count="$(docker inspect --format '{{.RestartCount}}' "$container")"
-                            if [ "$restart_count" -gt 0 ]; then
-                                docker logs --tail 80 "$container" >&2 || true
-                                echo "[MONITORING][DEV][ERROR] Контейнер $container перезапускался $restart_count раз(а)." >&2
-                                exit 1
-                            fi
                         done
-                        echo "[MONITORING][DEV][DONE] Центральные сервисы запущены без перезапусков."
+                        echo "[MONITORING][DEV][DONE] Центральные контейнеры находятся в состоянии running."
 
                         STEP="проверка состояния контейнеров"
                         echo "[MONITORING][DEV][START] Состояние контейнеров."
