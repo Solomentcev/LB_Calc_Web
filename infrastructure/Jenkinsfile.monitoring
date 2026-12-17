@@ -79,7 +79,6 @@ pipeline {
 
         stage('02 | DEV | Центральный мониторинг') {
             steps {
-                echo '[MONITORING][DEV] Создаём MySQL metrics user и запускаем центральный стек.'
                 withCredentials([
                     file(credentialsId: 'dev-env-file', variable: 'DEV_ENV_FILE'),
                     string(credentialsId: 'grafana-admin-password', variable: 'GRAFANA_ADMIN_PASSWORD')
@@ -87,12 +86,17 @@ pipeline {
                     sh('''
                         set -eu
                         set +x
+                        STEP="инициализация окружения"
+                        trap 'status=$?; if [ "$status" -ne 0 ]; then printf "[MONITORING][DEV][ERROR] Этап: %s; код завершения: %s\\n" "$STEP" "$status"; fi' EXIT
+
+                        echo "[MONITORING][DEV][START] Подготовка окружения."
                         set -a
                         . "$DEV_ENV_FILE"
                         set +a
-
                         : "${MYSQL_PORT:?Не задан MYSQL_PORT в dev-env-file}"
                         : "${KAFKA_EXTERNAL_PORT:?Не задан KAFKA_EXTERNAL_PORT в dev-env-file}"
+                        : "${MYSQL_ROOT_PASSWORD:?Не задан MYSQL_ROOT_PASSWORD в dev-env-file}"
+                        : "${MYSQL_EXPORTER_PASSWORD:?Не задан MYSQL_EXPORTER_PASSWORD в dev-env-file}"
 
                         mkdir -p "$MONITORING_DIR"
                         cat > "$MONITORING_DIR/dev.env" <<EOF
@@ -102,9 +106,10 @@ DOCKER_SOCKET_PATH=/run/host-services/docker.proxy.sock
 GRAFANA_ADMIN_PASSWORD=$GRAFANA_ADMIN_PASSWORD
 EOF
                         chmod 600 "$MONITORING_DIR/dev.env"
+                        echo "[MONITORING][DEV][DONE] Окружение подготовлено."
 
-                        # Конфигурация передаётся в Docker named volume: Docker Desktop
-                        # не обязан видеть файловую систему контейнера Jenkins.
+                        STEP="копирование конфигурации в Docker volume"
+                        echo "[MONITORING][DEV][START] Копирование конфигурации в dev_monitoring_config."
                         tar -czf dev-monitoring-config.tar.gz -C "$MONITORING_DIR" config
                         docker volume create dev_monitoring_config >/dev/null
                         docker run --rm -i \
@@ -114,20 +119,43 @@ EOF
                                 tar -xzf - -C /config
                             ' < dev-monitoring-config.tar.gz
                         rm -f dev-monitoring-config.tar.gz
+                        echo "[MONITORING][DEV][DONE] Конфигурация скопирована."
+
+                        STEP="проверка каталога логов MySQL"
+                        echo "[MONITORING][DEV][START] Проверка готовности MySQL volume subpath."
+                        if ! docker exec lb-calc-dev-mysql test -d /var/lib/mysql/logs; then
+                            echo "[MONITORING][DEV][ERROR] В MySQL-контейнере отсутствует /var/lib/mysql/logs. Пересоздайте только сервис MySQL по Compose приложения; monitoring pipeline не изменяет datadir." >&2
+                            exit 1
+                        fi
+                        echo "[MONITORING][DEV][DONE] Каталог логов MySQL существует."
 
                     ''' + metricsUserProvisioningCommand('lb-calc-dev-mysql') + '''
+                        STEP="создание MySQL metrics user"
+                        echo "[MONITORING][DEV][DONE] MySQL metrics user создан или обновлён."
+
+                        STEP="проверка Compose"
+                        echo "[MONITORING][DEV][START] Проверка Compose-конфигурации."
                         docker compose \
                             --env-file "$MONITORING_DIR/dev.env" \
                             --env-file "$DEV_ENV_FILE" \
                             -f "$MONITORING_DIR/compose.dev.yml" config -q
+                        echo "[MONITORING][DEV][DONE] Compose-конфигурация корректна."
+
+                        STEP="запуск центрального стека"
+                        echo "[MONITORING][DEV][START] Запуск центрального стека."
                         docker compose \
                             --env-file "$MONITORING_DIR/dev.env" \
                             --env-file "$DEV_ENV_FILE" \
                             -f "$MONITORING_DIR/compose.dev.yml" up -d
+                        echo "[MONITORING][DEV][DONE] Команда запуска центрального стека завершена."
+
+                        STEP="проверка состояния контейнеров"
+                        echo "[MONITORING][DEV][START] Состояние контейнеров."
                         docker compose \
                             --env-file "$MONITORING_DIR/dev.env" \
                             --env-file "$DEV_ENV_FILE" \
                             -f "$MONITORING_DIR/compose.dev.yml" ps
+                        echo "[MONITORING][DEV][DONE] Проверка состояния завершена."
                     ''')
                 }
             }
@@ -179,27 +207,32 @@ EOF
                         '''
 
                         try {
+                            echo '[MONITORING][TEST][START] Подготовка удалённого каталога и передача файлов.'
                             sshCommand(
                                 remote: remote,
-                                command: "mkdir -p '${env.TEST_DEPLOY_DIR}'"
+                                command: "mkdir -p '${env.TEST_DEPLOY_DIR}' && echo '[MONITORING][TEST][DONE] Удалённый каталог подготовлен.'"
                             )
                             sshPut(
                                 remote: remote,
                                 from: 'monitoring-config.tar.gz',
                                 into: "${env.TEST_DEPLOY_DIR}/"
                             )
+                            echo '[MONITORING][TEST][DONE] Архив конфигурации передан.'
                             sshPut(
                                 remote: remote,
                                 from: 'test-env.upload',
                                 into: "${env.TEST_DEPLOY_DIR}/"
                             )
+                            echo '[MONITORING][TEST][DONE] TEST env-файл передан.'
                             def remoteProvisioning = metricsUserProvisioningCommand('lb-calc-test-mysql')
                             // Подготовка файлов — отдельная SSH-команда, чтобы ошибка не маскировала следующие шаги.
                             sshCommand(
                                 remote: remote,
                                 command: "cd '${env.TEST_DEPLOY_DIR}' && " + '''
                                     set -eu
-                                    echo "[MONITORING][TEST][1/5] Подготовка конфигурации..."
+                                    STEP="подготовка конфигурации"
+                                    trap 'status=$?; if [ "$status" -ne 0 ]; then printf "[MONITORING][TEST][ERROR] Этап: %s; код завершения: %s\\n" "$STEP" "$status"; fi' EXIT
+                                    echo "[MONITORING][TEST][1/6][START] Подготовка конфигурации..."
                                     tar -xzf monitoring-config.tar.gz
                                     rm -f monitoring-config.tar.gz
                                     install -m 600 test-env.upload environments-test.env
@@ -210,7 +243,7 @@ TEST_HOST=''' + env.TEST_HOST + '''
 DOCKER_SOCKET_PATH=/var/run/docker.sock
 EOF
                                     chmod 600 infrastructure/monitoring/test.env
-                                    echo "[MONITORING][TEST][1/5] Конфигурация подготовлена."
+                                    echo "[MONITORING][TEST][1/6][DONE] Конфигурация подготовлена."
                                 '''
                             )
 
@@ -224,9 +257,26 @@ EOF
                                     set +a
                                     : "${MYSQL_PORT:?Не задан MYSQL_PORT}"
                                     : "${KAFKA_EXTERNAL_PORT:?Не задан KAFKA_EXTERNAL_PORT}"
-                                    echo "[MONITORING][TEST][2/5] Создание MySQL metrics user..."
+                                    STEP="создание MySQL metrics user"
+                                    echo "[MONITORING][TEST][2/6][START] Создание MySQL metrics user..."
                                 ''' + remoteProvisioning + '''
-                                    echo "[MONITORING][TEST][2/5] MySQL metrics user создан."
+                                    echo "[MONITORING][TEST][2/6][DONE] MySQL metrics user создан."
+                                '''
+                            )
+
+                            // Каталог создаётся entrypoint приложения MySQL, мониторинг только проверяет готовность volume subpath.
+                            sshCommand(
+                                remote: remote,
+                                command: "cd '${env.TEST_DEPLOY_DIR}' && " + '''
+                                    set -eu
+                                    STEP="проверка каталога логов MySQL"
+                                    trap 'status=$?; if [ "$status" -ne 0 ]; then printf "[MONITORING][TEST][ERROR] Этап: %s; код завершения: %s\\n" "$STEP" "$status"; fi' EXIT
+                                    echo "[MONITORING][TEST][3/6][START] Проверка каталога /var/lib/mysql/logs."
+                                    if ! docker exec lb-calc-test-mysql test -d /var/lib/mysql/logs; then
+                                        echo "[MONITORING][TEST][ERROR] В MySQL-контейнере отсутствует /var/lib/mysql/logs. Пересоздайте только сервис MySQL по Compose приложения; monitoring pipeline не изменяет datadir." >&2
+                                        exit 1
+                                    fi
+                                    echo "[MONITORING][TEST][3/6][DONE] Каталог логов MySQL существует."
                                 '''
                             )
 
@@ -235,7 +285,9 @@ EOF
                                 remote: remote,
                                 command: "cd '${env.TEST_DEPLOY_DIR}' && " + '''
                                     set -eu
-                                    echo "[MONITORING][TEST][3/5] Проверка Compose-конфигурации..."
+                                    STEP="проверка Compose-конфигурации"
+                                    trap 'status=$?; if [ "$status" -ne 0 ]; then printf "[MONITORING][TEST][ERROR] Этап: %s; код завершения: %s\\n" "$STEP" "$status"; fi' EXIT
+                                    echo "[MONITORING][TEST][4/6][START] Проверка Compose-конфигурации..."
                                     docker compose \
                                         --env-file infrastructure/monitoring/test.env \
                                         --env-file environments-test.env \
@@ -248,7 +300,9 @@ EOF
                                 remote: remote,
                                 command: "cd '${env.TEST_DEPLOY_DIR}' && " + '''
                                     set -eu
-                                    echo "[MONITORING][TEST][4/5] Запуск TEST monitoring stack..."
+                                    STEP="запуск TEST monitoring stack"
+                                    trap 'status=$?; if [ "$status" -ne 0 ]; then printf "[MONITORING][TEST][ERROR] Этап: %s; код завершения: %s\\n" "$STEP" "$status"; fi' EXIT
+                                    echo "[MONITORING][TEST][5/6][START] Запуск TEST monitoring stack..."
                                     docker compose \
                                         --env-file infrastructure/monitoring/test.env \
                                         --env-file environments-test.env \
@@ -261,7 +315,9 @@ EOF
                                 remote: remote,
                                 command: "cd '${env.TEST_DEPLOY_DIR}' && " + '''
                                     set -eu
-                                    echo "[MONITORING][TEST][5/5] Проверка состояния контейнеров..."
+                                    STEP="проверка состояния контейнеров"
+                                    trap 'status=$?; if [ "$status" -ne 0 ]; then printf "[MONITORING][TEST][ERROR] Этап: %s; код завершения: %s\\n" "$STEP" "$status"; fi' EXIT
+                                    echo "[MONITORING][TEST][6/6][START] Проверка состояния контейнеров..."
                                     docker compose \
                                         --env-file infrastructure/monitoring/test.env \
                                         --env-file environments-test.env \
