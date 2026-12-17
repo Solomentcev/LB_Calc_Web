@@ -30,7 +30,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "up{environment=~\"$environment\"}",
+          "expr": "up{environment=\"dev\"}",
           "instant": false,
           "range": true
         }
@@ -81,7 +81,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "100 * (1 - avg by (environment, instance) (rate(node_cpu_seconds_total{mode=\"idle\",environment=~\"$environment\"}[5m])))",
+          "expr": "100 * (1 - avg by (environment, instance) (rate(node_cpu_seconds_total{mode=\"idle\",environment=\"dev\"}[5m])))",
           "instant": false,
           "range": true
         }
@@ -129,7 +129,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "100 * (1 - node_memory_MemAvailable_bytes{environment=~\"$environment\"} / node_memory_MemTotal_bytes{environment=~\"$environment\"})",
+          "expr": "100 * (1 - node_memory_MemAvailable_bytes{environment=\"dev\"} / node_memory_MemTotal_bytes{environment=\"dev\"})",
           "instant": false,
           "range": true
         }
@@ -177,7 +177,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "sum by (name) (rate(container_cpu_usage_seconds_total{name=~\".*lb-calc-.*\",environment=~\"$environment\"}[5m])) * 100",
+          "expr": "sum by (name) (rate(container_cpu_usage_seconds_total{name=~\".*lb-calc-.*\",environment=\"dev\"}[5m])) * 100",
           "instant": false,
           "range": true
         }
@@ -225,7 +225,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "container_memory_working_set_bytes{name=~\".*lb-calc-.*\",environment=~\"$environment\"}",
+          "expr": "container_memory_working_set_bytes{name=~\".*lb-calc-.*\",environment=\"dev\"}",
           "instant": false,
           "range": true
         }
@@ -273,7 +273,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "100 * node_filesystem_avail_bytes{fstype!~\"tmpfs|overlay\",mountpoint=\"/\",environment=~\"$environment\"} / node_filesystem_size_bytes{fstype!~\"tmpfs|overlay\",mountpoint=\"/\",environment=~\"$environment\"}",
+          "expr": "100 * node_filesystem_avail_bytes{fstype!~\"tmpfs|overlay\",mountpoint=\"/\",environment=\"dev\"} / node_filesystem_size_bytes{fstype!~\"tmpfs|overlay\",mountpoint=\"/\",environment=\"dev\"}",
           "instant": false,
           "range": true
         }
@@ -304,37 +304,11 @@
   "schemaVersion": 39,
   "tags": [
     "lb-calc",
-    "monitoring"
+    "monitoring",
+    "dev"
   ],
   "templating": {
-    "list": [
-      {
-        "name": "environment",
-        "label": "Стенд",
-        "type": "custom",
-        "query": "dev,test",
-        "current": {
-          "selected": true,
-          "text": "dev",
-          "value": "dev"
-        },
-        "options": [
-          {
-            "selected": true,
-            "text": "dev",
-            "value": "dev"
-          },
-          {
-            "selected": false,
-            "text": "test",
-            "value": "test"
-          }
-        ],
-        "multi": true,
-        "includeAll": true,
-        "allValue": ".*"
-      }
-    ]
+    "list": []
   },
   "time": {
     "from": "now-6h",
@@ -342,7 +316,7 @@
   },
   "timepicker": {},
   "timezone": "browser",
-  "title": "LB Calc — Инфраструктура",
+  "title": "LB Calc — Инфраструктура — DEV",
   "uid": "lbcalc-infra",
   "version": 1
 }
