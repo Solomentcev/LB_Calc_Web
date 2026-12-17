@@ -147,7 +147,7 @@ Prometheus и Loki уже provisioned как datasource. Дополнитель�
 - «LB Calc — Kafka» — брокеры, partitions, offsets и consumer lag;
 - «LB Calc — Логи» — централизованные логи из Loki.
 
-Dashboards provisioned из Git и доступны после запуска Grafana без ручного импорта. Alert rules, Contact Points и уведомления намеренно не настраиваются.
+Dashboards provisioned из Git и доступны после запуска Grafana без ручного импорта. Для DEV и TEST созданы отдельные наборы из пяти дашбордов: «Инфраструктура», «Java и Spring Boot», «MySQL», «Kafka» и «Логи». Дашборды DEV используют только метку `environment="dev"`, дашборды TEST — только `environment="test"`; переключателя стенда внутри дашбордов нет. Alert rules, Contact Points и уведомления намеренно не настраиваются.
 
 ## Развёртывание
 
