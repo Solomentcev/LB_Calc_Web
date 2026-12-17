@@ -35,7 +35,7 @@ Alloy запускается от непривилегированного по�
 
 Socket-proxy остаётся root внутри контейнера, поскольку Docker socket на DEV/TEST принадлежит root и имеет режим `0660`. Его root-доступ ограничен ролью прокси: Alloy не монтирует socket напрямую, proxy не публикует порт на хост, POST-запросы запрещены. Это осознанное исключение, а не запуск прикладных сервисов от root.
 
-Инициализация named volumes для Grafana, Loki, Prometheus и Alloy использует владельцев, заданных официальными образами. Не выполнять рекурсивный `chown` этих volumes вручную.
+Конфигурация Grafana, Loki, Prometheus и Alloy перед запуском копируется Jenkins Pipeline в отдельный named volume `dev_monitoring_config`; сервисы подключают его только для чтения. Это исключает bind mounts из workspace Jenkins, который не обязан быть доступен Docker daemon Docker Desktop. Данные Grafana, Loki, Prometheus и Alloy хранятся отдельно. Инициализация named volumes для Grafana, Loki, Prometheus и Alloy использует владельцев, заданных официальными образами. Не выполнять рекурсивный `chown` этих volumes вручную.
 
 ## Сбор логов
 
@@ -63,6 +63,7 @@ Alloy DEV отправляет журналы в локальный Loki по в
 | Компонент | DEV volume | TEST volume | Retention |
 |---|---|---|---:|
 | Grafana | `dev_grafana_data` | — | По заполнению |
+| Конфигурация мониторинга | `dev_monitoring_config` | — | Обновляется Jenkins Pipeline |
 | Loki | `dev_loki_data` | — | 30 дней |
 | Prometheus | `dev_prometheus_data` | — | 15 дней |
 | Alloy positions | `dev_alloy_data` | `test_alloy_data` | Пока используется агентом |
@@ -151,7 +152,7 @@ Dashboards provisioned из Git и доступны после запуска Gr
 ## Развёртывание
 
 Мониторинг развёртывается независимо от сборки и публикации приложения отдельной Jenkins Pipeline Job `LB_Calc_Web-Monitoring`. Pipeline запускается вручную и последовательно обновляет оба окружения:
-- DEV: создаёт/обновляет MySQL metrics user и запускает центральные Grafana, Loki, Prometheus, Alloy и exporters через локальный Docker Compose;
+- DEV: копирует конфигурацию из workspace Jenkins в `dev_monitoring_config`, создаёт/обновляет MySQL metrics user и запускает центральные Grafana, Loki, Prometheus, Alloy и exporters через локальный Docker Compose;
 - TEST: передаёт Compose и конфигурацию Alloy по SSH, создаёт/обновляет MySQL metrics user и запускает Alloy, exporters и socket-proxy.
 
 Pipeline использует существующие Jenkins credentials:
