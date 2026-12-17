@@ -71,6 +71,7 @@ services:
     read_only: true
     environment:
       CONTAINERS: "1"
+      NETWORKS: "1"
       ALLOW_LOGS: "1"
       POST: "0"
       EVENTS: "0"
