@@ -30,7 +30,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "kafka_brokers{environment=~\"$environment\"}",
+          "expr": "kafka_brokers{environment=\"dev\"}",
           "instant": false,
           "range": true
         }
@@ -81,7 +81,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "sum by (consumergroup, topic) (kafka_consumergroup_lag{environment=~\"$environment\"})",
+          "expr": "sum by (consumergroup, topic) (kafka_consumergroup_lag{environment=\"dev\"})",
           "instant": false,
           "range": true
         }
@@ -129,7 +129,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "count by (topic) (kafka_topic_partition_leader{environment=~\"$environment\"})",
+          "expr": "count by (topic) (kafka_topic_partition_leader{environment=\"dev\"})",
           "instant": false,
           "range": true
         }
@@ -177,7 +177,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "sum by (topic) (kafka_topic_partition_current_offset{environment=~\"$environment\"})",
+          "expr": "sum by (topic) (kafka_topic_partition_current_offset{environment=\"dev\"})",
           "instant": false,
           "range": true
         }
@@ -208,37 +208,11 @@
   "schemaVersion": 39,
   "tags": [
     "lb-calc",
-    "monitoring"
+    "monitoring",
+    "dev"
   ],
   "templating": {
-    "list": [
-      {
-        "name": "environment",
-        "label": "Стенд",
-        "type": "custom",
-        "query": "dev,test",
-        "current": {
-          "selected": true,
-          "text": "dev",
-          "value": "dev"
-        },
-        "options": [
-          {
-            "selected": true,
-            "text": "dev",
-            "value": "dev"
-          },
-          {
-            "selected": false,
-            "text": "test",
-            "value": "test"
-          }
-        ],
-        "multi": true,
-        "includeAll": true,
-        "allValue": ".*"
-      }
-    ]
+    "list": []
   },
   "time": {
     "from": "now-6h",
@@ -246,7 +220,7 @@
   },
   "timepicker": {},
   "timezone": "browser",
-  "title": "LB Calc — Kafka",
+  "title": "LB Calc — Kafka — DEV",
   "uid": "lbcalc-kafka",
   "version": 1
 }
