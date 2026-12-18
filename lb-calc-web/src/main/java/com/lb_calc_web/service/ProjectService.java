@@ -369,18 +369,18 @@ public class ProjectService {
 
   /** Добавляет одну единицу новой конфигурации ALS в проект. */
   @Transactional
-  public Project addNewALSAndSaveProject(Long projectId, Long employeeId) {
+  public Long addNewALSAndSaveProject(Long projectId, Long employeeId) {
     logger.debug("Добавление АКХ в проект: projectId={}", projectId);
 
     Project domain = findById(projectId);
     ALS initialALS = alsService.prepareConfiguration(null, alsService.createALS());
     domain.addALS(alsService.savePreparedALS(initialALS));
-    return saveDomainProject(domain, employeeId);
+    return saveDomainProject(domain, employeeId).getId();
   }
 
   /** Удаляет одну единицу выбранной конфигурации ALS из проекта. */
   @Transactional
-  public Project deleteALSAndSaveProject(Long projectId, Long alsId, Long employeeId) {
+  public Long deleteALSAndSaveProject(Long projectId, Long alsId, Long employeeId) {
     logger.debug("Удаление АКХ из проекта: projectId={}, alsId={}", projectId, alsId);
 
     Project domain = findById(projectId);
@@ -437,7 +437,7 @@ public class ProjectService {
    * транзакцией.
    */
   @Transactional
-  public ALS replaceALSAndSaveProject(
+  public Long replaceALSAndSaveProject(
       Long projectId, Long alsId, ALS replacement, Long employeeId) {
     logger.debug("Замена АКХ в проекте: projectId={}, alsId={}", projectId, alsId);
 
@@ -455,12 +455,12 @@ public class ProjectService {
     replacement = replaceProjectConfiguration(domain, oldConfiguration, replacement);
 
     Project savedProject = saveDomainProject(domain, employeeId);
-    return findALSByConfiguration(savedProject, replacement);
+    return findALSByConfiguration(savedProject, replacement).getId();
   }
 
   /** Сохраняет модуль управления конкретного ALS конкретного проекта. */
   @Transactional
-  public ALS saveControlModuleAtProject(
+  public Long saveControlModuleAtProject(
       Long projectId,
       Long alsId,
       Long controlModuleId,
@@ -485,12 +485,12 @@ public class ProjectService {
     updated = replaceProjectConfiguration(domain, original, updated);
 
     Project savedProject = saveDomainProject(domain, employeeId);
-    return findALSByConfiguration(savedProject, updated);
+    return findALSByConfiguration(savedProject, updated).getId();
   }
 
   /** Заменяет текущий control-модуль проекта на новый LBC. */
   @Transactional
-  public ALS replaceWithNewLBCAtProject(Long projectId, Long alsId, Long employeeId) {
+  public Long replaceWithNewLBCAtProject(Long projectId, Long alsId, Long employeeId) {
     logger.debug(
         "Замена модуля управления на LBC в проекте: projectId={}, alsId={}", projectId, alsId);
 
@@ -505,7 +505,7 @@ public class ProjectService {
 
   /** Преобразует LBC в LC и LB только в выбранном экземпляре ALS проекта. */
   @Transactional
-  public ALS replaceWithNewLCAtProject(Long projectId, Long alsId, Long employeeId) {
+  public Long replaceWithNewLCAtProject(Long projectId, Long alsId, Long employeeId) {
     logger.debug("Преобразование LBC в LC в проекте: projectId={}, alsId={}", projectId, alsId);
 
     Project domain = findById(projectId);
@@ -519,7 +519,7 @@ public class ProjectService {
 
   /** Добавляет LB в конкретный ALS конкретного проекта. */
   @Transactional
-  public ALS addLBAtProject(Long projectId, Long alsId, Long employeeId) {
+  public Long addLBAtProject(Long projectId, Long alsId, Long employeeId) {
     logger.debug("Добавление LB в проект: projectId={}, alsId={}", projectId, alsId);
 
     Project domain = findById(projectId);
@@ -538,7 +538,7 @@ public class ProjectService {
    * конфигурации, в том числе при дедупликации ALS.
    */
   @Transactional
-  public ALS saveLBAtProject(
+  public Long saveLBAtProject(
       Long projectId, Long alsId, Long lbInstanceId, LB replacement, Long employeeId) {
     logger.debug(
         "Сохранение LB в проекте: projectId={}, alsId={}, instanceId={}",
@@ -573,12 +573,12 @@ public class ProjectService {
     replacement.setId(savedLB.getId());
     replacement.setInstanceId(savedLB.getInstanceId());
 
-    return savedALS;
+    return savedALS.getId();
   }
 
   /** Удаляет LB из конкретного ALS конкретного проекта. */
   @Transactional
-  public ALS deleteLBAtProject(Long projectId, Long alsId, Long lbInstanceId, Long employeeId) {
+  public Long deleteLBAtProject(Long projectId, Long alsId, Long lbInstanceId, Long employeeId) {
     logger.debug(
         "Удаление LB из проекта: projectId={}, alsId={}, instanceId={}",
         projectId,
