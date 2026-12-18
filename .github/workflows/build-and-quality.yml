@@ -181,10 +181,7 @@ jobs:
           docker run --rm \
             -v "$PWD/infrastructure:/workspace:ro" \
             groovy:4.0-jdk17 \
-            groovyc -d /tmp \
-              /workspace/Jenkinsfile.dev \
-              /workspace/Jenkinsfile.test \
-              /workspace/Jenkinsfile.monitoring
+            sh -ec 'mkdir -p /tmp/classes && cp /workspace/Jenkinsfile.dev /tmp/Jenkinsfile.dev.groovy && cp /workspace/Jenkinsfile.test /tmp/Jenkinsfile.test.groovy && cp /workspace/Jenkinsfile.monitoring /tmp/Jenkinsfile.monitoring.groovy && groovyc -d /tmp/classes /tmp/Jenkinsfile.dev.groovy /tmp/Jenkinsfile.test.groovy /tmp/Jenkinsfile.monitoring.groovy'
 
       - name: "11. Checkstyle — исходный и тестовый код lb-calc-web"
         run: |
