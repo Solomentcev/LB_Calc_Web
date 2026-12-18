@@ -232,7 +232,8 @@ jobs:
           for index, (dashboard, panel, expr) in enumerate(expressions, 1):
               lines.extend([
                   f"      - record: ci_dashboard_query_{index}",
-                  f"        expr: {json.dumps(expr, ensure_ascii=False)}",
+                  "        expr: >-",
+                  f"          {expr}",
               ])
           output = Path(".quality-reports/dashboard-promql-rules.yml")
           output.parent.mkdir(parents=True, exist_ok=True)
