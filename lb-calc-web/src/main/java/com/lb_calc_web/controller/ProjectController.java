@@ -258,9 +258,9 @@ public class ProjectController extends BaseCatalogController {
   /** Форма редактирования ALS. */
   @GetMapping("/{projectId}/alss/{alsId}")
   public String editALS(@PathVariable Long projectId, @PathVariable Long alsId, Model model) {
-    Project domain = projectService.findById(projectId);
-    ALS domainALS = domain.findALSById(alsId);
-    ProjectDTO project = ProjectDtoMapper.toDto(domain, null);
+    Project projectDomain = projectService.findProjectContext(projectId);
+    ALS domainALS = projectService.findALSInProject(projectId, alsId);
+    ProjectDTO project = ProjectDtoMapper.toDto(projectDomain, null);
     ALSDTO als = ALSDtoMapper.toDto(domainALS, sizeBounds);
 
     model.addAttribute("project", project);
@@ -280,22 +280,22 @@ public class ProjectController extends BaseCatalogController {
       @ModelAttribute("als") ALSDTO als,
       Model model) {
     als.setId(alsId);
-    Project preview;
+    ALS preview;
     ALS replacement = null;
     try {
       ALS restored = ALSDtoMapper.toDomain(als, sizeBounds);
       replacement = restored;
       preview = projectService.previewALSReplacement(projectId, alsId, replacement);
-      replacement = preview.findALSById(alsId);
+      replacement = preview;
     } catch (ValidationSizeException exception) {
       model.addAttribute(
           "ALSErrors", ValidationErrorFormatter.format(exception.getValidationResult()));
-      preview = projectService.findById(projectId);
+      preview = projectService.findALSInProject(projectId, alsId);
     } catch (IllegalArgumentException exception) {
       model.addAttribute("ALSErrors", List.of(exception.getMessage()));
-      preview = projectService.findById(projectId);
+      preview = projectService.findALSInProject(projectId, alsId);
     }
-    model.addAttribute("project", ProjectDtoMapper.toDto(preview, null));
+    model.addAttribute("project", ProjectDtoMapper.toDto(projectService.findProjectContext(projectId), null));
     if (replacement != null) {
       als = ALSDtoMapper.toDto(replacement, sizeBounds);
     }
@@ -333,7 +333,7 @@ public class ProjectController extends BaseCatalogController {
       model.addAttribute("als", als);
 
       model.addAttribute(
-          "project", ProjectDtoMapper.toDto(projectService.findById(projectId), null));
+          "project", ProjectDtoMapper.toDto(projectService.findProjectContext(projectId), null));
       model.addAttribute("projectId", projectId);
       model.addAttribute("alsId", alsId);
 
@@ -345,7 +345,7 @@ public class ProjectController extends BaseCatalogController {
       }
       model.addAttribute("als", als);
       model.addAttribute(
-          "project", ProjectDtoMapper.toDto(projectService.findById(projectId), null));
+          "project", ProjectDtoMapper.toDto(projectService.findProjectContext(projectId), null));
       model.addAttribute("projectId", projectId);
       model.addAttribute("alsId", alsId);
       return "alss/als";
@@ -359,11 +359,11 @@ public class ProjectController extends BaseCatalogController {
       @PathVariable Long alsId,
       @PathVariable Long lcId,
       Model model) {
-    Project domain = projectService.findById(projectId);
-    ALS domainALS = domain.findALSById(alsId);
-    ProjectDTO project = ProjectDtoMapper.toDto(domain, null);
+    Project projectDomain = projectService.findProjectContext(projectId);
+    ALS domainALS = projectService.findALSInProject(projectId, alsId);
+    ProjectDTO project = ProjectDtoMapper.toDto(projectDomain, null);
     ALSDTO als = ALSDtoMapper.toDto(domainALS, null);
-    LC lcDomain = domainALS.findModule(lcId, LC.class);
+    LC lcDomain = projectService.findLCInProject(projectId, alsId, lcId);
 
     model.addAttribute("project", project);
     model.addAttribute("als", als);
@@ -386,7 +386,7 @@ public class ProjectController extends BaseCatalogController {
       @ModelAttribute("lc") LCDTO lc,
       Model model) {
     lc.setId(lcId);
-    Project preview;
+    ALS preview;
     LCDTO lcForm = lc;
     boolean replacementPreviewed = false;
     try {
@@ -396,16 +396,16 @@ public class ProjectController extends BaseCatalogController {
     } catch (ValidationSizeException exception) {
       model.addAttribute(
           "errors", ValidationErrorFormatter.format(exception.getValidationResult()));
-      preview = projectService.findById(projectId);
+      preview = projectService.findALSInProject(projectId, alsId);
     } catch (IllegalArgumentException | IllegalStateException | NoSuchElementException exception) {
       model.addAttribute("errors", List.of(exception.getMessage()));
-      preview = projectService.findById(projectId);
+      preview = projectService.findALSInProject(projectId, alsId);
     }
-    ALS updatedALS = preview.findALSById(alsId);
+    ALS updatedALS = preview;
     if (replacementPreviewed && updatedALS.getLC() != null) {
       lcForm = LCDtoMapper.toDto(updatedALS.getLC(), sizeBounds);
     }
-    model.addAttribute("project", ProjectDtoMapper.toDto(preview, null));
+    model.addAttribute("project", ProjectDtoMapper.toDto(projectService.findProjectContext(projectId), null));
     model.addAttribute("als", ALSDtoMapper.toDto(updatedALS, null));
     model.addAttribute("lc", lcForm);
     addEquipmentList(model, equipmentService);
@@ -438,9 +438,8 @@ public class ProjectController extends BaseCatalogController {
 
       model.addAttribute("errors", ValidationErrorFormatter.format(e.getValidationResult()));
 
-      Project domain = projectService.findById(projectId);
-      model.addAttribute("project", ProjectDtoMapper.toDto(domain, null));
-      model.addAttribute("als", ALSDtoMapper.toDto(domain.findALSById(alsId), null));
+      model.addAttribute("project", ProjectDtoMapper.toDto(projectService.findProjectContext(projectId), null));
+      model.addAttribute("als", ALSDtoMapper.toDto(projectService.findALSInProject(projectId, alsId), null));
 
       LCDTO lcForm = replacement == null ? lc : LCDtoMapper.toDto(replacement, sizeBounds);
       model.addAttribute("lc", lcForm);
@@ -463,11 +462,11 @@ public class ProjectController extends BaseCatalogController {
       @PathVariable Long alsId,
       @PathVariable Long lbcId,
       Model model) {
-    Project domain = projectService.findById(projectId);
-    ALS domainALS = domain.findALSById(alsId);
-    ProjectDTO project = ProjectDtoMapper.toDto(domain, null);
+    Project projectDomain = projectService.findProjectContext(projectId);
+    ALS domainALS = projectService.findALSInProject(projectId, alsId);
+    ProjectDTO project = ProjectDtoMapper.toDto(projectDomain, null);
     ALSDTO als = ALSDtoMapper.toDto(domainALS, null);
-    LBC lbcDomain = domainALS.findModule(lbcId, LBC.class);
+    LBC lbcDomain = projectService.findLBCInProject(projectId, alsId, lbcId);
 
     model.addAttribute("project", project);
     model.addAttribute("als", als);
@@ -490,7 +489,7 @@ public class ProjectController extends BaseCatalogController {
       @ModelAttribute("lbc") LBCDTO lbc,
       Model model) {
     lbc.setId(lbcId);
-    Project preview;
+    ALS preview;
     LBCDTO lbcForm = lbc;
     boolean replacementPreviewed = false;
     try {
@@ -500,16 +499,16 @@ public class ProjectController extends BaseCatalogController {
     } catch (ValidationSizeException exception) {
       model.addAttribute(
           "errors", ValidationErrorFormatter.format(exception.getValidationResult()));
-      preview = projectService.findById(projectId);
+      preview = projectService.findALSInProject(projectId, alsId);
     } catch (IllegalArgumentException | IllegalStateException | NoSuchElementException exception) {
       model.addAttribute("errors", List.of(exception.getMessage()));
-      preview = projectService.findById(projectId);
+      preview = projectService.findALSInProject(projectId, alsId);
     }
-    ALS updatedALS = preview.findALSById(alsId);
+    ALS updatedALS = preview;
     if (replacementPreviewed && updatedALS.getLBC() != null) {
       lbcForm = LBCDtoMapper.toDto(updatedALS.getLBC(), sizeBounds);
     }
-    model.addAttribute("project", ProjectDtoMapper.toDto(preview, null));
+    model.addAttribute("project", ProjectDtoMapper.toDto(projectService.findProjectContext(projectId), null));
     model.addAttribute("als", ALSDtoMapper.toDto(updatedALS, null));
     model.addAttribute("lbc", lbcForm);
     addEquipmentList(model, equipmentService);
@@ -540,9 +539,8 @@ public class ProjectController extends BaseCatalogController {
 
     } catch (ValidationSizeException e) {
       model.addAttribute("errors", ValidationErrorFormatter.format(e.getValidationResult()));
-      Project domain = projectService.findById(projectId);
-      model.addAttribute("project", ProjectDtoMapper.toDto(domain, null));
-      model.addAttribute("als", ALSDtoMapper.toDto(domain.findALSById(alsId), null));
+      model.addAttribute("project", ProjectDtoMapper.toDto(projectService.findProjectContext(projectId), null));
+      model.addAttribute("als", ALSDtoMapper.toDto(projectService.findALSInProject(projectId, alsId), null));
 
       LBCDTO lbcForm = replacement == null ? lbc : LBCDtoMapper.toDto(replacement, sizeBounds);
       model.addAttribute("lbc", lbcForm);
@@ -563,11 +561,11 @@ public class ProjectController extends BaseCatalogController {
       @PathVariable Long alsId,
       @PathVariable Long lbId,
       Model model) {
-    Project domain = projectService.findById(projectId);
-    ALS domainALS = domain.findALSById(alsId);
-    ProjectDTO project = ProjectDtoMapper.toDto(domain, null);
+    Project projectDomain = projectService.findProjectContext(projectId);
+    ALS domainALS = projectService.findALSInProject(projectId, alsId);
+    ProjectDTO project = ProjectDtoMapper.toDto(projectDomain, null);
     ALSDTO als = ALSDtoMapper.toDto(domainALS, null);
-    LB lbDomain = domainALS.findModule(lbId, LB.class);
+    LB lbDomain = projectService.findLBInProject(projectId, alsId, lbId);
     LBDTO lb = LBDtoMapper.toDto(lbDomain, sizeBounds);
 
     model.addAttribute("project", project);
@@ -589,24 +587,24 @@ public class ProjectController extends BaseCatalogController {
       @ModelAttribute("lb") LBDTO lb,
       Model model) {
     lb.setInstanceId(lbId);
-    Project preview;
+    ALS preview;
     LB replacement = null;
     try {
       replacement = LBDtoMapper.toDomain(lb, sizeBounds);
       preview = projectService.previewModuleReplacement(projectId, alsId, lbId, replacement);
     } catch (IllegalArgumentException | NoSuchElementException exception) {
       model.addAttribute("errors", List.of("Проверьте введённые параметры модуля."));
-      preview = projectService.findById(projectId);
+      preview = projectService.findALSInProject(projectId, alsId);
     } catch (ValidationSizeException exception) {
       model.addAttribute(
           "errors", ValidationErrorFormatter.format(exception.getValidationResult()));
-      preview = projectService.findById(projectId);
+      preview = projectService.findALSInProject(projectId, alsId);
     }
-    ALS updatedALS = preview.findALSById(alsId);
+    ALS updatedALS = preview;
     if (replacement != null) {
       lb = LBDtoMapper.toDto(replacement, sizeBounds);
     }
-    model.addAttribute("project", ProjectDtoMapper.toDto(preview, null));
+    model.addAttribute("project", ProjectDtoMapper.toDto(projectService.findProjectContext(projectId), null));
     model.addAttribute("als", ALSDtoMapper.toDto(updatedALS, null));
     model.addAttribute("lb", lb);
     model.addAttribute("projectId", projectId);
@@ -640,9 +638,8 @@ public class ProjectController extends BaseCatalogController {
         lb = LBDtoMapper.toDto(replacement, sizeBounds);
       }
 
-      Project domain = projectService.findById(projectId);
-      model.addAttribute("project", ProjectDtoMapper.toDto(domain, null));
-      model.addAttribute("als", ALSDtoMapper.toDto(domain.findALSById(alsId), null));
+      model.addAttribute("project", ProjectDtoMapper.toDto(projectService.findProjectContext(projectId), null));
+      model.addAttribute("als", ALSDtoMapper.toDto(projectService.findALSInProject(projectId, alsId), null));
 
       model.addAttribute("lb", lb);
 
