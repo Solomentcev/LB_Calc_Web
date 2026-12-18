@@ -27,6 +27,7 @@ pipeline {
 
     options {
         disableConcurrentBuilds()
+        timeout(time: 60, unit: 'MINUTES')
         skipDefaultCheckout(true)
         timestamps()
         buildDiscarder(logRotator(numToKeepStr: '20'))
@@ -115,14 +116,17 @@ EOF
                         docker run --rm -i \
                             -v dev_monitoring_config:/config \
                             alpine:3.21 sh -ec '
-                                find /config -mindepth 1 -maxdepth 1 -exec rm -rf {} +
-                                tar -xzf - -C /config
-                                test -s /config/loki.yml
-                                test -s /config/prometheus.yml
-                                test -s /config/alloy.alloy
-                                test -s /config/grafana/provisioning/datasources/datasources.yml
-                                test -s /config/grafana/provisioning/dashboards/dashboards.yml
-                                test -d /config/grafana/dashboards
+                                mkdir -p /config/.staging
+                                find /config/.staging -mindepth 1 -maxdepth 1 -exec rm -rf {} +
+                                tar -xzf - -C /config/.staging
+                                test -s /config/.staging/loki.yml
+                                test -s /config/.staging/prometheus.yml
+                                test -s /config/.staging/alloy.alloy
+                                test -s /config/.staging/grafana/provisioning/datasources/datasources.yml
+                                test -s /config/.staging/grafana/provisioning/dashboards/dashboards.yml
+                                test -d /config/.staging/grafana/dashboards
+                                cp -a /config/.staging/. /config/
+                                rm -rf /config/.staging
                             ' < dev-monitoring-config.tar.gz
                         rm -f dev-monitoring-config.tar.gz
                         echo "[MONITORING][DEV][DONE] Конфигурация скопирована и проверена в dev_monitoring_config."
@@ -176,18 +180,54 @@ EOF
                         done
                         echo "[MONITORING][DEV][DONE] Все центральные контейнеры используют dev_monitoring_config."
 
-                        STEP="проверка запуска центральных сервисов"
-                        echo "[MONITORING][DEV][START] Проверка состояния Grafana, Loki, Prometheus и Alloy."
-                        sleep 10
-                        for container in lb-calc-dev-grafana lb-calc-dev-loki lb-calc-dev-prometheus lb-calc-dev-cadvisor lb-calc-dev-mysqld-exporter lb-calc-dev-kafka-exporter lb-calc-dev-socket-proxy lb-calc-dev-alloy; do
-                            status="$(docker inspect --format '{{.State.Status}}' "$container")"
-                            if [ "$status" != "running" ]; then
-                                docker logs --tail 80 "$container" >&2 || true
-                                echo "[MONITORING][DEV][ERROR] Контейнер $container находится в состоянии $status." >&2
+                        STEP="проверка готовности сервисов, scrape targets и доставки данных"
+                        echo "[MONITORING][DEV][START] Проверка HTTP readiness, всех scrape targets, TEST metrics и Loki logs."
+                        for attempt in $(seq 1 30); do
+                            for container in lb-calc-dev-grafana lb-calc-dev-loki lb-calc-dev-prometheus lb-calc-dev-cadvisor lb-calc-dev-mysqld-exporter lb-calc-dev-kafka-exporter lb-calc-dev-socket-proxy lb-calc-dev-alloy; do
+                                status="$(docker inspect --format '{{.State.Status}}' "$container" 2>/dev/null || true)"
+                                if [ "$status" != "running" ]; then
+                                    docker logs --tail 80 "$container" >&2 || true
+                                    echo "[MONITORING][DEV][ERROR] Контейнер $container находится в состоянии $status." >&2
+                                    exit 1
+                                fi
+                            done
+
+                            GRAFANA_READY=false
+                            LOKI_READY=false
+                            PROMETHEUS_READY=false
+                            TARGETS_READY=false
+                            TEST_METRICS_READY=false
+                            LOKI_LOGS_READY=false
+                            curl --fail --silent --max-time 5 "http://$DEV_HOST:3000/api/health" >/dev/null && GRAFANA_READY=true || true
+                            curl --fail --silent --max-time 5 "http://$DEV_HOST:3100/ready" >/dev/null && LOKI_READY=true || true
+                            curl --fail --silent --max-time 5 "http://$DEV_HOST:9090/-/ready" >/dev/null && PROMETHEUS_READY=true || true
+
+                            if [ "$PROMETHEUS_READY" = true ]; then
+                                TARGET_COUNTS="$(curl --fail --silent --max-time 5 "http://$DEV_HOST:9090/api/v1/targets" | grep -o '"health":"up"' | wc -l | tr -d ' ')"
+                                [ "$TARGET_COUNTS" = "10" ] && TARGETS_READY=true || true
+                                curl --fail --silent --max-time 5 --get --data-urlencode 'query=up{job="host",environment="test"}' \
+                                    "http://$DEV_HOST:9090/api/v1/query" | grep -q '"environment":"test"' && TEST_METRICS_READY=true || true
+                            fi
+                            if [ "$LOKI_READY" = true ]; then
+                                LOKI_LABELS="$(curl --fail --silent --max-time 5 "http://$DEV_HOST:3100/loki/api/v1/label/environment/values" || true)"
+                                echo "$LOKI_LABELS" | grep -q '"dev"' && echo "$LOKI_LABELS" | grep -q '"test"' && LOKI_LOGS_READY=true || true
+                            fi
+
+                            if [ "$GRAFANA_READY" = true ] && [ "$LOKI_READY" = true ] && [ "$PROMETHEUS_READY" = true ] && [ "$TARGETS_READY" = true ] && [ "$TEST_METRICS_READY" = true ] && [ "$LOKI_LOGS_READY" = true ]; then
+                                echo "[MONITORING][DEV][DONE] Grafana/Loki/Prometheus готовы; 10 targets UP; TEST metrics и логи DEV/TEST поступают."
+                                break
+                            fi
+                            echo "[MONITORING][DEV][WAIT] attempt=$attempt/30 grafana=$GRAFANA_READY loki=$LOKI_READY prometheus=$PROMETHEUS_READY targets=$TARGETS_READY test_metrics=$TEST_METRICS_READY loki_logs=$LOKI_LOGS_READY."
+                            if [ "$attempt" -eq 30 ]; then
+                                docker compose --env-file "$MONITORING_DIR/dev.env" --env-file "$DEV_ENV_FILE" -f "$MONITORING_DIR/compose.dev.yml" ps
+                                for container in lb-calc-dev-grafana lb-calc-dev-loki lb-calc-dev-prometheus lb-calc-dev-alloy lb-calc-dev-cadvisor lb-calc-dev-mysqld-exporter lb-calc-dev-kafka-exporter lb-calc-dev-socket-proxy; do
+                                    docker logs --tail 80 "$container" >&2 || true
+                                done
+                                echo "[MONITORING][DEV][ERROR] Readiness, scrape targets или доставка данных не подтверждены за 60 секунд." >&2
                                 exit 1
                             fi
+                            sleep 2
                         done
-                        echo "[MONITORING][DEV][DONE] Центральные контейнеры находятся в состоянии running."
 
                         STEP="проверка состояния контейнеров"
                         echo "[MONITORING][DEV][START] Состояние контейнеров."
@@ -365,15 +405,35 @@ EOF
                                     set -eu
                                     STEP="проверка состояния контейнеров"
                                     trap 'status=$?; if [ "$status" -ne 0 ]; then printf "[MONITORING][TEST][ERROR] Этап: %s; код завершения: %s\\n" "$STEP" "$status"; fi' EXIT
-                                    echo "[MONITORING][TEST][6/6][START] Проверка состояния контейнеров..."
-                                    sleep 10
-                                    for container in lb-calc-test-cadvisor lb-calc-test-mysqld-exporter lb-calc-test-kafka-exporter lb-calc-test-socket-proxy lb-calc-test-alloy; do
-                                        status="$(docker inspect --format '{{.State.Status}}' "$container")"
-                                        if [ "$status" != "running" ]; then
-                                            docker logs --tail 80 "$container" >&2 || true
-                                            echo "[MONITORING][TEST][ERROR] Контейнер $container находится в состоянии $status." >&2
+                                    echo "[MONITORING][TEST][6/6][START] Ожидание доступности exporters и cAdvisor."
+                                    for attempt in $(seq 1 30); do
+                                        for container in lb-calc-test-cadvisor lb-calc-test-mysqld-exporter lb-calc-test-kafka-exporter lb-calc-test-socket-proxy lb-calc-test-alloy; do
+                                            status="$(docker inspect --format '{{.State.Status}}' "$container" 2>/dev/null || true)"
+                                            if [ "$status" != "running" ]; then
+                                                docker logs --tail 80 "$container" >&2 || true
+                                                echo "[MONITORING][TEST][ERROR] Контейнер $container находится в состоянии $status." >&2
+                                                exit 1
+                                            fi
+                                        done
+                                        MYSQL_READY=false
+                                        KAFKA_READY=false
+                                        CADVISOR_READY=false
+                                        curl --fail --silent --max-time 5 "http://127.0.0.1:9104/metrics" >/dev/null && MYSQL_READY=true || true
+                                        curl --fail --silent --max-time 5 "http://127.0.0.1:9308/metrics" >/dev/null && KAFKA_READY=true || true
+                                        curl --fail --silent --max-time 5 "http://127.0.0.1:8080/metrics" >/dev/null && CADVISOR_READY=true || true
+                                        if [ "$MYSQL_READY" = true ] && [ "$KAFKA_READY" = true ] && [ "$CADVISOR_READY" = true ]; then
+                                            break
+                                        fi
+                                        echo "[MONITORING][TEST][6/6][WAIT] attempt=$attempt/30 mysql=$MYSQL_READY kafka=$KAFKA_READY cadvisor=$CADVISOR_READY."
+                                        if [ "$attempt" -eq 30 ]; then
+                                            docker compose --env-file infrastructure/monitoring/test.env --env-file environments-test.env -f infrastructure/monitoring/compose.test.yml ps
+                                            for container in lb-calc-test-cadvisor lb-calc-test-mysqld-exporter lb-calc-test-kafka-exporter lb-calc-test-socket-proxy lb-calc-test-alloy; do
+                                                docker logs --tail 80 "$container" >&2 || true
+                                            done
+                                            echo "[MONITORING][TEST][ERROR] Exporters или cAdvisor не готовы за 60 секунд." >&2
                                             exit 1
                                         fi
+                                        sleep 2
                                     done
                                     docker compose \
                                         --env-file infrastructure/monitoring/test.env \
@@ -386,13 +446,14 @@ EOF
                             try {
                                 sshCommand(
                                     remote: remote,
-                                    command: "rm -f '${env.TEST_DEPLOY_DIR}/environments-test.env'"
+                                    command: "rm -f '${env.TEST_DEPLOY_DIR}/test-env.upload' '${env.TEST_DEPLOY_DIR}/environments-test.env'"
                                 )
-                                echo '[MONITORING][TEST][CLEANUP] Защищённый env-файл удалён с TEST.'
+                                echo '[MONITORING][TEST][CLEANUP][DONE] Временные защищённые env-файлы удалены с TEST.'
                             } catch (cleanupError) {
-                                echo "[MONITORING][TEST][WARN] Не удалось удалить защищённый env-файл с TEST: ${cleanupError.message}"
+                                error("[MONITORING][TEST][CLEANUP][ERROR] Не удалось удалить временные env-файлы с TEST: ${cleanupError.message}")
+                            } finally {
+                                sh 'rm -f monitoring-config.tar.gz test-env.upload infrastructure/monitoring/dev.env'
                             }
-                            sh 'rm -f monitoring-config.tar.gz test-env.upload infrastructure/monitoring/dev.env'
                         }
                     }
                 }
@@ -401,14 +462,15 @@ EOF
 
         stage('04 | Итог') {
             steps {
-                echo '[MONITORING][DONE] Центральный стек, агенты и exporters DEV/TEST развёрнуты. Состояние scrape targets проверяется в Prometheus.'
+                echo '[MONITORING][DONE] DEV readiness, все Prometheus targets, доставка TEST metrics и логов DEV/TEST проверены; TEST exporters и cAdvisor отвечают по HTTP.'
             }
         }
     }
 
     post {
         always {
-            sh 'rm -f dev-monitoring-config.tar.gz monitoring-config.tar.gz test-env.upload infrastructure/monitoring/dev.env || true'
+            sh 'rm -f dev-monitoring-config.tar.gz monitoring-config.tar.gz test-env.upload infrastructure/monitoring/dev.env'
+            echo "[MONITORING][PIPELINE][END] result=${currentBuild.currentResult}; build=${env.BUILD_NUMBER}; commit=${env.DEPLOY_COMMIT ?: 'n/a'}; DEV=${env.DEV_HOST ?: 'n/a'}; TEST=${env.TEST_HOST ?: 'n/a'}"
         }
     }
 }
