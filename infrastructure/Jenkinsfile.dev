@@ -155,6 +155,7 @@ pipeline {
                     script {
                         def inWorkspace = { String name, String repository, Closure body ->
                             ws("${env.WORKSPACE}@${name}-${env.BUILD_NUMBER}") {
+                                def executionFailure = null
                                 try {
                                     echo '[DEV][WORKSPACE][CLEANUP][START] Очистка временного workspace перед запуском job.'
                                     deleteDir()
@@ -163,10 +164,21 @@ pipeline {
                                         sh 'mkdir -p "$MAVEN_REPOSITORY"'
                                         body()
                                     }
+                                } catch (Exception failure) {
+                                    executionFailure = failure
+                                    throw failure
                                 } finally {
                                     echo '[DEV][WORKSPACE][CLEANUP][START] Удаляем временный workspace.'
-                                    deleteDir()
-                                    echo '[DEV][WORKSPACE][CLEANUP][DONE] Временный workspace очищен.'
+                                    try {
+                                        deleteDir()
+                                        echo '[DEV][WORKSPACE][CLEANUP][DONE] Временный workspace очищен.'
+                                    } catch (Exception cleanupFailure) {
+                                        echo "[DEV][WORKSPACE][CLEANUP][ERROR] ${cleanupFailure.getMessage()}"
+                                        if (executionFailure == null) {
+                                            throw cleanupFailure
+                                        }
+                                        echo '[DEV][WORKSPACE][CLEANUP][WARN] Сохраняем исходную ошибку job; ошибка очистки выведена выше.'
+                                    }
                                 }
                             }
                         }
@@ -477,8 +489,15 @@ pipeline {
                 }
             }
             echo '[DEV][WORKSPACE][CLEANUP][START] Очистка основного workspace.'
-            deleteDir()
-            echo '[DEV][WORKSPACE][CLEANUP][DONE] Основной workspace очищен.'
+            try {
+                deleteDir()
+                echo '[DEV][WORKSPACE][CLEANUP][DONE] Основной workspace очищен.'
+            } catch (Exception cleanupFailure) {
+                echo "[DEV][WORKSPACE][CLEANUP][ERROR] ${cleanupFailure.getMessage()}"
+                if (currentBuild.currentResult == 'SUCCESS') {
+                    error('[DEV][WORKSPACE][CLEANUP][ERROR] Не удалось очистить основной workspace.')
+                }
+            }
         }
     }
 }
