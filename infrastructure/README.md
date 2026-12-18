@@ -22,6 +22,9 @@
 | `infrastructure/jenkins/jenkins/plugins.txt` | Список устанавливаемых Jenkins plugins |
 | `infrastructure/Jenkinsfile.dev` | Pipeline сборки и развёртывания DEV |
 | `infrastructure/Jenkinsfile.test` | Pipeline сборки, проверки и развёртывания TEST |
+| `infrastructure/Jenkinsfile.monitoring` | Pipeline развёртывания централизованного мониторинга DEV/TEST |
+| `.github/workflows/build-and-quality.yml` | CI-проверки PR и качества кода |
+| `.github/workflows/release-version.yml` | Последовательное SemVer-версионирование PR-коммитов в `master` |
 | `environments/dev/docker-compose.yml` | Состав DEV-окружения |
 | `environments/test/docker-compose.yml` | Состав TEST-окружения |
 | `environments/dev/.env.example` | Шаблон переменных DEV без секретов |
