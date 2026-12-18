@@ -324,17 +324,21 @@ EOF
                                     tar -xzf monitoring-config.tar.gz -C "$STAGING_DIR"
                                     test -s "$STAGING_DIR/infrastructure/monitoring/compose.test.yml"
                                     test -s "$STAGING_DIR/infrastructure/monitoring/config/alloy.alloy"
-                                    install -D -m 644 "$STAGING_DIR/infrastructure/monitoring/compose.test.yml" infrastructure/monitoring/compose.test.yml
-                                    install -D -m 644 "$STAGING_DIR/infrastructure/monitoring/config/alloy.alloy" infrastructure/monitoring/config/alloy.alloy
                                     chmod 600 test-env.upload
-                                    install -m 600 test-env.upload environments-test.env
-                                    rm -f test-env.upload monitoring-config.tar.gz
-                                    cat > infrastructure/monitoring/test.env <<EOF
+                                    cat > "$STAGING_DIR/infrastructure/monitoring/test.env" <<EOF
 DEV_HOST=''' + env.DEV_HOST + '''
 TEST_HOST=''' + env.TEST_HOST + '''
 DOCKER_SOCKET_PATH=/var/run/docker.sock
 EOF
-                                    chmod 600 infrastructure/monitoring/test.env
+                                    docker compose \
+                                        --env-file "$STAGING_DIR/infrastructure/monitoring/test.env" \
+                                        --env-file test-env.upload \
+                                        -f "$STAGING_DIR/infrastructure/monitoring/compose.test.yml" config -q
+                                    install -D -m 644 "$STAGING_DIR/infrastructure/monitoring/compose.test.yml" infrastructure/monitoring/compose.test.yml
+                                    install -D -m 644 "$STAGING_DIR/infrastructure/monitoring/config/alloy.alloy" infrastructure/monitoring/config/alloy.alloy
+                                    install -m 600 "$STAGING_DIR/infrastructure/monitoring/test.env" infrastructure/monitoring/test.env
+                                    install -m 600 test-env.upload environments-test.env
+                                    rm -f test-env.upload monitoring-config.tar.gz
                                     rm -rf "$STAGING_DIR"
                                     STAGING_DIR=""
                                     echo "[MONITORING][TEST][1/6][DONE] Конфигурация проверена и установлена."
