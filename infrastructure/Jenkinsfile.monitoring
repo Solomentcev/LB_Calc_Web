@@ -473,9 +473,51 @@ EOF
             }
         }
 
-        stage('04 | Итог') {
+        stage('04 | Сквозная проверка TEST') {
             steps {
-                echo '[MONITORING][DONE] DEV readiness, все Prometheus targets, доставка TEST metrics и логов DEV/TEST проверены; TEST exporters и cAdvisor отвечают по HTTP.'
+                sh('''
+                    set -eu
+                    STEP="проверка TEST targets, Remote Write и Loki"
+                    trap 'status=$?; if [ "$status" -ne 0 ]; then printf "[MONITORING][E2E][ERROR] Этап: %s; код завершения: %s\\n" "$STEP" "$status"; fi' EXIT
+                    echo "[MONITORING][E2E][START] Ожидаем TEST scrape targets, свежие host metrics и записи TEST в Loki."
+
+                    for attempt in $(seq 1 30); do
+                        TEST_TARGETS_READY=false
+                        TEST_METRICS_READY=false
+                        TEST_LOGS_READY=false
+
+                        if curl --fail --silent --max-time 5 --get --data-urlencode 'query=count(up{environment="test"} == 1)' "http://$DEV_HOST:9090/api/v1/query" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d.get("status") == "success" and d["data"]["result"] and float(d["data"]["result"][0]["value"][1]) == 5'; then
+                            TEST_TARGETS_READY=true
+                        fi
+
+                        if curl --fail --silent --max-time 5 --get --data-urlencode 'query=count((time() - timestamp(up{job="host",environment="test"})) < 120)' "http://$DEV_HOST:9090/api/v1/query" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d.get("status") == "success" and d["data"]["result"] and float(d["data"]["result"][0]["value"][1]) >= 1'; then
+                            TEST_METRICS_READY=true
+                        fi
+
+                        LOKI_END_NS="$(date +%s%N)"
+                        LOKI_START_NS="$((LOKI_END_NS - 86400000000000))"
+                        if curl --fail --silent --max-time 5 --get --data-urlencode 'query={environment="test"}' --data-urlencode 'limit=1' --data-urlencode 'direction=backward' --data-urlencode "start=$LOKI_START_NS" --data-urlencode "end=$LOKI_END_NS" "http://$DEV_HOST:3100/loki/api/v1/query_range" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d.get("status") == "success" and d.get("data", {}).get("result")'; then
+                            TEST_LOGS_READY=true
+                        fi
+
+                        if [ "$TEST_TARGETS_READY" = true ] && [ "$TEST_METRICS_READY" = true ] && [ "$TEST_LOGS_READY" = true ]; then
+                            echo "[MONITORING][E2E][DONE] 5 TEST targets UP; свежие host metrics TEST поступают через Remote Write; записи TEST найдены в Loki за последние 24 часа."
+                            exit 0
+                        fi
+
+                        echo "[MONITORING][E2E][WAIT] attempt=$attempt/30 test_targets=$TEST_TARGETS_READY test_metrics=$TEST_METRICS_READY test_logs=$TEST_LOGS_READY."
+                        if [ "$attempt" -eq 30 ]; then
+                            echo "[MONITORING][E2E][ERROR] Статус Prometheus targets:"
+                            curl --fail --silent --max-time 5 "http://$DEV_HOST:9090/api/v1/targets" || true
+                            for container in lb-calc-dev-grafana lb-calc-dev-loki lb-calc-dev-prometheus lb-calc-dev-alloy lb-calc-dev-cadvisor lb-calc-dev-mysqld-exporter lb-calc-dev-kafka-exporter lb-calc-dev-socket-proxy; do
+                                docker logs --tail 80 "$container" >&2 || true
+                            done
+                            echo "[MONITORING][E2E][ERROR] TEST targets, Remote Write или логи TEST не подтверждены за 60 секунд." >&2
+                            exit 1
+                        fi
+                        sleep 2
+                    done
+                ''')
             }
         }
     }
