@@ -147,7 +147,7 @@ pipeline {
             // Тесты не должны менять постоянную DEV БД: для каждого build создаётся отдельная CI-схема.
             // trap гарантирует попытку удаления временной схемы при успехе и при ошибке Maven.
             // Статический анализ, Unit и Integration выполняются в трёх отдельных workspace и Maven repository.
-            // Внутри статического анализа выполняется одна компиляция, затем три анализатора запускаются параллельно.
+            // Внутри статического анализа выполняется одна компиляция, затем три анализатора последовательно в одном Maven-процессе.
             // Исходники всех веток соответствуют одному commit и передаются через stash.
             stage('02.2 | Проверки | Параллельные Maven jobs') {
                 steps {
@@ -156,9 +156,12 @@ pipeline {
                         def inWorkspace = { String name, String repository, Closure body ->
                             ws("${env.WORKSPACE}@${name}-${env.BUILD_NUMBER}") {
                                 def executionFailure = null
+                                def workspacePrepared = false
                                 try {
-                                    echo '[DEV][WORKSPACE][CLEANUP][START] Очистка временного workspace перед запуском job.'
+                                    echo '[DEV][WORKSPACE][PREPARE][START] Очищаем временный workspace перед запуском job.'
                                     deleteDir()
+                                    workspacePrepared = true
+                                    echo '[DEV][WORKSPACE][PREPARE][DONE] Временный workspace подготовлен.'
                                     unstash 'ci-source'
                                     withEnv(["MAVEN_REPOSITORY=${env.MAVEN_CACHE_ROOT}/${repository}"]) {
                                         sh 'mkdir -p "$MAVEN_REPOSITORY"'
@@ -168,16 +171,20 @@ pipeline {
                                     executionFailure = failure
                                     throw failure
                                 } finally {
-                                    echo '[DEV][WORKSPACE][CLEANUP][START] Удаляем временный workspace.'
-                                    try {
-                                        deleteDir()
-                                        echo '[DEV][WORKSPACE][CLEANUP][DONE] Временный workspace очищен.'
-                                    } catch (Exception cleanupFailure) {
-                                        echo "[DEV][WORKSPACE][CLEANUP][ERROR] ${cleanupFailure.getMessage()}"
-                                        if (executionFailure == null) {
-                                            throw cleanupFailure
+                                    if (workspacePrepared) {
+                                        echo '[DEV][WORKSPACE][CLEANUP][START] Удаляем временный workspace.'
+                                        try {
+                                            deleteDir()
+                                            echo '[DEV][WORKSPACE][CLEANUP][DONE] Временный workspace очищен.'
+                                        } catch (Exception cleanupFailure) {
+                                            echo "[DEV][WORKSPACE][CLEANUP][ERROR] ${cleanupFailure.getMessage()}"
+                                            if (executionFailure == null) {
+                                                throw cleanupFailure
+                                            }
+                                            echo '[DEV][WORKSPACE][CLEANUP][WARN] Сохраняем исходную ошибку job; ошибка очистки выведена выше.'
                                         }
-                                        echo '[DEV][WORKSPACE][CLEANUP][WARN] Сохраняем исходную ошибку job; ошибка очистки выведена выше.'
+                                    } else {
+                                        echo '[DEV][WORKSPACE][CLEANUP][SKIP] Подготовка workspace не завершилась; повторное удаление не выполняется.'
                                     }
                                 }
                             }
@@ -207,6 +214,7 @@ pipeline {
                                     if mvn --batch-mode --no-transfer-progress -s "$MAVEN_SETTINGS" \
                                         -Dmaven.repo.local="$MAVEN_REPOSITORY" \
                                         -pl lb-calc-web,notification-service \
+                                        -Drevision="$APP_VERSION" \
                                         org.apache.maven.plugins:maven-checkstyle-plugin:3.6.0:check \
                                         org.apache.maven.plugins:maven-pmd-plugin:3.28.0:pmd \
                                         org.apache.maven.plugins:maven-pmd-plugin:3.28.0:check \
@@ -280,7 +288,7 @@ pipeline {
                                         ''')
                                         if (integration) {
                                             int hasIntegrationResults = sh(
-                                                script: "find lb-calc-web/target/failsafe-reports notification-service/target/failsafe-reports lb-calc-web/target/classes notification-service/target/classes -type f -print -quit 2>/dev/null | grep -q .",
+                                                script: "find lb-calc-web/target/failsafe-reports notification-service/target/failsafe-reports lb-calc-web/target/jacoco.exec notification-service/target/jacoco.exec -type f -print -quit 2>/dev/null | grep -q .",
                                                 returnStatus: true
                                             )
                                             if (hasIntegrationResults == 0) {
