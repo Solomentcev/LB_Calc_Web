@@ -12,15 +12,15 @@ import com.lb_calc_web.domain.model.Module;
 import com.lb_calc_web.domain.model.Project;
 import com.lb_calc_web.entity.ALSEntity;
 import com.lb_calc_web.entity.EmployeeEntity;
-import com.lb_calc_web.entity.ProjectEntity;
 import com.lb_calc_web.entity.ProjectALSEntity;
-import com.lb_calc_web.mapper.entity.EmployeeEntityMapper;
+import com.lb_calc_web.entity.ProjectEntity;
 import com.lb_calc_web.mapper.entity.ALSEntityMapper;
+import com.lb_calc_web.mapper.entity.EmployeeEntityMapper;
 import com.lb_calc_web.mapper.entity.ProjectEntityMapper;
 import com.lb_calc_web.repository.ALSRepository;
 import com.lb_calc_web.repository.EmployeeRepository;
-import com.lb_calc_web.repository.ProjectRepository;
 import com.lb_calc_web.repository.ProjectALSRepository;
+import com.lb_calc_web.repository.ProjectRepository;
 import com.lb_calc_web.repository.ProjectRepository.ProjectCatalogFilter;
 import com.lb_calc_web.service.validation.ValidationError;
 import com.lb_calc_web.service.validation.ValidationResult;
@@ -66,6 +66,7 @@ public class ProjectService {
   /** Создаёт сервис управления проектами и их составом.
    *
    * @param projectRepository репозиторий проектов
+   * @param projectALSRepository репозиторий связей проекта с ALS
    * @param alsRepository репозиторий АКХ
    * @param employeeRepository репозиторий сотрудников
    * @param alsService сервис управления АКХ
@@ -760,7 +761,7 @@ public class ProjectService {
    * @param projectId идентификатор проекта
    * @param alsId идентификатор выбранной конфигурации ALS
    * @param replacement полностью восстановленная конфигурация ALS
-   * @return пересчитанный доменный проект
+   * @return проверенная конфигурация ALS
    */
   @Transactional(readOnly = true)
   public ALS previewALSReplacement(Long projectId, Long alsId, ALS replacement) {
