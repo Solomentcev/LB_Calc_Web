@@ -334,13 +334,13 @@ jobs:
             -pl lb-calc-web,notification-service validate
 
 
-      - name: "12. PMD — статический анализ исходного кода"
+      - name: "11. PMD — статический анализ исходного кода"
         run: |
           mvn -T 2 --batch-mode --no-transfer-progress process-sources \
             -Dcheckstyle.skip=true
 
 
-      - name: "13. Компиляция основного и тестового исходного кода"
+      - name: "12. Компиляция основного и тестового исходного кода"
         run: |
           mvn -T 2 --batch-mode --no-transfer-progress \
             -pl lb-calc-web,notification-service test-compile \
@@ -349,13 +349,13 @@ jobs:
             -Dspotbugs.skip=true
 
 
-      - name: "14. SpotBugs — анализ и проверка байткода приложения"
+      - name: "13. SpotBugs — анализ и проверка байткода приложения"
         run: |
           mvn -T 2 --batch-mode --no-transfer-progress \
             -pl lb-calc-web,notification-service \
             spotbugs:spotbugs spotbugs:check
 
-      - name: "15. Передать XML статического анализа в job отчётов"
+      - name: "14. Передать XML статического анализа в job отчётов"
         if: always()
         uses: actions/upload-artifact@v6
         with:
@@ -436,7 +436,7 @@ jobs:
           java-version: '17'
           cache: maven
 
-      - name: "16. Модульные тесты обоих сервисов (Surefire, параллельно по модулям)"
+      - name: "15. Модульные тесты обоих сервисов (Surefire, параллельно по модулям)"
         run: |
           mvn -T 2 --batch-mode --no-transfer-progress \
             -pl lb-calc-web,notification-service test \
@@ -446,7 +446,7 @@ jobs:
             -DskipIntegrationTests=true
 
 
-      - name: "17. Интеграционные тесты обоих сервисов (Failsafe)"
+      - name: "16. Интеграционные тесты обоих сервисов (Failsafe)"
         run: |
           mvn -T 2 --batch-mode --no-transfer-progress -pl lb-calc-web,notification-service \
             integration-test failsafe:verify \
@@ -457,7 +457,7 @@ jobs:
             -DskipIntegrationTests=false
 
 
-      - name: "18. Сформировать отчёты тестов и покрытия (JaCoCo)"
+      - name: "17. Сформировать отчёты тестов и покрытия (JaCoCo)"
         if: always()
         run: |
           mvn -T 2 --batch-mode --no-transfer-progress \
@@ -467,7 +467,7 @@ jobs:
             surefire-report:failsafe-report-only
 
 
-      - name: "19. Передать XML тестов и JaCoCo в job отчётов"
+      - name: "18. Передать XML тестов и JaCoCo в job отчётов"
         if: always()
         uses: actions/upload-artifact@v6
         with:
@@ -510,11 +510,11 @@ jobs:
           path: .
           merge-multiple: true
 
-      - name: "20. Собрать и проверить полный комплект отчётов"
+      - name: "19. Собрать и проверить полный комплект отчётов"
         if: always()
         run: bash .github/scripts/quality/collect-reports.sh
 
-      - name: "21. Опубликовать сводку проверок"
+      - name: "20. Опубликовать сводку проверок"
         if: always()
         run: |
           if [[ -f .quality-reports/latest/summary.md ]]; then
@@ -525,7 +525,7 @@ jobs:
             exit 1
           fi
 
-      - name: "22. Опубликовать единый комплект отчётов"
+      - name: "21. Опубликовать единый комплект отчётов"
         if: always()
         uses: actions/upload-artifact@v6
         with:
