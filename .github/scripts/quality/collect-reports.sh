@@ -136,6 +136,17 @@ for module in lb-calc-web notification-service; do
     create_test_index "$module"
 done
 
+# Отсутствие XML статического анализа после успешного job — ошибка передачи артефактов,
+# а не признак нулевого количества замечаний.
+for module in lb-calc-web notification-service; do
+    for report in checkstyle-result.xml pmd.xml spotbugsXml.xml; do
+        source="$PROJECT_ROOT/$module/target/$report"
+        if [[ ! -s "$source" ]]; then
+            printf '[REPORTS][ERROR] Обязательный отчёт не получен: %s\\n' "$source" >&2
+            exit 1
+        fi
+    done
+done
 
 # Сформировать HTML-представления результатов статического анализа.
 python3 "$SCRIPT_DIR/generate-html-reports.py" "$REPORT_ROOT"
