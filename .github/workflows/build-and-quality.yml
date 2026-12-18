@@ -43,6 +43,7 @@ jobs:
             }
 
   validate-jenkinsfiles:
+    if: github.event_name != 'push'
     name: Проверка синтаксиса Jenkinsfile
     runs-on: ubuntu-latest
     steps:
@@ -69,7 +70,7 @@ jobs:
 
   quality:
     needs: validate-pr-labels
-    if: always() && (needs.validate-pr-labels.result == 'success' || needs.validate-pr-labels.result == 'skipped')
+    if: github.event_name != 'push' && always() && (needs.validate-pr-labels.result == 'success' || needs.validate-pr-labels.result == 'skipped')
     name: Выполнение проверок
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -290,9 +291,20 @@ jobs:
           retention-days: 14
           path: .quality-reports/latest/
 
+  push-confirmation:
+    if: github.event_name == 'push'
+    name: Подтверждение коммита для релиза
+    runs-on: ubuntu-latest
+    steps:
+      - name: Подтвердить SHA master для release workflow
+        run: |
+          test "$GITHUB_REF" = "refs/heads/master"
+          test -n "$GITHUB_SHA"
+          echo "[CI][SUCCESS] Коммит master подтверждён: $GITHUB_SHA"
+
   verify:
     name: Сборка и проверки
-    needs: [validate-pr-labels, validate-jenkinsfiles, quality]
+    needs: [validate-pr-labels, validate-jenkinsfiles, quality, push-confirmation]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -301,7 +313,19 @@ jobs:
           LABELS_RESULT: ${{ needs.validate-pr-labels.result }}
           JENKINSFILES_RESULT: ${{ needs.validate-jenkinsfiles.result }}
           QUALITY_RESULT: ${{ needs.quality.result }}
+          PUSH_CONFIRMATION_RESULT: ${{ needs.push-confirmation.result }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
+          echo "Событие: $EVENT_NAME"
+          if [[ "$EVENT_NAME" == "push" ]]; then
+            echo "Подтверждение коммита для релиза: $PUSH_CONFIRMATION_RESULT"
+            if [[ "$PUSH_CONFIRMATION_RESULT" != success ]]; then
+              echo "[CI][ERROR] Не подтверждён коммит master для release workflow." >&2
+              exit 1
+            fi
+            echo "[CI][SUCCESS] Лёгкое подтверждение коммита master выполнено."
+            exit 0
+          fi
           echo "Проверка метки PR: $LABELS_RESULT"
           echo "Синтаксис Jenkinsfile: $JENKINSFILES_RESULT"
           echo "Проверки качества: $QUALITY_RESULT"
