@@ -38,6 +38,22 @@ loki.source.file "service_logs" {
   forward_to = [loki.write.central.receiver]
 }
 
+local.file_match "pipeline_probe" {
+  path_targets = [
+    {
+      "__path__"    = "/var/lib/alloy/data/probes/*.log",
+      "service"     = "monitoring",
+      "source"      = "pipeline-probe",
+      "environment" = sys.env("ENVIRONMENT"),
+    },
+  ]
+}
+
+loki.source.file "pipeline_probe" {
+  targets    = local.file_match.pipeline_probe.targets
+  forward_to = [loki.write.central.receiver]
+}
+
 discovery.docker "containers" {
   host             = sys.env("DOCKER_HOST")
   refresh_interval = "30s"

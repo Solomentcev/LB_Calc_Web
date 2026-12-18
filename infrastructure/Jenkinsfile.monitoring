@@ -180,7 +180,13 @@ EOF
                         done
                         echo "[MONITORING][DEV][DONE] Все центральные контейнеры используют dev_monitoring_config."
 
-                        STEP="проверка готовности сервисов, scrape targets и доставки данных"
+                        STEP="создание контрольной записи Alloy -> Loki"
+                        DEV_PROBE="lb-monitoring-dev-${BUILD_NUMBER}-$(date +%s)"
+                        echo "[MONITORING][DEV][START] Создание контрольной записи в существующем dev_alloy_data."
+                        docker run --rm -e PROBE_LINE="$DEV_PROBE" -v dev_alloy_data:/probe alpine:3.21 sh -ec 'mkdir -p /probe/probes; printf "%s\\n" "$PROBE_LINE" >> /probe/probes/pipeline-probe.log'
+                        echo "[MONITORING][DEV][DONE] Контрольная запись создана: $DEV_PROBE."
+
+                        STEP="проверка готовности сервисов, targets, backend и доставки данных"
                         echo "[MONITORING][DEV][START] Проверка HTTP readiness центральных сервисов, DEV scrape targets и логов DEV."
                         for attempt in $(seq 1 30); do
                             for container in lb-calc-dev-grafana lb-calc-dev-loki lb-calc-dev-prometheus lb-calc-dev-cadvisor lb-calc-dev-mysqld-exporter lb-calc-dev-kafka-exporter lb-calc-dev-socket-proxy lb-calc-dev-alloy; do
@@ -196,35 +202,45 @@ EOF
                             LOKI_READY=false
                             PROMETHEUS_READY=false
                             DEV_TARGETS_READY=false
-                            DEV_LOGS_READY=false
+                            DEV_BACKENDS_READY=false
+                            DEV_HOST_METRICS_READY=false
+                            DEV_PROBE_READY=false
                             curl --fail --silent --max-time 5 "http://$DEV_HOST:3000/api/health" >/dev/null && GRAFANA_READY=true || true
                             curl --fail --silent --max-time 5 "http://$DEV_HOST:3100/ready" >/dev/null && LOKI_READY=true || true
                             curl --fail --silent --max-time 5 "http://$DEV_HOST:9090/-/ready" >/dev/null && PROMETHEUS_READY=true || true
 
                             if [ "$PROMETHEUS_READY" = true ]; then
-                                if curl --fail --silent --max-time 5 --get --data-urlencode 'query=count(up{environment="dev",job!="host"} == 1)' "http://$DEV_HOST:9090/api/v1/query" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d.get("status") == "success" and d["data"]["result"] and float(d["data"]["result"][0]["value"][1]) == 5'; then
+                                if curl --fail --silent --max-time 5 "http://$DEV_HOST:9090/api/v1/targets" | python3 -c 'import json,sys; d=json.load(sys.stdin); expected={"lb-calc-web":"dev-host:9081","notification-service":"dev-host:9082","mysql-exporter":"dev-host:9104","kafka-exporter":"dev-host:9308","cadvisor":"cadvisor:8080"}; targets=d.get("data",{}).get("activeTargets",[]); missing=[f"{job} ({instance})" for job,instance in expected.items() if not any(t.get("labels",{}).get("environment")=="dev" and t.get("labels",{}).get("job")==job and t.get("labels",{}).get("instance")==instance and t.get("health")=="up" for t in targets)]; assert not missing, "Не готовы targets: "+", ".join(missing)'; then
                                     DEV_TARGETS_READY=true
+                                fi
+                                if curl --fail --silent --max-time 5 --get --data-urlencode 'query=mysql_up{environment="dev",job="mysql-exporter"} == 1' "http://$DEV_HOST:9090/api/v1/query" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d.get("status")=="success" and d.get("data",{}).get("result")' &&
+                                   curl --fail --silent --max-time 5 --get --data-urlencode 'query=kafka_brokers{environment="dev",job="kafka-exporter"} > 0' "http://$DEV_HOST:9090/api/v1/query" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d.get("status")=="success" and d.get("data",{}).get("result")' &&
+                                   curl --fail --silent --max-time 5 --get --data-urlencode 'query=count(container_last_seen{environment="dev"}) > 0' "http://$DEV_HOST:9090/api/v1/query" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d.get("status")=="success" and d.get("data",{}).get("result")'; then
+                                    DEV_BACKENDS_READY=true
+                                fi
+                                if curl --fail --silent --max-time 5 --get --data-urlencode 'query=count((time() - timestamp(node_uname_info{environment="dev"})) < 120)' "http://$DEV_HOST:9090/api/v1/query" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d.get("status")=="success" and d.get("data",{}).get("result") and float(d["data"]["result"][0]["value"][1]) >= 1'; then
+                                    DEV_HOST_METRICS_READY=true
                                 fi
                             fi
                             if [ "$LOKI_READY" = true ]; then
                                 LOKI_END_NS="$(date +%s%N)"
-                                LOKI_START_NS="$((LOKI_END_NS - 86400000000000))"
-                                if curl --fail --silent --max-time 5 --get --data-urlencode 'query={environment="dev"}' --data-urlencode 'limit=1' --data-urlencode 'direction=backward' --data-urlencode "start=$LOKI_START_NS" --data-urlencode "end=$LOKI_END_NS" "http://$DEV_HOST:3100/loki/api/v1/query_range" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d.get("status") == "success" and d.get("data", {}).get("result")'; then
-                                    DEV_LOGS_READY=true
+                                LOKI_START_NS="$((LOKI_END_NS - 300000000000))"
+                                if curl --fail --silent --max-time 5 --get --data-urlencode "query={environment=\"dev\",service=\"monitoring\",source=\"pipeline-probe\"} |= \"$DEV_PROBE\"" --data-urlencode 'limit=1' --data-urlencode 'direction=backward' --data-urlencode "start=$LOKI_START_NS" --data-urlencode "end=$LOKI_END_NS" "http://$DEV_HOST:3100/loki/api/v1/query_range" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d.get("status")=="success" and d.get("data",{}).get("result")'; then
+                                    DEV_PROBE_READY=true
                                 fi
                             fi
 
-                            if [ "$GRAFANA_READY" = true ] && [ "$LOKI_READY" = true ] && [ "$PROMETHEUS_READY" = true ] && [ "$DEV_TARGETS_READY" = true ] && [ "$DEV_LOGS_READY" = true ]; then
-                                echo "[MONITORING][DEV][DONE] Grafana/Loki/Prometheus готовы; 5 DEV targets UP; записи DEV найдены в Loki за последние 24 часа."
+                            if [ "$GRAFANA_READY" = true ] && [ "$LOKI_READY" = true ] && [ "$PROMETHEUS_READY" = true ] && [ "$DEV_TARGETS_READY" = true ] && [ "$DEV_BACKENDS_READY" = true ] && [ "$DEV_HOST_METRICS_READY" = true ] && [ "$DEV_PROBE_READY" = true ]; then
+                                echo "[MONITORING][DEV][DONE] Grafana/Loki/Prometheus готовы; каждый из 5 DEV targets UP; MySQL/Kafka доступны; cAdvisor и host metrics поступают; контрольная запись Alloy -> Loki найдена."
                                 break
                             fi
-                            echo "[MONITORING][DEV][WAIT] attempt=$attempt/30 grafana=$GRAFANA_READY loki=$LOKI_READY prometheus=$PROMETHEUS_READY dev_targets=$DEV_TARGETS_READY dev_logs=$DEV_LOGS_READY."
+                            echo "[MONITORING][DEV][WAIT] attempt=$attempt/30 grafana=$GRAFANA_READY loki=$LOKI_READY prometheus=$PROMETHEUS_READY targets=$DEV_TARGETS_READY backends=$DEV_BACKENDS_READY host_metrics=$DEV_HOST_METRICS_READY alloy_to_loki=$DEV_PROBE_READY."
                             if [ "$attempt" -eq 30 ]; then
                                 docker compose --env-file "$MONITORING_DIR/dev.env" --env-file "$DEV_ENV_FILE" -f "$MONITORING_DIR/compose.dev.yml" ps
                                 for container in lb-calc-dev-grafana lb-calc-dev-loki lb-calc-dev-prometheus lb-calc-dev-alloy lb-calc-dev-cadvisor lb-calc-dev-mysqld-exporter lb-calc-dev-kafka-exporter lb-calc-dev-socket-proxy; do
                                     docker logs --tail 80 "$container" >&2 || true
                                 done
-                                echo "[MONITORING][DEV][ERROR] Readiness центральных сервисов, 5 DEV targets или записи DEV в Loki не подтверждены за 60 секунд." >&2
+                                echo "[MONITORING][DEV][ERROR] Не подтверждены readiness, targets, подключения MySQL/Kafka, host metrics или доставка контрольной записи Alloy -> Loki за 60 секунд." >&2
                                 exit 1
                             fi
                             sleep 2
@@ -281,6 +297,8 @@ EOF
                         ).trim() + '/lb-calc-test'
                         echo "[MONITORING][TEST][DONE] SSH-доступ подтверждён; каталог: ${env.TEST_DEPLOY_DIR}."
 
+                        env.TEST_PROBE = "lb-monitoring-test-${env.BUILD_NUMBER}"
+                        echo "[MONITORING][TEST][PROBE] Контрольная запись: ${env.TEST_PROBE}."
                         echo '[MONITORING][TEST][START] Упаковка файлов для передачи.'
                         sh '''
                             set -eu
@@ -457,6 +475,10 @@ EOF
                                         --env-file environments-test.env \
                                         -f infrastructure/monitoring/compose.test.yml ps
                                     echo "[MONITORING][TEST][6/6][DONE] Все TEST-контейнеры находятся в состоянии running."
+                                    STEP="создание контрольной записи Alloy -> Loki"
+                                    echo "[MONITORING][TEST][PROBE][START] Создание контрольной записи в существующем test_alloy_data."
+                                    docker run --rm -e PROBE_LINE=''' + env.TEST_PROBE + ''' -v test_alloy_data:/probe alpine:3.21 sh -ec 'mkdir -p /probe/probes; printf "%s\\n" "$PROBE_LINE" >> /probe/probes/pipeline-probe.log'
+                                    echo "[MONITORING][TEST][PROBE][DONE] Контрольная запись создана."
                                 '''
                             )
                         } finally {
@@ -481,42 +503,50 @@ EOF
             steps {
                 sh('''
                     set -eu
-                    STEP="проверка TEST targets, Remote Write и Loki"
+                    STEP="проверка TEST targets, backend connectivity, Remote Write и Alloy -> Loki"
                     trap 'status=$?; if [ "$status" -ne 0 ]; then printf "[MONITORING][E2E][ERROR] Этап: %s; код завершения: %s\\n" "$STEP" "$status"; fi' EXIT
-                    echo "[MONITORING][E2E][START] Ожидаем TEST scrape targets, свежие host metrics и записи TEST в Loki."
+                    echo "[MONITORING][E2E][START] Проверяем каждый TEST target, подключения MySQL/Kafka, host metrics и доставку контрольной записи Alloy -> Loki."
+                    TEST_PROBE="${TEST_PROBE:?Не сформирован идентификатор контрольной записи TEST}"
 
                     for attempt in $(seq 1 30); do
                         TEST_TARGETS_READY=false
+                        TEST_BACKENDS_READY=false
                         TEST_METRICS_READY=false
-                        TEST_LOGS_READY=false
+                        TEST_PROBE_READY=false
 
-                        if curl --fail --silent --max-time 5 --get --data-urlencode 'query=count(up{environment="test",job!="host"} == 1)' "http://$DEV_HOST:9090/api/v1/query" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d.get("status") == "success" and d["data"]["result"] and float(d["data"]["result"][0]["value"][1]) == 5'; then
+                        if curl --fail --silent --max-time 5 "http://$DEV_HOST:9090/api/v1/targets" | python3 -c 'import json,sys; d=json.load(sys.stdin); expected={"lb-calc-web":"test-host:9081","notification-service":"test-host:9082","mysql-exporter":"test-host:9104","kafka-exporter":"test-host:9308","cadvisor":"test-host:8080"}; targets=d.get("data",{}).get("activeTargets",[]); missing=[f"{job} ({instance})" for job,instance in expected.items() if not any(t.get("labels",{}).get("environment")=="test" and t.get("labels",{}).get("job")==job and t.get("labels",{}).get("instance")==instance and t.get("health")=="up" for t in targets)]; assert not missing, "Не готовы targets: "+", ".join(missing)'; then
                             TEST_TARGETS_READY=true
                         fi
 
-                        if curl --fail --silent --max-time 5 --get --data-urlencode 'query=count((time() - timestamp(up{job="host",environment="test"})) < 120)' "http://$DEV_HOST:9090/api/v1/query" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d.get("status") == "success" and d["data"]["result"] and float(d["data"]["result"][0]["value"][1]) >= 1'; then
+                        if curl --fail --silent --max-time 5 --get --data-urlencode 'query=mysql_up{environment="test",job="mysql-exporter"} == 1' "http://$DEV_HOST:9090/api/v1/query" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d.get("status")=="success" and d.get("data",{}).get("result")' &&
+                           curl --fail --silent --max-time 5 --get --data-urlencode 'query=kafka_brokers{environment="test",job="kafka-exporter"} > 0' "http://$DEV_HOST:9090/api/v1/query" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d.get("status")=="success" and d.get("data",{}).get("result")' &&
+                           curl --fail --silent --max-time 5 --get --data-urlencode 'query=count(container_last_seen{environment="test"}) > 0' "http://$DEV_HOST:9090/api/v1/query" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d.get("status")=="success" and d.get("data",{}).get("result")'; then
+                            TEST_BACKENDS_READY=true
+                        fi
+
+                        if curl --fail --silent --max-time 5 --get --data-urlencode 'query=count((time() - timestamp(node_uname_info{environment="test"})) < 120)' "http://$DEV_HOST:9090/api/v1/query" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d.get("status")=="success" and d.get("data",{}).get("result") and float(d["data"]["result"][0]["value"][1]) >= 1'; then
                             TEST_METRICS_READY=true
                         fi
 
                         LOKI_END_NS="$(date +%s%N)"
-                        LOKI_START_NS="$((LOKI_END_NS - 86400000000000))"
-                        if curl --fail --silent --max-time 5 --get --data-urlencode 'query={environment="test"}' --data-urlencode 'limit=1' --data-urlencode 'direction=backward' --data-urlencode "start=$LOKI_START_NS" --data-urlencode "end=$LOKI_END_NS" "http://$DEV_HOST:3100/loki/api/v1/query_range" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d.get("status") == "success" and d.get("data", {}).get("result")'; then
-                            TEST_LOGS_READY=true
+                        LOKI_START_NS="$((LOKI_END_NS - 300000000000))"
+                        if curl --fail --silent --max-time 5 --get --data-urlencode "query={environment=\"test\",service=\"monitoring\",source=\"pipeline-probe\"} |= \"$TEST_PROBE\"" --data-urlencode 'limit=1' --data-urlencode 'direction=backward' --data-urlencode "start=$LOKI_START_NS" --data-urlencode "end=$LOKI_END_NS" "http://$DEV_HOST:3100/loki/api/v1/query_range" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d.get("status")=="success" and d.get("data",{}).get("result")'; then
+                            TEST_PROBE_READY=true
                         fi
 
-                        if [ "$TEST_TARGETS_READY" = true ] && [ "$TEST_METRICS_READY" = true ] && [ "$TEST_LOGS_READY" = true ]; then
-                            echo "[MONITORING][E2E][DONE] 5 TEST targets UP; свежие host metrics TEST поступают через Remote Write; записи TEST найдены в Loki за последние 24 часа."
+                        if [ "$TEST_TARGETS_READY" = true ] && [ "$TEST_BACKENDS_READY" = true ] && [ "$TEST_METRICS_READY" = true ] && [ "$TEST_PROBE_READY" = true ]; then
+                            echo "[MONITORING][E2E][DONE] Каждый из 5 TEST targets UP; MySQL/Kafka доступны; cAdvisor и свежие host metrics поступают; контрольная запись TEST прошла через Alloy -> Loki."
                             exit 0
                         fi
 
-                        echo "[MONITORING][E2E][WAIT] attempt=$attempt/30 test_targets=$TEST_TARGETS_READY test_metrics=$TEST_METRICS_READY test_logs=$TEST_LOGS_READY."
+                        echo "[MONITORING][E2E][WAIT] attempt=$attempt/30 targets=$TEST_TARGETS_READY backends=$TEST_BACKENDS_READY host_metrics=$TEST_METRICS_READY alloy_to_loki=$TEST_PROBE_READY."
                         if [ "$attempt" -eq 30 ]; then
                             echo "[MONITORING][E2E][ERROR] Статус Prometheus targets:"
                             curl --fail --silent --max-time 5 "http://$DEV_HOST:9090/api/v1/targets" || true
                             for container in lb-calc-dev-grafana lb-calc-dev-loki lb-calc-dev-prometheus lb-calc-dev-alloy lb-calc-dev-cadvisor lb-calc-dev-mysqld-exporter lb-calc-dev-kafka-exporter lb-calc-dev-socket-proxy; do
                                 docker logs --tail 80 "$container" >&2 || true
                             done
-                            echo "[MONITORING][E2E][ERROR] TEST targets, Remote Write или логи TEST не подтверждены за 60 секунд." >&2
+                            echo "[MONITORING][E2E][ERROR] TEST targets, backend connectivity, host metrics или доставка контрольной записи Alloy -> Loki не подтверждены за 60 секунд." >&2
                             exit 1
                         fi
                         sleep 2

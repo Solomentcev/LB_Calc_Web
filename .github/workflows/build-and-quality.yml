@@ -189,7 +189,7 @@ jobs:
             -e PROMETHEUS_REMOTE_WRITE_URL=http://127.0.0.1:9090/api/v1/write \
             grafana/alloy:v1.23.0 \
             validate --stability.level=generally-available /etc/monitoring/alloy.alloy
-          ruby -e 'require "yaml"; c=YAML.load_file(ARGV[0]); n=Hash.new(0); c.fetch("scrape_configs").each { |j| j.fetch("static_configs", []).each { |s| n[s.fetch("labels").fetch("environment")] += s.fetch("targets").length } }; abort("Ожидалось по 5 scrape targets на DEV и TEST: #{n}") unless n["dev"] == 5 && n["test"] == 5; puts "[CI][CONFIG] Prometheus targets: DEV=5, TEST=5."' infrastructure/monitoring/config/prometheus.yml
+          ruby -e 'require "yaml"; c=YAML.load_file(ARGV[0]); expected=%w[lb-calc-web notification-service mysql-exporter kafka-exporter cadvisor].sort; actual=Hash.new { |h,k| h[k]=[] }; c.fetch("scrape_configs").each { |j| j.fetch("static_configs", []).each { |s| actual[s.fetch("labels").fetch("environment")] << j.fetch("job_name") } }; %w[dev test].each { |env| jobs=actual.fetch(env).sort; abort("Неверный набор jobs #{env}: #{jobs}") unless jobs == expected }; puts "[CI][CONFIG] Exact Prometheus jobs: DEV=5, TEST=5."' infrastructure/monitoring/config/prometheus.yml
           ruby -e 'require "yaml"; ARGV.each { |p| YAML.load_file(p); puts "[CI][CONFIG] YAML OK: #{p}" }' \
             infrastructure/monitoring/config/grafana/provisioning/datasources/datasources.yml \
             infrastructure/monitoring/config/grafana/provisioning/dashboards/dashboards.yml
@@ -198,13 +198,19 @@ jobs:
           from pathlib import Path
 
           dashboards = sorted(Path("infrastructure/monitoring/config/grafana/dashboards").glob("*.json"))
-          if len(dashboards) != 10:
-              raise SystemExit(f"Ожидалось 10 dashboards DEV/TEST, найдено: {len(dashboards)}")
+          if len(dashboards) != 11:
+              raise SystemExit(f"Ожидалось 11 dashboards (10 детализаций + обзор), найдено: {len(dashboards)}")
+          uids = set()
           for dashboard in dashboards:
               data = json.loads(dashboard.read_text(encoding="utf-8"))
               if not data.get("title") or not data.get("uid") or not isinstance(data.get("panels"), list):
                   raise SystemExit(f"Некорректная структура dashboard: {dashboard}")
-          print(f"[CI][CONFIG] Проверено dashboards: {len(dashboards)}.")
+              if data["uid"] in uids:
+                  raise SystemExit(f"Повторяющийся dashboard uid: {data['uid']}")
+              uids.add(data["uid"])
+          if not any(json.loads(p.read_text(encoding="utf-8")).get("uid") == "lbcalc-overview" for p in dashboards):
+              raise SystemExit("Не найден обзорный dashboard lbcalc-overview")
+          print(f"[CI][CONFIG] Проверено dashboards: {len(dashboards)}; UID уникальны; обзор присутствует.")
           PY
 
       - name: "10. Checkstyle — исходный и тестовый код lb-calc-web"
