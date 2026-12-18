@@ -6,6 +6,7 @@ pipeline {
     // Не допускаем параллельные развёртывания одного TEST-окружения.
     options {
         disableConcurrentBuilds()
+        timeout(time: 90, unit: 'MINUTES')
         skipDefaultCheckout(true)
         timestamps()
         buildDiscarder(logRotator(numToKeepStr: '30'))
@@ -15,7 +16,6 @@ pipeline {
         MAVEN_SETTINGS = '/var/jenkins_home/.m2/settings.xml'
         MAVEN_REPOSITORY = "${WORKSPACE}/.maven-repository-${BUILD_NUMBER}"
         TEST_SSH_KNOWN_HOSTS = '/var/jenkins_home/.ssh/known_hosts'
-        PS4 = '+[TEST][SHELL] '
     }
 
     stages {
@@ -289,7 +289,7 @@ pipeline {
 
             // Передаём собранные JAR и Dockerfile, затем пересоздаём только прикладные сервисы.
             // MySQL и Kafka этим этапом не перезапускаются.
-            stage('03.2 | Развёртывание | TEST-приложения') {
+            stage('03.1 | Развёртывание | TEST-приложения') {
                 steps {
                     echo '[TEST][DEPLOY] Передаём артефакты и обновляем прикладные контейнеры.'
                     withCredentials([sshUserPrivateKey(
@@ -359,7 +359,7 @@ pipeline {
                 }
             }
 
-            // Smoke test проверяет HTTP endpoint /login и состояние notification-service.
+            // Проверяем readiness обоих Spring Boot приложений через Actuator.
             stage('03.3 | Контроль | Smoke test') {
                 steps {
                     echo '[TEST][VERIFY] Проверяем доступность web и notification-service.'
@@ -401,20 +401,27 @@ pipeline {
 
                                     attempt=1
                                     while [ "\$attempt" -le 30 ]; do
-                                        echo "[TEST][VERIFY] Попытка \$attempt из 30: проверка /login и notification-service."
+                                        echo "[TEST][VERIFY] Попытка \$attempt из 30: readiness web и notification-service."
+                                        WEB_READY=false
+                                        NOTIFICATION_READY=false
                                         if curl --fail --silent --connect-timeout 2 --max-time 5 \
-                                            "http://127.0.0.1:\$WEB_PORT/login" >/dev/null; then
-                                            NOTIFICATION_STATE=\$(docker inspect \
-                                                --format='{{.State.Running}}' lb-calc-test-notification 2>/dev/null || true)
-                                            if [ "\$NOTIFICATION_STATE" = "true" ]; then
-                                                echo "TEST web и notification-service доступны."
-                                                exit 0
-                                            fi
+                                            "http://127.0.0.1:9081/actuator/health/readiness" >/dev/null; then
+                                            WEB_READY=true
                                         fi
+                                        if curl --fail --silent --connect-timeout 2 --max-time 5 \
+                                            "http://127.0.0.1:9082/actuator/health/readiness" >/dev/null; then
+                                            NOTIFICATION_READY=true
+                                        fi
+                                        if [ "\$WEB_READY" = true ] && [ "\$NOTIFICATION_READY" = true ]; then
+                                            echo "[TEST][VERIFY][DONE] Web и notification-service готовы к работе."
+                                            exit 0
+                                        fi
+                                        echo "[TEST][VERIFY][WAIT] web=\$WEB_READY; notification=\$NOTIFICATION_READY."
                                         attempt=\$((attempt + 1))
                                         sleep 2
                                     done
 
+                                    echo '[TEST][VERIFY][ERROR] Readiness не подтверждена для одного или обоих приложений.' >&2
                                     compose logs --tail=100 lb-calc-web notification-service || true
                                     exit 1
                                 """

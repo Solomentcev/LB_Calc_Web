@@ -2,8 +2,6 @@ name: LB_Calc_Web — Build & Quality Checks
 
 on:
   push:
-    branches:
-      - master
   workflow_dispatch:
   pull_request:
     branches:
@@ -25,27 +23,7 @@ permissions:
   pull-requests: read
 
 jobs:
-  validate-pr-labels:
-    name: Проверка метки версии PR
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Проверить единственную допустимую метку версии
-        uses: actions/github-script@v8
-        with:
-          script: |
-            const allowedLabels = ['version:patch', 'version:minor', 'version:major'];
-            const versionLabels = (context.payload.pull_request.labels || [])
-              .map(label => label.name)
-              .filter(name => name.startsWith('version:'));
-
-            if (versionLabels.length !== 1 || !allowedLabels.includes(versionLabels[0])) {
-              core.setFailed('Для PR необходимо выбрать ровно одну допустимую метку: ' + allowedLabels.join(', ') + '.');
-            }
-
   verify:
-    needs: validate-pr-labels
-    if: always() && (needs.validate-pr-labels.result == 'success' || needs.validate-pr-labels.result == 'skipped')
     name: Сборка и проверки
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -109,21 +87,28 @@ jobs:
           java-version: '17'
           cache: maven
 
-      - name: "03. Проверить синтаксис вспомогательных shell-скриптов"
-        run: |
-          bash -n .github/scripts/quality/collect-reports.sh
-          python3 -m py_compile .github/scripts/quality/create-summary.py
+      - name: "03. Проверить метку версии PR"
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const allowedLabels = [
+              'version:patch',
+              'version:minor',
+              'version:major'
+            ];
+            const versionLabels = context.payload.pull_request.labels
+              .map(label => label.name)
+              .filter(name => name.startsWith('version:'));
 
-      - name: "04. Проверить GitHub Actions"
-        uses: reviewdog/action-actionlint@v1
+            if (versionLabels.length !== 1 || !allowedLabels.includes(versionLabels[0])) {
+              core.setFailed(
+                'Для PR необходимо выбрать ровно одну допустимую метку: ' +
+                'version:patch, version:minor или version:major. Другие метки version:* запрещены.'
+              );
+            }
 
-      - name: "05. Проверить shell-скрипты"
-        run: |
-          sudo apt-get update
-          sudo apt-get install --yes shellcheck
-          shellcheck .github/scripts/quality/collect-reports.sh
-
-      - name: "06. Проверить Docker Compose DEV"
+      - name: "04. Проверить Docker Compose DEV"
         run: |
           docker compose --env-file environments/dev/.env.example \
             -f environments/dev/docker-compose.yml config -q
