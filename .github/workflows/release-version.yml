@@ -134,7 +134,7 @@ jobs:
               const pullRequest = mergedPullRequests[0];
               const versionLabels = (pullRequest.labels || [])
                 .map(label => label.name)
-                .filter(label => allowedLabels.includes(label));
+                .filter(label => label.startsWith('version:'));
 
               if (versionLabels.length !== 1) {
                 throw new Error(
