@@ -18,6 +18,7 @@ permissions:
 
 jobs:
   release:
+    if: github.ref == 'refs/heads/master'
     name: Последовательное версионирование master
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -53,7 +54,7 @@ jobs:
             };
 
             const parseVersion = (tag) => {
-              const match = /^v(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$/.exec(tag);
+              const match = /^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.exec(tag);
               if (!match) {
                 throw new Error(`Некорректный SemVer-тег: ${tag}`);
               }
@@ -84,8 +85,8 @@ jobs:
             }
 
             const semverTags = run('git', ['tag', '--list', 'v*', '--sort=-v:refname'])
-              .split('\\n')
-              .filter(tag => /^v(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$/.test(tag));
+              .split('\n')
+              .filter(tag => /^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(tag));
 
             const latestTag = semverTags[0] || 'v0.2.1';
             let version = parseVersion(latestTag);
@@ -101,7 +102,7 @@ jobs:
 
             const commits = run('git', [
               'rev-list', '--first-parent', '--reverse', `${cursorSha}..${headSha}`
-            ]).split('\\n').filter(Boolean);
+            ]).split('\n').filter(Boolean);
 
             core.info(`Точка начала: ${cursorSha}`);
             core.info(`Последняя версия: ${formatVersion(version)}`);
