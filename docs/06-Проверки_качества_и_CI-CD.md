@@ -125,7 +125,7 @@ Workflow: `.github/workflows/build-and-quality.yml`.
 4. Проверка Docker Compose приложений DEV и TEST.
 5. Проверка Docker Compose мониторинга DEV и TEST.
 6. Проверка конфигураций Prometheus (`promtool`), Loki (`-verify-config`), Alloy (`alloy validate`), YAML provisioning Grafana и JSON dashboards; дополнительно проверяется наличие пяти scrape targets для каждого стенда.
-7. Синтаксическая компиляция Jenkinsfile DEV, TEST и Monitoring компилятором Groovy (без запуска Jenkins DSL).
+7. Проверка конфигураций Prometheus, Loki, Alloy и Grafana. Синтаксис и Declarative Pipeline DSL Jenkinsfile проверяются на самом Jenkins при загрузке/запуске pipeline.
 8. Checkstyle для `lb-calc-web` и `notification-service`.
 9. PMD и SpotBugs.
 10. Компиляция основного и тестового исходного кода.
