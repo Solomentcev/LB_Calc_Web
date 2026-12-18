@@ -99,12 +99,8 @@ for module in lb-calc-web notification-service; do
         "$REPORT_ROOT/checkstyle/$module.xml"
     copy_file "$target/pmd.xml" \
         "$REPORT_ROOT/pmd/$module.xml"
-    copy_file "$target/site/pmd.html" \
-        "$REPORT_ROOT/pmd/$module.html"
     copy_file "$target/spotbugsXml.xml" \
         "$REPORT_ROOT/spotbugs/$module.xml"
-    copy_file "$target/site/spotbugs.html" \
-        "$REPORT_ROOT/spotbugs/$module.html"
     copy_directory "$target/site/jacoco" \
         "$REPORT_ROOT/jacoco/$module"
     copy_directory "$target/surefire-reports" \
@@ -136,6 +132,17 @@ for module in lb-calc-web notification-service; do
     create_test_index "$module"
 done
 
+# Отсутствие XML статического анализа после успешного job — ошибка передачи артефактов,
+# а не признак нулевого количества замечаний.
+for module in lb-calc-web notification-service; do
+    for report in checkstyle-result.xml pmd.xml spotbugsXml.xml; do
+        source="$PROJECT_ROOT/$module/target/$report"
+        if [[ ! -s "$source" ]]; then
+            printf '[REPORTS][ERROR] Обязательный отчёт не получен: %s\\n' "$source" >&2
+            exit 1
+        fi
+    done
+done
 
 # Сформировать HTML-представления результатов статического анализа.
 python3 "$SCRIPT_DIR/generate-html-reports.py" "$REPORT_ROOT"

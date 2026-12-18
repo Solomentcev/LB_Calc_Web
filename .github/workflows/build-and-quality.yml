@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - master
+      - 'feature/**'
   workflow_dispatch:
   pull_request:
     branches:
@@ -43,7 +44,7 @@ jobs:
             }
 
   validate-jenkinsfiles:
-    if: github.event_name != 'push'
+    if: github.event_name != 'push' || startsWith(github.ref, 'refs/heads/feature/')
     name: Проверка синтаксиса Jenkinsfile
     runs-on: ubuntu-latest
     steps:
@@ -68,13 +69,357 @@ jobs:
               }
             '
 
-  quality:
+  validate-repository:
     needs: validate-pr-labels
-    if: github.event_name != 'push' && always() && (needs.validate-pr-labels.result == 'success' || needs.validate-pr-labels.result == 'skipped')
-    name: Выполнение проверок
+    if: (github.event_name != 'push' || startsWith(github.ref, 'refs/heads/feature/')) && always() && (needs.validate-pr-labels.result == 'success' || needs.validate-pr-labels.result == 'skipped')
+    name: Проверка workflow, shell-скриптов и Compose
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
+    steps:
+      - name: Получить исходный код
+        uses: actions/checkout@v5
 
+      - name: "03. Проверить GitHub Actions"
+        run: |
+          docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.7 -color
+
+
+      - name: "04. Проверить shell-скрипты"
+        run: |
+          find .github/scripts -type f -name '*.sh' -print0 | xargs -0 -r -n1 bash -n
+          python3 -c "import ast, pathlib; [ast.parse(p.read_text(encoding='utf-8')) for p in pathlib.Path('.github/scripts').rglob('*.py')]"
+          sudo apt-get update
+          sudo apt-get install --yes shellcheck
+          find .github/scripts -type f -name '*.sh' -print0 | xargs -0 -r shellcheck
+
+
+      - name: "05. Проверить Docker Compose DEV"
+        run: |
+          docker compose --env-file environments/dev/.env.example \
+            -f environments/dev/docker-compose.yml config -q
+
+
+      - name: "06. Проверить Docker Compose TEST"
+        run: |
+          docker compose --env-file environments/test/.env.example \
+            -f environments/test/docker-compose.yml config -q
+
+
+      - name: "07. Проверить Docker Compose мониторинга DEV"
+        run: |
+          DEV_HOST=127.0.0.1 TEST_HOST=127.0.0.1 \
+            DOCKER_SOCKET_PATH=/var/run/docker.sock GRAFANA_ADMIN_PASSWORD=ci-password \
+            docker compose \
+              --env-file infrastructure/monitoring/dev.env.example \
+              --env-file environments/dev/.env.example \
+              -f infrastructure/monitoring/compose.dev.yml config -q
+
+
+      - name: "08. Проверить Docker Compose мониторинга TEST"
+        run: |
+          DEV_HOST=127.0.0.1 TEST_HOST=127.0.0.1 DOCKER_SOCKET_PATH=/var/run/docker.sock \
+            docker compose \
+              --env-file infrastructure/monitoring/test.env.example \
+              --env-file environments/test/.env.example \
+              -f infrastructure/monitoring/compose.test.yml config -q
+
+
+  validate-monitoring:
+    needs: validate-pr-labels
+    if: (github.event_name != 'push' || startsWith(github.ref, 'refs/heads/feature/')) && always() && (needs.validate-pr-labels.result == 'success' || needs.validate-pr-labels.result == 'skipped')
+    name: Проверка конфигураций мониторинга
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Получить исходный код
+        uses: actions/checkout@v5
+
+      - name: "09. Проверить конфигурации Prometheus, Loki, Alloy и Grafana"
+        run: |
+          docker run --rm --entrypoint=/bin/promtool -v "$PWD/infrastructure/monitoring/config:/etc/monitoring:ro" \
+            prom/prometheus:v3.17.0 \
+            check config /etc/monitoring/prometheus.yml
+          docker run --rm -v "$PWD/infrastructure/monitoring/config:/etc/monitoring:ro" \
+            grafana/loki:3.7.11 \
+            -config.file=/etc/monitoring/loki.yml -verify-config
+          docker run --rm \
+            -v "$PWD/infrastructure/monitoring/config:/etc/monitoring:ro" \
+            -e ENVIRONMENT=ci \
+            -e LOKI_URL=http://127.0.0.1:3100/loki/api/v1/push \
+            -e DOCKER_HOST=http://127.0.0.1:2375 \
+            -e PROMETHEUS_REMOTE_WRITE_URL=http://127.0.0.1:9090/api/v1/write \
+            grafana/alloy:v1.23.0 \
+            validate --stability.level=generally-available /etc/monitoring/alloy.alloy
+          ruby -e 'require "yaml"; c=YAML.load_file(ARGV[0]); expected=%w[lb-calc-web notification-service mysql-exporter kafka-exporter cadvisor].sort; actual=Hash.new { |h,k| h[k]=[] }; c.fetch("scrape_configs").each { |j| j.fetch("static_configs", []).each { |s| actual[s.fetch("labels").fetch("environment")] << j.fetch("job_name") } }; %w[dev test].each { |env| jobs=actual.fetch(env).sort; abort("Неверный набор jobs #{env}: #{jobs}") unless jobs == expected }; puts "[CI][CONFIG] Exact Prometheus jobs: DEV=5, TEST=5."' infrastructure/monitoring/config/prometheus.yml
+          ruby -e 'require "yaml"; ARGV.each { |p| YAML.load_file(p); puts "[CI][CONFIG] YAML OK: #{p}" }' \
+            infrastructure/monitoring/config/grafana/provisioning/datasources/datasources.yml \
+            infrastructure/monitoring/config/grafana/provisioning/dashboards/dashboards.yml
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          dashboards = sorted(Path("infrastructure/monitoring/config/grafana/dashboards").glob("*.json"))
+          if len(dashboards) != 11:
+              raise SystemExit(f"Ожидалось 11 dashboards (10 детализаций + обзор), найдено: {len(dashboards)}")
+          uids = set()
+          for dashboard in dashboards:
+              data = json.loads(dashboard.read_text(encoding="utf-8"))
+              if not data.get("title") or not data.get("uid") or not isinstance(data.get("panels"), list):
+                  raise SystemExit(f"Некорректная структура dashboard: {dashboard}")
+              if data["uid"] in uids:
+                  raise SystemExit(f"Повторяющийся dashboard uid: {data['uid']}")
+              uids.add(data["uid"])
+          if not any(json.loads(p.read_text(encoding="utf-8")).get("uid") == "lbcalc-overview" for p in dashboards):
+              raise SystemExit("Не найден обзорный dashboard lbcalc-overview")
+          print(f"[CI][CONFIG] Проверено dashboards: {len(dashboards)}; UID уникальны; обзор присутствует.")
+          PY
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          expressions = []
+          for dashboard in Path("infrastructure/monitoring/config/grafana/dashboards").glob("*.json"):
+              data = json.loads(dashboard.read_text(encoding="utf-8"))
+              for panel in data.get("panels", []):
+                  for target in panel.get("targets", []):
+                      expr = target.get("expr")
+                      datasource = target.get("datasource") or panel.get("datasource") or {}
+                      if expr and datasource.get("type") == "prometheus" and "$" not in expr:
+                          expressions.append((dashboard.name, panel.get("title", "panel"), expr))
+          if not expressions:
+              raise SystemExit("Не найдено статических PromQL expressions для проверки")
+          lines = ["groups:", "  - name: grafana-dashboard-promql", "    rules:"]
+          for index, (dashboard, panel, expr) in enumerate(expressions, 1):
+              lines.extend([
+                  f"      - record: ci_dashboard_query_{index}",
+                  "        expr: >-",
+                  f"          {expr}",
+              ])
+          output = Path(".quality-reports/dashboard-promql-rules.yml")
+          output.parent.mkdir(parents=True, exist_ok=True)
+          output.write_text("\n".join(lines) + "\n", encoding="utf-8")
+          print(f"[CI][PROMQL] Подготовлено выражений для promtool: {len(expressions)}")
+          PY
+          docker run --rm --entrypoint=/bin/promtool \
+            -v "$PWD/.quality-reports/dashboard-promql-rules.yml:/tmp/dashboard-promql-rules.yml:ro" \
+            prom/prometheus:v3.17.0 check rules /tmp/dashboard-promql-rules.yml
+          docker run --detach --name loki-query-validator \
+            --publish 127.0.0.1:3101:3100 \
+            --tmpfs /loki:rw,size=256m,uid=10001,gid=10001 \
+            --volume "$PWD/infrastructure/monitoring/config/loki.yml:/etc/loki/loki.yml:ro" \
+            grafana/loki:3.7.11 -config.file=/etc/loki/loki.yml
+          trap 'docker rm --force loki-query-validator >/dev/null 2>&1 || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:3101/ready >/dev/null; then
+              break
+            fi
+            if [[ "$attempt" -eq 30 ]]; then
+              docker logs loki-query-validator
+              echo "[CI][LOGQL][ERROR] Loki не перешёл в ready." >&2
+              exit 1
+            fi
+            sleep 2
+          done
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          from urllib.error import HTTPError
+          from urllib.parse import urlencode
+          from urllib.request import urlopen
+          import time
+
+          queries = []
+          skipped = []
+          for dashboard in Path("infrastructure/monitoring/config/grafana/dashboards").glob("*.json"):
+              data = json.loads(dashboard.read_text(encoding="utf-8"))
+              for panel in data.get("panels", []):
+                  for target in panel.get("targets", []):
+                      datasource = target.get("datasource") or panel.get("datasource") or {}
+                      expr = target.get("expr")
+                      if datasource.get("type") == "loki" and expr:
+                          if "$" in expr:
+                              skipped.append(f"{dashboard.name}/{panel.get('title')}")
+                          else:
+                              queries.append(expr)
+          queries.extend([
+              '{environment="dev",service="monitoring",source="pipeline-probe"} |= "ci-probe"',
+              '{environment="test",service="monitoring",source="pipeline-probe"} |= "ci-probe"',
+          ])
+          if not queries:
+              raise SystemExit("Не найдено LogQL выражений для проверки")
+          for query in dict.fromkeys(queries):
+              print(f"[CI][LOGQL] Проверка: {query}", flush=True)
+              params = {
+                  "query": query,
+                  "start": str(int(time.time()) - 300),
+                  "end": str(int(time.time())),
+                  "limit": "1",
+              }
+              url = "http://127.0.0.1:3101/loki/api/v1/query_range?" + urlencode(params)
+              try:
+                  with urlopen(url, timeout=10) as response:
+                      result = json.load(response)
+              except HTTPError as error:
+                  body = error.read().decode("utf-8", errors="replace")
+                  raise SystemExit(f"LogQL HTTP {error.code}; query={query}; response={body}") from error
+              if result.get("status") != "success":
+                  raise SystemExit(f"LogQL query failed: {query}; response={result}")
+              print(f"[CI][LOGQL] OK: {query}")
+          print(f"[CI][LOGQL] Проверено выражений: {len(set(queries))}; динамических шаблонов пропущено: {len(skipped)}")
+          if skipped:
+              print("[CI][LOGQL][NOTICE] Grafana template queries require runtime validation: " + ", ".join(skipped))
+          PY
+
+
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          jenkins = Path("infrastructure/Jenkinsfile.monitoring").read_text(encoding="utf-8")
+          required = [
+              "mysql_up", "kafka_brokers", "container_last_seen", "node_uname_info",
+              "pipeline-probe", "DEV_STATUS", "TEST_STATUS",
+              "DEV_MYSQL_READY", "DEV_KAFKA_READY", "DEV_CADVISOR_READY",
+              "TEST_MYSQL_READY", "TEST_KAFKA_READY", "TEST_CADVISOR_READY",
+          ]
+          missing = [item for item in required if item not in jenkins]
+          forbidden = ["DEV_BACKENDS_READY", "TEST_BACKENDS_READY"]
+          stale = [item for item in forbidden if item in jenkins]
+          if missing or stale:
+              raise SystemExit(f"Нарушен monitoring health contract: missing={missing}; stale={stale}")
+
+          dashboard = json.loads(Path("infrastructure/monitoring/config/grafana/dashboards/overview.json").read_text(encoding="utf-8"))
+          panels = {panel.get("title"): panel for panel in dashboard.get("panels", [])}
+          for environment in ("dev", "test"):
+              prefix = environment.upper()
+              required_panels = [
+                  f"{prefix} — Targets UP", f"{prefix} — MySQL connection",
+                  f"{prefix} — Kafka brokers", f"{prefix} — Host metrics",
+                  f"{prefix} — Containers visible", f"{prefix} — Доставка логов",
+                  f"{prefix} — Активность прикладных логов",
+              ]
+              absent = [title for title in required_panels if title not in panels]
+              if absent:
+                  raise SystemExit(f"В Grafana отсутствуют health panels {environment}: {absent}")
+              delivery = panels[f"{prefix} — Доставка логов"]
+              activity = panels[f"{prefix} — Активность прикладных логов"]
+              if 'source="pipeline-probe"' not in delivery["targets"][0]["expr"] or delivery["fieldConfig"]["defaults"].get("noValue") != "НЕТ НЕДАВНЕЙ ПРОВЕРКИ":
+                  raise SystemExit(f"Неверная семантика статуса доставки логов для {environment}")
+              if activity["fieldConfig"]["defaults"].get("noValue") != "НЕТ АКТИВНОСТИ":
+                  raise SystemExit(f"Не отделено отсутствие активности логов для {environment}")
+          print("[CI][MONITORING] Jenkins и Grafana содержат согласованный набор health checks DEV/TEST.")
+          PY
+
+
+  java-static-analysis:
+    needs: validate-pr-labels
+    if: (github.event_name != 'push' || startsWith(github.ref, 'refs/heads/feature/')) && always() && (needs.validate-pr-labels.result == 'success' || needs.validate-pr-labels.result == 'skipped')
+    name: "Java: статический анализ"
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Получить исходный код
+        uses: actions/checkout@v5
+      - name: Настроить JDK 17 и кеш Maven
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Скомпилировать модули без запуска анализаторов
+        run: |
+          set +e
+          for attempt in 1 2 3; do
+            echo "[CI][JAVA][STATIC][COMPILE] Запуск компиляции, попытка ${attempt}/3."
+            mvn -T 2 --batch-mode --no-transfer-progress -pl lb-calc-web,notification-service process-classes \
+              -Dcheckstyle.skip=true -Dpmd.skip=true -Dspotbugs.skip=true \
+              -DskipUnitTests=true -DskipIntegrationTests=true 2>&1 | tee maven-static-compile.log
+            status=${PIPESTATUS[0]}
+            if [[ "${status}" -eq 0 ]]; then
+              break
+            fi
+            if ! grep -Eqi '429|Too Many Requests' maven-static-compile.log; then
+              exit "${status}"
+            fi
+            if [[ "${attempt}" -eq 3 ]]; then
+              echo "[CI][JAVA][STATIC][ERROR] Maven Central продолжает отвечать HTTP 429." >&2
+              exit "${status}"
+            fi
+            delay=$((attempt * 20))
+            echo "[CI][JAVA][STATIC][WARN] Maven Central ограничил частоту запросов; повтор через ${delay} секунд."
+            sleep "${delay}"
+          done
+
+      - name: Запустить Checkstyle, PMD и SpotBugs параллельно
+        run: |
+          set +e
+
+          run_analyzer() {
+            local name="$1"
+            shift
+            echo "[CI][JAVA][STATIC][${name}] Запуск."
+            mvn --offline --batch-mode --no-transfer-progress -pl lb-calc-web,notification-service "$@" \
+              > "maven-static-${name,,}.log" 2>&1
+            local status=$?
+            if [[ "${status}" -eq 0 ]]; then
+              echo "[CI][JAVA][STATIC][${name}] Успешно."
+            else
+              echo "[CI][JAVA][STATIC][${name}][ERROR] Maven завершился с кодом ${status}." >&2
+            fi
+            return "${status}"
+          }
+
+          run_analyzer CHECKSTYLE \
+            org.apache.maven.plugins:maven-checkstyle-plugin:3.6.0:check &
+          checkstyle_pid=$!
+          run_analyzer PMD \
+            org.apache.maven.plugins:maven-pmd-plugin:3.28.0:pmd \
+            org.apache.maven.plugins:maven-pmd-plugin:3.28.0:check &
+          pmd_pid=$!
+          run_analyzer SPOTBUGS \
+            com.github.spotbugs:spotbugs-maven-plugin:4.10.5.0:spotbugs \
+            com.github.spotbugs:spotbugs-maven-plugin:4.10.5.0:check &
+          spotbugs_pid=$!
+
+          wait "${checkstyle_pid}"
+          checkstyle_status=$?
+          wait "${pmd_pid}"
+          pmd_status=$?
+          wait "${spotbugs_pid}"
+          spotbugs_status=$?
+
+          for log in maven-static-checkstyle.log maven-static-pmd.log maven-static-spotbugs.log; do
+            echo "::group::${log}"
+            cat "${log}"
+            echo "::endgroup::"
+          done
+
+          if [[ "${checkstyle_status}" -ne 0 || "${pmd_status}" -ne 0 || "${spotbugs_status}" -ne 0 ]]; then
+            echo "[CI][JAVA][STATIC][ERROR] Не все анализаторы завершились успешно." >&2
+            exit 1
+          fi
+          echo "[CI][JAVA][STATIC][SUCCESS] Все анализаторы завершились успешно."
+      - name: Передать отчёты статического анализа
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: java-static-analysis-results
+          if-no-files-found: warn
+          retention-days: 1
+          path: |
+            lb-calc-web/target/checkstyle-result.xml
+            lb-calc-web/target/pmd.xml
+            lb-calc-web/target/spotbugsXml.xml
+            notification-service/target/checkstyle-result.xml
+            notification-service/target/pmd.xml
+            notification-service/target/spotbugsXml.xml
+
+  java-unit-tests:
+    needs: validate-pr-labels
+    if: (github.event_name != 'push' || startsWith(github.ref, 'refs/heads/feature/')) && always() && (needs.validate-pr-labels.result == 'success' || needs.validate-pr-labels.result == 'skipped')
+    name: "Java: модульные тесты"
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
     services:
       mysql:
         image: mysql:8.4
@@ -111,7 +456,6 @@ jobs:
           --health-timeout=10s
           --health-retries=20
           --health-start-period=30s
-
     env:
       DB_URL: jdbc:mysql://127.0.0.1:3308/lb_calc_web_ci?createDatabaseIfNotExist=true
       DB_USERNAME: lb_calc_app
@@ -122,153 +466,184 @@ jobs:
       KAFKA_TOPIC_USER_EVENTS: user-events-topic
       KAFKA_TOPIC_USER_EVENTS_PARTITIONS: 3
       LOGGING_LEVEL_COM_LB_CALC_WEB: INFO
-
     steps:
-      - name: "01. Получить исходный код"
+      - name: Получить исходный код
+        uses: actions/checkout@v5
+      - name: Настроить JDK 17 и кеш Maven
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Запустить модульные тесты Surefire
+        run: |
+          mvn -T 2 --batch-mode --no-transfer-progress -pl lb-calc-web,notification-service test \
+            -Dcheckstyle.skip=true -Dpmd.skip=true -Dspotbugs.skip=true \
+            -DskipIntegrationTests=true
+      - name: Передать результаты Surefire и JaCoCo
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: java-unit-test-results
+          if-no-files-found: warn
+          retention-days: 1
+          path: |
+            lb-calc-web/target/surefire-reports/**
+            lb-calc-web/target/jacoco.exec
+            lb-calc-web/target/classes/**
+            notification-service/target/surefire-reports/**
+            notification-service/target/jacoco.exec
+            notification-service/target/classes/**
+
+  java-integration-tests:
+    needs: validate-pr-labels
+    if: (github.event_name != 'push' || startsWith(github.ref, 'refs/heads/feature/')) && always() && (needs.validate-pr-labels.result == 'success' || needs.validate-pr-labels.result == 'skipped')
+    name: "Java: интеграционные тесты"
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: lb_calc_web_ci
+          MYSQL_USER: lb_calc_app
+          MYSQL_PASSWORD: ci-db-password
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+        ports:
+          - 3308:3306
+      kafka:
+        image: apache/kafka:4.0.0
+        ports:
+          - 9092:9092
+        env:
+          KAFKA_NODE_ID: 1
+          KAFKA_PROCESS_ROLES: broker,controller
+          KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+          KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
+          KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+          KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+          KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+          KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+          KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+          KAFKA_NUM_PARTITIONS: 3
+        options: >-
+          --health-cmd="/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list"
+          --health-interval=10s
+          --health-timeout=10s
+          --health-retries=20
+          --health-start-period=30s
+    env:
+      DB_URL: jdbc:mysql://127.0.0.1:3308/lb_calc_web_ci?createDatabaseIfNotExist=true
+      DB_USERNAME: lb_calc_app
+      DB_PASSWORD: ci-db-password
+      KAFKA_BOOTSTRAP_SERVERS: localhost:9092
+      JWT_SECRET_ACCESS: ci-access-secret-not-for-production
+      JWT_SECRET_REFRESH: ci-refresh-secret-not-for-production
+      KAFKA_TOPIC_USER_EVENTS: user-events-topic
+      KAFKA_TOPIC_USER_EVENTS_PARTITIONS: 3
+      LOGGING_LEVEL_COM_LB_CALC_WEB: INFO
+    steps:
+      - name: Получить исходный код
+        uses: actions/checkout@v5
+      - name: Настроить JDK 17 и кеш Maven
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Запустить интеграционные тесты Failsafe
+        run: |
+          mvn -T 2 --batch-mode --no-transfer-progress -pl lb-calc-web,notification-service \
+            integration-test failsafe:verify \
+            -Dcheckstyle.skip=true -Dpmd.skip=true -Dspotbugs.skip=true \
+            -DskipUnitTests=true -DskipIntegrationTests=false
+      - name: Передать результаты Failsafe и JaCoCo
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: java-integration-test-results
+          if-no-files-found: warn
+          retention-days: 1
+          path: |
+            lb-calc-web/target/failsafe-reports/**
+            lb-calc-web/target/jacoco.exec
+            notification-service/target/failsafe-reports/**
+            notification-service/target/jacoco.exec
+
+  java-reports:
+    needs: [java-static-analysis, java-unit-tests, java-integration-tests]
+    if: (github.event_name != 'push' || startsWith(github.ref, 'refs/heads/feature/')) && always()
+    name: "Java: сводные отчёты качества и тестирования"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Получить исходный код
         uses: actions/checkout@v5
 
-      - name: "02. Настроить JDK 17 и кеш Maven"
+      - name: Скачать отчёты статического анализа
+        if: always()
+        uses: actions/download-artifact@v8
+        with:
+          name: java-static-analysis-results
+          path: .quality-inputs/static-analysis
+      - name: Скачать результаты модульных тестов
+        if: always()
+        uses: actions/download-artifact@v8
+        with:
+          name: java-unit-test-results
+          path: .quality-inputs/unit
+      - name: Скачать результаты интеграционных тестов
+        if: always()
+        uses: actions/download-artifact@v8
+        with:
+          name: java-integration-test-results
+          path: .quality-inputs/integration
+      - name: Подготовить единый набор данных для отчётов
+        if: always()
+        run: |
+          set -euo pipefail
+          for module in lb-calc-web notification-service; do
+            mkdir -p "$module/target"
+            cp ".quality-inputs/static-analysis/$module/target/checkstyle-result.xml" "$module/target/checkstyle-result.xml"
+            cp ".quality-inputs/static-analysis/$module/target/pmd.xml" "$module/target/pmd.xml"
+            cp ".quality-inputs/static-analysis/$module/target/spotbugsXml.xml" "$module/target/spotbugsXml.xml"
+            mkdir -p "$module/target/classes"
+            cp -R ".quality-inputs/unit/$module/target/classes/." "$module/target/classes/"
+            mkdir -p "$module/target/surefire-reports" "$module/target/failsafe-reports"
+            cp -R ".quality-inputs/unit/$module/target/surefire-reports/." "$module/target/surefire-reports/"
+            cp -R ".quality-inputs/integration/$module/target/failsafe-reports/." "$module/target/failsafe-reports/"
+          done
+
+      - name: Настроить JDK 17 для формирования отчётов
+        if: always()
         uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
           cache: maven
 
-      - name: "03. Проверить GitHub Actions"
+      - name: Скомпилировать классы и объединить данные JaCoCo
+        if: always()
         run: |
-          docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.7 -color
+          set -euo pipefail
+          mvn --batch-mode --no-transfer-progress dependency:get \
+            -Dartifact=org.jacoco:org.jacoco.cli:0.8.13:jar:nodeps
+          JACOCO_CLI="$HOME/.m2/repository/org/jacoco/org.jacoco.cli/0.8.13/org.jacoco.cli-0.8.13-nodeps.jar"
+          for module in lb-calc-web notification-service; do
+            java -jar "$JACOCO_CLI" merge \
+              ".quality-inputs/unit/$module/target/jacoco.exec" \
+              ".quality-inputs/integration/$module/target/jacoco.exec" \
+              --destfile "$module/target/jacoco.exec"
+          done
+          mvn -T 2 --batch-mode --no-transfer-progress -pl lb-calc-web,notification-service \
+            jacoco:report surefire-report:report-only surefire-report:failsafe-report-only \
+            -Dcheckstyle.skip=true -Dpmd.skip=true -Dspotbugs.skip=true
 
-      - name: "04. Проверить shell-скрипты"
-        run: |
-          find .github/scripts -type f -name '*.sh' -print0 | xargs -0 -r -n1 bash -n
-          python3 -c "import ast, pathlib; [ast.parse(p.read_text(encoding='utf-8')) for p in pathlib.Path('.github/scripts').rglob('*.py')]"
-          sudo apt-get update
-          sudo apt-get install --yes shellcheck
-          find .github/scripts -type f -name '*.sh' -print0 | xargs -0 -r shellcheck
-
-      - name: "05. Проверить Docker Compose DEV"
-        run: |
-          docker compose --env-file environments/dev/.env.example \
-            -f environments/dev/docker-compose.yml config -q
-
-      - name: "06. Проверить Docker Compose TEST"
-        run: |
-          docker compose --env-file environments/test/.env.example \
-            -f environments/test/docker-compose.yml config -q
-
-      - name: "07. Проверить Docker Compose мониторинга DEV"
-        run: |
-          DEV_HOST=127.0.0.1 TEST_HOST=127.0.0.1 \
-            DOCKER_SOCKET_PATH=/var/run/docker.sock GRAFANA_ADMIN_PASSWORD=ci-password \
-            docker compose \
-              --env-file infrastructure/monitoring/dev.env.example \
-              --env-file environments/dev/.env.example \
-              -f infrastructure/monitoring/compose.dev.yml config -q
-
-      - name: "08. Проверить Docker Compose мониторинга TEST"
-        run: |
-          DEV_HOST=127.0.0.1 TEST_HOST=127.0.0.1 DOCKER_SOCKET_PATH=/var/run/docker.sock \
-            docker compose \
-              --env-file infrastructure/monitoring/test.env.example \
-              --env-file environments/test/.env.example \
-              -f infrastructure/monitoring/compose.test.yml config -q
-
-      - name: "09. Проверить конфигурации Prometheus, Loki, Alloy и Grafana"
-        run: |
-          docker run --rm --entrypoint=/bin/promtool -v "$PWD/infrastructure/monitoring/config:/etc/monitoring:ro" \
-            prom/prometheus:v3.17.0 \
-            check config /etc/monitoring/prometheus.yml
-          docker run --rm -v "$PWD/infrastructure/monitoring/config:/etc/monitoring:ro" \
-            grafana/loki:3.7.11 \
-            -config.file=/etc/monitoring/loki.yml -verify-config
-          docker run --rm \
-            -v "$PWD/infrastructure/monitoring/config:/etc/monitoring:ro" \
-            -e ENVIRONMENT=ci \
-            -e LOKI_URL=http://127.0.0.1:3100/loki/api/v1/push \
-            -e DOCKER_HOST=http://127.0.0.1:2375 \
-            -e PROMETHEUS_REMOTE_WRITE_URL=http://127.0.0.1:9090/api/v1/write \
-            grafana/alloy:v1.23.0 \
-            validate --stability.level=generally-available /etc/monitoring/alloy.alloy
-          ruby -e 'require "yaml"; c=YAML.load_file(ARGV[0]); n=Hash.new(0); c.fetch("scrape_configs").each { |j| j.fetch("static_configs", []).each { |s| n[s.fetch("labels").fetch("environment")] += s.fetch("targets").length } }; abort("Ожидалось по 5 scrape targets на DEV и TEST: #{n}") unless n["dev"] == 5 && n["test"] == 5; puts "[CI][CONFIG] Prometheus targets: DEV=5, TEST=5."' infrastructure/monitoring/config/prometheus.yml
-          ruby -e 'require "yaml"; ARGV.each { |p| YAML.load_file(p); puts "[CI][CONFIG] YAML OK: #{p}" }' \
-            infrastructure/monitoring/config/grafana/provisioning/datasources/datasources.yml \
-            infrastructure/monitoring/config/grafana/provisioning/dashboards/dashboards.yml
-          python3 - <<'PY'
-          import json
-          from pathlib import Path
-
-          dashboards = sorted(Path("infrastructure/monitoring/config/grafana/dashboards").glob("*.json"))
-          if len(dashboards) != 10:
-              raise SystemExit(f"Ожидалось 10 dashboards DEV/TEST, найдено: {len(dashboards)}")
-          for dashboard in dashboards:
-              data = json.loads(dashboard.read_text(encoding="utf-8"))
-              if not data.get("title") or not data.get("uid") or not isinstance(data.get("panels"), list):
-                  raise SystemExit(f"Некорректная структура dashboard: {dashboard}")
-          print(f"[CI][CONFIG] Проверено dashboards: {len(dashboards)}.")
-          PY
-
-      - name: "10. Checkstyle — исходный и тестовый код lb-calc-web"
-        run: |
-          mvn --batch-mode --no-transfer-progress -pl lb-calc-web validate
-
-      - name: "11. Checkstyle — исходный и тестовый код notification-service"
-        run: |
-          mvn --batch-mode --no-transfer-progress -pl notification-service validate
-
-      - name: "12. PMD — статический анализ исходного кода"
-        run: |
-          mvn --batch-mode --no-transfer-progress process-sources \
-            -Dcheckstyle.skip=true
-
-      - name: "13. Компиляция основного и тестового исходного кода"
-        run: |
-          mvn --batch-mode --no-transfer-progress \
-            -pl lb-calc-web,notification-service test-compile \
-            -Dcheckstyle.skip=true \
-            -Dpmd.skip=true \
-            -Dspotbugs.skip=true
-
-      - name: "14. SpotBugs — анализ и проверка байткода приложения"
-        run: |
-          mvn --batch-mode --no-transfer-progress \
-            -pl lb-calc-web,notification-service \
-            spotbugs:spotbugs spotbugs:check
-
-      - name: "15. Модульные тесты lb-calc-web (Surefire)"
-        run: |
-          mvn --batch-mode --no-transfer-progress -pl lb-calc-web test \
-            -Dcheckstyle.skip=true \
-            -Dpmd.skip=true \
-            -Dspotbugs.skip=true \
-            -DskipIntegrationTests=true
-
-      - name: "16. Модульные тесты notification-service (Surefire)"
-        run: |
-          mvn --batch-mode --no-transfer-progress -pl notification-service test \
-            -Dcheckstyle.skip=true \
-            -Dpmd.skip=true \
-            -Dspotbugs.skip=true \
-            -DskipIntegrationTests=true
-
-      - name: "17. Интеграционные тесты обоих сервисов (Failsafe)"
-        run: |
-          mvn --batch-mode --no-transfer-progress -pl lb-calc-web,notification-service \
-            integration-test failsafe:verify \
-            -Dcheckstyle.skip=true \
-            -Dpmd.skip=true \
-            -Dspotbugs.skip=true \
-            -DskipUnitTests=true \
-            -DskipIntegrationTests=false
-
-      - name: "18. Сформировать отчёты тестов и покрытия (JaCoCo)"
-        run: |
-          mvn --batch-mode --no-transfer-progress \
-            -pl lb-calc-web,notification-service \
-            jacoco:report \
-            surefire-report:report-only \
-            surefire-report:failsafe-report-only
-
-      - name: "19. Собрать отчёты, включая результаты до сбоя"
+      - name: "19. Собрать и проверить полный комплект отчётов"
         if: always()
         run: bash .github/scripts/quality/collect-reports.sh
 
@@ -279,20 +654,21 @@ jobs:
             cat .quality-reports/latest/summary.md >> "$GITHUB_STEP_SUMMARY"
           else
             echo "## Результаты проверок" >> "$GITHUB_STEP_SUMMARY"
-            echo "Сводный отчёт не сформирован. Проверьте журнал Maven и артефакты." >> "$GITHUB_STEP_SUMMARY"
+            echo "Сводный отчёт не сформирован. Проверьте журналы Maven и артефакты." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
           fi
 
-      - name: "21. Опубликовать отчёты"
+      - name: "21. Опубликовать единый комплект отчётов"
         if: always()
         uses: actions/upload-artifact@v6
         with:
           name: java-quality-reports
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 14
           path: .quality-reports/latest/
 
   push-confirmation:
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     name: Подтверждение коммита для релиза
     runs-on: ubuntu-latest
     steps:
@@ -304,7 +680,7 @@ jobs:
 
   verify:
     name: Сборка и проверки
-    needs: [validate-pr-labels, validate-jenkinsfiles, quality, push-confirmation]
+    needs: [validate-pr-labels, validate-jenkinsfiles, validate-repository, validate-monitoring, java-static-analysis, java-unit-tests, java-integration-tests, java-reports, push-confirmation]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -312,12 +688,18 @@ jobs:
         env:
           LABELS_RESULT: ${{ needs.validate-pr-labels.result }}
           JENKINSFILES_RESULT: ${{ needs.validate-jenkinsfiles.result }}
-          QUALITY_RESULT: ${{ needs.quality.result }}
+          REPOSITORY_RESULT: ${{ needs.validate-repository.result }}
+          MONITORING_RESULT: ${{ needs.validate-monitoring.result }}
+          JAVA_STATIC_ANALYSIS_RESULT: ${{ needs.java-static-analysis.result }}
+          JAVA_UNIT_TESTS_RESULT: ${{ needs.java-unit-tests.result }}
+          JAVA_INTEGRATION_TESTS_RESULT: ${{ needs.java-integration-tests.result }}
+          JAVA_REPORTS_RESULT: ${{ needs.java-reports.result }}
           PUSH_CONFIRMATION_RESULT: ${{ needs.push-confirmation.result }}
           EVENT_NAME: ${{ github.event_name }}
+          GITHUB_REF: ${{ github.ref }}
         run: |
           echo "Событие: $EVENT_NAME"
-          if [[ "$EVENT_NAME" == "push" ]]; then
+          if [[ "$EVENT_NAME" == "push" && "$GITHUB_REF" == "refs/heads/master" ]]; then
             echo "Подтверждение коммита для релиза: $PUSH_CONFIRMATION_RESULT"
             if [[ "$PUSH_CONFIRMATION_RESULT" != success ]]; then
               echo "[CI][ERROR] Не подтверждён коммит master для release workflow." >&2
@@ -328,9 +710,24 @@ jobs:
           fi
           echo "Проверка метки PR: $LABELS_RESULT"
           echo "Синтаксис Jenkinsfile: $JENKINSFILES_RESULT"
-          echo "Проверки качества: $QUALITY_RESULT"
-          if [[ "$LABELS_RESULT" == failure || "$JENKINSFILES_RESULT" != success || "$QUALITY_RESULT" != success ]]; then
-            echo "[CI][ERROR] Обязательные проверки не пройдены." >&2
+          echo "Проверка workflow, shell и Compose: $REPOSITORY_RESULT"
+          echo "Проверка мониторинга: $MONITORING_RESULT"
+          echo "Java static analysis (Checkstyle, PMD, SpotBugs): $JAVA_STATIC_ANALYSIS_RESULT"
+          echo "Java unit tests: $JAVA_UNIT_TESTS_RESULT"
+          echo "Java integration tests: $JAVA_INTEGRATION_TESTS_RESULT"
+          echo "Java reports: $JAVA_REPORTS_RESULT"
+          if [[ "$EVENT_NAME" == "pull_request" && "$LABELS_RESULT" != success ]]; then
+            echo "[CI][ERROR] Не пройдена проверка метки версии PR." >&2
+            exit 1
+          fi
+          if [[ "$JENKINSFILES_RESULT" != success ||
+                "$REPOSITORY_RESULT" != success ||
+                "$MONITORING_RESULT" != success ||
+                "$JAVA_STATIC_ANALYSIS_RESULT" != success ||
+                "$JAVA_UNIT_TESTS_RESULT" != success ||
+                "$JAVA_INTEGRATION_TESTS_RESULT" != success ||
+                "$JAVA_REPORTS_RESULT" != success ]]; then
+            echo "[CI][ERROR] Одна или несколько обязательных проверок не пройдены." >&2
             exit 1
           fi
           echo "[CI][SUCCESS] Все обязательные проверки пройдены."
