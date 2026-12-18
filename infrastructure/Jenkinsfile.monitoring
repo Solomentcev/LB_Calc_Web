@@ -316,20 +316,28 @@ EOF
                                 command: "cd '${env.TEST_DEPLOY_DIR}' && " + '''
                                     set -eu
                                     STEP="подготовка конфигурации"
-                                    trap 'status=$?; if [ "$status" -ne 0 ]; then printf "[MONITORING][TEST][ERROR] Этап: %s; код завершения: %s\\n" "$STEP" "$status"; fi' EXIT
-                                    echo "[MONITORING][TEST][1/6][START] Подготовка конфигурации..."
-                                    tar -xzf monitoring-config.tar.gz
-                                    rm -f monitoring-config.tar.gz
+                                    STAGING_DIR=""
+                                    trap 'status=$?; if [ -n "$STAGING_DIR" ]; then rm -rf "$STAGING_DIR"; fi; if [ "$status" -ne 0 ]; then printf "[MONITORING][TEST][ERROR] Этап: %s; код завершения: %s\\n" "$STEP" "$status"; fi' EXIT
+                                    echo "[MONITORING][TEST][1/6][START] Проверка и подготовка конфигурации..."
+                                    STAGING_DIR="$(mktemp -d "${TMPDIR:-/tmp}/lb-monitoring-config.XXXXXX")"
+                                    tar -tzf monitoring-config.tar.gz >/dev/null
+                                    tar -xzf monitoring-config.tar.gz -C "$STAGING_DIR"
+                                    test -s "$STAGING_DIR/infrastructure/monitoring/compose.test.yml"
+                                    test -s "$STAGING_DIR/infrastructure/monitoring/config/alloy.alloy"
+                                    install -D -m 644 "$STAGING_DIR/infrastructure/monitoring/compose.test.yml" infrastructure/monitoring/compose.test.yml
+                                    install -D -m 644 "$STAGING_DIR/infrastructure/monitoring/config/alloy.alloy" infrastructure/monitoring/config/alloy.alloy
                                     chmod 600 test-env.upload
                                     install -m 600 test-env.upload environments-test.env
-                                    rm -f test-env.upload
+                                    rm -f test-env.upload monitoring-config.tar.gz
                                     cat > infrastructure/monitoring/test.env <<EOF
 DEV_HOST=''' + env.DEV_HOST + '''
 TEST_HOST=''' + env.TEST_HOST + '''
 DOCKER_SOCKET_PATH=/var/run/docker.sock
 EOF
                                     chmod 600 infrastructure/monitoring/test.env
-                                    echo "[MONITORING][TEST][1/6][DONE] Конфигурация подготовлена."
+                                    rm -rf "$STAGING_DIR"
+                                    STAGING_DIR=""
+                                    echo "[MONITORING][TEST][1/6][DONE] Конфигурация проверена и установлена."
                                 '''
                             )
 
@@ -451,7 +459,7 @@ EOF
                             try {
                                 sshCommand(
                                     remote: remote,
-                                    command: "rm -f '${env.TEST_DEPLOY_DIR}/test-env.upload' '${env.TEST_DEPLOY_DIR}/environments-test.env'"
+                                    command: "rm -f '${env.TEST_DEPLOY_DIR}/test-env.upload' '${env.TEST_DEPLOY_DIR}/environments-test.env' '${env.TEST_DEPLOY_DIR}/monitoring-config.tar.gz'"
                                 )
                                 echo '[MONITORING][TEST][CLEANUP][DONE] Временные защищённые env-файлы удалены с TEST.'
                             } catch (cleanupError) {
