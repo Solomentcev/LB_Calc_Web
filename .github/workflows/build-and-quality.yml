@@ -242,6 +242,40 @@ jobs:
           docker run --rm --entrypoint=/bin/promtool \
             -v "$PWD/.quality-reports/dashboard-promql-rules.yml:/tmp/dashboard-promql-rules.yml:ro" \
             prom/prometheus:v3.17.0 check rules /tmp/dashboard-promql-rules.yml
+          docker run --detach --name loki-query-validator \
+            --publish 127.0.0.1:3101:3100 \
+            --tmpfs /loki:rw,size=256m \
+            --volume "$PWD/infrastructure/monitoring/config/loki.yml:/etc/loki/loki.yml:ro" \
+            grafana/loki:3.7.11 -config.file=/etc/loki/loki.yml
+          trap 'docker rm --force loki-query-validator >/dev/null 2>&1 || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:3101/ready >/dev/null; then
+              break
+            fi
+            if [[ "$attempt" -eq 30 ]]; then
+              docker logs loki-query-validator
+              echo "[CI][LOGQL][ERROR] Loki не перешёл в ready." >&2
+              exit 1
+            fi
+            sleep 2
+          done
+          queries=(
+            '{environment="dev",service="monitoring",source="pipeline-probe"} |= "ci-probe"'
+            '{environment="test",service="monitoring",source="pipeline-probe"} |= "ci-probe"'
+            'sum(count_over_time({environment="dev",service="monitoring",source="pipeline-probe"}[5m])) > bool 0'
+            'sum(count_over_time({environment="test",service="monitoring",source="pipeline-probe"}[5m])) > bool 0'
+            'sum(count_over_time({environment="dev",service=~"web|notification",source=~"file|docker"}[5m])) > bool 0'
+            'sum(count_over_time({environment="test",service=~"web|notification",source=~"file|docker"}[5m])) > bool 0'
+          )
+          for query in "${queries[@]}"; do
+            echo "[CI][LOGQL] Проверка: $query"
+            curl --fail --silent --show-error --get \
+              --data-urlencode "query=$query" \
+              http://127.0.0.1:3101/loki/api/v1/query \
+              | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d.get("status")=="success", d'
+          done
+          echo "[CI][LOGQL] Все LogQL выражения успешно разобраны Loki."
+
           python3 - <<'PY'
           import json
           from pathlib import Path
