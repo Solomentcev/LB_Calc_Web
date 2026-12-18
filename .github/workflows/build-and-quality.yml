@@ -69,75 +69,20 @@ jobs:
               }
             '
 
-  quality:
+  validate-repository:
     needs: validate-pr-labels
     if: (github.event_name != 'push' || startsWith(github.ref, 'refs/heads/feature/')) && always() && (needs.validate-pr-labels.result == 'success' || needs.validate-pr-labels.result == 'skipped')
-    name: Выполнение проверок
+    name: Проверка workflow, shell-скриптов и Compose
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-
-    services:
-      mysql:
-        image: mysql:8.4
-        env:
-          MYSQL_ROOT_PASSWORD: root
-          MYSQL_DATABASE: lb_calc_web_ci
-          MYSQL_USER: lb_calc_app
-          MYSQL_PASSWORD: ci-db-password
-        options: >-
-          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
-          --health-interval=5s
-          --health-timeout=5s
-          --health-retries=20
-        ports:
-          - 3308:3306
-      kafka:
-        image: apache/kafka:4.0.0
-        ports:
-          - 9092:9092
-        env:
-          KAFKA_NODE_ID: 1
-          KAFKA_PROCESS_ROLES: broker,controller
-          KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
-          KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
-          KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
-          KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
-          KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
-          KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
-          KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
-          KAFKA_NUM_PARTITIONS: 3
-        options: >-
-          --health-cmd="/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list"
-          --health-interval=10s
-          --health-timeout=10s
-          --health-retries=20
-          --health-start-period=30s
-
-    env:
-      DB_URL: jdbc:mysql://127.0.0.1:3308/lb_calc_web_ci?createDatabaseIfNotExist=true
-      DB_USERNAME: lb_calc_app
-      DB_PASSWORD: ci-db-password
-      KAFKA_BOOTSTRAP_SERVERS: localhost:9092
-      JWT_SECRET_ACCESS: ci-access-secret-not-for-production
-      JWT_SECRET_REFRESH: ci-refresh-secret-not-for-production
-      KAFKA_TOPIC_USER_EVENTS: user-events-topic
-      KAFKA_TOPIC_USER_EVENTS_PARTITIONS: 3
-      LOGGING_LEVEL_COM_LB_CALC_WEB: INFO
-
+    timeout-minutes: 15
     steps:
-      - name: "01. Получить исходный код"
+      - name: Получить исходный код
         uses: actions/checkout@v5
-
-      - name: "02. Настроить JDK 17 и кеш Maven"
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '17'
-          cache: maven
 
       - name: "03. Проверить GitHub Actions"
         run: |
           docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.7 -color
+
 
       - name: "04. Проверить shell-скрипты"
         run: |
@@ -147,15 +92,18 @@ jobs:
           sudo apt-get install --yes shellcheck
           find .github/scripts -type f -name '*.sh' -print0 | xargs -0 -r shellcheck
 
+
       - name: "05. Проверить Docker Compose DEV"
         run: |
           docker compose --env-file environments/dev/.env.example \
             -f environments/dev/docker-compose.yml config -q
 
+
       - name: "06. Проверить Docker Compose TEST"
         run: |
           docker compose --env-file environments/test/.env.example \
             -f environments/test/docker-compose.yml config -q
+
 
       - name: "07. Проверить Docker Compose мониторинга DEV"
         run: |
@@ -166,6 +114,7 @@ jobs:
               --env-file environments/dev/.env.example \
               -f infrastructure/monitoring/compose.dev.yml config -q
 
+
       - name: "08. Проверить Docker Compose мониторинга TEST"
         run: |
           DEV_HOST=127.0.0.1 TEST_HOST=127.0.0.1 DOCKER_SOCKET_PATH=/var/run/docker.sock \
@@ -173,6 +122,17 @@ jobs:
               --env-file infrastructure/monitoring/test.env.example \
               --env-file environments/test/.env.example \
               -f infrastructure/monitoring/compose.test.yml config -q
+
+
+  validate-monitoring:
+    needs: validate-pr-labels
+    if: (github.event_name != 'push' || startsWith(github.ref, 'refs/heads/feature/')) && always() && (needs.validate-pr-labels.result == 'success' || needs.validate-pr-labels.result == 'skipped')
+    name: Проверка конфигураций мониторинга
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Получить исходный код
+        uses: actions/checkout@v5
 
       - name: "09. Проверить конфигурации Prometheus, Loki, Alloy и Grafana"
         run: |
@@ -350,18 +310,39 @@ jobs:
           print("[CI][MONITORING] Jenkins и Grafana содержат согласованный набор health checks DEV/TEST.")
           PY
 
+
+  java-quality:
+    needs: validate-pr-labels
+    if: (github.event_name != 'push' || startsWith(github.ref, 'refs/heads/feature/')) && always() && (needs.validate-pr-labels.result == 'success' || needs.validate-pr-labels.result == 'skipped')
+    name: Java: Checkstyle, PMD, компиляция и SpotBugs
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Получить исходный код
+        uses: actions/checkout@v5
+
+      - name: Настроить JDK 17 и кеш Maven
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
       - name: "10. Checkstyle — исходный и тестовый код lb-calc-web"
         run: |
           mvn --batch-mode --no-transfer-progress -pl lb-calc-web validate
+
 
       - name: "11. Checkstyle — исходный и тестовый код notification-service"
         run: |
           mvn --batch-mode --no-transfer-progress -pl notification-service validate
 
+
       - name: "12. PMD — статический анализ исходного кода"
         run: |
           mvn --batch-mode --no-transfer-progress process-sources \
             -Dcheckstyle.skip=true
+
 
       - name: "13. Компиляция основного и тестового исходного кода"
         run: |
@@ -371,11 +352,78 @@ jobs:
             -Dpmd.skip=true \
             -Dspotbugs.skip=true
 
+
       - name: "14. SpotBugs — анализ и проверка байткода приложения"
         run: |
           mvn --batch-mode --no-transfer-progress \
             -pl lb-calc-web,notification-service \
             spotbugs:spotbugs spotbugs:check
+
+
+  java-tests:
+    needs: validate-pr-labels
+    if: (github.event_name != 'push' || startsWith(github.ref, 'refs/heads/feature/')) && always() && (needs.validate-pr-labels.result == 'success' || needs.validate-pr-labels.result == 'skipped')
+    name: Java: модульные и интеграционные тесты
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: lb_calc_web_ci
+          MYSQL_USER: lb_calc_app
+          MYSQL_PASSWORD: ci-db-password
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+        ports:
+          - 3308:3306
+      kafka:
+        image: apache/kafka:4.0.0
+        ports:
+          - 9092:9092
+        env:
+          KAFKA_NODE_ID: 1
+          KAFKA_PROCESS_ROLES: broker,controller
+          KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+          KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
+          KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+          KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+          KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+          KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+          KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+          KAFKA_NUM_PARTITIONS: 3
+        options: >-
+          --health-cmd="/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list"
+          --health-interval=10s
+          --health-timeout=10s
+          --health-retries=20
+          --health-start-period=30s
+
+    env:
+      DB_URL: jdbc:mysql://127.0.0.1:3308/lb_calc_web_ci?createDatabaseIfNotExist=true
+      DB_USERNAME: lb_calc_app
+      DB_PASSWORD: ci-db-password
+      KAFKA_BOOTSTRAP_SERVERS: localhost:9092
+      JWT_SECRET_ACCESS: ci-access-secret-not-for-production
+      JWT_SECRET_REFRESH: ci-refresh-secret-not-for-production
+      KAFKA_TOPIC_USER_EVENTS: user-events-topic
+      KAFKA_TOPIC_USER_EVENTS_PARTITIONS: 3
+      LOGGING_LEVEL_COM_LB_CALC_WEB: INFO
+
+    steps:
+      - name: Получить исходный код
+        uses: actions/checkout@v5
+
+      - name: Настроить JDK 17 и кеш Maven
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
 
       - name: "15. Модульные тесты lb-calc-web (Surefire)"
         run: |
@@ -385,6 +433,7 @@ jobs:
             -Dspotbugs.skip=true \
             -DskipIntegrationTests=true
 
+
       - name: "16. Модульные тесты notification-service (Surefire)"
         run: |
           mvn --batch-mode --no-transfer-progress -pl notification-service test \
@@ -392,6 +441,7 @@ jobs:
             -Dpmd.skip=true \
             -Dspotbugs.skip=true \
             -DskipIntegrationTests=true
+
 
       - name: "17. Интеграционные тесты обоих сервисов (Failsafe)"
         run: |
@@ -403,6 +453,7 @@ jobs:
             -DskipUnitTests=true \
             -DskipIntegrationTests=false
 
+
       - name: "18. Сформировать отчёты тестов и покрытия (JaCoCo)"
         run: |
           mvn --batch-mode --no-transfer-progress \
@@ -411,9 +462,11 @@ jobs:
             surefire-report:report-only \
             surefire-report:failsafe-report-only
 
+
       - name: "19. Собрать отчёты, включая результаты до сбоя"
         if: always()
         run: bash .github/scripts/quality/collect-reports.sh
+
 
       - name: "20. Опубликовать сводку проверок"
         if: always()
@@ -425,6 +478,7 @@ jobs:
             echo "Сводный отчёт не сформирован. Проверьте журнал Maven и артефакты." >> "$GITHUB_STEP_SUMMARY"
           fi
 
+
       - name: "21. Опубликовать отчёты"
         if: always()
         uses: actions/upload-artifact@v6
@@ -433,6 +487,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
           path: .quality-reports/latest/
+
 
   push-confirmation:
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
@@ -447,7 +502,7 @@ jobs:
 
   verify:
     name: Сборка и проверки
-    needs: [validate-pr-labels, validate-jenkinsfiles, quality, push-confirmation]
+    needs: [validate-pr-labels, validate-jenkinsfiles, validate-repository, validate-monitoring, java-quality, java-tests, push-confirmation]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -455,7 +510,10 @@ jobs:
         env:
           LABELS_RESULT: ${{ needs.validate-pr-labels.result }}
           JENKINSFILES_RESULT: ${{ needs.validate-jenkinsfiles.result }}
-          QUALITY_RESULT: ${{ needs.quality.result }}
+          REPOSITORY_RESULT: ${{ needs.validate-repository.result }}
+          MONITORING_RESULT: ${{ needs.validate-monitoring.result }}
+          JAVA_QUALITY_RESULT: ${{ needs.java-quality.result }}
+          JAVA_TESTS_RESULT: ${{ needs.java-tests.result }}
           PUSH_CONFIRMATION_RESULT: ${{ needs.push-confirmation.result }}
           EVENT_NAME: ${{ github.event_name }}
           GITHUB_REF: ${{ github.ref }}
@@ -470,22 +528,22 @@ jobs:
             echo "[CI][SUCCESS] Лёгкое подтверждение коммита master выполнено."
             exit 0
           fi
-          if [[ "$EVENT_NAME" == "push" ]]; then
-            echo "Push в feature-ветку: $GITHUB_REF"
-            echo "Синтаксис Jenkinsfile: $JENKINSFILES_RESULT"
-            echo "Проверки качества: $QUALITY_RESULT"
-            if [[ "$JENKINSFILES_RESULT" != success || "$QUALITY_RESULT" != success ]]; then
-              echo "[CI][ERROR] Полный CI для feature-ветки не пройден." >&2
-              exit 1
-            fi
-            echo "[CI][SUCCESS] Полный CI для feature-ветки пройден."
-            exit 0
-          fi
           echo "Проверка метки PR: $LABELS_RESULT"
           echo "Синтаксис Jenkinsfile: $JENKINSFILES_RESULT"
-          echo "Проверки качества: $QUALITY_RESULT"
-          if [[ "$LABELS_RESULT" == failure || "$JENKINSFILES_RESULT" != success || "$QUALITY_RESULT" != success ]]; then
-            echo "[CI][ERROR] Обязательные проверки не пройдены." >&2
+          echo "Проверка workflow, shell и Compose: $REPOSITORY_RESULT"
+          echo "Проверка мониторинга: $MONITORING_RESULT"
+          echo "Java quality: $JAVA_QUALITY_RESULT"
+          echo "Java tests: $JAVA_TESTS_RESULT"
+          if [[ "$EVENT_NAME" == "pull_request" && "$LABELS_RESULT" != success ]]; then
+            echo "[CI][ERROR] Не пройдена проверка метки версии PR." >&2
+            exit 1
+          fi
+          if [[ "$JENKINSFILES_RESULT" != success ||
+                "$REPOSITORY_RESULT" != success ||
+                "$MONITORING_RESULT" != success ||
+                "$JAVA_QUALITY_RESULT" != success ||
+                "$JAVA_TESTS_RESULT" != success ]]; then
+            echo "[CI][ERROR] Одна или несколько обязательных проверок не пройдены." >&2
             exit 1
           fi
           echo "[CI][SUCCESS] Все обязательные проверки пройдены."
