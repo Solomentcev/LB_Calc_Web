@@ -404,6 +404,9 @@ EOF
                                 command: "cd '${env.TEST_DEPLOY_DIR}' && " + '''
                                     set -eu
                                     STEP="проверка состояния контейнеров"
+                                    set -a
+                                    . ./infrastructure/monitoring/test.env
+                                    set +a
                                     trap 'status=$?; if [ "$status" -ne 0 ]; then printf "[MONITORING][TEST][ERROR] Этап: %s; код завершения: %s\\n" "$STEP" "$status"; fi' EXIT
                                     echo "[MONITORING][TEST][6/6][START] Ожидание доступности exporters и cAdvisor."
                                     for attempt in $(seq 1 30); do
@@ -418,9 +421,9 @@ EOF
                                         MYSQL_READY=false
                                         KAFKA_READY=false
                                         CADVISOR_READY=false
-                                        curl --fail --silent --max-time 5 "http://127.0.0.1:9104/metrics" >/dev/null && MYSQL_READY=true || true
-                                        curl --fail --silent --max-time 5 "http://127.0.0.1:9308/metrics" >/dev/null && KAFKA_READY=true || true
-                                        curl --fail --silent --max-time 5 "http://127.0.0.1:8080/metrics" >/dev/null && CADVISOR_READY=true || true
+                                        curl --fail --silent --max-time 5 "http://$TEST_HOST:9104/metrics" >/dev/null && MYSQL_READY=true || true
+                                        curl --fail --silent --max-time 5 "http://$TEST_HOST:9308/metrics" >/dev/null && KAFKA_READY=true || true
+                                        curl --fail --silent --max-time 5 "http://$TEST_HOST:8080/metrics" >/dev/null && CADVISOR_READY=true || true
                                         if [ "$MYSQL_READY" = true ] && [ "$KAFKA_READY" = true ] && [ "$CADVISOR_READY" = true ]; then
                                             break
                                         fi
