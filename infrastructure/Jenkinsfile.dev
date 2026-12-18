@@ -83,12 +83,16 @@ pipeline {
                 steps {
                     script {
                         def latestTag = sh(
-                            script: '''git tag --list 'v[0-9]*' --sort=-v:refname | grep -E '^v[0-9]+[.][0-9]+[.][0-9]+$' ''',
+                            script: '''git tag --list 'v[0-9]*' --sort=-v:refname | grep -E '^v[0-9]+[.][0-9]+[.][0-9]+$' | head -n 1''',
                             returnStdout: true
                         ).trim()
 
                         if (!latestTag) {
                             error('Не найден опубликованный SemVer-тег. Сначала настройте GitHub Actions release workflow.')
+                        }
+
+                        if (!(latestTag ==~ /^v\d+\.\d+\.\d+$/)) {
+                            error("Некорректный последний SemVer-тег: '${latestTag}'")
                         }
 
                         env.APP_VERSION = "${latestTag.substring(1)}-SNAPSHOT"
