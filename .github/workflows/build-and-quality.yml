@@ -326,18 +326,19 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: maven
-      - name: Выполнить Checkstyle, PMD и SpotBugs одним Maven lifecycle
+      - name: Скомпилировать модули без запуска анализаторов
         run: |
           set +e
           for attempt in 1 2 3; do
-            echo "[CI][JAVA][STATIC] Запуск Maven, попытка ${attempt}/3."
-            mvn -U -T 2 --batch-mode --no-transfer-progress -pl lb-calc-web,notification-service process-classes \
-              -DskipUnitTests=true -DskipIntegrationTests=true 2>&1 | tee maven-static-analysis.log
+            echo "[CI][JAVA][STATIC][COMPILE] Запуск компиляции, попытка ${attempt}/3."
+            mvn -T 2 --batch-mode --no-transfer-progress -pl lb-calc-web,notification-service process-classes \
+              -Dcheckstyle.skip=true -Dpmd.skip=true -Dspotbugs.skip=true \
+              -DskipUnitTests=true -DskipIntegrationTests=true 2>&1 | tee maven-static-compile.log
             status=${PIPESTATUS[0]}
             if [[ "${status}" -eq 0 ]]; then
-              exit 0
+              break
             fi
-            if ! grep -Eqi '429|Too Many Requests' maven-static-analysis.log; then
+            if ! grep -Eqi '429|Too Many Requests' maven-static-compile.log; then
               exit "${status}"
             fi
             if [[ "${attempt}" -eq 3 ]]; then
@@ -348,6 +349,56 @@ jobs:
             echo "[CI][JAVA][STATIC][WARN] Maven Central ограничил частоту запросов; повтор через ${delay} секунд."
             sleep "${delay}"
           done
+
+      - name: Запустить Checkstyle, PMD и SpotBugs параллельно
+        run: |
+          set +e
+
+          run_analyzer() {
+            local name="$1"
+            shift
+            echo "[CI][JAVA][STATIC][${name}] Запуск."
+            mvn --offline --batch-mode --no-transfer-progress -pl lb-calc-web,notification-service "$@" \
+              > "maven-static-${name,,}.log" 2>&1
+            local status=$?
+            if [[ "${status}" -eq 0 ]]; then
+              echo "[CI][JAVA][STATIC][${name}] Успешно."
+            else
+              echo "[CI][JAVA][STATIC][${name}][ERROR] Maven завершился с кодом ${status}." >&2
+            fi
+            return "${status}"
+          }
+
+          run_analyzer CHECKSTYLE \
+            org.apache.maven.plugins:maven-checkstyle-plugin:3.6.0:check &
+          checkstyle_pid=$!
+          run_analyzer PMD \
+            org.apache.maven.plugins:maven-pmd-plugin:3.28.0:pmd \
+            org.apache.maven.plugins:maven-pmd-plugin:3.28.0:check &
+          pmd_pid=$!
+          run_analyzer SPOTBUGS \
+            com.github.spotbugs:spotbugs-maven-plugin:4.10.5.0:spotbugs \
+            com.github.spotbugs:spotbugs-maven-plugin:4.10.5.0:check &
+          spotbugs_pid=$!
+
+          wait "${checkstyle_pid}"
+          checkstyle_status=$?
+          wait "${pmd_pid}"
+          pmd_status=$?
+          wait "${spotbugs_pid}"
+          spotbugs_status=$?
+
+          for log in maven-static-checkstyle.log maven-static-pmd.log maven-static-spotbugs.log; do
+            echo "::group::${log}"
+            cat "${log}"
+            echo "::endgroup::"
+          done
+
+          if [[ "${checkstyle_status}" -ne 0 || "${pmd_status}" -ne 0 || "${spotbugs_status}" -ne 0 ]]; then
+            echo "[CI][JAVA][STATIC][ERROR] Не все анализаторы завершились успешно." >&2
+            exit 1
+          fi
+          echo "[CI][JAVA][STATIC][SUCCESS] Все анализаторы завершились успешно."
       - name: Передать отчёты статического анализа
         if: always()
         uses: actions/upload-artifact@v6
