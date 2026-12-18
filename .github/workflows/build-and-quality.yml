@@ -300,7 +300,8 @@ jobs:
               required_panels = [
                   f"{prefix} — Targets UP", f"{prefix} — MySQL connection",
                   f"{prefix} — Kafka brokers", f"{prefix} — Host metrics",
-                  f"{prefix} — Containers visible", f"{prefix} — Доставка логов",\n                  f"{prefix} — Активность прикладных логов",
+                  f"{prefix} — Containers visible", f"{prefix} — Доставка логов",
+                  f"{prefix} — Активность прикладных логов",
               ]
               absent = [title for title in required_panels if title not in panels]
               if absent:
