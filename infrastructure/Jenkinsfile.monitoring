@@ -183,7 +183,7 @@ EOF
                         STEP="создание контрольной записи Alloy -> Loki"
                         DEV_PROBE="lb-monitoring-dev-${BUILD_NUMBER}-$(date +%s)"
                         echo "[MONITORING][DEV][START] Создание контрольной записи в существующем dev_alloy_data."
-                        docker run --rm -e PROBE_LINE="$DEV_PROBE" -v dev_alloy_data:/probe alpine:3.21 sh -ec 'mkdir -p /probe/probes; printf '%s\n' "$PROBE_LINE" >> /probe/probes/pipeline-probe.log'
+                        docker run --rm -e PROBE_LINE="$DEV_PROBE" -v dev_alloy_data:/probe alpine:3.21 sh -ec 'mkdir -p /probe/probes; printf "%s\n" "$PROBE_LINE" >> /probe/probes/pipeline-probe.log'
                         echo "[MONITORING][DEV][DONE] Контрольная запись создана: $DEV_PROBE."
 
                         STEP="проверка готовности сервисов, targets, backend и доставки данных"
@@ -494,7 +494,7 @@ EOF
                                     echo "[MONITORING][TEST][6/6][DONE] Все TEST-контейнеры находятся в состоянии running."
                                     STEP="создание контрольной записи Alloy -> Loki"
                                     echo "[MONITORING][TEST][PROBE][START] Создание контрольной записи в существующем test_alloy_data."
-                                    docker run --rm -e PROBE_LINE=''' + env.TEST_PROBE + ''' -v test_alloy_data:/probe alpine:3.21 sh -ec 'mkdir -p /probe/probes; printf "%s\\n" "$PROBE_LINE" >> /probe/probes/pipeline-probe.log'
+                                    docker run --rm -e PROBE_LINE=''' + env.TEST_PROBE + ''' -v test_alloy_data:/probe alpine:3.21 sh -ec 'mkdir -p /probe/probes; printf "%s\n" "$PROBE_LINE" >> /probe/probes/pipeline-probe.log'
                                     echo "[MONITORING][TEST][PROBE][DONE] Контрольная запись создана."
                                 '''
                             )
