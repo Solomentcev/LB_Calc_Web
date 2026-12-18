@@ -246,7 +246,16 @@ EOF
                                 for container in lb-calc-dev-grafana lb-calc-dev-loki lb-calc-dev-prometheus lb-calc-dev-alloy lb-calc-dev-cadvisor lb-calc-dev-mysqld-exporter lb-calc-dev-kafka-exporter lb-calc-dev-socket-proxy; do
                                     docker logs --tail 80 "$container" >&2 || true
                                 done
-                                echo "[MONITORING][DEV][ERROR] Не подтверждены readiness, targets, подключения MySQL/Kafka, host metrics или доставка контрольной записи Alloy -> Loki за 60 секунд." >&2
+                                echo "[MONITORING][DEV][DIAGNOSTIC] Ожидание: Grafana/Loki/Prometheus HTTP 200; 5 targets UP; mysql_up=1; kafka_brokers>0; свежие container_last_seen и node_uname_info (до 120 секунд); уникальная запись DEV в Loki за последние 5 минут." >&2
+                                echo "[MONITORING][DEV][DIAGNOSTIC] Фактические targets (environment/job/instance/health/lastError):" >&2
+                                curl --fail --silent --max-time 5 "http://$DEV_HOST:9090/api/v1/targets" | python3 -c 'import json,sys; d=json.load(sys.stdin); [print(t.get("labels",{}).get("environment"), t.get("labels",{}).get("job"), t.get("labels",{}).get("instance"), t.get("health"), t.get("lastError","")) for t in d.get("data",{}).get("activeTargets",[]) if t.get("labels",{}).get("environment")=="dev"]' >&2 || true
+                                for query in 'mysql_up{environment="dev",job="mysql-exporter"}' 'kafka_brokers{environment="dev",job="kafka-exporter"}' 'container_last_seen{environment="dev"}' 'node_uname_info{environment="dev"}'; do
+                                    echo "[MONITORING][DEV][DIAGNOSTIC] PromQL: $query" >&2
+                                    curl --fail --silent --max-time 5 --get --data-urlencode "query=$query" "http://$DEV_HOST:9090/api/v1/query" >&2 || true
+                                    echo >&2
+                                done
+                                echo "[MONITORING][DEV][DIAGNOSTIC] Loki: ожидается probe=$DEV_PROBE с labels environment=dev, service=monitoring, source=pipeline-probe." >&2
+                                echo "[MONITORING][DEV][ERROR] Не пройдены одна или несколько проверок DEV; фактические ответы приведены выше." >&2
                                 exit 1
                             fi
                             sleep 2
@@ -260,6 +269,8 @@ EOF
                             -f "$MONITORING_DIR/compose.dev.yml" ps
                         echo "[MONITORING][DEV][DONE] Проверка состояния завершена."
                     ''')
+                    env.DEV_STATUS = 'SUCCESS'
+                    echo '[MONITORING][DEV][SUMMARY] Все проверки DEV пройдены.'
                 }
             }
         }
@@ -558,12 +569,23 @@ EOF
                             for container in lb-calc-dev-grafana lb-calc-dev-loki lb-calc-dev-prometheus lb-calc-dev-alloy lb-calc-dev-cadvisor lb-calc-dev-mysqld-exporter lb-calc-dev-kafka-exporter lb-calc-dev-socket-proxy; do
                                 docker logs --tail 80 "$container" >&2 || true
                             done
-                            echo "[MONITORING][E2E][ERROR] TEST targets, backend connectivity, host metrics или доставка контрольной записи Alloy -> Loki не подтверждены за 60 секунд." >&2
+                            echo "[MONITORING][E2E][DIAGNOSTIC] Ожидание: 5 TEST targets UP; mysql_up=1; kafka_brokers>0; свежие container_last_seen и node_uname_info (до 120 секунд); уникальная запись TEST в Loki за последние 5 минут." >&2
+                            echo "[MONITORING][E2E][DIAGNOSTIC] Фактические targets (environment/job/instance/health/lastError):" >&2
+                            curl --fail --silent --max-time 5 "http://$DEV_HOST:9090/api/v1/targets" | python3 -c 'import json,sys; d=json.load(sys.stdin); [print(t.get("labels",{}).get("environment"), t.get("labels",{}).get("job"), t.get("labels",{}).get("instance"), t.get("health"), t.get("lastError","")) for t in d.get("data",{}).get("activeTargets",[]) if t.get("labels",{}).get("environment")=="test"]' >&2 || true
+                            for query in 'mysql_up{environment="test",job="mysql-exporter"}' 'kafka_brokers{environment="test",job="kafka-exporter"}' 'container_last_seen{environment="test"}' 'node_uname_info{environment="test"}'; do
+                                echo "[MONITORING][E2E][DIAGNOSTIC] PromQL: $query" >&2
+                                curl --fail --silent --max-time 5 --get --data-urlencode "query=$query" "http://$DEV_HOST:9090/api/v1/query" >&2 || true
+                                echo >&2
+                            done
+                            echo "[MONITORING][E2E][DIAGNOSTIC] Loki: ожидается probe=$TEST_PROBE с labels environment=test, service=monitoring, source=pipeline-probe." >&2
+                            echo "[MONITORING][E2E][ERROR] Не пройдены одна или несколько проверок TEST; фактические ответы приведены выше." >&2
                             exit 1
                         fi
                         sleep 2
                     done
                 ''')
+                env.TEST_STATUS = 'SUCCESS'
+                echo '[MONITORING][TEST][SUMMARY] Все сквозные проверки TEST пройдены.'
             }
         }
     }
@@ -571,6 +593,7 @@ EOF
     post {
         always {
             sh 'rm -f dev-monitoring-config.tar.gz monitoring-config.tar.gz test-env.upload infrastructure/monitoring/dev.env'
+            echo "[MONITORING][SUMMARY] DEV=${env.DEV_STATUS ?: 'НЕ ПРОЙДЕН / НЕ ЗАВЕРШЁН'}; TEST=${env.TEST_STATUS ?: 'НЕ ПРОЙДЕН / НЕ ЗАВЕРШЁН'}; pipeline=${currentBuild.currentResult}."
             echo "[MONITORING][PIPELINE][END] result=${currentBuild.currentResult}; build=${env.BUILD_NUMBER}; commit=${env.DEPLOY_COMMIT ?: 'n/a'}; DEV=${env.DEV_HOST ?: 'n/a'}; TEST=${env.TEST_HOST ?: 'n/a'}; duration=${currentBuild.durationString}"
         }
     }
