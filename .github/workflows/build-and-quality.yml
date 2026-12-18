@@ -36,7 +36,36 @@ jobs:
           script: |
             const allowed = ['version:patch', 'version:minor', 'version:major'];
             const labels = (context.payload.pull_request.labels || []).map(x => x.name).filter(x => x.startsWith('version:'));
-            if (labels.length !== 1 || !allowed.includes(labels[0])) core.setFailed('Для PR нужна ровно одна метка версии: ' + allowed.join(', ') + '.');
+            if (labels.length !== 1 || !allowed.includes(labels[0])) {
+              core.setFailed('Для PR обязательна ровно одна метка версии: ' + allowed.join(', ') + '. Отсутствие или несколько меток блокируют PR.');
+            } else {
+              core.info('Метка версии PR: ' + labels[0] + '.');
+            }
+
+  validate-jenkinsfiles:
+    name: Проверка синтаксиса Jenkinsfile
+    runs-on: ubuntu-latest
+    steps:
+      - name: Получить исходный код
+        uses: actions/checkout@v5
+
+      - name: Проверить Groovy-синтаксис всех Jenkinsfile
+        run: |
+          docker run --rm \
+            --volume "$PWD:/workspace:ro" \
+            --workdir /workspace \
+            groovy:4.0.27-jdk17 \
+            groovy -e '
+              def files = [
+                "infrastructure/Jenkinsfile.dev",
+                "infrastructure/Jenkinsfile.test",
+                "infrastructure/Jenkinsfile.monitoring"
+              ]
+              files.each { path ->
+                new GroovyShell().parse(new File(path))
+                println "[CI][JENKINSFILE] Groovy syntax OK: ${path}"
+              }
+            '
 
   quality:
     needs: validate-pr-labels
@@ -263,18 +292,20 @@ jobs:
 
   verify:
     name: Сборка и проверки
-    needs: [validate-pr-labels, quality]
+    needs: [validate-pr-labels, validate-jenkinsfiles, quality]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - name: Проверить результат всех обязательных этапов
         env:
           LABELS_RESULT: ${{ needs.validate-pr-labels.result }}
+          JENKINSFILES_RESULT: ${{ needs.validate-jenkinsfiles.result }}
           QUALITY_RESULT: ${{ needs.quality.result }}
         run: |
           echo "Проверка метки PR: $LABELS_RESULT"
+          echo "Синтаксис Jenkinsfile: $JENKINSFILES_RESULT"
           echo "Проверки качества: $QUALITY_RESULT"
-          if [[ "$LABELS_RESULT" == failure || "$QUALITY_RESULT" != success ]]; then
+          if [[ "$LABELS_RESULT" == failure || "$JENKINSFILES_RESULT" != success || "$QUALITY_RESULT" != success ]]; then
             echo "[CI][ERROR] Обязательные проверки не пройдены." >&2
             exit 1
           fi
