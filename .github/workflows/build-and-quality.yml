@@ -97,14 +97,14 @@ jobs:
               'version:minor',
               'version:major'
             ];
-            const labels = context.payload.pull_request.labels
+            const versionLabels = context.payload.pull_request.labels
               .map(label => label.name)
-              .filter(name => allowedLabels.includes(name));
+              .filter(name => name.startsWith('version:'));
 
-            if (labels.length !== 1) {
+            if (versionLabels.length !== 1 || !allowedLabels.includes(versionLabels[0])) {
               core.setFailed(
-                'Для PR необходимо выбрать ровно одну метку: ' +
-                'version:patch, version:minor или version:major.'
+                'Для PR необходимо выбрать ровно одну допустимую метку: ' +
+                'version:patch, version:minor или version:major. Другие метки version:* запрещены.'
               );
             }
 
