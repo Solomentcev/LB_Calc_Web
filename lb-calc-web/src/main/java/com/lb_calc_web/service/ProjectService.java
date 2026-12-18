@@ -753,10 +753,7 @@ public class ProjectService {
     ALS current = project.findALSById(alsId);
     ALS updated;
     if (replacement instanceof ControlModule controlModule) {
-      if (!(controlModule instanceof Module controlModuleModule)) {
-        throw new IllegalArgumentException("Управляющий модуль должен быть модулем ALS");
-      }
-      controlModuleModule.setId(moduleId);
+      replacement.setId(moduleId);
       updated = alsService.replaceControlModule(current.copy(), controlModule);
     } else if (replacement instanceof LB lb) {
       updated = alsService.replaceLB(current.copy(), moduleId, lb);
