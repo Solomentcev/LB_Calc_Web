@@ -69,13 +69,15 @@ jobs:
 
             const baselineSha = '66233a10eb22ac3a5dbaeb94ef84390a42b44a7e';
             const allowedLabels = ['version:patch', 'version:minor', 'version:major'];
-            const run = (command, args) => {
+            const run = (command, args, reportError = true) => {
               try {
                 return execFileSync(command, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
               } catch (error) {
-                core.error('Команда завершилась ошибкой: ' + command + ' ' + args.join(' '));
-                if (error.stdout) core.error('stdout: ' + String(error.stdout).trim());
-                if (error.stderr) core.error('stderr: ' + String(error.stderr).trim());
+                if (reportError) {
+                  core.error('Команда завершилась ошибкой: ' + command + ' ' + args.join(' '));
+                  if (error.stdout) core.error('stdout: ' + String(error.stdout).trim());
+                  if (error.stderr) core.error('stderr: ' + String(error.stderr).trim());
+                }
                 throw error;
               }
             };
@@ -83,7 +85,7 @@ jobs:
 
             const isAncestor = (ancestor, descendant) => {
               try {
-                run('git', ['merge-base', '--is-ancestor', ancestor, descendant]);
+                run('git', ['merge-base', '--is-ancestor', ancestor, descendant], false);
                 return true;
               } catch {
                 return false;
@@ -226,7 +228,7 @@ jobs:
 
               if (!remoteTagCommit) {
                 try {
-                  run('git', ['tag', '-d', tagName]);
+                  run('git', ['tag', '-d', tagName], false);
                 } catch {
                   // Локальный тег отсутствует; создаём его заново.
                 }
@@ -242,13 +244,6 @@ jobs:
                     if (remoteTagCommit !== commitSha) {
                       throw new Error('Не удалось опубликовать ' + tagName + ': удалённый тег отсутствует или указывает на другой commit. ' + error.message);
                     }
-                  }
-                } catch (error) {
-                  remoteTagCommit = readRemoteTagCommit();
-                  if (remoteTagCommit !== commitSha) {
-                    throw new Error(
-                      `Не удалось опубликовать ${tagName}: удалённый тег отсутствует или указывает на другой commit. ${error.message}`
-                    );
                   }
                 }
               }
