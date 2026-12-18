@@ -458,6 +458,7 @@ jobs:
 
 
       - name: "18. Сформировать отчёты тестов и покрытия (JaCoCo)"
+        if: always()
         run: |
           mvn -T 2 --batch-mode --no-transfer-progress \
             -pl lb-calc-web,notification-service \
@@ -486,7 +487,7 @@ jobs:
 
   java-reports:
     needs: [java-quality, java-tests]
-    if: always()
+    if: (github.event_name != 'push' || startsWith(github.ref, 'refs/heads/feature/')) && always()
     name: "Java: сводные отчёты качества и тестирования"
     runs-on: ubuntu-latest
     steps:
