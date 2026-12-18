@@ -142,20 +142,54 @@ jobs:
               --env-file environments/test/.env.example \
               -f infrastructure/monitoring/compose.test.yml config -q
 
+      - name: "10. Проверить конфигурации Prometheus, Loki, Alloy и Grafana"
+        run: |
+          docker run --rm -v "$PWD/infrastructure/monitoring/config:/etc/monitoring:ro" \
+            prom/prometheus:v3.17.0 \
+            promtool check config /etc/monitoring/prometheus.yml
+          docker run --rm -v "$PWD/infrastructure/monitoring/config:/etc/monitoring:ro" \
+            grafana/loki:3.7.11 \
+            -config.file=/etc/monitoring/loki.yml -verify-config
+          docker run --rm \
+            -v "$PWD/infrastructure/monitoring/config:/etc/monitoring:ro" \
+            -e ENVIRONMENT=ci \
+            -e LOKI_URL=http://127.0.0.1:3100/loki/api/v1/push \
+            -e DOCKER_HOST=http://127.0.0.1:2375 \
+            -e PROMETHEUS_REMOTE_WRITE_URL=http://127.0.0.1:9090/api/v1/write \
+            grafana/alloy:v1.23.0 \
+            validate --stability.level=generally-available /etc/monitoring/alloy.alloy
+          ruby -e 'require "yaml"; c=YAML.load_file(ARGV[0]); n=Hash.new(0); c.fetch("scrape_configs").each { |j| j.fetch("static_configs", []).each { |s| n[s.fetch("labels").fetch("environment")] += s.fetch("targets").length } }; abort("Ожидалось по 5 scrape targets на DEV и TEST: #{n}") unless n["dev"] == 5 && n["test"] == 5; puts "[CI][CONFIG] Prometheus targets: DEV=5, TEST=5."' infrastructure/monitoring/config/prometheus.yml
+          ruby -e 'require "yaml"; ARGV.each { |p| YAML.load_file(p); puts "[CI][CONFIG] YAML OK: #{p}" }' \
+            infrastructure/monitoring/config/grafana/provisioning/datasources/datasources.yml \
+            infrastructure/monitoring/config/grafana/provisioning/dashboards/dashboards.yml
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          dashboards = sorted(Path("infrastructure/monitoring/config/grafana/dashboards").glob("*.json"))
+          if len(dashboards) != 10:
+              raise SystemExit(f"Ожидалось 10 dashboards DEV/TEST, найдено: {len(dashboards)}")
+          for dashboard in dashboards:
+              data = json.loads(dashboard.read_text(encoding="utf-8"))
+              if not data.get("title") or not data.get("uid") or not isinstance(data.get("panels"), list):
+                  raise SystemExit(f"Некорректная структура dashboard: {dashboard}")
+          print(f"[CI][CONFIG] Проверено dashboards: {len(dashboards)}.")
+          PY
+
       - name: "09. Checkstyle — исходный и тестовый код lb-calc-web"
         run: |
           mvn --batch-mode --no-transfer-progress -pl lb-calc-web validate
 
-      - name: "10. Checkstyle — исходный и тестовый код notification-service"
+      - name: "11. Checkstyle — исходный и тестовый код notification-service"
         run: |
           mvn --batch-mode --no-transfer-progress -pl notification-service validate
 
-      - name: "11. PMD — статический анализ исходного кода"
+      - name: "12. PMD — статический анализ исходного кода"
         run: |
           mvn --batch-mode --no-transfer-progress process-sources \
             -Dcheckstyle.skip=true
 
-      - name: "12. Компиляция основного и тестового исходного кода"
+      - name: "13. Компиляция основного и тестового исходного кода"
         run: |
           mvn --batch-mode --no-transfer-progress \
             -pl lb-calc-web,notification-service test-compile \
@@ -163,13 +197,13 @@ jobs:
             -Dpmd.skip=true \
             -Dspotbugs.skip=true
 
-      - name: "13. SpotBugs — анализ и проверка байткода приложения"
+      - name: "14. SpotBugs — анализ и проверка байткода приложения"
         run: |
           mvn --batch-mode --no-transfer-progress \
             -pl lb-calc-web,notification-service \
             spotbugs:spotbugs spotbugs:check
 
-      - name: "14. Модульные тесты lb-calc-web (Surefire)"
+      - name: "15. Модульные тесты lb-calc-web (Surefire)"
         run: |
           mvn --batch-mode --no-transfer-progress -pl lb-calc-web test \
             -Dcheckstyle.skip=true \
@@ -177,7 +211,7 @@ jobs:
             -Dspotbugs.skip=true \
             -DskipIntegrationTests=true
 
-      - name: "15. Модульные тесты notification-service (Surefire)"
+      - name: "16. Модульные тесты notification-service (Surefire)"
         run: |
           mvn --batch-mode --no-transfer-progress -pl notification-service test \
             -Dcheckstyle.skip=true \
@@ -185,7 +219,7 @@ jobs:
             -Dspotbugs.skip=true \
             -DskipIntegrationTests=true
 
-      - name: "16. Интеграционные тесты обоих сервисов (Failsafe)"
+      - name: "17. Интеграционные тесты обоих сервисов (Failsafe)"
         run: |
           mvn --batch-mode --no-transfer-progress -pl lb-calc-web,notification-service \
             integration-test failsafe:verify \
@@ -195,7 +229,7 @@ jobs:
             -DskipUnitTests=true \
             -DskipIntegrationTests=false
 
-      - name: "17. Сформировать отчёты тестов и покрытия (JaCoCo)"
+      - name: "18. Сформировать отчёты тестов и покрытия (JaCoCo)"
         run: |
           mvn --batch-mode --no-transfer-progress \
             -pl lb-calc-web,notification-service \
@@ -203,11 +237,11 @@ jobs:
             surefire-report:report-only \
             surefire-report:failsafe-report-only
 
-      - name: "18. Собрать отчёты, включая результаты до сбоя"
+      - name: "19. Собрать отчёты, включая результаты до сбоя"
         if: always()
         run: bash .github/scripts/quality/collect-reports.sh
 
-      - name: "19. Опубликовать сводку проверок"
+      - name: "20. Опубликовать сводку проверок"
         if: always()
         run: |
           if [[ -f .quality-reports/latest/summary.md ]]; then
@@ -217,7 +251,7 @@ jobs:
             echo "Сводный отчёт не сформирован. Проверьте журнал Maven и артефакты." >> "$GITHUB_STEP_SUMMARY"
           fi
 
-      - name: "20. Опубликовать отчёты"
+      - name: "21. Опубликовать отчёты"
         if: always()
         uses: actions/upload-artifact@v6
         with:
