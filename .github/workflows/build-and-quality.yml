@@ -311,12 +311,12 @@ jobs:
           PY
 
 
-  java-checkstyle:
+  java-static-analysis:
     needs: validate-pr-labels
     if: (github.event_name != 'push' || startsWith(github.ref, 'refs/heads/feature/')) && always() && (needs.validate-pr-labels.result == 'success' || needs.validate-pr-labels.result == 'skipped')
-    name: "Java: Checkstyle"
+    name: "Java: статический анализ"
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - name: Получить исходный код
         uses: actions/checkout@v5
@@ -326,76 +326,41 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: maven
-      - name: Проверить стиль исходного и тестового кода
-        run: mvn -T 2 --batch-mode --no-transfer-progress -pl lb-calc-web,notification-service validate
-      - name: Передать отчёты Checkstyle
+      - name: Выполнить Checkstyle, PMD и SpotBugs одним Maven lifecycle
+        run: |
+          set +e
+          for attempt in 1 2 3; do
+            echo "[CI][JAVA][STATIC] Запуск Maven, попытка ${attempt}/3."
+            mvn -U -T 2 --batch-mode --no-transfer-progress -pl lb-calc-web,notification-service process-classes \
+              -DskipUnitTests=true -DskipIntegrationTests=true 2>&1 | tee maven-static-analysis.log
+            status=${PIPESTATUS[0]}
+            if [[ "${status}" -eq 0 ]]; then
+              exit 0
+            fi
+            if ! grep -Eqi '429|Too Many Requests' maven-static-analysis.log; then
+              exit "${status}"
+            fi
+            if [[ "${attempt}" -eq 3 ]]; then
+              echo "[CI][JAVA][STATIC][ERROR] Maven Central продолжает отвечать HTTP 429." >&2
+              exit "${status}"
+            fi
+            delay=$((attempt * 20))
+            echo "[CI][JAVA][STATIC][WARN] Maven Central ограничил частоту запросов; повтор через ${delay} секунд."
+            sleep "${delay}"
+          done
+      - name: Передать отчёты статического анализа
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: java-checkstyle-results
+          name: java-static-analysis-results
           if-no-files-found: warn
           retention-days: 1
           path: |
             lb-calc-web/target/checkstyle-result.xml
-            notification-service/target/checkstyle-result.xml
-
-  java-pmd:
-    needs: validate-pr-labels
-    if: (github.event_name != 'push' || startsWith(github.ref, 'refs/heads/feature/')) && always() && (needs.validate-pr-labels.result == 'success' || needs.validate-pr-labels.result == 'skipped')
-    name: "Java: PMD"
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - name: Получить исходный код
-        uses: actions/checkout@v5
-      - name: Настроить JDK 17 и кеш Maven
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '17'
-          cache: maven
-      - name: Выполнить статический анализ PMD
-        run: mvn -T 2 --batch-mode --no-transfer-progress process-sources -Dcheckstyle.skip=true
-      - name: Передать отчёты PMD
-        if: always()
-        uses: actions/upload-artifact@v6
-        with:
-          name: java-pmd-results
-          if-no-files-found: warn
-          retention-days: 1
-          path: |
             lb-calc-web/target/pmd.xml
-            notification-service/target/pmd.xml
-
-  java-spotbugs:
-    needs: validate-pr-labels
-    if: (github.event_name != 'push' || startsWith(github.ref, 'refs/heads/feature/')) && always() && (needs.validate-pr-labels.result == 'success' || needs.validate-pr-labels.result == 'skipped')
-    name: "Java: SpotBugs"
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - name: Получить исходный код
-        uses: actions/checkout@v5
-      - name: Настроить JDK 17 и кеш Maven
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '17'
-          cache: maven
-      - name: Скомпилировать код и выполнить SpotBugs
-        run: |
-          mvn -T 2 --batch-mode --no-transfer-progress -pl lb-calc-web,notification-service \
-            process-classes \
-            -Dcheckstyle.skip=true -Dpmd.skip=true
-      - name: Передать отчёты SpotBugs
-        if: always()
-        uses: actions/upload-artifact@v6
-        with:
-          name: java-spotbugs-results
-          if-no-files-found: warn
-          retention-days: 1
-          path: |
             lb-calc-web/target/spotbugsXml.xml
+            notification-service/target/checkstyle-result.xml
+            notification-service/target/pmd.xml
             notification-service/target/spotbugsXml.xml
 
   java-unit-tests:
@@ -474,8 +439,10 @@ jobs:
           path: |
             lb-calc-web/target/surefire-reports/**
             lb-calc-web/target/jacoco.exec
+            lb-calc-web/target/classes/**
             notification-service/target/surefire-reports/**
             notification-service/target/jacoco.exec
+            notification-service/target/classes/**
 
   java-integration-tests:
     needs: validate-pr-labels
@@ -558,7 +525,7 @@ jobs:
             notification-service/target/jacoco.exec
 
   java-reports:
-    needs: [java-checkstyle, java-pmd, java-spotbugs, java-unit-tests, java-integration-tests]
+    needs: [java-static-analysis, java-unit-tests, java-integration-tests]
     if: (github.event_name != 'push' || startsWith(github.ref, 'refs/heads/feature/')) && always()
     name: "Java: сводные отчёты качества и тестирования"
     runs-on: ubuntu-latest
@@ -566,24 +533,12 @@ jobs:
       - name: Получить исходный код
         uses: actions/checkout@v5
 
-      - name: Скачать отчёты Checkstyle
+      - name: Скачать отчёты статического анализа
         if: always()
         uses: actions/download-artifact@v8
         with:
-          name: java-checkstyle-results
-          path: .quality-inputs/checkstyle
-      - name: Скачать отчёты PMD
-        if: always()
-        uses: actions/download-artifact@v8
-        with:
-          name: java-pmd-results
-          path: .quality-inputs/pmd
-      - name: Скачать отчёты SpotBugs
-        if: always()
-        uses: actions/download-artifact@v8
-        with:
-          name: java-spotbugs-results
-          path: .quality-inputs/spotbugs
+          name: java-static-analysis-results
+          path: .quality-inputs/static-analysis
       - name: Скачать результаты модульных тестов
         if: always()
         uses: actions/download-artifact@v8
@@ -602,9 +557,11 @@ jobs:
           set -euo pipefail
           for module in lb-calc-web notification-service; do
             mkdir -p "$module/target"
-            cp ".quality-inputs/checkstyle/$module/target/checkstyle-result.xml" "$module/target/checkstyle-result.xml"
-            cp ".quality-inputs/pmd/$module/target/pmd.xml" "$module/target/pmd.xml"
-            cp ".quality-inputs/spotbugs/$module/target/spotbugsXml.xml" "$module/target/spotbugsXml.xml"
+            cp ".quality-inputs/static-analysis/$module/target/checkstyle-result.xml" "$module/target/checkstyle-result.xml"
+            cp ".quality-inputs/static-analysis/$module/target/pmd.xml" "$module/target/pmd.xml"
+            cp ".quality-inputs/static-analysis/$module/target/spotbugsXml.xml" "$module/target/spotbugsXml.xml"
+            mkdir -p "$module/target/classes"
+            cp -R ".quality-inputs/unit/$module/target/classes/." "$module/target/classes/"
             mkdir -p "$module/target/surefire-reports" "$module/target/failsafe-reports"
             cp -R ".quality-inputs/unit/$module/target/surefire-reports/." "$module/target/surefire-reports/"
             cp -R ".quality-inputs/integration/$module/target/failsafe-reports/." "$module/target/failsafe-reports/"
@@ -622,9 +579,6 @@ jobs:
         if: always()
         run: |
           set -euo pipefail
-          mvn -T 2 --batch-mode --no-transfer-progress -pl lb-calc-web,notification-service test-compile \
-            -Dcheckstyle.skip=true -Dpmd.skip=true -Dspotbugs.skip=true \
-            -DskipUnitTests=true -DskipIntegrationTests=true
           mvn --batch-mode --no-transfer-progress dependency:get \
             -Dartifact=org.jacoco:org.jacoco.cli:0.8.13:jar:nodeps
           JACOCO_CLI="$HOME/.m2/repository/org/jacoco/org.jacoco.cli/0.8.13/org.jacoco.cli-0.8.13-nodeps.jar"
@@ -675,7 +629,7 @@ jobs:
 
   verify:
     name: Сборка и проверки
-    needs: [validate-pr-labels, validate-jenkinsfiles, validate-repository, validate-monitoring, java-checkstyle, java-pmd, java-spotbugs, java-unit-tests, java-integration-tests, java-reports, push-confirmation]
+    needs: [validate-pr-labels, validate-jenkinsfiles, validate-repository, validate-monitoring, java-static-analysis, java-unit-tests, java-integration-tests, java-reports, push-confirmation]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -685,9 +639,7 @@ jobs:
           JENKINSFILES_RESULT: ${{ needs.validate-jenkinsfiles.result }}
           REPOSITORY_RESULT: ${{ needs.validate-repository.result }}
           MONITORING_RESULT: ${{ needs.validate-monitoring.result }}
-          JAVA_CHECKSTYLE_RESULT: ${{ needs.java-checkstyle.result }}
-          JAVA_PMD_RESULT: ${{ needs.java-pmd.result }}
-          JAVA_SPOTBUGS_RESULT: ${{ needs.java-spotbugs.result }}
+          JAVA_STATIC_ANALYSIS_RESULT: ${{ needs.java-static-analysis.result }}
           JAVA_UNIT_TESTS_RESULT: ${{ needs.java-unit-tests.result }}
           JAVA_INTEGRATION_TESTS_RESULT: ${{ needs.java-integration-tests.result }}
           JAVA_REPORTS_RESULT: ${{ needs.java-reports.result }}
@@ -709,9 +661,7 @@ jobs:
           echo "Синтаксис Jenkinsfile: $JENKINSFILES_RESULT"
           echo "Проверка workflow, shell и Compose: $REPOSITORY_RESULT"
           echo "Проверка мониторинга: $MONITORING_RESULT"
-          echo "Java Checkstyle: $JAVA_CHECKSTYLE_RESULT"
-          echo "Java PMD: $JAVA_PMD_RESULT"
-          echo "Java SpotBugs: $JAVA_SPOTBUGS_RESULT"
+          echo "Java static analysis (Checkstyle, PMD, SpotBugs): $JAVA_STATIC_ANALYSIS_RESULT"
           echo "Java unit tests: $JAVA_UNIT_TESTS_RESULT"
           echo "Java integration tests: $JAVA_INTEGRATION_TESTS_RESULT"
           echo "Java reports: $JAVA_REPORTS_RESULT"
@@ -722,9 +672,7 @@ jobs:
           if [[ "$JENKINSFILES_RESULT" != success ||
                 "$REPOSITORY_RESULT" != success ||
                 "$MONITORING_RESULT" != success ||
-                "$JAVA_CHECKSTYLE_RESULT" != success ||
-                "$JAVA_PMD_RESULT" != success ||
-                "$JAVA_SPOTBUGS_RESULT" != success ||
+                "$JAVA_STATIC_ANALYSIS_RESULT" != success ||
                 "$JAVA_UNIT_TESTS_RESULT" != success ||
                 "$JAVA_INTEGRATION_TESTS_RESULT" != success ||
                 "$JAVA_REPORTS_RESULT" != success ]]; then
