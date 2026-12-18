@@ -328,25 +328,21 @@ jobs:
           java-version: '17'
           cache: maven
 
-      - name: "10. Checkstyle — исходный и тестовый код lb-calc-web"
+      - name: "10. Checkstyle — исходный и тестовый код обоих модулей"
         run: |
-          mvn --batch-mode --no-transfer-progress -pl lb-calc-web validate
-
-
-      - name: "11. Checkstyle — исходный и тестовый код notification-service"
-        run: |
-          mvn --batch-mode --no-transfer-progress -pl notification-service validate
+          mvn -T 2 --batch-mode --no-transfer-progress \
+            -pl lb-calc-web,notification-service validate
 
 
       - name: "12. PMD — статический анализ исходного кода"
         run: |
-          mvn --batch-mode --no-transfer-progress process-sources \
+          mvn -T 2 --batch-mode --no-transfer-progress process-sources \
             -Dcheckstyle.skip=true
 
 
       - name: "13. Компиляция основного и тестового исходного кода"
         run: |
-          mvn --batch-mode --no-transfer-progress \
+          mvn -T 2 --batch-mode --no-transfer-progress \
             -pl lb-calc-web,notification-service test-compile \
             -Dcheckstyle.skip=true \
             -Dpmd.skip=true \
@@ -355,9 +351,24 @@ jobs:
 
       - name: "14. SpotBugs — анализ и проверка байткода приложения"
         run: |
-          mvn --batch-mode --no-transfer-progress \
+          mvn -T 2 --batch-mode --no-transfer-progress \
             -pl lb-calc-web,notification-service \
             spotbugs:spotbugs spotbugs:check
+
+      - name: "15. Передать XML статического анализа в job отчётов"
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: java-static-analysis-results
+          if-no-files-found: warn
+          retention-days: 1
+          path: |
+            lb-calc-web/target/checkstyle-result.xml
+            lb-calc-web/target/pmd.xml
+            lb-calc-web/target/spotbugsXml.xml
+            notification-service/target/checkstyle-result.xml
+            notification-service/target/pmd.xml
+            notification-service/target/spotbugsXml.xml
 
 
   java-tests:
@@ -425,18 +436,10 @@ jobs:
           java-version: '17'
           cache: maven
 
-      - name: "15. Модульные тесты lb-calc-web (Surefire)"
+      - name: "16. Модульные тесты обоих сервисов (Surefire, параллельно по модулям)"
         run: |
-          mvn --batch-mode --no-transfer-progress -pl lb-calc-web test \
-            -Dcheckstyle.skip=true \
-            -Dpmd.skip=true \
-            -Dspotbugs.skip=true \
-            -DskipIntegrationTests=true
-
-
-      - name: "16. Модульные тесты notification-service (Surefire)"
-        run: |
-          mvn --batch-mode --no-transfer-progress -pl notification-service test \
+          mvn -T 2 --batch-mode --no-transfer-progress \
+            -pl lb-calc-web,notification-service test \
             -Dcheckstyle.skip=true \
             -Dpmd.skip=true \
             -Dspotbugs.skip=true \
@@ -445,7 +448,7 @@ jobs:
 
       - name: "17. Интеграционные тесты обоих сервисов (Failsafe)"
         run: |
-          mvn --batch-mode --no-transfer-progress -pl lb-calc-web,notification-service \
+          mvn -T 2 --batch-mode --no-transfer-progress -pl lb-calc-web,notification-service \
             integration-test failsafe:verify \
             -Dcheckstyle.skip=true \
             -Dpmd.skip=true \
@@ -456,38 +459,79 @@ jobs:
 
       - name: "18. Сформировать отчёты тестов и покрытия (JaCoCo)"
         run: |
-          mvn --batch-mode --no-transfer-progress \
+          mvn -T 2 --batch-mode --no-transfer-progress \
             -pl lb-calc-web,notification-service \
             jacoco:report \
             surefire-report:report-only \
             surefire-report:failsafe-report-only
 
 
-      - name: "19. Собрать отчёты, включая результаты до сбоя"
+      - name: "19. Передать XML тестов и JaCoCo в job отчётов"
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: java-test-results
+          if-no-files-found: warn
+          retention-days: 1
+          path: |
+            lb-calc-web/target/surefire-reports/**
+            lb-calc-web/target/failsafe-reports/**
+            lb-calc-web/target/reports/**
+            lb-calc-web/target/site/jacoco/**
+            notification-service/target/surefire-reports/**
+            notification-service/target/failsafe-reports/**
+            notification-service/target/reports/**
+            notification-service/target/site/jacoco/**
+
+
+  java-reports:
+    needs: [java-quality, java-tests]
+    if: always()
+    name: "Java: сводные отчёты качества и тестирования"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Получить исходный код
+        uses: actions/checkout@v5
+
+      - name: Скачать XML статического анализа
+        if: always()
+        uses: actions/download-artifact@v6
+        with:
+          name: java-static-analysis-results
+          path: .
+          merge-multiple: true
+
+      - name: Скачать результаты тестов и JaCoCo
+        if: always()
+        uses: actions/download-artifact@v6
+        with:
+          name: java-test-results
+          path: .
+          merge-multiple: true
+
+      - name: "20. Собрать и проверить полный комплект отчётов"
         if: always()
         run: bash .github/scripts/quality/collect-reports.sh
 
-
-      - name: "20. Опубликовать сводку проверок"
+      - name: "21. Опубликовать сводку проверок"
         if: always()
         run: |
           if [[ -f .quality-reports/latest/summary.md ]]; then
             cat .quality-reports/latest/summary.md >> "$GITHUB_STEP_SUMMARY"
           else
             echo "## Результаты проверок" >> "$GITHUB_STEP_SUMMARY"
-            echo "Сводный отчёт не сформирован. Проверьте журнал Maven и артефакты." >> "$GITHUB_STEP_SUMMARY"
+            echo "Сводный отчёт не сформирован. Проверьте журналы Maven и артефакты." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
           fi
 
-
-      - name: "21. Опубликовать отчёты"
+      - name: "22. Опубликовать единый комплект отчётов"
         if: always()
         uses: actions/upload-artifact@v6
         with:
           name: java-quality-reports
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 14
           path: .quality-reports/latest/
-
 
   push-confirmation:
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
@@ -502,7 +546,7 @@ jobs:
 
   verify:
     name: Сборка и проверки
-    needs: [validate-pr-labels, validate-jenkinsfiles, validate-repository, validate-monitoring, java-quality, java-tests, push-confirmation]
+    needs: [validate-pr-labels, validate-jenkinsfiles, validate-repository, validate-monitoring, java-quality, java-tests, java-reports, push-confirmation]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -514,6 +558,7 @@ jobs:
           MONITORING_RESULT: ${{ needs.validate-monitoring.result }}
           JAVA_QUALITY_RESULT: ${{ needs.java-quality.result }}
           JAVA_TESTS_RESULT: ${{ needs.java-tests.result }}
+          JAVA_REPORTS_RESULT: ${{ needs.java-reports.result }}
           PUSH_CONFIRMATION_RESULT: ${{ needs.push-confirmation.result }}
           EVENT_NAME: ${{ github.event_name }}
           GITHUB_REF: ${{ github.ref }}
@@ -534,6 +579,7 @@ jobs:
           echo "Проверка мониторинга: $MONITORING_RESULT"
           echo "Java quality: $JAVA_QUALITY_RESULT"
           echo "Java tests: $JAVA_TESTS_RESULT"
+          echo "Java reports: $JAVA_REPORTS_RESULT"
           if [[ "$EVENT_NAME" == "pull_request" && "$LABELS_RESULT" != success ]]; then
             echo "[CI][ERROR] Не пройдена проверка метки версии PR." >&2
             exit 1
@@ -542,7 +588,8 @@ jobs:
                 "$REPOSITORY_RESULT" != success ||
                 "$MONITORING_RESULT" != success ||
                 "$JAVA_QUALITY_RESULT" != success ||
-                "$JAVA_TESTS_RESULT" != success ]]; then
+                "$JAVA_TESTS_RESULT" != success ||
+                "$JAVA_REPORTS_RESULT" != success ]]; then
             echo "[CI][ERROR] Одна или несколько обязательных проверок не пройдены." >&2
             exit 1
           fi
