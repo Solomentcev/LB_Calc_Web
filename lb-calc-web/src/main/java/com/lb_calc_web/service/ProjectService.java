@@ -392,7 +392,7 @@ public class ProjectService {
 
     domain.removeALS(selectedDomain);
 
-    return saveDomainProject(domain, employeeId);
+    return saveDomainProject(domain, employeeId).getId();
   }
 
   /** Находит ALS, предварительно проверяя её принадлежность указанному проекту. */
@@ -500,7 +500,7 @@ public class ProjectService {
     updated = replaceProjectConfiguration(domain, original, updated);
 
     Project savedProject = saveDomainProject(domain, employeeId);
-    return findALSByConfiguration(savedProject, updated);
+    return findALSByConfiguration(savedProject, updated).getId();
   }
 
   /** Преобразует LBC в LC и LB только в выбранном экземпляре ALS проекта. */
