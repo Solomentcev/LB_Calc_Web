@@ -213,6 +213,35 @@ jobs:
               raise SystemExit("Не найден обзорный dashboard lbcalc-overview")
           print(f"[CI][CONFIG] Проверено dashboards: {len(dashboards)}; UID уникальны; обзор присутствует.")
           PY
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          expressions = []
+          for dashboard in Path("infrastructure/monitoring/config/grafana/dashboards").glob("*.json"):
+              data = json.loads(dashboard.read_text(encoding="utf-8"))
+              for panel in data.get("panels", []):
+                  for target in panel.get("targets", []):
+                      expr = target.get("expr")
+                      datasource = target.get("datasource") or panel.get("datasource") or {}
+                      if expr and datasource.get("type") == "prometheus" and "$" not in expr:
+                          expressions.append((dashboard.name, panel.get("title", "panel"), expr))
+          if not expressions:
+              raise SystemExit("Не найдено статических PromQL expressions для проверки")
+          lines = ["groups:", "  - name: grafana-dashboard-promql", "    rules:"]
+          for index, (dashboard, panel, expr) in enumerate(expressions, 1):
+              lines.extend([
+                  f"      - record: ci_dashboard_query_{index}",
+                  f"        expr: {json.dumps(expr, ensure_ascii=False)}",
+              ])
+          output = Path(".quality-reports/dashboard-promql-rules.yml")
+          output.parent.mkdir(parents=True, exist_ok=True)
+          output.write_text("\\n".join(lines) + "\\n", encoding="utf-8")
+          print(f"[CI][PROMQL] Подготовлено выражений для promtool: {len(expressions)}")
+          PY
+          docker run --rm --entrypoint=/bin/promtool \\
+            -v "$PWD/.quality-reports/dashboard-promql-rules.yml:/tmp/dashboard-promql-rules.yml:ro" \\
+            prom/prometheus:v3.17.0 check rules /tmp/dashboard-promql-rules.yml
 
       - name: "10. Checkstyle — исходный и тестовый код lb-calc-web"
         run: |
