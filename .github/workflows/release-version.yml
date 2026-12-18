@@ -185,14 +185,9 @@ jobs:
                 .map(label => label.name)
                 .filter(label => label.startsWith('version:'));
 
-              if (versionLabels.length === 0) {
-                core.info(`PR #${pullRequest.number}: метка версии отсутствует → SemVer не изменяется.`);
-                continue;
-              }
-
               if (versionLabels.length !== 1 || !allowedLabels.includes(versionLabels[0])) {
                 throw new Error(
-                  `PR #${pullRequest.number} должен иметь не более одной метки: ${allowedLabels.join(', ')}.`
+                  `PR #${pullRequest.number} должен иметь ровно одну метку версии: ${allowedLabels.join(', ')}. Найдено: ${versionLabels.length}.`
                 );
               }
 
