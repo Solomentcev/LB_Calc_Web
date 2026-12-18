@@ -214,7 +214,7 @@ pipeline {
                             export DB_URL="$CI_DB_URL"
                             echo "[DEV][MAVEN] Запускаем clean verify; постоянная схема $MYSQL_DATABASE не используется."
                             MAVEN_LOG="maven-build.log"
-                            if mvn --batch-mode --no-transfer-progress -s "$MAVEN_SETTINGS" -Dmaven.repo.local="$MAVEN_REPOSITORY" -pl lb-calc-web,notification-service clean verify -Drevision="$APP_VERSION" >"$MAVEN_LOG" 2>&1; then
+                            if mvn -T 2 --batch-mode --no-transfer-progress -s "$MAVEN_SETTINGS" -Dmaven.repo.local="$MAVEN_REPOSITORY" -pl lb-calc-web,notification-service clean verify -Drevision="$APP_VERSION" >"$MAVEN_LOG" 2>&1; then
                                 echo '[DEV][MAVEN] Компиляция и автоматические тесты завершились успешно.'
                             else
                                 MAVEN_STATUS=$?
