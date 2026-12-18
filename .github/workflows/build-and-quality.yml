@@ -365,9 +365,7 @@ jobs:
           retention-days: 1
           path: |
             lb-calc-web/target/pmd.xml
-            lb-calc-web/target/site/pmd.html
             notification-service/target/pmd.xml
-            notification-service/target/site/pmd.html
 
   java-spotbugs:
     needs: validate-pr-labels
@@ -387,7 +385,7 @@ jobs:
       - name: Скомпилировать код и выполнить SpotBugs
         run: |
           mvn -T 2 --batch-mode --no-transfer-progress -pl lb-calc-web,notification-service \
-            test-compile spotbugs:spotbugs spotbugs:check \
+            process-classes \
             -Dcheckstyle.skip=true -Dpmd.skip=true
       - name: Передать отчёты SpotBugs
         if: always()
@@ -608,7 +606,6 @@ jobs:
             mkdir -p "$module/target"
             cp ".quality-inputs/checkstyle/$module/target/checkstyle-result.xml" "$module/target/checkstyle-result.xml"
             cp ".quality-inputs/pmd/$module/target/pmd.xml" "$module/target/pmd.xml"
-            cp ".quality-inputs/pmd/$module/target/site/pmd.html" "$module/target/site/pmd.html"
             cp ".quality-inputs/spotbugs/$module/target/spotbugsXml.xml" "$module/target/spotbugsXml.xml"
             cp ".quality-inputs/spotbugs/$module/target/site/spotbugs.html" "$module/target/site/spotbugs.html"
             mkdir -p "$module/target/surefire-reports" "$module/target/failsafe-reports"

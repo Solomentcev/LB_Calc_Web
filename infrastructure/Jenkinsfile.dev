@@ -14,7 +14,6 @@ pipeline {
 
     environment {
         MAVEN_SETTINGS = '/var/jenkins_home/.m2/settings.xml'
-        MAVEN_REPOSITORY = "${WORKSPACE}/.maven-repository-${BUILD_NUMBER}"
         DEV_COMPOSE = 'environments/dev/docker-compose.yml'
     }
 
@@ -146,84 +145,179 @@ pipeline {
 
             // Тесты не должны менять постоянную DEV БД: для каждого build создаётся отдельная CI-схема.
             // trap гарантирует попытку удаления временной схемы при успехе и при ошибке Maven.
-            stage('02.2 | Проверки | Maven clean verify') {
+            // Каждая проверка выполняется в отдельном workspace и Maven repository.
+            // Исходники всех jobs соответствуют одному commit и передаются через stash.
+            stage('02.2 | Проверки | Параллельные Maven jobs') {
                 steps {
-                    echo '[DEV][TEST] Создаём изолированную БД для Maven verify.'
-                    withCredentials([file(credentialsId: 'dev-env-file', variable: 'DEV_ENV_FILE')]) {
-                        sh '''
-                            set -eu
-                            set +x
-                            set -a
-                            . "$DEV_ENV_FILE"
-                            set +a
-
-                            : "${MYSQL_ROOT_PASSWORD:?Не задан MYSQL_ROOT_PASSWORD}"
-                            : "${MYSQL_DATABASE:?Не задан MYSQL_DATABASE}"
-                            : "${DB_USERNAME:?Не задан DB_USERNAME}"
-                            : "${DB_PASSWORD:?Не задан DB_PASSWORD}"
-                            : "${DB_URL:?Не задан DB_URL в dev-env-file}"
-                            : "${KAFKA_BOOTSTRAP_SERVERS:?Не задан KAFKA_BOOTSTRAP_SERVERS}"
-
-                            if [ "$MYSQL_DATABASE" != "lb_calc_web_dev" ]; then
-                                echo "Разрешена работа CI только со схемой lb_calc_web_dev."
-                                exit 1
-                            fi
-
-                            case "$DB_USERNAME" in
-                                ''|*[!A-Za-z0-9_]*)
-                                    echo "DB_USERNAME содержит недопустимые символы для SQL-идентификатора."
-                                    exit 1
-                                    ;;
-                            esac
-
-                            CI_DB_NAME="lb_calc_web_ci_${BUILD_NUMBER}"
-                            DB_URL_WITHOUT_QUERY=${DB_URL%%[?]*}
-                            DB_URL_QUERY=
-                            if [ "$DB_URL_WITHOUT_QUERY" != "$DB_URL" ]; then
-                                DB_URL_QUERY="?${DB_URL#*[?]}"
-                            fi
-                            case "$DB_URL_WITHOUT_QUERY" in
-                                */"$MYSQL_DATABASE") ;;
-                                *)
-                                    echo "DB_URL не оканчивается на MYSQL_DATABASE перед query-параметрами."
-                                    exit 1
-                                    ;;
-                            esac
-                            CI_DB_URL="${DB_URL_WITHOUT_QUERY%/"$MYSQL_DATABASE"}/$CI_DB_NAME$DB_URL_QUERY"
-
-                            mysql_admin() {
-                                {
-                                    printf '%s\n' "$MYSQL_ROOT_PASSWORD"
-                                    printf '%s\n' "$1"
-                                } | docker exec -i lb-calc-dev-mysql \
-                                    sh -c 'IFS= read -r MYSQL_PWD; export MYSQL_PWD; exec mysql -uroot'
+                    stash name: 'ci-source', includes: '**/*', excludes: '**/.git/**,**/target/**'
+                    script {
+                        def inWorkspace = { String name, Closure body ->
+                            ws("${env.WORKSPACE}@${name}-${env.BUILD_NUMBER}") {
+                                try {
+                                    deleteDir()
+                                    unstash 'ci-source'
+                                    body()
+                                } finally { deleteDir() }
                             }
-
-                            cleanup_ci_database() {
-                                if mysql_admin "DROP DATABASE IF EXISTS $CI_DB_NAME;"; then
-                                    echo "[DEV][MYSQL][CLEANUP][DONE] Временная схема $CI_DB_NAME удалена."
-                                else
-                                    echo "[DEV][MYSQL][CLEANUP][WARN] Не удалось удалить временную схему $CI_DB_NAME." >&2
-                                fi
+                        }
+                        def jobs = [:]
+                        jobs['Checkstyle'] = {
+                            inWorkspace('checkstyle') {
+                                int rc = sh(returnStatus: true, script: '''
+                                    set -eu
+                                    mvn -T 1 --batch-mode --no-transfer-progress -s "$MAVEN_SETTINGS" -Dmaven.repo.local="$WORKSPACE/.maven-repository-$BUILD_NUMBER" -pl lb-calc-web,notification-service validate -Drevision="$APP_VERSION"
+                                ''')
+                                stash name: 'checkstyle-results', includes: 'lb-calc-web/target/checkstyle-result.xml,notification-service/target/checkstyle-result.xml', allowEmpty: true
+                                if (rc != 0) error("[DEV][CHECKSTYLE] Maven завершился с кодом ${rc}.")
                             }
-                            trap cleanup_ci_database EXIT
+                        }
+                        jobs['PMD'] = {
+                            inWorkspace('pmd') {
+                                int rc = sh(returnStatus: true, script: '''
+                                    set -eu
+                                    mvn -T 1 --batch-mode --no-transfer-progress -s "$MAVEN_SETTINGS" -Dmaven.repo.local="$WORKSPACE/.maven-repository-$BUILD_NUMBER" -pl lb-calc-web,notification-service process-sources -Drevision="$APP_VERSION" -Dcheckstyle.skip=true
+                                ''')
+                                stash name: 'pmd-results', includes: 'lb-calc-web/target/pmd.xml,notification-service/target/pmd.xml', allowEmpty: true
+                                if (rc != 0) error("[DEV][PMD] Maven завершился с кодом ${rc}.")
+                            }
+                        }
+                        jobs['SpotBugs'] = {
+                            inWorkspace('spotbugs') {
+                                int rc = sh(returnStatus: true, script: '''
+                                    set -eu
+                                    mvn -T 1 --batch-mode --no-transfer-progress -s "$MAVEN_SETTINGS" -Dmaven.repo.local="$WORKSPACE/.maven-repository-$BUILD_NUMBER" -pl lb-calc-web,notification-service process-classes -Drevision="$APP_VERSION" -Dcheckstyle.skip=true -Dpmd.skip=true
+                                ''')
+                                stash name: 'spotbugs-results', includes: 'lb-calc-web/target/spotbugsXml.xml,notification-service/target/spotbugsXml.xml', allowEmpty: true
+                                if (rc != 0) error("[DEV][SPOTBUGS] Maven завершился с кодом ${rc}.")
+                            }
+                        }
+                        def databaseTests = { String wsName, String suffix, String goal, boolean integration ->
+                            inWorkspace(wsName) {
+                                withCredentials([file(credentialsId: 'dev-env-file', variable: 'DB_ENV_FILE')]) {
+                                    withEnv(["CI_DB_SUFFIX=${suffix}", "MAVEN_GOAL=${goal}",
+                                             "SKIP_UNIT_TESTS=${integration ? 'true' : 'false'}",
+                                             "SKIP_INTEGRATION_TESTS=${integration ? 'false' : 'true'}"]) {
+                                        int rc = sh(returnStatus: true, script: '''
+                                            set -eu
+                                            set +x
+                                            set -a
+                                            . "$DB_ENV_FILE"
+                                            set +a
+                                            : "${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD не задан}"
+                                            : "${MYSQL_DATABASE:?MYSQL_DATABASE не задан}"
+                                            : "${DB_USERNAME:?DB_USERNAME не задан}"
+                                            : "${DB_PASSWORD:?DB_PASSWORD не задан}"
+                                            : "${DB_URL:?DB_URL не задан}"
+                                            : "${KAFKA_BOOTSTRAP_SERVERS:?KAFKA_BOOTSTRAP_SERVERS не задан}"
+                                            [ "$MYSQL_DATABASE" = "lb_calc_web_dev" ] || { echo '[DEV][MYSQL] Недопустимая основная схема.'; exit 1; }
+                                            case "$DB_USERNAME" in ''|*[!A-Za-z0-9_]*) echo '[DEV][MYSQL] Некорректный DB_USERNAME.'; exit 1;; esac
+                                            CI_DB_NAME="lb_calc_web_ci_${BUILD_NUMBER}_${CI_DB_SUFFIX}"
+                                            DB_URL_WITHOUT_QUERY=${DB_URL%%[?]*}
+                                            DB_URL_QUERY=
+                                            if [ "$DB_URL_WITHOUT_QUERY" != "$DB_URL" ]; then DB_URL_QUERY="?${DB_URL#*[?]}"; fi
+                                            case "$DB_URL_WITHOUT_QUERY" in */"$MYSQL_DATABASE") ;; *) echo '[DEV][MYSQL] DB_URL не соответствует MYSQL_DATABASE.'; exit 1;; esac
+                                            CI_DB_URL="${DB_URL_WITHOUT_QUERY%/"$MYSQL_DATABASE"}/$CI_DB_NAME$DB_URL_QUERY"
+                                            mysql_admin() {
+                                                { printf '%s\n' "$MYSQL_ROOT_PASSWORD"; printf '%s\n' "$1"; } |
+                                                    docker exec -i lb-calc-dev-mysql sh -c 'IFS= read -r MYSQL_PWD; export MYSQL_PWD; exec mysql -uroot'
+                                            }
+                                            cleanup_ci_database() {
+                                                if mysql_admin "DROP DATABASE IF EXISTS $CI_DB_NAME;"; then
+                                                    echo "[DEV][MYSQL][CLEANUP] Удалена схема $CI_DB_NAME."
+                                                else echo "[DEV][MYSQL][CLEANUP][WARN] Не удалось удалить $CI_DB_NAME." >&2; fi
+                                            }
+                                            trap cleanup_ci_database EXIT
+                                            mysql_admin "CREATE DATABASE $CI_DB_NAME CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci; GRANT ALL PRIVILEGES ON $CI_DB_NAME.* TO '$DB_USERNAME'@'%'; FLUSH PRIVILEGES;"
+                                            export DB_URL="$CI_DB_URL"
+                                            MAVEN_LOG=maven-build.log
+                                            if mvn -T 1 --batch-mode --no-transfer-progress -s "$MAVEN_SETTINGS" -Dmaven.repo.local="$WORKSPACE/.maven-repository-$BUILD_NUMBER" -pl lb-calc-web,notification-service "$MAVEN_GOAL" -Drevision="$APP_VERSION" -Dcheckstyle.skip=true -Dpmd.skip=true -Dspotbugs.skip=true -DskipUnitTests="$SKIP_UNIT_TESTS" -DskipIntegrationTests="$SKIP_INTEGRATION_TESTS" >"$MAVEN_LOG" 2>&1; then
+                                                echo "[DEV][MAVEN] $MAVEN_GOAL завершился успешно."
+                                            else
+                                                rc=$?
+                                                tail -n 150 "$MAVEN_LOG"
+                                                exit "$rc"
+                                            fi
+                                        ''')
+                                        if (integration) {
+                                            stash name: 'integration-results', includes: 'lb-calc-web/target/failsafe-reports/**,notification-service/target/failsafe-reports/**,lb-calc-web/target/jacoco.exec,notification-service/target/jacoco.exec,lb-calc-web/target/classes/**,notification-service/target/classes/**', allowEmpty: true
+                                            stash name: 'app-jars', includes: 'lb-calc-web/target/*.jar,notification-service/target/*.jar', allowEmpty: true
+                                        } else {
+                                            stash name: 'unit-results', includes: 'lb-calc-web/target/surefire-reports/**,notification-service/target/surefire-reports/**,lb-calc-web/target/jacoco.exec,notification-service/target/jacoco.exec', allowEmpty: true
+                                        }
+                                        if (rc != 0) error("[DEV][MAVEN] ${goal} завершился с кодом ${rc}.")
+                                    }
+                                }
+                            }
+                        }
+                        jobs['Unit tests'] = { databaseTests('unit-tests', 'unit', 'test', false) }
+                        jobs['Integration tests'] = { databaseTests('integration-tests', 'integration', 'verify', true) }
+                        try { parallel jobs }
+                        catch (Exception failure) {
+                            env.MAVEN_CHECKS_FAILED = 'true'
+                            echo "[DEV][MAVEN][ERROR] ${failure.getMessage()}"
+                        }
+                    }
+                }
+            }
 
-                            echo "[DEV][MYSQL] Создаём временную схему $CI_DB_NAME."
-                            mysql_admin "CREATE DATABASE $CI_DB_NAME CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci; GRANT ALL PRIVILEGES ON $CI_DB_NAME.* TO '$DB_USERNAME'@'%'; FLUSH PRIVILEGES;"
-
-                            export DB_URL="$CI_DB_URL"
-                            echo "[DEV][MAVEN] Запускаем clean verify; постоянная схема $MYSQL_DATABASE не используется."
-                            MAVEN_LOG="maven-build.log"
-                            if mvn -T 2 --batch-mode --no-transfer-progress -s "$MAVEN_SETTINGS" -Dmaven.repo.local="$MAVEN_REPOSITORY" -pl lb-calc-web,notification-service clean verify -Drevision="$APP_VERSION" >"$MAVEN_LOG" 2>&1; then
-                                echo '[DEV][MAVEN] Компиляция и автоматические тесты завершились успешно.'
-                            else
-                                MAVEN_STATUS=$?
-                                echo "[DEV][MAVEN][ERROR] Maven завершился с кодом $MAVEN_STATUS. Последние 150 строк:"
-                                tail -n 150 "$MAVEN_LOG"
-                                exit "$MAVEN_STATUS"
+            stage('02.3 | Отчёты | Объединение результатов') {
+                steps {
+                    script {
+                        ['checkstyle-results','pmd-results','spotbugs-results','unit-results','integration-results'].each { name ->
+                            try { unstash name }
+                            catch (Exception e) { echo "[DEV][REPORTS][WARN] Stash ${name} недоступен: ${e.getMessage()}" }
+                        }
+                    }
+                    sh '''
+                        set -eu
+                        mkdir -p .quality-inputs/unit
+                        for module in lb-calc-web notification-service; do
+                            mkdir -p ".quality-inputs/unit/$module/target"
+                            if [ -d "$module/target/surefire-reports" ]; then
+                                mkdir -p ".quality-inputs/unit/$module/target/surefire-reports"
+                                cp -R "$module/target/surefire-reports/." ".quality-inputs/unit/$module/target/surefire-reports/"
                             fi
-                            echo '[DEV][MAVEN] Компиляция и автоматические тесты завершились успешно.'
-                        '''
+                            if [ -s "$module/target/jacoco.exec" ]; then cp "$module/target/jacoco.exec" ".quality-inputs/unit/$module/target/jacoco.exec"; fi
+                        done
+                    '''
+                    sh '''
+                        set -eu
+                        mkdir -p .quality-inputs/integration
+                        for module in lb-calc-web notification-service; do
+                            mkdir -p ".quality-inputs/integration/$module/target"
+                            if [ -d "$module/target/failsafe-reports" ]; then
+                                mkdir -p ".quality-inputs/integration/$module/target/failsafe-reports"
+                                cp -R "$module/target/failsafe-reports/." ".quality-inputs/integration/$module/target/failsafe-reports/"
+                            fi
+                            if [ -s "$module/target/jacoco.exec" ]; then cp "$module/target/jacoco.exec" ".quality-inputs/integration/$module/target/jacoco.exec"; fi
+                        done
+                    '''
+                    sh '''
+                        set -eu
+                        REPOSITORY="$WORKSPACE/.maven-repository-$BUILD_NUMBER"
+                        JACOCO_CLI="$REPOSITORY/org/jacoco/org.jacoco.cli/0.8.13/org.jacoco.cli-0.8.13-nodeps.jar"
+                        mvn --batch-mode --no-transfer-progress -s "$MAVEN_SETTINGS" -Dmaven.repo.local="$REPOSITORY" dependency:get -Dartifact=org.jacoco:org.jacoco.cli:0.8.13:jar:nodeps
+                        for module in lb-calc-web notification-service; do
+                            unit_exec=".quality-inputs/unit/$module/target/jacoco.exec"
+                            integration_exec=".quality-inputs/integration/$module/target/jacoco.exec"
+                            if [ -s "$unit_exec" ] && [ -s "$integration_exec" ] && [ -d "$module/target/classes" ]; then
+                                java -jar "$JACOCO_CLI" merge "$unit_exec" "$integration_exec" --destfile "$module/target/jacoco.exec"
+                            else echo "[DEV][JACOCO][WARN] Недостаточно данных для $module; отчёт пропущен."; fi
+                        done
+                        mvn -T 1 --batch-mode --no-transfer-progress -s "$MAVEN_SETTINGS" -Dmaven.repo.local="$REPOSITORY" -pl lb-calc-web,notification-service jacoco:report surefire-report:report-only surefire-report:failsafe-report-only -Drevision="$APP_VERSION" -Dcheckstyle.skip=true -Dpmd.skip=true -Dspotbugs.skip=true
+                    '''
+                    script {
+                        int rc = sh(returnStatus: true, script: 'bash .github/scripts/quality/collect-reports.sh')
+                        if (rc == 0) archiveArtifacts artifacts: '.quality-reports/latest/**', allowEmptyArchive: true
+                        else echo "[DEV][REPORTS][WARN] HTML-дашборд не собран; JUnit XML будут опубликованы post-блоком."
+                    }
+                }
+            }
+            stage('02.4 | Контроль | Результат проверок') {
+                steps {
+                    script {
+                        if (env.MAVEN_CHECKS_FAILED == 'true') error('[DEV][MAVEN][ERROR] Одна или несколько проверок не пройдены.')
+                        unstash 'app-jars'
                     }
                 }
             }
@@ -236,6 +330,7 @@ pipeline {
             // Собираем новые образы только после успешной компиляции и тестов.
             stage('03.1 | Образы | Сборка Docker') {
                 steps {
+                    unstash 'app-jars'
                     echo '[DEV][DOCKER] Собираем Docker-образы приложений.'
                     withCredentials([file(credentialsId: 'dev-env-file', variable: 'DEV_ENV_FILE')]) {
                         sh '''

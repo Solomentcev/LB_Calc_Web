@@ -99,8 +99,6 @@ for module in lb-calc-web notification-service; do
         "$REPORT_ROOT/checkstyle/$module.xml"
     copy_file "$target/pmd.xml" \
         "$REPORT_ROOT/pmd/$module.xml"
-    copy_file "$target/site/pmd.html" \
-        "$REPORT_ROOT/pmd/$module.html"
     copy_file "$target/spotbugsXml.xml" \
         "$REPORT_ROOT/spotbugs/$module.xml"
     copy_file "$target/site/spotbugs.html" \
