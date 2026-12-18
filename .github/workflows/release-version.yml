@@ -5,6 +5,12 @@ on:
     branches:
       - master
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Только показать план тегирования, не публикуя теги"
+        type: boolean
+        required: true
+        default: true
 
 # Все запуски используют одну очередь. Каждый запуск обрабатывает весь backlog
 # после последнего тега, поэтому замена ожидающего запуска новым не теряет версии.
@@ -21,7 +27,7 @@ jobs:
     if: github.ref == 'refs/heads/master'
     name: Последовательное версионирование master
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
 
     steps:
       - name: "01. Получить master и все Git-теги"
@@ -31,7 +37,38 @@ jobs:
           fetch-depth: 0
           fetch-tags: true
 
-      - name: "02. Присвоить версии новым PR-коммитам"
+      - name: "02. Дождаться успешного CI для текущего master SHA"
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const headSha = context.sha;
+            const maxAttempts = 60;
+            for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+              const { data } = await github.rest.actions.listWorkflowRuns({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                workflow_id: 'build-and-quality.yml',
+                branch: 'master',
+                event: 'push',
+                head_sha: headSha,
+                per_page: 20
+              });
+              const run = data.workflow_runs.find(item =>
+                item.head_sha === headSha && item.event === 'push' && item.head_branch === 'master'
+              );
+              if (run?.status === 'completed') {
+                if (run.conclusion !== 'success') {
+                  throw new Error(`CI для master ${headSha} завершился со статусом ${run.conclusion}. Релиз запрещён.`);
+                }
+                core.info(`CI успешно завершён для master ${headSha}: run #${run.id}.`);
+                return;
+              }
+              core.info(`Ожидание CI для ${headSha}: попытка ${attempt}/${maxAttempts}.`);
+              await new Promise(resolve => setTimeout(resolve, 15000));
+            }
+            throw new Error(`За 15 минут не дождались CI для master ${headSha}. Теги не создаются.`);
+
+      - name: "03. Присвоить версии новым PR-коммитам"
         uses: actions/github-script@v8
         with:
           script: |
@@ -39,10 +76,20 @@ jobs:
 
             const baselineSha = '66233a10eb22ac3a5dbaeb94ef84390a42b44a7e';
             const allowedLabels = ['version:patch', 'version:minor', 'version:major'];
-            const run = (command, args) => execFileSync(command, args, {
-              encoding: 'utf8',
-              stdio: ['ignore', 'pipe', 'pipe']
-            }).trim();
+            const run = (command, args) => {
+              try {
+                return execFileSync(command, args, {
+                  encoding: 'utf8',
+                  stdio: ['ignore', 'pipe', 'pipe']
+                }).trim();
+              } catch (error) {
+                core.error(`Команда завершилась ошибкой: ${command} ${args.join(' ')}`);
+                if (error.stdout) core.error(`stdout: ${String(error.stdout).trim()}`);
+                if (error.stderr) core.error(`stderr: ${String(error.stderr).trim()}`);
+                throw error;
+              }
+            };
+            const dryRun = context.eventName === 'workflow_dispatch' && core.getInput('dry_run') === 'true';
 
             const isAncestor = (ancestor, descendant) => {
               try {
@@ -195,8 +242,19 @@ jobs:
                 }
                 run('git', ['tag', '-a', tagName, commitSha, '-m', `Релиз ${tagName} (PR #${pullRequest.number})`]);
 
-                try {
-                  run('git', ['push', 'origin', tagRef]);
+                if (dryRun) {
+                  core.info(`[DRY RUN] Тег ${tagName} рассчитан для ${commitSha}; публикация пропущена.`);
+                } else {
+                  try {
+                    run('git', ['push', 'origin', tagRef]);
+                  } catch (error) {
+                    remoteTagCommit = readRemoteTagCommit();
+                    if (remoteTagCommit !== commitSha) {
+                      throw new Error(
+                        `Не удалось опубликовать ${tagName}: удалённый тег отсутствует или указывает на другой commit. ${error.message}`
+                      );
+                    }
+                  }
                 } catch (error) {
                   remoteTagCommit = readRemoteTagCommit();
                   if (remoteTagCommit !== commitSha) {
@@ -208,7 +266,7 @@ jobs:
               }
 
 
-              core.info(`PR #${pullRequest.number}: ${versionLabels[0]} → ${tagName} → ${commitSha}`);
+              core.info(`${dryRun ? '[DRY RUN] ' : ''}PR #${pullRequest.number}: ${versionLabels[0]} → ${tagName} → ${commitSha}`);
             }
 
             core.info(commits.length === 0
