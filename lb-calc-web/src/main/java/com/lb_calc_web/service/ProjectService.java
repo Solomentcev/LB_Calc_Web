@@ -13,11 +13,14 @@ import com.lb_calc_web.domain.model.Project;
 import com.lb_calc_web.entity.ALSEntity;
 import com.lb_calc_web.entity.EmployeeEntity;
 import com.lb_calc_web.entity.ProjectEntity;
+import com.lb_calc_web.entity.ProjectALSEntity;
 import com.lb_calc_web.mapper.entity.EmployeeEntityMapper;
+import com.lb_calc_web.mapper.entity.ALSEntityMapper;
 import com.lb_calc_web.mapper.entity.ProjectEntityMapper;
 import com.lb_calc_web.repository.ALSRepository;
 import com.lb_calc_web.repository.EmployeeRepository;
 import com.lb_calc_web.repository.ProjectRepository;
+import com.lb_calc_web.repository.ProjectALSRepository;
 import com.lb_calc_web.repository.ProjectRepository.ProjectCatalogFilter;
 import com.lb_calc_web.service.validation.ValidationError;
 import com.lb_calc_web.service.validation.ValidationResult;
@@ -51,6 +54,7 @@ public class ProjectService {
   private static final Logger logger = LoggerFactory.getLogger(ProjectService.class);
 
   private final ProjectRepository projectRepository;
+  private final ProjectALSRepository projectALSRepository;
   private final ALSRepository alsRepository;
   private final EmployeeRepository employeeRepository;
   private final ALSService alsService;
@@ -72,6 +76,7 @@ public class ProjectService {
    */
   public ProjectService(
       ProjectRepository projectRepository,
+      ProjectALSRepository projectALSRepository,
       ALSRepository alsRepository,
       EmployeeRepository employeeRepository,
       ALSService alsService,
@@ -80,6 +85,7 @@ public class ProjectService {
       SizeBounds sizeBounds,
       @Value("${project.company.default:Заказчик}") String projectDefaultCompany) {
     this.projectRepository = projectRepository;
+    this.projectALSRepository = projectALSRepository;
     this.alsRepository = alsRepository;
     this.employeeRepository = employeeRepository;
     this.alsService = alsService;
@@ -115,6 +121,19 @@ public class ProjectService {
         .stream()
         .map(entity -> ProjectEntityMapper.toDomain(entity, sizeBounds))
         .toList();
+  }
+
+  /** Находит проект по идентификатору без загрузки состава ALS. */
+  @Transactional(readOnly = true)
+  public Project findProjectContext(Long id) {
+    logger.debug("Поиск контекста проекта: id={}", id);
+    if (id == null || id <= 0) {
+      throw new NoSuchElementException("Проект с id=" + id + " не найден");
+    }
+    ProjectEntity entity =
+        projectRepository.findById(id)
+            .orElseThrow(() -> new NoSuchElementException("Проект с id " + id + " не найден"));
+    return ProjectEntityMapper.toDomainWithoutALS(entity);
   }
 
   /** Находит проект по идентификатору. */
@@ -375,12 +394,15 @@ public class ProjectService {
     return saveDomainProject(domain, employeeId);
   }
 
-  /** Находит ALS внутри конкретного проекта. */
+  /** Находит ALS, предварительно проверяя её принадлежность указанному проекту. */
   @Transactional(readOnly = true)
   public ALS findALSInProject(Long projectId, Long alsId) {
     logger.debug("Поиск АКХ в проекте: projectId={}, alsId={}", projectId, alsId);
-
-    return findById(projectId).findALSById(alsId);
+    ProjectALSEntity association =
+        projectALSRepository.findByProject_IdAndAls_Id(projectId, alsId)
+            .orElseThrow(() -> new NoSuchElementException(
+                "ALS с id " + alsId + " не найдена в проекте " + projectId));
+    return ALSEntityMapper.toDomain(association.getAls(), sizeBounds);
   }
 
   /** Находит LC внутри конкретного ALS конкретного проекта. */
@@ -701,7 +723,7 @@ public class ProjectService {
    * выполняется один раз внутри сценария проекта.
    */
   @Transactional(readOnly = true)
-  public Project previewModuleReplacement(
+  public ALS previewModuleReplacement(
       Long projectId,
       Long alsId,
       Long moduleInstanceId,
@@ -728,7 +750,7 @@ public class ProjectService {
     updated.setId(alsId);
     project.replaceALS(current, updated);
     validateProject(project);
-    return project;
+    return updated;
   }
 
   /**
@@ -741,7 +763,7 @@ public class ProjectService {
    * @return пересчитанный доменный проект
    */
   @Transactional(readOnly = true)
-  public Project previewALSReplacement(Long projectId, Long alsId, ALS replacement) {
+  public ALS previewALSReplacement(Long projectId, Long alsId, ALS replacement) {
     logger.debug("Проверка замены АКХ без сохранения: projectId={}, alsId={}", projectId, alsId);
 
     Objects.requireNonNull(replacement, "Новая ALS не должна быть null");
@@ -751,7 +773,7 @@ public class ProjectService {
     replacement.setId(alsId);
     project.replaceALS(current, replacement);
     validateProject(project);
-    return project;
+    return replacement;
   }
 
   /** Подготавливает замену ALS, сохраняя физическую модель управляющего модуля. */
