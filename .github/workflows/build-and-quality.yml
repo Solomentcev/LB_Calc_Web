@@ -266,6 +266,7 @@ jobs:
           from urllib.error import HTTPError
           from urllib.parse import urlencode
           from urllib.request import urlopen
+          import time
 
           queries = []
           skipped = []
@@ -288,7 +289,13 @@ jobs:
               raise SystemExit("Не найдено LogQL выражений для проверки")
           for query in dict.fromkeys(queries):
               print(f"[CI][LOGQL] Проверка: {query}", flush=True)
-              url = "http://127.0.0.1:3101/loki/api/v1/query?" + urlencode({"query": query})
+              params = {
+                  "query": query,
+                  "start": str(int(time.time()) - 300),
+                  "end": str(int(time.time())),
+                  "limit": "1",
+              }
+              url = "http://127.0.0.1:3101/loki/api/v1/query_range?" + urlencode(params)
               try:
                   with urlopen(url, timeout=10) as response:
                       result = json.load(response)
