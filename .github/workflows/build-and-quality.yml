@@ -239,9 +239,42 @@ jobs:
           output.write_text("\\n".join(lines) + "\\n", encoding="utf-8")
           print(f"[CI][PROMQL] Подготовлено выражений для promtool: {len(expressions)}")
           PY
-          docker run --rm --entrypoint=/bin/promtool \\
-            -v "$PWD/.quality-reports/dashboard-promql-rules.yml:/tmp/dashboard-promql-rules.yml:ro" \\
+          docker run --rm --entrypoint=/bin/promtool \
+            -v "$PWD/.quality-reports/dashboard-promql-rules.yml:/tmp/dashboard-promql-rules.yml:ro" \
             prom/prometheus:v3.17.0 check rules /tmp/dashboard-promql-rules.yml
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          jenkins = Path("infrastructure/Jenkinsfile.monitoring").read_text(encoding="utf-8")
+          required = [
+              "mysql_up", "kafka_brokers", "container_last_seen", "node_uname_info",
+              "pipeline-probe", "DEV_STATUS", "TEST_STATUS",
+              "DEV_MYSQL_READY", "DEV_KAFKA_READY", "DEV_CADVISOR_READY",
+              "TEST_MYSQL_READY", "TEST_KAFKA_READY", "TEST_CADVISOR_READY",
+          ]
+          missing = [item for item in required if item not in jenkins]
+          forbidden = ["DEV_BACKENDS_READY", "TEST_BACKENDS_READY"]
+          stale = [item for item in forbidden if item in jenkins]
+          if missing or stale:
+              raise SystemExit(f"Нарушен monitoring health contract: missing={missing}; stale={stale}")
+
+          dashboard = json.loads(Path("infrastructure/monitoring/config/grafana/dashboards/overview.json").read_text(encoding="utf-8"))
+          panels = {panel.get("title"): panel for panel in dashboard.get("panels", [])}
+          for environment in ("dev", "test"):
+              prefix = environment.upper()
+              required_panels = [
+                  f"{prefix} — Targets UP", f"{prefix} — MySQL connection",
+                  f"{prefix} — Kafka brokers", f"{prefix} — Host metrics",
+                  f"{prefix} — Containers visible", f"{prefix} — Доставка логов",
+              ]
+              absent = [title for title in required_panels if title not in panels]
+              if absent:
+                  raise SystemExit(f"В Grafana отсутствуют health panels {environment}: {absent}")
+              if 'source="pipeline-probe"' not in panels[f"{prefix} — Доставка логов"]["targets"][0]["expr"]:
+                  raise SystemExit(f"Неверный LogQL probe selector для {environment}")
+          print("[CI][MONITORING] Jenkins и Grafana содержат согласованный набор health checks DEV/TEST.")
+          PY
 
       - name: "10. Checkstyle — исходный и тестовый код lb-calc-web"
         run: |
