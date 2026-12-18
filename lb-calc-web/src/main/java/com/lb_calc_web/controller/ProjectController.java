@@ -295,7 +295,8 @@ public class ProjectController extends BaseCatalogController {
       model.addAttribute("ALSErrors", List.of(exception.getMessage()));
       preview = projectService.findALSInProject(projectId, alsId);
     }
-    model.addAttribute("project", ProjectDtoMapper.toDto(projectService.findProjectContext(projectId), null));
+    model.addAttribute(
+        "project", ProjectDtoMapper.toDto(projectService.findProjectContext(projectId), null));
     if (replacement != null) {
       als = ALSDtoMapper.toDto(replacement, sizeBounds);
     }
