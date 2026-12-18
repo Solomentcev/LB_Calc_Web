@@ -787,7 +787,7 @@ class PersistenceIntegrationTest {
               .findFirst()
               .orElseThrow();
       LB selectedLB =
-          projectService.findLBInProject(projectId, changedALS.getId(), changedLB.getInstanceId());
+          projectService.findModuleInALS(changedALS, changedLB.getInstanceId(), LB.class);
       assertEquals(changedLB.getId(), selectedLB.getId());
       assertEquals(changedLB.getInstanceId(), selectedLB.getInstanceId());
       LBDTO changedLBDTO = LBDtoMapper.toDto(changedLB, null);
