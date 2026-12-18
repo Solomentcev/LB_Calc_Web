@@ -141,20 +141,20 @@ jobs:
               --env-file environments/test/.env.example \
               -f infrastructure/monitoring/compose.test.yml config -q
 
-      - name: "08. Checkstyle — исходный и тестовый код lb-calc-web"
+      - name: "09. Checkstyle — исходный и тестовый код lb-calc-web"
         run: |
           mvn --batch-mode --no-transfer-progress -pl lb-calc-web validate
 
-      - name: "09. Checkstyle — исходный и тестовый код notification-service"
+      - name: "10. Checkstyle — исходный и тестовый код notification-service"
         run: |
           mvn --batch-mode --no-transfer-progress -pl notification-service validate
 
-      - name: "10. PMD — статический анализ исходного кода"
+      - name: "11. PMD — статический анализ исходного кода"
         run: |
           mvn --batch-mode --no-transfer-progress process-sources \
             -Dcheckstyle.skip=true
 
-      - name: "11. Компиляция основного и тестового исходного кода"
+      - name: "12. Компиляция основного и тестового исходного кода"
         run: |
           mvn --batch-mode --no-transfer-progress \
             -pl lb-calc-web,notification-service test-compile \
@@ -162,13 +162,13 @@ jobs:
             -Dpmd.skip=true \
             -Dspotbugs.skip=true
 
-      - name: "12. SpotBugs — анализ и проверка байткода приложения"
+      - name: "13. SpotBugs — анализ и проверка байткода приложения"
         run: |
           mvn --batch-mode --no-transfer-progress \
             -pl lb-calc-web,notification-service \
             spotbugs:spotbugs spotbugs:check
 
-      - name: "13. Модульные тесты lb-calc-web (Surefire)"
+      - name: "14. Модульные тесты lb-calc-web (Surefire)"
         run: |
           mvn --batch-mode --no-transfer-progress -pl lb-calc-web test \
             -Dcheckstyle.skip=true \
@@ -176,7 +176,7 @@ jobs:
             -Dspotbugs.skip=true \
             -DskipIntegrationTests=true
 
-      - name: "14. Модульные тесты notification-service (Surefire)"
+      - name: "15. Модульные тесты notification-service (Surefire)"
         run: |
           mvn --batch-mode --no-transfer-progress -pl notification-service test \
             -Dcheckstyle.skip=true \
@@ -184,7 +184,7 @@ jobs:
             -Dspotbugs.skip=true \
             -DskipIntegrationTests=true
 
-      - name: "15. Интеграционные тесты обоих сервисов (Failsafe)"
+      - name: "16. Интеграционные тесты обоих сервисов (Failsafe)"
         run: |
           mvn --batch-mode --no-transfer-progress -pl lb-calc-web,notification-service \
             integration-test failsafe:verify \
@@ -194,7 +194,7 @@ jobs:
             -DskipUnitTests=true \
             -DskipIntegrationTests=false
 
-      - name: "16. Сформировать отчёты тестов и покрытия (JaCoCo)"
+      - name: "17. Сформировать отчёты тестов и покрытия (JaCoCo)"
         run: |
           mvn --batch-mode --no-transfer-progress \
             -pl lb-calc-web,notification-service \
@@ -202,11 +202,11 @@ jobs:
             surefire-report:report-only \
             surefire-report:failsafe-report-only
 
-      - name: "17. Собрать отчёты, включая результаты до сбоя"
+      - name: "18. Собрать отчёты, включая результаты до сбоя"
         if: always()
         run: bash .github/scripts/quality/collect-reports.sh
 
-      - name: "18. Опубликовать сводку проверок"
+      - name: "19. Опубликовать сводку проверок"
         if: always()
         run: |
           if [[ -f .quality-reports/latest/summary.md ]]; then
