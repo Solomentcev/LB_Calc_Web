@@ -28,6 +28,7 @@ import com.lb_calc_web.mapper.dto.ProjectDtoMapper;
 import com.lb_calc_web.repository.ALSRepository;
 import com.lb_calc_web.repository.EmployeeRepository;
 import com.lb_calc_web.repository.ProjectRepository;
+import com.lb_calc_web.repository.ProjectALSRepository;
 import com.lb_calc_web.service.validation.ValidationResult;
 import com.lb_calc_web.service.validation.ValidationSizeException;
 import java.time.LocalDate;
@@ -44,6 +45,7 @@ import org.springframework.security.access.AccessDeniedException;
 class ProjectServiceTest {
 
   private ProjectRepository projectRepository;
+  private ProjectALSRepository projectALSRepository;
   private ALSRepository alsRepository;
   private EmployeeRepository employeeRepository;
   private ALSService alsService;
@@ -53,6 +55,7 @@ class ProjectServiceTest {
   @BeforeEach
   void setUp() {
     projectRepository = mock(ProjectRepository.class);
+    projectALSRepository = mock(ProjectALSRepository.class);
     alsRepository = mock(ALSRepository.class);
     employeeRepository = mock(EmployeeRepository.class);
     alsService = mock(ALSService.class);
@@ -66,6 +69,7 @@ class ProjectServiceTest {
     projectService =
         new ProjectService(
             projectRepository,
+            projectALSRepository,
             alsRepository,
             employeeRepository,
             alsService,
