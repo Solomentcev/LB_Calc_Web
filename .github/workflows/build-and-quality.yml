@@ -314,7 +314,7 @@ jobs:
   java-quality:
     needs: validate-pr-labels
     if: (github.event_name != 'push' || startsWith(github.ref, 'refs/heads/feature/')) && always() && (needs.validate-pr-labels.result == 'success' || needs.validate-pr-labels.result == 'skipped')
-    name: Java: Checkstyle, PMD, компиляция и SpotBugs
+    name: "Java: Checkstyle, PMD, компиляция и SpotBugs"
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -363,7 +363,7 @@ jobs:
   java-tests:
     needs: validate-pr-labels
     if: (github.event_name != 'push' || startsWith(github.ref, 'refs/heads/feature/')) && always() && (needs.validate-pr-labels.result == 'success' || needs.validate-pr-labels.result == 'skipped')
-    name: Java: модульные и интеграционные тесты
+    name: "Java: модульные и интеграционные тесты"
     runs-on: ubuntu-latest
     timeout-minutes: 40
     services:
