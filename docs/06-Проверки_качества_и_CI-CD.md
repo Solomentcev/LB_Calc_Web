@@ -124,13 +124,14 @@ Workflow: `.github/workflows/build-and-quality.yml`.
 3. Проверка shell-скриптов: `bash -n` и ShellCheck.
 4. Проверка Docker Compose приложений DEV и TEST.
 5. Проверка Docker Compose мониторинга DEV и TEST.
-6. Checkstyle для `lb-calc-web` и `notification-service`.
-7. PMD и SpotBugs.
-8. Компиляция основного и тестового исходного кода.
-9. Модульные тесты обоих сервисов (Surefire).
-10. Интеграционные тесты обоих сервисов (Failsafe).
-11. Формирование отчётов тестов и покрытия JaCoCo.
-12. Сбор доступных отчётов, публикация Markdown-сводки и артефакта `java-quality-reports` сроком на 14 дней.
+6. Проверка конфигураций Prometheus (`promtool`), Loki (`-verify-config`), Alloy (`alloy validate`), YAML provisioning Grafana и JSON dashboards; дополнительно проверяется наличие пяти scrape targets для каждого стенда.
+7. Checkstyle для `lb-calc-web` и `notification-service`.
+8. PMD и SpotBugs.
+9. Компиляция основного и тестового исходного кода.
+10. Модульные тесты обоих сервисов (Surefire).
+11. Интеграционные тесты обоих сервисов (Failsafe).
+12. Формирование отчётов тестов и покрытия JaCoCo.
+13. Сбор доступных отчётов, публикация Markdown-сводки и артефакта `java-quality-reports` сроком на 14 дней.
 
 Шаги остаются раздельными, чтобы ошибки были видны в интерфейсе GitHub Actions. Отчёты и сводка собираются с условием `always()`, поэтому сохраняются и при ошибке предыдущего этапа, если runner продолжает работу. Отдельный SonarQube Server не используется.
 
