@@ -1,0 +1,105 @@
+loki.write "central" {
+  endpoint {
+    url = sys.env("LOKI_URL")
+  }
+}
+
+local.file_match "service_logs" {
+  path_targets = [
+    {
+      "__path__"    = "/var/log-sources/web/*.log",
+      "service"     = "web",
+      "source"      = "file",
+      "environment" = sys.env("ENVIRONMENT"),
+    },
+    {
+      "__path__"    = "/var/log-sources/notification/*.log",
+      "service"     = "notification",
+      "source"      = "file",
+      "environment" = sys.env("ENVIRONMENT"),
+    },
+    {
+      "__path__"    = "/var/log-sources/mysql/*.log",
+      "service"     = "mysql",
+      "source"      = "file",
+      "environment" = sys.env("ENVIRONMENT"),
+    },
+    {
+      "__path__"    = "/var/log-sources/kafka/*.log",
+      "service"     = "kafka",
+      "source"      = "file",
+      "environment" = sys.env("ENVIRONMENT"),
+    },
+  ]
+}
+
+loki.source.file "service_logs" {
+  targets    = local.file_match.service_logs.targets
+  forward_to = [loki.write.central.receiver]
+}
+
+discovery.docker "containers" {
+  host             = sys.env("DOCKER_HOST")
+  refresh_interval = "30s"
+}
+
+discovery.relabel "application_containers" {
+  targets = discovery.docker.containers.targets
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/lb-calc-.*-(web|notification|mysql|kafka)"
+    action        = "keep"
+  }
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/lb-calc-.*-(.*)"
+    target_label  = "service"
+    replacement   = "$1"
+  }
+}
+
+loki.source.docker "containers" {
+  host       = sys.env("DOCKER_HOST")
+  targets    = discovery.relabel.application_containers.output
+  labels     = {
+    "environment" = sys.env("ENVIRONMENT"),
+    "source"      = "docker",
+  }
+  forward_to = [loki.write.central.receiver]
+}
+
+prometheus.exporter.unix "host" {
+  disable_collectors = ["arp", "ipvs", "netdev", "netstat", "network_route", "sockstat", "tcpstat", "udp_queues"]
+  procfs_path         = "/host/proc"
+  sysfs_path  = "/host/sys"
+  rootfs_path = "/host/root"
+}
+
+prometheus.scrape "host" {
+  job_name        = "host"
+  scrape_interval = "15s"
+  targets         = prometheus.exporter.unix.host.targets
+  forward_to      = [prometheus.relabel.host.receiver]
+}
+
+prometheus.relabel "host" {
+  forward_to = [prometheus.remote_write.central.receiver]
+
+  rule {
+    target_label = "environment"
+    replacement  = sys.env("ENVIRONMENT")
+  }
+
+  rule {
+    target_label = "instance"
+    replacement  = sys.env("ENVIRONMENT")
+  }
+}
+
+prometheus.remote_write "central" {
+  endpoint {
+    url = sys.env("PROMETHEUS_REMOTE_WRITE_URL")
+  }
+}

@@ -2,7 +2,7 @@
 
 ## Назначение
 
-Документ описывает локальное файловое логирование Web, Notification, MySQL и Kafka на DEV и TEST. Централизованный сбор Alloy/Loki, Grafana и Prometheus в этот этап не входят. Docker stdout/stderr ограничены ротацией `json-file` для всех восьми контейнеров DEV и TEST.
+Документ описывает локальное файловое логирование Web, Notification, MySQL и Kafka на DEV и TEST, а также централизованный сбор журналов через Grafana Alloy и Loki. Docker stdout/stderr ограничены ротацией `json-file` для всех восьми контейнеров приложений и инфраструктуры.
 
 ## Docker stdout/stderr
 
@@ -11,7 +11,7 @@
 - максимальный размер одного файла: 10 MB;
 - количество файлов: 3 (текущий и два ротированных).
 
-Ограничение применяется отдельно к каждому контейнеру: Web, Notification, MySQL и Kafka. Оно не заменяет файловую ротацию Logback, Log4j2 или управление файлами MySQL внутри named volumes.
+Ограничение применяется отдельно к каждому контейнеру: Web, Notification, MySQL и Kafka. Alloy получает Docker stdout/stderr через ограниченный socket-proxy и передаёт записи в Loki.
 
 ## Docker volumes
 
@@ -20,13 +20,13 @@
 | Web | `dev_web` | `test_web` | `/var/lib/web` |
 | Notification | `dev_notification` | `test_notification` | `/var/lib/notification` |
 | MySQL | `dev_mysql` | `test_mysql` | `/var/lib/mysql` |
-| Kafka | `dev_kafka` | `test_kafka` | `/var/lib/kafka` (`data/` и `logs/` рядом) |
+| Kafka | `dev_kafka` | `test_kafka` | `/var/lib/kafka` |
 
 Web и Notification используют отдельные named volumes. Прежние bind mounts `/opt/lb-calc/logs/...` удалены.
 
-MySQL и Kafka продолжают использовать существующие volumes данных. Их текущие файлы не перемещаются в новый каталог `data`: каталог `logs` создаётся рядом с существующим содержимым volume. Это сохраняет совместимость с уже инициализированными хранилищами.
+MySQL и Kafka продолжают использовать существующие volumes. Новые volumes для их журналов не создаются. Alloy монтирует только подкаталоги `logs` этих volumes в режиме read-only; для MySQL не монтируется весь datadir.
 
-**Особенность Kafka 4.0:** штатный `docker/server.properties` задаёт `log.dirs=/tmp/kraft-combined-logs`. В текущем Compose `KAFKA_LOG_DIRS` не переопределён, поэтому смонтированный `dev_kafka` / `test_kafka` может не использоваться для хранения топиков и KRaft-метаданных. В рамках настройки файловых журналов путь данных Kafka намеренно не меняется: перевод broker data в volume требует отдельной проверки и миграции данных из работающего контейнера до его пересоздания. Сейчас в существующий volume записываются именно файловые журналы Kafka.
+**Особенность Kafka 4.0:** штатный `docker/server.properties` задаёт `log.dirs=/tmp/kraft-combined-logs`. В текущем Compose `KAFKA_LOG_DIRS` не переопределён, поэтому смонтированный `dev_kafka` / `test_kafka` не используется для хранения топиков и KRaft-метаданных. В рамках настройки файловых журналов путь данных Kafka намеренно не меняется. Перевод broker data в volume требует отдельной проверки и миграции данных из работающего контейнера. Сейчас в существующий volume записываются файловые журналы Kafka.
 
 ## Web и Notification
 
@@ -35,37 +35,41 @@ MySQL и Kafka продолжают использовать существую�
 - Web: `/var/lib/web/logs/application.log`.
 - Notification: `/var/lib/notification/logs/application.log`.
 
-Web и Notification монтируют собственные named volumes соответственно в `/var/lib/web` и `/var/lib/notification`. Файлы `logs/application.log` находятся внутри соответствующих volumes; данные приложений физически разделены.
+Файлы находятся внутри соответствующих named volumes.
 - Консольный вывод сохраняется.
 - Максимальный размер активного файла: 20 MB.
 - История: 14 дней.
 - Максимальный суммарный размер архивов: 256 MB на приложение.
 - Архивы сжимаются штатной rolling policy Spring Boot.
 
-Текущие уровни логирования сохранены. Изменение уровней — отдельная настройка, не связанная с переносом хранилищ.
+Текущие уровни логирования сохранены. Изменение уровней — отдельная настройка.
+
+### Пользователи и права
+
+Web и Notification сохраняют штатный режим запуска из Dockerfile и Compose — без переопределения UID/GID. Каталоги журналов уже существуют в соответствующих volumes; при запуске приложений они не создаются и их владельцы не меняются. Текущие файлы журналов доступны Alloy на чтение благодаря установленным правам файлов. Дополнительный init-контейнер и миграция владельцев для Web/Notification не требуются.
 
 ## MySQL 8.4
 
-MySQL записывает Error Log в файл `/var/log/mysql/error.log`; параметр `--log-error` задаёт этот путь. Slow Query Log и General Query Log выключены.
+MySQL записывает Error Log в файл `/var/lib/mysql/logs/error.log`; путь задаётся параметром `--log-error`. Slow Query Log и General Query Log выключены.
 
 Перед запуском официального entrypoint Compose:
-- создаёт каталог `/var/log/mysql`;
-- при наличии переносит прежние файлы из `/var/lib/mysql/logs` в `/var/log/mysql` и удаляет старый каталог из datadir;
-- назначает каталогу и перенесённым файлам владельца `mysql:mysql`.
+- создаёт каталог `/var/lib/mysql/logs` внутри существующего datadir;
+- назначает владельца `mysql:mysql` только самому каталогу;
+- устанавливает права `750` на каталог. Существующие файлы datadir рекурсивно не меняются.
 
-Это необходимо по двум причинам: каталог логов не должен оставаться внутри пустого datadir при первичной инициализации MySQL, а пользователь `mysql` должен иметь право создавать и дописывать `error.log`.
+Изменение прав ограничено только каталогом `logs`: весь datadir и файлы базы данных рекурсивно не изменяются. MySQL запускается штатным официальным entrypoint, а Error Log находится внутри уже существующего named volume.
 
 Для MySQL используется только существующий named volume:
 - DEV: `dev_mysql:/var/lib/mysql`;
 - TEST: `test_mysql:/var/lib/mysql`.
 
-Отдельный volume для MySQL-логов не создаётся. Поэтому `/var/log/mysql/error.log` находится в writable layer контейнера и **не сохраняется при пересоздании контейнера**. Это осознанное ограничение текущей конфигурации; Docker volume с данными БД не затрагивается.
+Файл `error.log` сохраняется при пересоздании контейнера. Alloy получает доступ только к подкаталогу `logs` через read-only volume subpath. Отдельный volume для MySQL-логов не создаётся.
 
 Docker logging driver `json-file` ограничивает stdout/stderr контейнера размером 10 MB и тремя файлами. Поскольку MySQL направляет Error Log в файл через `--log-error`, Docker stdout/stderr не является его вторым получателем. Файловая ротация MySQL Error Log отдельно не настроена.
 
 ## Kafka 4.0
 
-Kafka использует штатный Log4j2 и конфигурацию `infrastructure/config/kafka/log4j2.yaml`. Каталог журналов задаётся переменной `LOG_DIR=/var/lib/kafka/logs`. Kafka volume монтируется в `/var/lib/kafka`: каталоги `data` и `logs` находятся на одном уровне. Существующий каталог `logs` в корне volume сохраняется; его содержимое не переносится и не удаляется.
+Kafka работает от штатного пользователя образа `appuser` (UID/GID `1000:1000`); тот же UID/GID явно зафиксирован в Compose DEV и TEST. Kafka использует штатный Log4j2 и конфигурацию `infrastructure/config/kafka/log4j2.yaml`. Каталог журналов задаётся переменной `LOG_DIR=/var/lib/kafka/logs`. Kafka volume монтируется в `/var/lib/kafka`; каталог `logs` находится в корне volume. Существующее содержимое не переносится и не удаляется.
 
 Файлы штатных категорий: `server.log`, `controller.log`, `state-change.log`, `kafka-request.log`, `log-cleaner.log`, `kafka-authorizer.log`.
 
@@ -78,30 +82,35 @@ Kafka использует штатный Log4j2 и конфигурацию `in
 
 Конфигурация монтируется read-only в `/mnt/shared/config`; официальный образ Apache Kafka переносит предоставленный `log4j2.yaml` в конфигурацию Kafka.
 
-## Развёртывание
+## Централизованный сбор
 
-DEV:
-```bash
-docker compose --env-file environments/.secrets/dev.env -f environments/dev/docker-compose.yml config -q
-docker compose --env-file environments/.secrets/dev.env -f environments/dev/docker-compose.yml up -d --build
-```
+Центральные Grafana, Loki и Prometheus работают на DEV. Alloy и socket-proxy работают на DEV и TEST.
 
-TEST:
-```bash
-docker compose --env-file environments/test/.env -f environments/test/docker-compose.yml config -q
-docker compose --env-file environments/test/.env -f environments/test/docker-compose.yml up -d --build
-```
+Alloy собирает:
+- файлы Web и Notification из соответствующих подкаталогов `logs`;
+- MySQL Error Log из `dev_mysql/logs` или `test_mysql/logs`;
+- Log4j2-файлы Kafka из `dev_kafka/logs` или `test_kafka/logs`;
+- Docker stdout/stderr Web, Notification, MySQL и Kafka.
 
-Jenkins DEV и TEST запускает MySQL и Kafka как инфраструктурные сервисы отдельно от приложений.
+Socket-proxy ограничивает Docker API чтением контейнеров и их логов; POST-запросы запрещены. Порт proxy не публикуется на хост. Alloy не получает прямой доступ к Docker socket.
 
-Для обычной остановки использовать `docker compose down` без `-v`. Удаление volumes недопустимо при штатном обслуживании.
+Локальные данные Grafana, Loki, Prometheus и Alloy хранятся в отдельных named volumes. Срок хранения Loki — 30 дней, Prometheus — 15 дней.
 
-## Проверка
+## Развёртывание и сохранность данных
 
+Изменение пути MySQL Error Log требует пересоздания контейнеров MySQL, но не пересоздания volumes. Порядок:
+1. Проверить Compose приложения командой `docker compose ... config -q`.
+2. Пересоздать только сервис MySQL командой `docker compose ... up -d --force-recreate mysql`.
+3. Убедиться, что `/var/lib/mysql/logs/error.log` создан и MySQL healthy.
+4. Запустить соответствующий Alloy stack из `infrastructure/monitoring`.
+
+Не выполнять `docker compose down -v`, `docker volume rm` или ручное удаление каталогов volumes. Не менять `KAFKA_LOG_DIRS` в рамках этой задачи.
+
+Для проверки локальных файлов:
 ```bash
 docker exec lb-calc-dev-web find /var/lib/web/logs -maxdepth 1 -type f -ls
 docker exec lb-calc-dev-notification find /var/lib/notification/logs -maxdepth 1 -type f -ls
+docker exec lb-calc-dev-mysql find /var/lib/mysql/logs -maxdepth 1 -type f -ls
 docker exec lb-calc-dev-kafka find /var/lib/kafka/logs -maxdepth 1 -type f -ls
 ```
-
-Проверка должна дополнительно включать перезапуск и пересоздание контейнеров без удаления volumes. Для Web, Notification и Kafka проверяется создание архивов при срабатывании штатной политики ротации. Для MySQL проверяется сохранение и продолжение записи в `error.log` после перезапуска; автоматическая ротация для него не заявляется. Для TEST используются соответствующие TEST-имена контейнеров и volumes.
+Для TEST использовать соответствующие TEST-имена контейнеров.

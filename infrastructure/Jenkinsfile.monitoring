@@ -1,0 +1,535 @@
+// Отдельный pipeline развёртывания централизованного мониторинга DEV и агентов TEST.
+// Общая команда создания/обновления учётной записи exporter для локального и удалённого MySQL.
+def metricsUserProvisioningCommand(String containerName) {
+    return '''
+: "${MYSQL_ROOT_PASSWORD:?Не задан MYSQL_ROOT_PASSWORD}"
+: "${MYSQL_EXPORTER_PASSWORD:?Не задан MYSQL_EXPORTER_PASSWORD}"
+
+case "$MYSQL_EXPORTER_PASSWORD" in
+    *[!0-9a-fA-F]*|'')
+        echo "MYSQL_EXPORTER_PASSWORD должен быть непустым hex-значением." >&2
+        exit 1
+        ;;
+esac
+
+docker exec -i \\
+    -e MYSQL_PWD="$MYSQL_ROOT_PASSWORD" \\
+    "''' + containerName + '''" mysql -uroot <<SQL
+CREATE USER IF NOT EXISTS 'metrics'@'%' IDENTIFIED BY '$MYSQL_EXPORTER_PASSWORD' WITH MAX_USER_CONNECTIONS 3;
+ALTER USER 'metrics'@'%' IDENTIFIED BY '$MYSQL_EXPORTER_PASSWORD' WITH MAX_USER_CONNECTIONS 3;
+GRANT PROCESS, REPLICATION CLIENT, SELECT ON *.* TO 'metrics'@'%';
+SQL
+'''
+}
+
+pipeline {
+    agent any
+
+    options {
+        disableConcurrentBuilds()
+        timeout(time: 60, unit: 'MINUTES')
+        skipDefaultCheckout(true)
+        timestamps()
+        buildDiscarder(logRotator(numToKeepStr: '20'))
+    }
+
+    environment {
+        MONITORING_DIR = 'infrastructure/monitoring'
+        TEST_SSH_KNOWN_HOSTS = '/var/jenkins_home/.ssh/known_hosts'
+    }
+
+    stages {
+        stage('01 | Подготовка') {
+            steps {
+                echo '[MONITORING][GIT] Получаем конфигурацию мониторинга из SCM.'
+                checkout scm
+                withCredentials([
+                    file(credentialsId: 'dev-env-file', variable: 'DEV_ENV_FILE'),
+                    file(credentialsId: 'test-env-file', variable: 'TEST_ENV_FILE')
+                ]) {
+                    script {
+                        def hosts = sh(
+                            script: '''
+                                set -eu
+                                set +x
+                                set -a
+                                . "$DEV_ENV_FILE"
+                                DEV_HOST_VALUE="${DOCKER_HOST_ADDRESS:?Не задан DOCKER_HOST_ADDRESS в dev-env-file}"
+                                . "$TEST_ENV_FILE"
+                                TEST_HOST_VALUE="${DOCKER_HOST_ADDRESS:?Не задан DOCKER_HOST_ADDRESS в test-env-file}"
+                                set +a
+                                printf 'DEV_HOST=%s\\n' "$DEV_HOST_VALUE"
+                                printf 'TEST_HOST=%s\\n' "$TEST_HOST_VALUE"
+                            ''',
+                            returnStdout: true
+                        ).readLines().collectEntries { line ->
+                            def pair = line.split('=', 2)
+                            [(pair[0]): pair.length == 2 ? pair[1] : '']
+                        }
+                        env.DEV_HOST = hosts.DEV_HOST
+                        env.TEST_HOST = hosts.TEST_HOST
+                        env.DEPLOY_COMMIT = sh(
+                            script: 'git rev-parse HEAD',
+                            returnStdout: true
+                        ).trim()
+                        echo "[MONITORING][GIT] Commit: ${env.DEPLOY_COMMIT}; DEV: ${env.DEV_HOST}; TEST: ${env.TEST_HOST}."
+                    }
+                }
+            }
+        }
+
+        stage('02 | DEV | Центральный мониторинг') {
+            steps {
+                withCredentials([
+                    file(credentialsId: 'dev-env-file', variable: 'DEV_ENV_FILE'),
+                    string(credentialsId: 'grafana-admin-password', variable: 'GRAFANA_ADMIN_PASSWORD')
+                ]) {
+                    sh('''
+                        set -eu
+                        set +x
+                        STEP="инициализация окружения"
+                        trap 'status=$?; if [ "$status" -ne 0 ]; then printf "[MONITORING][DEV][ERROR] Этап: %s; код завершения: %s\\n" "$STEP" "$status"; fi' EXIT
+
+                        echo "[MONITORING][DEV][START] Подготовка окружения."
+                        set -a
+                        . "$DEV_ENV_FILE"
+                        set +a
+                        : "${MYSQL_PORT:?Не задан MYSQL_PORT в dev-env-file}"
+                        : "${KAFKA_EXTERNAL_PORT:?Не задан KAFKA_EXTERNAL_PORT в dev-env-file}"
+                        : "${MYSQL_ROOT_PASSWORD:?Не задан MYSQL_ROOT_PASSWORD в dev-env-file}"
+                        : "${MYSQL_EXPORTER_PASSWORD:?Не задан MYSQL_EXPORTER_PASSWORD в dev-env-file}"
+
+                        mkdir -p "$MONITORING_DIR"
+                        cat > "$MONITORING_DIR/dev.env" <<EOF
+DEV_HOST=$DEV_HOST
+TEST_HOST=$TEST_HOST
+DOCKER_SOCKET_PATH=/run/host-services/docker.proxy.sock
+GRAFANA_ADMIN_PASSWORD=$GRAFANA_ADMIN_PASSWORD
+EOF
+                        chmod 600 "$MONITORING_DIR/dev.env"
+                        echo "[MONITORING][DEV][DONE] Окружение подготовлено."
+
+                        STEP="копирование конфигурации в Docker volume"
+                        echo "[MONITORING][DEV][START] Копирование конфигурации в dev_monitoring_config."
+                        tar -czf dev-monitoring-config.tar.gz -C "$MONITORING_DIR/config" .
+                        docker volume create dev_monitoring_config >/dev/null
+                        docker run --rm -i \
+                            -v dev_monitoring_config:/config \
+                            alpine:3.21 sh -ec '
+                                mkdir -p /config/.staging
+                                find /config/.staging -mindepth 1 -maxdepth 1 -exec rm -rf {} +
+                                tar -xzf - -C /config/.staging
+                                test -s /config/.staging/loki.yml
+                                test -s /config/.staging/prometheus.yml
+                                test -s /config/.staging/alloy.alloy
+                                test -s /config/.staging/grafana/provisioning/datasources/datasources.yml
+                                test -s /config/.staging/grafana/provisioning/dashboards/dashboards.yml
+                                test -d /config/.staging/grafana/dashboards
+                                cp -a /config/.staging/. /config/
+                                rm -rf /config/.staging
+                            ' < dev-monitoring-config.tar.gz
+                        rm -f dev-monitoring-config.tar.gz
+                        echo "[MONITORING][DEV][DONE] Конфигурация скопирована и проверена в dev_monitoring_config."
+
+                        STEP="проверка каталога логов MySQL"
+                        echo "[MONITORING][DEV][START] Проверка готовности MySQL volume subpath."
+                        if ! docker exec lb-calc-dev-mysql test -d /var/lib/mysql/logs; then
+                            echo "[MONITORING][DEV][ERROR] В MySQL-контейнере отсутствует /var/lib/mysql/logs. Пересоздайте только сервис MySQL по Compose приложения; monitoring pipeline не изменяет datadir." >&2
+                            exit 1
+                        fi
+                        echo "[MONITORING][DEV][DONE] Каталог логов MySQL существует."
+
+                        STEP="создание MySQL metrics user"
+                        echo "[MONITORING][DEV][START] Создание MySQL metrics user."
+                    ''' + metricsUserProvisioningCommand('lb-calc-dev-mysql') + '''
+                        echo "[MONITORING][DEV][DONE] MySQL metrics user создан или обновлён."
+
+                        STEP="проверка Compose"
+                        echo "[MONITORING][DEV][START] Проверка Compose-конфигурации."
+                        docker compose \
+                            --env-file "$MONITORING_DIR/dev.env" \
+                            --env-file "$DEV_ENV_FILE" \
+                            -f "$MONITORING_DIR/compose.dev.yml" config -q
+                        echo "[MONITORING][DEV][DONE] Compose-конфигурация корректна."
+
+                        STEP="запуск центрального стека"
+                        echo "[MONITORING][DEV][START] Запуск центрального стека."
+                        docker compose \
+                            --env-file "$MONITORING_DIR/dev.env" \
+                            --env-file "$DEV_ENV_FILE" \
+                            -f "$MONITORING_DIR/compose.dev.yml" up -d
+                        echo "[MONITORING][DEV][DONE] Команда запуска стека завершена."
+
+                        STEP="пересоздание центральных контейнеров"
+                        echo "[MONITORING][DEV][START] Пересоздание Grafana, Loki, Prometheus и Alloy с актуальным config volume."
+                        docker compose \
+                            --env-file "$MONITORING_DIR/dev.env" \
+                            --env-file "$DEV_ENV_FILE" \
+                            -f "$MONITORING_DIR/compose.dev.yml" up -d --force-recreate grafana loki prometheus alloy
+                        echo "[MONITORING][DEV][DONE] Центральные контейнеры пересозданы."
+
+                        STEP="проверка подключения config volume"
+                        echo "[MONITORING][DEV][START] Проверка config volume в центральных контейнерах."
+                        for container in lb-calc-dev-grafana lb-calc-dev-loki lb-calc-dev-prometheus lb-calc-dev-alloy; do
+                            config_volume="$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/etc/monitoring"}}{{.Name}}{{end}}{{end}}' "$container")"
+                            if [ "$config_volume" != "dev_monitoring_config" ]; then
+                                docker inspect --format '{{json .Mounts}}' "$container" >&2
+                                echo "[MONITORING][DEV][ERROR] Контейнер $container подключил config volume '$config_volume' вместо dev_monitoring_config." >&2
+                                exit 1
+                            fi
+                        done
+                        echo "[MONITORING][DEV][DONE] Все центральные контейнеры используют dev_monitoring_config."
+
+                        STEP="проверка готовности сервисов, scrape targets и доставки данных"
+                        echo "[MONITORING][DEV][START] Проверка HTTP readiness центральных сервисов, DEV scrape targets и логов DEV."
+                        for attempt in $(seq 1 30); do
+                            for container in lb-calc-dev-grafana lb-calc-dev-loki lb-calc-dev-prometheus lb-calc-dev-cadvisor lb-calc-dev-mysqld-exporter lb-calc-dev-kafka-exporter lb-calc-dev-socket-proxy lb-calc-dev-alloy; do
+                                status="$(docker inspect --format '{{.State.Status}}' "$container" 2>/dev/null || true)"
+                                if [ "$status" != "running" ]; then
+                                    docker logs --tail 80 "$container" >&2 || true
+                                    echo "[MONITORING][DEV][ERROR] Контейнер $container находится в состоянии $status." >&2
+                                    exit 1
+                                fi
+                            done
+
+                            GRAFANA_READY=false
+                            LOKI_READY=false
+                            PROMETHEUS_READY=false
+                            DEV_TARGETS_READY=false
+                            DEV_LOGS_READY=false
+                            curl --fail --silent --max-time 5 "http://$DEV_HOST:3000/api/health" >/dev/null && GRAFANA_READY=true || true
+                            curl --fail --silent --max-time 5 "http://$DEV_HOST:3100/ready" >/dev/null && LOKI_READY=true || true
+                            curl --fail --silent --max-time 5 "http://$DEV_HOST:9090/-/ready" >/dev/null && PROMETHEUS_READY=true || true
+
+                            if [ "$PROMETHEUS_READY" = true ]; then
+                                if curl --fail --silent --max-time 5 --get --data-urlencode 'query=count(up{environment="dev",job!="host"} == 1)' "http://$DEV_HOST:9090/api/v1/query" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d.get("status") == "success" and d["data"]["result"] and float(d["data"]["result"][0]["value"][1]) == 5'; then
+                                    DEV_TARGETS_READY=true
+                                fi
+                            fi
+                            if [ "$LOKI_READY" = true ]; then
+                                LOKI_END_NS="$(date +%s%N)"
+                                LOKI_START_NS="$((LOKI_END_NS - 86400000000000))"
+                                if curl --fail --silent --max-time 5 --get --data-urlencode 'query={environment="dev"}' --data-urlencode 'limit=1' --data-urlencode 'direction=backward' --data-urlencode "start=$LOKI_START_NS" --data-urlencode "end=$LOKI_END_NS" "http://$DEV_HOST:3100/loki/api/v1/query_range" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d.get("status") == "success" and d.get("data", {}).get("result")'; then
+                                    DEV_LOGS_READY=true
+                                fi
+                            fi
+
+                            if [ "$GRAFANA_READY" = true ] && [ "$LOKI_READY" = true ] && [ "$PROMETHEUS_READY" = true ] && [ "$DEV_TARGETS_READY" = true ] && [ "$DEV_LOGS_READY" = true ]; then
+                                echo "[MONITORING][DEV][DONE] Grafana/Loki/Prometheus готовы; 5 DEV targets UP; записи DEV найдены в Loki за последние 24 часа."
+                                break
+                            fi
+                            echo "[MONITORING][DEV][WAIT] attempt=$attempt/30 grafana=$GRAFANA_READY loki=$LOKI_READY prometheus=$PROMETHEUS_READY dev_targets=$DEV_TARGETS_READY dev_logs=$DEV_LOGS_READY."
+                            if [ "$attempt" -eq 30 ]; then
+                                docker compose --env-file "$MONITORING_DIR/dev.env" --env-file "$DEV_ENV_FILE" -f "$MONITORING_DIR/compose.dev.yml" ps
+                                for container in lb-calc-dev-grafana lb-calc-dev-loki lb-calc-dev-prometheus lb-calc-dev-alloy lb-calc-dev-cadvisor lb-calc-dev-mysqld-exporter lb-calc-dev-kafka-exporter lb-calc-dev-socket-proxy; do
+                                    docker logs --tail 80 "$container" >&2 || true
+                                done
+                                echo "[MONITORING][DEV][ERROR] Readiness центральных сервисов, 5 DEV targets или записи DEV в Loki не подтверждены за 60 секунд." >&2
+                                exit 1
+                            fi
+                            sleep 2
+                        done
+
+                        STEP="проверка состояния контейнеров"
+                        echo "[MONITORING][DEV][START] Состояние контейнеров."
+                        docker compose \
+                            --env-file "$MONITORING_DIR/dev.env" \
+                            --env-file "$DEV_ENV_FILE" \
+                            -f "$MONITORING_DIR/compose.dev.yml" ps
+                        echo "[MONITORING][DEV][DONE] Проверка состояния завершена."
+                    ''')
+                }
+            }
+        }
+
+        stage('03 | TEST | Агент и exporters') {
+            steps {
+                echo '[MONITORING][TEST] Передаём конфигурацию, создаём MySQL metrics user и запускаем агент.'
+                withCredentials([
+                    sshUserPrivateKey(
+                        credentialsId: 'test-host-ssh',
+                        keyFileVariable: 'SSH_KEY',
+                        usernameVariable: 'SSH_USER'
+                    ),
+                    file(credentialsId: 'test-env-file', variable: 'TEST_ENV_FILE')
+                ]) {
+                    script {
+                        if (sh(
+                            script: 'ssh-keygen -F "$TEST_HOST" -f "$TEST_SSH_KNOWN_HOSTS" >/dev/null',
+                            returnStatus: true
+                        ) != 0) {
+                            error("Host key TEST-сервера ${env.TEST_HOST} не найден в ${env.TEST_SSH_KNOWN_HOSTS}.")
+                        }
+
+                        def remote = [
+                            name: 'test-server',
+                            host: env.TEST_HOST,
+                            user: SSH_USER,
+                            identityFile: SSH_KEY,
+                            knownHosts: env.TEST_SSH_KNOWN_HOSTS,
+                            allowAnyHosts: false,
+                            logLevel: 'SEVERE',
+                            timeoutSec: 40,
+                            retryCount: 2,
+                            retryWaitSec: 5
+                        ]
+
+                        echo '[MONITORING][TEST][START] Проверка SSH-доступа и определение каталога развёртывания.'
+                        env.TEST_DEPLOY_DIR = sshCommand(
+                            remote: remote,
+                            command: 'set -eu; printf "%s" "$HOME"'
+                        ).trim() + '/lb-calc-test'
+                        echo "[MONITORING][TEST][DONE] SSH-доступ подтверждён; каталог: ${env.TEST_DEPLOY_DIR}."
+
+                        echo '[MONITORING][TEST][START] Упаковка файлов для передачи.'
+                        sh '''
+                            set -eu
+                            set +x
+                            tar -czf monitoring-config.tar.gz infrastructure/monitoring/compose.test.yml infrastructure/monitoring/config/alloy.alloy
+                            umask 077
+                            cp "$TEST_ENV_FILE" test-env.upload
+                        '''
+                        echo '[MONITORING][TEST][DONE] Файлы подготовлены к передаче.'
+
+                        try {
+                            echo '[MONITORING][TEST][START] Подготовка удалённого каталога и передача файлов.'
+                            sshCommand(
+                                remote: remote,
+                                command: "mkdir -p '${env.TEST_DEPLOY_DIR}' && echo '[MONITORING][TEST][DONE] Удалённый каталог подготовлен.'"
+                            )
+                            sshPut(
+                                remote: remote,
+                                from: 'monitoring-config.tar.gz',
+                                into: "${env.TEST_DEPLOY_DIR}/"
+                            )
+                            echo '[MONITORING][TEST][DONE] Архив конфигурации передан.'
+                            sshPut(
+                                remote: remote,
+                                from: 'test-env.upload',
+                                into: "${env.TEST_DEPLOY_DIR}/"
+                            )
+                            echo '[MONITORING][TEST][DONE] TEST env-файл передан.'
+                            def remoteProvisioning = metricsUserProvisioningCommand('lb-calc-test-mysql')
+                            // Подготовка файлов — отдельная SSH-команда, чтобы ошибка не маскировала следующие шаги.
+                            sshCommand(
+                                remote: remote,
+                                command: "cd '${env.TEST_DEPLOY_DIR}' && " + '''
+                                    set -eu
+                                    STEP="подготовка конфигурации"
+                                    STAGING_DIR=""
+                                    trap 'status=$?; if [ -n "$STAGING_DIR" ]; then rm -rf "$STAGING_DIR"; fi; if [ "$status" -ne 0 ]; then printf "[MONITORING][TEST][ERROR] Этап: %s; код завершения: %s\\n" "$STEP" "$status"; fi' EXIT
+                                    echo "[MONITORING][TEST][1/6][START] Проверка и подготовка конфигурации..."
+                                    STAGING_DIR="$(mktemp -d "${TMPDIR:-/tmp}/lb-monitoring-config.XXXXXX")"
+                                    tar -tzf monitoring-config.tar.gz >/dev/null
+                                    tar -xzf monitoring-config.tar.gz -C "$STAGING_DIR"
+                                    test -s "$STAGING_DIR/infrastructure/monitoring/compose.test.yml"
+                                    test -s "$STAGING_DIR/infrastructure/monitoring/config/alloy.alloy"
+                                    chmod 600 test-env.upload
+                                    cat > "$STAGING_DIR/infrastructure/monitoring/test.env" <<EOF
+DEV_HOST=''' + env.DEV_HOST + '''
+TEST_HOST=''' + env.TEST_HOST + '''
+DOCKER_SOCKET_PATH=/var/run/docker.sock
+EOF
+                                    docker compose \
+                                        --env-file "$STAGING_DIR/infrastructure/monitoring/test.env" \
+                                        --env-file test-env.upload \
+                                        -f "$STAGING_DIR/infrastructure/monitoring/compose.test.yml" config -q
+                                    install -D -m 644 "$STAGING_DIR/infrastructure/monitoring/compose.test.yml" infrastructure/monitoring/compose.test.yml
+                                    install -D -m 644 "$STAGING_DIR/infrastructure/monitoring/config/alloy.alloy" infrastructure/monitoring/config/alloy.alloy
+                                    install -m 600 "$STAGING_DIR/infrastructure/monitoring/test.env" infrastructure/monitoring/test.env
+                                    install -m 600 test-env.upload environments-test.env
+                                    rm -f test-env.upload monitoring-config.tar.gz
+                                    rm -rf "$STAGING_DIR"
+                                    STAGING_DIR=""
+                                    echo "[MONITORING][TEST][1/6][DONE] Конфигурация проверена и установлена."
+                                '''
+                            )
+
+                            // Проверка окружения и создание учётной записи MySQL — отдельный шаг.
+                            sshCommand(
+                                remote: remote,
+                                command: "cd '${env.TEST_DEPLOY_DIR}' && " + '''
+                                    set -eu
+                                    STEP="загрузка и проверка TEST env"
+                                    trap 'status=$?; if [ "$status" -ne 0 ]; then printf "[MONITORING][TEST][ERROR] Этап: %s; код завершения: %s\\n" "$STEP" "$status"; fi' EXIT
+                                    set -a
+                                    . ./environments-test.env
+                                    set +a
+                                    : "${MYSQL_PORT:?Не задан MYSQL_PORT}"
+                                    : "${KAFKA_EXTERNAL_PORT:?Не задан KAFKA_EXTERNAL_PORT}"
+                                    : "${MYSQL_ROOT_PASSWORD:?Не задан MYSQL_ROOT_PASSWORD}"
+                                    : "${MYSQL_EXPORTER_PASSWORD:?Не задан MYSQL_EXPORTER_PASSWORD}"
+                                    STEP="создание MySQL metrics user"
+                                    echo "[MONITORING][TEST][2/6][START] Создание MySQL metrics user..."
+                                ''' + remoteProvisioning + '''
+                                    echo "[MONITORING][TEST][2/6][DONE] MySQL metrics user создан."
+                                '''
+                            )
+
+                            // Каталог создаётся entrypoint приложения MySQL, мониторинг только проверяет готовность volume subpath.
+                            sshCommand(
+                                remote: remote,
+                                command: "cd '${env.TEST_DEPLOY_DIR}' && " + '''
+                                    set -eu
+                                    STEP="проверка каталога логов MySQL"
+                                    trap 'status=$?; if [ "$status" -ne 0 ]; then printf "[MONITORING][TEST][ERROR] Этап: %s; код завершения: %s\\n" "$STEP" "$status"; fi' EXIT
+                                    echo "[MONITORING][TEST][3/6][START] Проверка каталога /var/lib/mysql/logs."
+                                    if ! docker exec lb-calc-test-mysql test -d /var/lib/mysql/logs; then
+                                        echo "[MONITORING][TEST][ERROR] В MySQL-контейнере отсутствует /var/lib/mysql/logs. Пересоздайте только сервис MySQL по Compose приложения; monitoring pipeline не изменяет datadir." >&2
+                                        exit 1
+                                    fi
+                                    echo "[MONITORING][TEST][3/6][DONE] Каталог логов MySQL существует."
+                                '''
+                            )
+
+                            // Проверка Compose отдельно от запуска контейнеров.
+                            sshCommand(
+                                remote: remote,
+                                command: "cd '${env.TEST_DEPLOY_DIR}' && " + '''
+                                    set -eu
+                                    STEP="проверка Compose-конфигурации"
+                                    trap 'status=$?; if [ "$status" -ne 0 ]; then printf "[MONITORING][TEST][ERROR] Этап: %s; код завершения: %s\\n" "$STEP" "$status"; fi' EXIT
+                                    echo "[MONITORING][TEST][4/6][START] Проверка Compose-конфигурации..."
+                                    docker compose \
+                                        --env-file infrastructure/monitoring/test.env \
+                                        --env-file environments-test.env \
+                                        -f infrastructure/monitoring/compose.test.yml config -q
+                                    echo "[MONITORING][TEST][4/6][DONE] Compose-конфигурация корректна."
+                                '''
+                            )
+
+                            sshCommand(
+                                remote: remote,
+                                command: "cd '${env.TEST_DEPLOY_DIR}' && " + '''
+                                    set -eu
+                                    STEP="запуск TEST monitoring stack"
+                                    trap 'status=$?; if [ "$status" -ne 0 ]; then printf "[MONITORING][TEST][ERROR] Этап: %s; код завершения: %s\\n" "$STEP" "$status"; fi' EXIT
+                                    echo "[MONITORING][TEST][5/6][START] Запуск TEST monitoring stack..."
+                                    docker compose \
+                                        --env-file infrastructure/monitoring/test.env \
+                                        --env-file environments-test.env \
+                                        -f infrastructure/monitoring/compose.test.yml up -d
+                                    echo "[MONITORING][TEST][5/6][DONE] Команда запуска завершена."
+                                '''
+                            )
+
+                            sshCommand(
+                                remote: remote,
+                                command: "cd '${env.TEST_DEPLOY_DIR}' && " + '''
+                                    set -eu
+                                    STEP="проверка состояния контейнеров"
+                                    set -a
+                                    . ./infrastructure/monitoring/test.env
+                                    set +a
+                                    trap 'status=$?; if [ "$status" -ne 0 ]; then printf "[MONITORING][TEST][ERROR] Этап: %s; код завершения: %s\\n" "$STEP" "$status"; fi' EXIT
+                                    echo "[MONITORING][TEST][6/6][START] Ожидание доступности exporters и cAdvisor."
+                                    for attempt in $(seq 1 30); do
+                                        for container in lb-calc-test-cadvisor lb-calc-test-mysqld-exporter lb-calc-test-kafka-exporter lb-calc-test-socket-proxy lb-calc-test-alloy; do
+                                            status="$(docker inspect --format '{{.State.Status}}' "$container" 2>/dev/null || true)"
+                                            if [ "$status" != "running" ]; then
+                                                docker logs --tail 80 "$container" >&2 || true
+                                                echo "[MONITORING][TEST][ERROR] Контейнер $container находится в состоянии $status." >&2
+                                                exit 1
+                                            fi
+                                        done
+                                        MYSQL_READY=false
+                                        KAFKA_READY=false
+                                        CADVISOR_READY=false
+                                        curl --fail --silent --max-time 5 "http://$TEST_HOST:9104/metrics" >/dev/null && MYSQL_READY=true || true
+                                        curl --fail --silent --max-time 5 "http://$TEST_HOST:9308/metrics" >/dev/null && KAFKA_READY=true || true
+                                        curl --fail --silent --max-time 5 "http://$TEST_HOST:8080/metrics" >/dev/null && CADVISOR_READY=true || true
+                                        if [ "$MYSQL_READY" = true ] && [ "$KAFKA_READY" = true ] && [ "$CADVISOR_READY" = true ]; then
+                                            break
+                                        fi
+                                        echo "[MONITORING][TEST][6/6][WAIT] attempt=$attempt/30 mysql=$MYSQL_READY kafka=$KAFKA_READY cadvisor=$CADVISOR_READY."
+                                        if [ "$attempt" -eq 30 ]; then
+                                            docker compose --env-file infrastructure/monitoring/test.env --env-file environments-test.env -f infrastructure/monitoring/compose.test.yml ps
+                                            for container in lb-calc-test-cadvisor lb-calc-test-mysqld-exporter lb-calc-test-kafka-exporter lb-calc-test-socket-proxy lb-calc-test-alloy; do
+                                                docker logs --tail 80 "$container" >&2 || true
+                                            done
+                                            echo "[MONITORING][TEST][ERROR] Exporters или cAdvisor не готовы за 60 секунд." >&2
+                                            exit 1
+                                        fi
+                                        sleep 2
+                                    done
+                                    docker compose \
+                                        --env-file infrastructure/monitoring/test.env \
+                                        --env-file environments-test.env \
+                                        -f infrastructure/monitoring/compose.test.yml ps
+                                    echo "[MONITORING][TEST][6/6][DONE] Все TEST-контейнеры находятся в состоянии running."
+                                '''
+                            )
+                        } finally {
+                            try {
+                                sshCommand(
+                                    remote: remote,
+                                    command: "rm -f '${env.TEST_DEPLOY_DIR}/test-env.upload' '${env.TEST_DEPLOY_DIR}/environments-test.env' '${env.TEST_DEPLOY_DIR}/monitoring-config.tar.gz'"
+                                )
+                                echo '[MONITORING][TEST][CLEANUP][DONE] Временные защищённые env-файлы удалены с TEST.'
+                            } catch (cleanupError) {
+                                error("[MONITORING][TEST][CLEANUP][ERROR] Не удалось удалить временные env-файлы с TEST: ${cleanupError.message}")
+                            } finally {
+                                sh 'rm -f monitoring-config.tar.gz test-env.upload infrastructure/monitoring/dev.env'
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        stage('04 | Сквозная проверка TEST') {
+            steps {
+                sh('''
+                    set -eu
+                    STEP="проверка TEST targets, Remote Write и Loki"
+                    trap 'status=$?; if [ "$status" -ne 0 ]; then printf "[MONITORING][E2E][ERROR] Этап: %s; код завершения: %s\\n" "$STEP" "$status"; fi' EXIT
+                    echo "[MONITORING][E2E][START] Ожидаем TEST scrape targets, свежие host metrics и записи TEST в Loki."
+
+                    for attempt in $(seq 1 30); do
+                        TEST_TARGETS_READY=false
+                        TEST_METRICS_READY=false
+                        TEST_LOGS_READY=false
+
+                        if curl --fail --silent --max-time 5 --get --data-urlencode 'query=count(up{environment="test",job!="host"} == 1)' "http://$DEV_HOST:9090/api/v1/query" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d.get("status") == "success" and d["data"]["result"] and float(d["data"]["result"][0]["value"][1]) == 5'; then
+                            TEST_TARGETS_READY=true
+                        fi
+
+                        if curl --fail --silent --max-time 5 --get --data-urlencode 'query=count((time() - timestamp(up{job="host",environment="test"})) < 120)' "http://$DEV_HOST:9090/api/v1/query" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d.get("status") == "success" and d["data"]["result"] and float(d["data"]["result"][0]["value"][1]) >= 1'; then
+                            TEST_METRICS_READY=true
+                        fi
+
+                        LOKI_END_NS="$(date +%s%N)"
+                        LOKI_START_NS="$((LOKI_END_NS - 86400000000000))"
+                        if curl --fail --silent --max-time 5 --get --data-urlencode 'query={environment="test"}' --data-urlencode 'limit=1' --data-urlencode 'direction=backward' --data-urlencode "start=$LOKI_START_NS" --data-urlencode "end=$LOKI_END_NS" "http://$DEV_HOST:3100/loki/api/v1/query_range" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d.get("status") == "success" and d.get("data", {}).get("result")'; then
+                            TEST_LOGS_READY=true
+                        fi
+
+                        if [ "$TEST_TARGETS_READY" = true ] && [ "$TEST_METRICS_READY" = true ] && [ "$TEST_LOGS_READY" = true ]; then
+                            echo "[MONITORING][E2E][DONE] 5 TEST targets UP; свежие host metrics TEST поступают через Remote Write; записи TEST найдены в Loki за последние 24 часа."
+                            exit 0
+                        fi
+
+                        echo "[MONITORING][E2E][WAIT] attempt=$attempt/30 test_targets=$TEST_TARGETS_READY test_metrics=$TEST_METRICS_READY test_logs=$TEST_LOGS_READY."
+                        if [ "$attempt" -eq 30 ]; then
+                            echo "[MONITORING][E2E][ERROR] Статус Prometheus targets:"
+                            curl --fail --silent --max-time 5 "http://$DEV_HOST:9090/api/v1/targets" || true
+                            for container in lb-calc-dev-grafana lb-calc-dev-loki lb-calc-dev-prometheus lb-calc-dev-alloy lb-calc-dev-cadvisor lb-calc-dev-mysqld-exporter lb-calc-dev-kafka-exporter lb-calc-dev-socket-proxy; do
+                                docker logs --tail 80 "$container" >&2 || true
+                            done
+                            echo "[MONITORING][E2E][ERROR] TEST targets, Remote Write или логи TEST не подтверждены за 60 секунд." >&2
+                            exit 1
+                        fi
+                        sleep 2
+                    done
+                ''')
+            }
+        }
+    }
+
+    post {
+        always {
+            sh 'rm -f dev-monitoring-config.tar.gz monitoring-config.tar.gz test-env.upload infrastructure/monitoring/dev.env'
+            echo "[MONITORING][PIPELINE][END] result=${currentBuild.currentResult}; build=${env.BUILD_NUMBER}; commit=${env.DEPLOY_COMMIT ?: 'n/a'}; DEV=${env.DEV_HOST ?: 'n/a'}; TEST=${env.TEST_HOST ?: 'n/a'}; duration=${currentBuild.durationString}"
+        }
+    }
+}

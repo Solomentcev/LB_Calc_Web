@@ -1,0 +1,245 @@
+services:
+  grafana:
+    image: grafana/grafana:13.4.0
+    container_name: lb-calc-dev-grafana
+    user: "472:0"
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_PATHS_PROVISIONING: /etc/monitoring/grafana/provisioning
+    ports:
+      - "${DEV_HOST:?Set DEV_HOST}:3000:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - monitoring_config:/etc/monitoring:ro
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  loki:
+    image: grafana/loki:3.7.11
+    container_name: lb-calc-dev-loki
+    user: "10001:10001"
+    restart: unless-stopped
+    command:
+      - -config.file=/etc/monitoring/loki.yml
+    ports:
+      - "${DEV_HOST:?Set DEV_HOST}:3100:3100"
+    volumes:
+      - monitoring_config:/etc/monitoring:ro
+      - loki_data:/loki
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    container_name: lb-calc-dev-prometheus
+    user: "65534:65534"
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/monitoring/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+      - --web.enable-lifecycle
+      - --web.enable-remote-write-receiver
+    extra_hosts:
+      - "dev-host:${DEV_HOST:?Set DEV_HOST}"
+      - "test-host:${TEST_HOST:?Set TEST_HOST}"
+    ports:
+      - "${DEV_HOST:?Set DEV_HOST}:9090:9090"
+    volumes:
+      - monitoring_config:/etc/monitoring:ro
+      - prometheus_data:/prometheus
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  cadvisor:
+    image: ghcr.io/google/cadvisor:v0.61.1
+    container_name: lb-calc-dev-cadvisor
+    restart: unless-stopped
+    privileged: true
+    command:
+      - --docker=tcp://socket-proxy:2375
+      - --docker_only=true
+      - --housekeeping_interval=30s
+    networks:
+      - default
+      - docker_api
+    depends_on:
+      - socket-proxy
+    devices:
+      - /dev/kmsg
+    volumes:
+      - /:/rootfs:ro
+      - /sys:/sys:ro
+      - /var/lib/docker:/var/lib/docker:ro
+      - /dev/disk:/dev/disk:ro
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  mysqld-exporter:
+    image: prom/mysqld-exporter:v0.21.0
+    container_name: lb-calc-dev-mysqld-exporter
+    restart: unless-stopped
+    command:
+      - --mysqld.address=dev-host:${MYSQL_PORT:?Set MYSQL_PORT}
+      - --mysqld.username=metrics
+    environment:
+      MYSQLD_EXPORTER_PASSWORD: ${MYSQL_EXPORTER_PASSWORD:?Set MYSQL_EXPORTER_PASSWORD}
+    extra_hosts:
+      - "dev-host:${DEV_HOST:?Set DEV_HOST}"
+    ports:
+      - "${DEV_HOST:?Set DEV_HOST}:9104:9104"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  kafka-exporter:
+    image: danielqsj/kafka-exporter:v1.10.0
+    container_name: lb-calc-dev-kafka-exporter
+    restart: unless-stopped
+    command:
+      - --kafka.server=dev-host:${KAFKA_EXTERNAL_PORT:?Set KAFKA_EXTERNAL_PORT}
+    extra_hosts:
+      - "dev-host:${DEV_HOST:?Set DEV_HOST}"
+    ports:
+      - "${DEV_HOST:?Set DEV_HOST}:9308:9308"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  socket-proxy:
+    image: lscr.io/linuxserver/socket-proxy:latest
+    container_name: lb-calc-dev-socket-proxy
+    user: "0:0"
+    restart: unless-stopped
+    read_only: true
+    environment:
+      CONTAINERS: "1"
+      NETWORKS: "1"
+      ALLOW_LOGS: "1"
+      POST: "0"
+      EVENTS: "0"
+      PING: "1"
+      VERSION: "1"
+      INFO: "1"
+      TIMEOUT_SERVER: "60"
+    volumes:
+      - ${DOCKER_SOCKET_PATH:?Set DOCKER_SOCKET_PATH}:/var/run/docker.sock:ro
+    tmpfs:
+      - /run
+    networks:
+      - docker_api
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  alloy:
+    image: grafana/alloy:v1.23.0
+    container_name: lb-calc-dev-alloy
+    user: "473:473"
+    group_add:
+      - "999"
+      - "1000"
+    restart: unless-stopped
+    command:
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --storage.path=/var/lib/alloy/data
+      - /etc/monitoring/alloy.alloy
+    environment:
+      ENVIRONMENT: dev
+      LOKI_URL: http://loki:3100/loki/api/v1/push
+      DOCKER_HOST: http://socket-proxy:2375
+      PROMETHEUS_REMOTE_WRITE_URL: http://prometheus:9090/api/v1/write
+    volumes:
+      - monitoring_config:/etc/monitoring:ro
+      - alloy_data:/var/lib/alloy/data
+      - /:/host/root:ro
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - type: volume
+        source: dev_web
+        target: /var/log-sources/web
+        read_only: true
+        volume:
+          subpath: logs
+      - type: volume
+        source: dev_notification
+        target: /var/log-sources/notification
+        read_only: true
+        volume:
+          subpath: logs
+      - type: volume
+        source: dev_mysql
+        target: /var/log-sources/mysql
+        read_only: true
+        volume:
+          subpath: logs
+      - type: volume
+        source: dev_kafka
+        target: /var/log-sources/kafka
+        read_only: true
+        volume:
+          subpath: logs
+    networks:
+      - default
+      - docker_api
+    depends_on:
+      - loki
+      - socket-proxy
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  monitoring_config:
+    external: true
+    name: dev_monitoring_config
+  grafana_data:
+    name: dev_grafana_data
+  loki_data:
+    name: dev_loki_data
+  prometheus_data:
+    name: dev_prometheus_data
+  alloy_data:
+    name: dev_alloy_data
+  dev_web:
+    external: true
+    name: dev_web
+  dev_notification:
+    external: true
+    name: dev_notification
+  dev_mysql:
+    external: true
+    name: dev_mysql
+  dev_kafka:
+    external: true
+    name: dev_kafka
+
+networks:
+  docker_api:
+    internal: true

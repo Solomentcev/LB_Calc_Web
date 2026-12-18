@@ -1,0 +1,173 @@
+services:
+  cadvisor:
+    image: ghcr.io/google/cadvisor:v0.61.1
+    container_name: lb-calc-test-cadvisor
+    restart: unless-stopped
+    privileged: true
+    command:
+      - --docker=tcp://socket-proxy:2375
+      - --docker_only=true
+      - --housekeeping_interval=30s
+    networks:
+      - default
+      - docker_api
+    depends_on:
+      - socket-proxy
+    ports:
+      - "${TEST_HOST:?Set TEST_HOST}:8080:8080"
+    devices:
+      - /dev/kmsg
+    volumes:
+      - /:/rootfs:ro
+      - /sys:/sys:ro
+      - /var/lib/docker:/var/lib/docker:ro
+      - /dev/disk:/dev/disk:ro
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  mysqld-exporter:
+    image: prom/mysqld-exporter:v0.21.0
+    container_name: lb-calc-test-mysqld-exporter
+    restart: unless-stopped
+    command:
+      - --mysqld.address=test-host:${MYSQL_PORT:?Set MYSQL_PORT}
+      - --mysqld.username=metrics
+    environment:
+      MYSQLD_EXPORTER_PASSWORD: ${MYSQL_EXPORTER_PASSWORD:?Set MYSQL_EXPORTER_PASSWORD}
+    extra_hosts:
+      - "test-host:${TEST_HOST:?Set TEST_HOST}"
+    ports:
+      - "${TEST_HOST:?Set TEST_HOST}:9104:9104"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  kafka-exporter:
+    image: danielqsj/kafka-exporter:v1.10.0
+    container_name: lb-calc-test-kafka-exporter
+    restart: unless-stopped
+    command:
+      - --kafka.server=test-host:${KAFKA_EXTERNAL_PORT:?Set KAFKA_EXTERNAL_PORT}
+    extra_hosts:
+      - "test-host:${TEST_HOST:?Set TEST_HOST}"
+    ports:
+      - "${TEST_HOST:?Set TEST_HOST}:9308:9308"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  socket-proxy:
+    image: lscr.io/linuxserver/socket-proxy:latest
+    container_name: lb-calc-test-socket-proxy
+    user: "0:0"
+    restart: unless-stopped
+    read_only: true
+    environment:
+      CONTAINERS: "1"
+      NETWORKS: "1"
+      ALLOW_LOGS: "1"
+      POST: "0"
+      EVENTS: "0"
+      PING: "1"
+      VERSION: "1"
+      INFO: "1"
+      TIMEOUT_SERVER: "60"
+    volumes:
+      - ${DOCKER_SOCKET_PATH:?Set DOCKER_SOCKET_PATH}:/var/run/docker.sock:ro
+    tmpfs:
+      - /run
+    networks:
+      - docker_api
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  alloy:
+    image: grafana/alloy:v1.23.0
+    container_name: lb-calc-test-alloy
+    user: "473:473"
+    group_add:
+      - "999"
+      - "1000"
+    restart: unless-stopped
+    command:
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --storage.path=/var/lib/alloy/data
+      - /etc/alloy/config.alloy
+    environment:
+      ENVIRONMENT: test
+      LOKI_URL: http://${DEV_HOST:?Set DEV_HOST}:3100/loki/api/v1/push
+      DOCKER_HOST: http://socket-proxy:2375
+      PROMETHEUS_REMOTE_WRITE_URL: http://${DEV_HOST}:9090/api/v1/write
+    volumes:
+      - ./config/alloy.alloy:/etc/alloy/config.alloy:ro
+      - alloy_data:/var/lib/alloy/data
+      - /:/host/root:ro
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - type: volume
+        source: test_web
+        target: /var/log-sources/web
+        read_only: true
+        volume:
+          subpath: logs
+      - type: volume
+        source: test_notification
+        target: /var/log-sources/notification
+        read_only: true
+        volume:
+          subpath: logs
+      - type: volume
+        source: test_mysql
+        target: /var/log-sources/mysql
+        read_only: true
+        volume:
+          subpath: logs
+      - type: volume
+        source: test_kafka
+        target: /var/log-sources/kafka
+        read_only: true
+        volume:
+          subpath: logs
+    networks:
+      - default
+      - docker_api
+    depends_on:
+      - socket-proxy
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  alloy_data:
+    name: test_alloy_data
+  test_web:
+    external: true
+    name: test_web
+  test_notification:
+    external: true
+    name: test_notification
+  test_mysql:
+    external: true
+    name: test_mysql
+  test_kafka:
+    external: true
+    name: test_kafka
+
+networks:
+  docker_api:
+    internal: true

@@ -6,6 +6,7 @@ pipeline {
     // Не допускаем параллельные развёртывания одного окружения; timestamps добавляет время к каждой строке лога.
     options {
         disableConcurrentBuilds()
+        timeout(time: 90, unit: 'MINUTES')
         skipDefaultCheckout(true)
         timestamps()
         buildDiscarder(logRotator(numToKeepStr: '20'))
@@ -15,7 +16,6 @@ pipeline {
         MAVEN_SETTINGS = '/var/jenkins_home/.m2/settings.xml'
         MAVEN_REPOSITORY = "${WORKSPACE}/.maven-repository-${BUILD_NUMBER}"
         DEV_COMPOSE = 'environments/dev/docker-compose.yml'
-        PS4 = '+[DEV][SHELL] '
     }
 
     // Git Parameter формирует выпадающий список реально существующих удалённых веток.
@@ -77,191 +77,23 @@ pipeline {
                 }
             }
 
-            // DEV рассчитывает следующую версию по тем же merged PR и меткам, что и TEST.
-            // Если commit уже имеет релизный тег, используем его версию и добавляем SNAPSHOT.
+            // DEV использует последнюю опубликованную версию как основу SNAPSHOT-сборки.
+            // Расчёт SemVer и публикация Git-тегов выполняются только GitHub Actions.
             stage('01.2 | Версия | SNAPSHOT') {
                 steps {
-                    echo '[DEV][VERSION] Проверяем историю PR и определяем следующую SNAPSHOT-версию.'
-                    withCredentials([string(credentialsId: 'github-api-token', variable: 'GITHUB_API_TOKEN')]) {
-                        script {
-                            // Получаем Git-метаданные одним вызовом вместо отдельных обращений к git для каждого значения.
-                            // Значения передаются построчно с именами полей, чтобы корректно обрабатывать пустые результаты.
-                            def gitMetadata = sh(
-                                script: """
-                                    set -eu
-                                    deploy_tags=\$(git tag --points-at "\$DEPLOY_COMMIT" --list 'v[0-9]*' | grep -E '^v[0-9]+[.][0-9]+[.][0-9]+\$' | paste -sd ',' - || true)
-                                    latest_tag=\$(git tag --list 'v[0-9]*' --sort=-v:refname | grep -E '^v[0-9]+[.][0-9]+[.][0-9]+\$' | head -n 1 || true)
-                                    tag_timestamp=
-                                    if [ -n "\$latest_tag" ]; then
-                                        tag_timestamp=\$(git for-each-ref --format='%(taggerdate:unix)' "refs/tags/\$latest_tag")
-                                        if [ -z "\$tag_timestamp" ]; then
-                                            tag_timestamp=\$(git show -s --format=%ct "\$latest_tag")
-                                        fi
-                                    fi
-                                    base_version=
-                                    if [ -z "\$latest_tag" ]; then
-                                        base_version=\$(mvn --batch-mode --no-transfer-progress -s "\$MAVEN_SETTINGS" -Dmaven.repo.local="\$MAVEN_REPOSITORY" help:evaluate -Dexpression=revision -q -DforceStdout | sed 's/-SNAPSHOT\$//')
-                                    fi
-                                    printf 'DEPLOY_TAGS=%s\\n' "\$deploy_tags"
-                                    printf 'LATEST_TAG=%s\\n' "\$latest_tag"
-                                    printf 'TAG_TIMESTAMP=%s\\n' "\$tag_timestamp"
-                                    printf 'BASE_VERSION=%s\\n' "\$base_version"
-                                """,
-                                returnStdout: true
-                            ).readLines().collectEntries { line ->
-                                def pair = line.split('=', 2)
-                                [(pair[0]): pair.length == 2 ? pair[1] : '']
-                            }
-                            def tagsOnDeployCommit = gitMetadata.DEPLOY_TAGS
-                                ? gitMetadata.DEPLOY_TAGS.split(',').toList()
-                                : []
+                    script {
+                        def latestTag = sh(
+                            script: '''git tag --list 'v[0-9]*' --sort=-v:refname | grep -E '^v[0-9]+[.][0-9]+[.][0-9]+$' ''',
+                        ).trim()
 
-                            if (tagsOnDeployCommit.size() > 1) {
-                                error("На commit ${env.DEPLOY_COMMIT} найдено несколько SemVer-тегов.")
-                            }
-
-                            if (tagsOnDeployCommit.size() == 1) {
-                                env.RELEASE_TAG = tagsOnDeployCommit[0]
-                                env.APP_VERSION = env.RELEASE_TAG.substring(1)
-                                echo "Повторный запуск уже выпущенного commit: ${env.DEPLOY_COMMIT}, версия ${env.APP_VERSION}."
-                            } else {
-                                def latestTag = gitMetadata.LATEST_TAG
-
-                                Long releaseBaselineTimestamp = null
-                                if (latestTag) {
-                                    def tagTimestamp = gitMetadata.TAG_TIMESTAMP
-                                    if (!(tagTimestamp ==~ /[0-9]+/)) {
-                                        error("Не удалось определить дату предыдущего релиза ${latestTag}.")
-                                    }
-                                    releaseBaselineTimestamp = tagTimestamp.toLong()
-                                }
-
-                                // Один rev-list заранее получает все commit, входящие в историю целевого commit.
-                                // Проверка принадлежности к истории далее выполняется в памяти, без git-вызова на каждый PR.
-                                def deployHistory = sh(
-                                    script: 'git rev-list "$DEPLOY_COMMIT"',
-                                    returnStdout: true
-                                ).readLines() as Set
-
-                                def mergedPrs = []
-                                echo "[DEV][VERSION] Последний релиз: ${latestTag ?: 'не найден'}; ищем merged PR в истории commit."
-                                for (int page = 1; page <= 20; page++) {
-                                    // Токен раскрывается shell из окружения Jenkins Credentials, а не Groovy-интерполяцией.
-                                    def responseBody = withEnv(["GITHUB_API_PAGE=${page}"]) {
-                                        sh(
-                                            script: '''
-                                                set -eu
-                                                curl --fail --silent --show-error --max-time 30 \\
-                                                    --header 'Accept: application/vnd.github+json' \\
-                                                    --header "Authorization: Bearer $GITHUB_API_TOKEN" \\
-                                                    --header 'X-GitHub-Api-Version: 2022-11-28' \\
-                                                    "https://api.github.com/repos/Solomentcev/LB_Calc_Web/pulls?state=closed&base=master&per_page=100&page=$GITHUB_API_PAGE"
-                                            ''',
-                                            returnStdout: true
-                                        ).trim()
-                                    }
-
-                                    def pullRequests = new groovy.json.JsonSlurperClassic().parseText(responseBody)
-                                    if (!pullRequests || pullRequests.isEmpty()) {
-                                        break
-                                    }
-
-                                    for (def pr : pullRequests) {
-                                        if (!pr.merged_at || !pr.merge_commit_sha) {
-                                            continue
-                                        }
-
-                                        def mergeCommit = pr.merge_commit_sha.toString()
-                                        if (!deployHistory.contains(mergeCommit)) {
-                                            continue
-                                        }
-
-                                        if (releaseBaselineTimestamp != null) {
-                                            def mergedAt = java.time.Instant.parse(pr.merged_at.toString()).epochSecond
-                                            if (mergedAt <= releaseBaselineTimestamp) {
-                                                continue
-                                            }
-                                        }
-
-                                        def versionLabels = (pr.labels ?: []).collect { it.name }.findAll {
-                                            it in ['version:patch', 'version:minor', 'version:major']
-                                        }
-                                        if (versionLabels.size() != 1) {
-                                            error("PR #${pr.number} должен иметь ровно одну метку version:patch, version:minor или version:major.")
-                                        }
-
-                                        echo "[DEV][VERSION] Учитывается PR #${pr.number} с меткой ${versionLabels[0]}."
-                                        mergedPrs << [number: pr.number, label: versionLabels[0]]
-                                    }
-
-                                    if (pullRequests.size() < 100) {
-                                        break
-                                    }
-                                }
-
-                                if (mergedPrs.isEmpty()) {
-                                    error("В истории commit ${env.DEPLOY_COMMIT} не найдено merged PR в master после последнего релиза.")
-                                }
-
-                                def priority = [
-                                    'version:patch': 1,
-                                    'version:minor': 2,
-                                    'version:major': 3
-                                ]
-                                def selected = mergedPrs.max { priority[it.label] }
-                                echo "[DEV][VERSION] Выбрана наиболее значимая метка: ${selected.label}."
-
-                                def baseVersion = latestTag
-                                    ? latestTag.substring(1)
-                                    : gitMetadata.BASE_VERSION
-
-                                if (!(baseVersion ==~ /\d+\.\d+\.\d+/)) {
-                                    error("Некорректная базовая SemVer-версия: ${baseVersion}")
-                                }
-
-                                def parts = baseVersion.tokenize('.').collect { it.toInteger() }
-                                def major = parts[0]
-                                def minor = parts[1]
-                                def patch = parts[2]
-                                switch (selected.label) {
-                                    case 'version:major':
-                                        major++
-                                        minor = 0
-                                        patch = 0
-                                        break
-                                    case 'version:minor':
-                                        minor++
-                                        patch = 0
-                                        break
-                                    case 'version:patch':
-                                        patch++
-                                        break
-                                }
-
-                                env.APP_VERSION = "${major}.${minor}.${patch}"
-                                env.RELEASE_TAG = "v${env.APP_VERSION}"
-                                echo "PR ${mergedPrs.collect { "#${it.number}:${it.label}" }.join(', ')}; версия ${env.APP_VERSION}."
-                            }
-
-                            // Одним вызовом проверяем существование релизного тега и commit, на который он указывает.
-                            def taggedCommit = sh(
-                                script: """
-                                    if git show-ref --verify --quiet "refs/tags/\$RELEASE_TAG"; then
-                                        git rev-list -n 1 "\$RELEASE_TAG"
-                                    fi
-                                """,
-                                returnStdout: true
-                            ).trim()
-                            if (taggedCommit && taggedCommit != env.DEPLOY_COMMIT) {
-                                error("Тег ${env.RELEASE_TAG} уже указывает на другой commit.")
-                            }
-                            env.RELEASE_TAG_EXISTS = taggedCommit ? 'true' : 'false'
-
-                            env.APP_VERSION = "${env.APP_VERSION}-SNAPSHOT"
-
-                            env.IMAGE_TAG = "${env.APP_VERSION}-build-${env.BUILD_NUMBER}"
-                            echo "[DEV][VERSION] Commit: ${env.DEPLOY_COMMIT}; версия: ${env.APP_VERSION}; образ: ${env.IMAGE_TAG}"
+                        if (!latestTag) {
+                            error('Не найден опубликованный SemVer-тег. Сначала настройте GitHub Actions release workflow.')
                         }
+
+                        env.APP_VERSION = "${latestTag.substring(1)}-SNAPSHOT"
+                        env.IMAGE_TAG = "${env.APP_VERSION}-build-${env.BUILD_NUMBER}"
+
+                        echo "[DEV][VERSION] Используется последняя версия ${latestTag}; SNAPSHOT: ${env.APP_VERSION}; образ: ${env.IMAGE_TAG}"
                     }
                 }
             }
@@ -289,10 +121,10 @@ pipeline {
                                 docker logs --timestamps --tail 200 lb-calc-dev-mysql 2>&1 || true
                                 echo '[DEV][INFRA][ERROR] Читаем error.log из файловой системы контейнера:'
                                 error_log=$(mktemp)
-                                if docker cp lb-calc-dev-mysql:/var/log/mysql/error.log "$error_log" >/dev/null 2>&1; then
+                                if docker cp lb-calc-dev-mysql:/var/lib/mysql/logs/error.log "$error_log" >/dev/null 2>&1; then
                                     tail -n 200 "$error_log"
                                 else
-                                    echo '[DEV][INFRA][ERROR] Файл /var/log/mysql/error.log недоступен или ещё не создан.'
+                                    echo '[DEV][INFRA][ERROR] Файл /var/lib/mysql/logs/error.log недоступен или ещё не создан.'
                                 fi
                                 rm -f "$error_log"
                                 echo '[DEV][INFRA][ERROR] Состояние контейнера, mounts и healthcheck:'
@@ -363,7 +195,11 @@ pipeline {
                             }
 
                             cleanup_ci_database() {
-                                mysql_admin "DROP DATABASE IF EXISTS $CI_DB_NAME;" || true
+                                if mysql_admin "DROP DATABASE IF EXISTS $CI_DB_NAME;"; then
+                                    echo "[DEV][MYSQL][CLEANUP][DONE] Временная схема $CI_DB_NAME удалена."
+                                else
+                                    echo "[DEV][MYSQL][CLEANUP][WARN] Не удалось удалить временную схему $CI_DB_NAME." >&2
+                                fi
                             }
                             trap cleanup_ci_database EXIT
 
@@ -421,37 +257,27 @@ pipeline {
                 }
             }
 
-            // Smoke test проверяет HTTP-доступность web и факт работы notification-service.
+            // Проверяем readiness обоих Spring Boot приложений через Actuator.
             stage('03.3 | Контроль | Smoke test') {
                 steps {
                     echo '[DEV][VERIFY] Проверяем запуск web-приложения и notification-service.'
                     withCredentials([file(credentialsId: 'dev-env-file', variable: 'DEV_ENV_FILE')]) {
                         sh '''
                             set -eu
-                            WEB_PORT=$(APP_VERSION="$APP_VERSION" IMAGE_TAG="$IMAGE_TAG" docker compose \
-                                --env-file "$DEV_ENV_FILE" -f "$DEV_COMPOSE" port lb-calc-web 8081 \
-                                | tail -n 1 | awk -F: '{print $NF}')
-
-                            if [ -z "$WEB_PORT" ]; then
-                                echo "Не удалось определить опубликованный порт DEV web."
-                                exit 1
-                            fi
-
                             for attempt in $(seq 1 30); do
-                                echo "[DEV][VERIFY] Попытка $attempt из 30: проверка /login и notification-service."
-                                if curl --fail --show-error --connect-timeout 2 --max-time 5 \
-                                    --output /dev/null --write-out '[DEV][HTTP] HTTP %{http_code}\\n' \
-                                    "http://host.docker.internal:$WEB_PORT/login"; then
-                                    NOTIFICATION_STATE=$(docker inspect \
-                                        --format='{{.State.Running}}' lb-calc-dev-notification 2>/dev/null || true)
-                                    if [ "$NOTIFICATION_STATE" = "true" ]; then
-                                        echo "DEV web и notification-service доступны."
-                                        exit 0
-                                    fi
+                                echo "[DEV][VERIFY] Попытка $attempt из 30: readiness web и notification-service."
+                                WEB_READY=false
+                                NOTIFICATION_READY=false
+                                if curl --fail --silent --connect-timeout 2 --max-time 5 "http://host.docker.internal:9081/actuator/health/readiness" >/dev/null; then WEB_READY=true; fi
+                                if curl --fail --silent --connect-timeout 2 --max-time 5 "http://host.docker.internal:9082/actuator/health/readiness" >/dev/null; then NOTIFICATION_READY=true; fi
+                                if [ "$WEB_READY" = true ] && [ "$NOTIFICATION_READY" = true ]; then
+                                    echo "[DEV][VERIFY][DONE] Web и notification-service готовы к работе."
+                                    exit 0
                                 fi
+                                echo "[DEV][VERIFY][WAIT] web=$WEB_READY; notification=$NOTIFICATION_READY."
                                 sleep 2
                             done
-
+                            echo '[DEV][VERIFY][ERROR] Readiness не подтверждена для одного или обоих приложений.' >&2
                             APP_VERSION="$APP_VERSION" IMAGE_TAG="$IMAGE_TAG" docker compose \
                                 --env-file "$DEV_ENV_FILE" -f "$DEV_COMPOSE" \
                                 logs --tail=100 lb-calc-web notification-service
@@ -473,7 +299,715 @@ pipeline {
             echo '[DEV][FAILURE] Сборка или развёртывание DEV завершились ошибкой. Выше ищите первый упавший этап.'
         }
         always {
-            echo "[DEV][PIPELINE][END] result=${currentBuild.currentResult}; build=${env.BUILD_NUMBER}; branch=${env.SOURCE_BRANCH ?: 'n/a'}; commit=${env.DEPLOY_COMMIT ?: 'n/a'}; version=${env.APP_VERSION ?: 'n/a'}; image=${env.IMAGE_TAG ?: 'n/a'}"
+            echo "[DEV][PIPELINE][END] result=${currentBuild.currentResult}; build=${env.BUILD_NUMBER}; branch=${env.SOURCE_BRANCH ?: 'n/a'}; commit=${env.DEPLOY_COMMIT ?: 'n/a'}; version=${env.APP_VERSION ?: 'n/a'}; image=${env.IMAGE_TAG ?: 'n/a'}; duration=${currentBuild.durationString}"
+            echo '[DEV][REPORTS] Проверяем наличие JUnit-отчётов.'
+            script {
+                def reportFiles = sh(
+                    script: "find . -type f \\( -path '*/target/surefire-reports/*.xml' -o -path '*/target/failsafe-reports/*.xml' \\) -print -quit",
+                    returnStdout: true
+                ).trim()
+
+                if (reportFiles) {
+                    echo '[DEV][REPORTS] Публикуем JUnit-отчёты.'
+                    junit testResults: '**/target/surefire-reports/*.xml, **/target/failsafe-reports/*.xml'
+                } else {
+                    echo '[DEV][REPORTS][SKIP] JUnit-отчёты отсутствуют: этап Maven не запускался или не создал XML.'
+                }
+            }
+            deleteDir()
+        }
+    }
+}
+ | head -n 1''',
+                            returnStdout: true
+                        ).trim()
+
+                        if (!latestTag) {
+                            error('Не найден опубликованный SemVer-тег. Сначала настройте GitHub Actions release workflow.')
+                        }
+
+                        env.APP_VERSION = "${latestTag.substring(1)}-SNAPSHOT"
+                        env.IMAGE_TAG = "${env.APP_VERSION}-build-${env.BUILD_NUMBER}"
+
+                        echo "[DEV][VERSION] Используется последняя версия ${latestTag}; SNAPSHOT: ${env.APP_VERSION}; образ: ${env.IMAGE_TAG}"
+                    }
+                }
+            }
+            }
+        }
+
+        stage('02 | Инфраструктура и проверки') {
+            stages {
+            // Поднимаем только инфраструктурные зависимости. Контейнеры приложения обновляются отдельными этапами.
+            stage('02.1 | Инфраструктура | MySQL и Kafka') {
+                steps {
+                    echo '[DEV][INFRA] Проверяем Docker Compose и запускаем MySQL и Kafka.'
+                    withCredentials([file(credentialsId: 'dev-env-file', variable: 'DEV_ENV_FILE')]) {
+                        sh '''
+                            set -eu
+                            : "${DEV_ENV_FILE:?Не получен Jenkins credential dev-env-file}"
+                            APP_VERSION="$APP_VERSION" IMAGE_TAG="$IMAGE_TAG" \
+                                docker compose --env-file "$DEV_ENV_FILE" -f "$DEV_COMPOSE" config -q
+                            if APP_VERSION="$APP_VERSION" IMAGE_TAG="$IMAGE_TAG" \
+                                docker compose --progress=plain --env-file "$DEV_ENV_FILE" -f "$DEV_COMPOSE" up -d --build --wait mysql kafka; then
+                                echo '[DEV][INFRA] MySQL и Kafka перешли в состояние healthy.'
+                            else
+                                compose_status=$?
+                                echo '[DEV][INFRA][ERROR] Не удалось запустить MySQL и Kafka. Диагностика MySQL:'
+                                docker logs --timestamps --tail 200 lb-calc-dev-mysql 2>&1 || true
+                                echo '[DEV][INFRA][ERROR] Читаем error.log из файловой системы контейнера:'
+                                error_log=$(mktemp)
+                                if docker cp lb-calc-dev-mysql:/var/lib/mysql/logs/error.log "$error_log" >/dev/null 2>&1; then
+                                    tail -n 200 "$error_log"
+                                else
+                                    echo '[DEV][INFRA][ERROR] Файл /var/lib/mysql/logs/error.log недоступен или ещё не создан.'
+                                fi
+                                rm -f "$error_log"
+                                echo '[DEV][INFRA][ERROR] Состояние контейнера, mounts и healthcheck:'
+                                docker inspect --format='{{json .State.Health}}' lb-calc-dev-mysql 2>&1 || true
+                                docker inspect --format='Status={{.State.Status}} ExitCode={{.State.ExitCode}} Error={{.State.Error}} Mounts={{json .Mounts}}' lb-calc-dev-mysql 2>&1 || true
+                                echo '[DEV][INFRA][ERROR] Состояние Kafka:'
+                                docker inspect --format='Status={{.State.Status}} Health={{if .State.Health}}{{.State.Health.Status}}{{else}}not-configured{{end}}' lb-calc-dev-kafka 2>&1 || true
+                                exit "$compose_status"
+                            fi
+                        '''
+                    }
+                }
+            }
+
+            // Тесты не должны менять постоянную DEV БД: для каждого build создаётся отдельная CI-схема.
+            // trap гарантирует попытку удаления временной схемы при успехе и при ошибке Maven.
+            stage('02.2 | Проверки | Maven clean verify') {
+                steps {
+                    echo '[DEV][TEST] Создаём изолированную БД для Maven verify.'
+                    withCredentials([file(credentialsId: 'dev-env-file', variable: 'DEV_ENV_FILE')]) {
+                        sh '''
+                            set -eu
+                            set +x
+                            set -a
+                            . "$DEV_ENV_FILE"
+                            set +a
+
+                            : "${MYSQL_ROOT_PASSWORD:?Не задан MYSQL_ROOT_PASSWORD}"
+                            : "${MYSQL_DATABASE:?Не задан MYSQL_DATABASE}"
+                            : "${DB_USERNAME:?Не задан DB_USERNAME}"
+                            : "${DB_PASSWORD:?Не задан DB_PASSWORD}"
+                            : "${DB_URL:?Не задан DB_URL в dev-env-file}"
+                            : "${KAFKA_BOOTSTRAP_SERVERS:?Не задан KAFKA_BOOTSTRAP_SERVERS}"
+
+                            if [ "$MYSQL_DATABASE" != "lb_calc_web_dev" ]; then
+                                echo "Разрешена работа CI только со схемой lb_calc_web_dev."
+                                exit 1
+                            fi
+
+                            case "$DB_USERNAME" in
+                                ''|*[!A-Za-z0-9_]*)
+                                    echo "DB_USERNAME содержит недопустимые символы для SQL-идентификатора."
+                                    exit 1
+                                    ;;
+                            esac
+
+                            CI_DB_NAME="lb_calc_web_ci_${BUILD_NUMBER}"
+                            DB_URL_WITHOUT_QUERY=${DB_URL%%[?]*}
+                            DB_URL_QUERY=
+                            if [ "$DB_URL_WITHOUT_QUERY" != "$DB_URL" ]; then
+                                DB_URL_QUERY="?${DB_URL#*[?]}"
+                            fi
+                            case "$DB_URL_WITHOUT_QUERY" in
+                                */"$MYSQL_DATABASE") ;;
+                                *)
+                                    echo "DB_URL не оканчивается на MYSQL_DATABASE перед query-параметрами."
+                                    exit 1
+                                    ;;
+                            esac
+                            CI_DB_URL="${DB_URL_WITHOUT_QUERY%/"$MYSQL_DATABASE"}/$CI_DB_NAME$DB_URL_QUERY"
+
+                            mysql_admin() {
+                                {
+                                    printf '%s\n' "$MYSQL_ROOT_PASSWORD"
+                                    printf '%s\n' "$1"
+                                } | docker exec -i lb-calc-dev-mysql \
+                                    sh -c 'IFS= read -r MYSQL_PWD; export MYSQL_PWD; exec mysql -uroot'
+                            }
+
+                            cleanup_ci_database() {
+                                if mysql_admin "DROP DATABASE IF EXISTS $CI_DB_NAME;"; then
+                                    echo "[DEV][MYSQL][CLEANUP][DONE] Временная схема $CI_DB_NAME удалена."
+                                else
+                                    echo "[DEV][MYSQL][CLEANUP][WARN] Не удалось удалить временную схему $CI_DB_NAME." >&2
+                                fi
+                            }
+                            trap cleanup_ci_database EXIT
+
+                            echo "[DEV][MYSQL] Создаём временную схему $CI_DB_NAME."
+                            mysql_admin "CREATE DATABASE $CI_DB_NAME CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci; GRANT ALL PRIVILEGES ON $CI_DB_NAME.* TO '$DB_USERNAME'@'%'; FLUSH PRIVILEGES;"
+
+                            export DB_URL="$CI_DB_URL"
+                            echo "[DEV][MAVEN] Запускаем clean verify; постоянная схема $MYSQL_DATABASE не используется."
+                            MAVEN_LOG="maven-build.log"
+                            if mvn --batch-mode --no-transfer-progress -s "$MAVEN_SETTINGS" -Dmaven.repo.local="$MAVEN_REPOSITORY" -pl lb-calc-web,notification-service clean verify -Drevision="$APP_VERSION" >"$MAVEN_LOG" 2>&1; then
+                                echo '[DEV][MAVEN] Компиляция и автоматические тесты завершились успешно.'
+                            else
+                                MAVEN_STATUS=$?
+                                echo "[DEV][MAVEN][ERROR] Maven завершился с кодом $MAVEN_STATUS. Последние 150 строк:"
+                                tail -n 150 "$MAVEN_LOG"
+                                exit "$MAVEN_STATUS"
+                            fi
+                            echo '[DEV][MAVEN] Компиляция и автоматические тесты завершились успешно.'
+                        '''
+                    }
+                }
+            }
+            }
+        }
+
+        stage('03 | Сборка и развёртывание') {
+            stages {
+
+            // Собираем новые образы только после успешной компиляции и тестов.
+            stage('03.1 | Образы | Сборка Docker') {
+                steps {
+                    echo '[DEV][DOCKER] Собираем Docker-образы приложений.'
+                    withCredentials([file(credentialsId: 'dev-env-file', variable: 'DEV_ENV_FILE')]) {
+                        sh '''
+                            set -eu
+                            APP_VERSION="$APP_VERSION" IMAGE_TAG="$IMAGE_TAG" \
+                                docker compose --env-file "$DEV_ENV_FILE" -f "$DEV_COMPOSE" build lb-calc-web notification-service
+                        '''
+                    }
+                }
+            }
+
+            // Пересоздаём только приложения; MySQL и Kafka не перезапускаются этим этапом.
+            stage('03.2 | Развёртывание | DEV-приложения') {
+                steps {
+                    echo '[DEV][DEPLOY] Обновляем контейнеры lb-calc-web и notification-service.'
+                    withCredentials([file(credentialsId: 'dev-env-file', variable: 'DEV_ENV_FILE')]) {
+                        sh '''
+                            set -eu
+                            APP_VERSION="$APP_VERSION" IMAGE_TAG="$IMAGE_TAG" \
+                                docker compose --env-file "$DEV_ENV_FILE" -f "$DEV_COMPOSE" \
+                                up -d --no-build --force-recreate --no-deps lb-calc-web notification-service
+                        '''
+                    }
+                }
+            }
+
+            // Проверяем readiness обоих Spring Boot приложений через Actuator.
+            stage('03.3 | Контроль | Smoke test') {
+                steps {
+                    echo '[DEV][VERIFY] Проверяем запуск web-приложения и notification-service.'
+                    withCredentials([file(credentialsId: 'dev-env-file', variable: 'DEV_ENV_FILE')]) {
+                        sh '''
+                            set -eu
+                            for attempt in $(seq 1 30); do
+                                echo "[DEV][VERIFY] Попытка $attempt из 30: readiness web и notification-service."
+                                WEB_READY=false
+                                NOTIFICATION_READY=false
+                                if curl --fail --silent --connect-timeout 2 --max-time 5 "http://host.docker.internal:9081/actuator/health/readiness" >/dev/null; then WEB_READY=true; fi
+                                if curl --fail --silent --connect-timeout 2 --max-time 5 "http://host.docker.internal:9082/actuator/health/readiness" >/dev/null; then NOTIFICATION_READY=true; fi
+                                if [ "$WEB_READY" = true ] && [ "$NOTIFICATION_READY" = true ]; then
+                                    echo "[DEV][VERIFY][DONE] Web и notification-service готовы к работе."
+                                    exit 0
+                                fi
+                                echo "[DEV][VERIFY][WAIT] web=$WEB_READY; notification=$NOTIFICATION_READY."
+                                sleep 2
+                            done
+                            echo '[DEV][VERIFY][ERROR] Readiness не подтверждена для одного или обоих приложений.' >&2
+                            APP_VERSION="$APP_VERSION" IMAGE_TAG="$IMAGE_TAG" docker compose \
+                                --env-file "$DEV_ENV_FILE" -f "$DEV_COMPOSE" \
+                                logs --tail=100 lb-calc-web notification-service
+                            exit 1
+                        '''
+                    }
+                }
+            }
+            }
+        }
+    }
+
+    // Итоговые сообщения и публикация JUnit-отчётов выполняются независимо от результата pipeline.
+    post {
+        success {
+            echo "[DEV][SUCCESS] DEV успешно развёрнут: commit ${env.DEPLOY_COMMIT}, версия ${env.APP_VERSION}, образ ${env.IMAGE_TAG}"
+        }
+        failure {
+            echo '[DEV][FAILURE] Сборка или развёртывание DEV завершились ошибкой. Выше ищите первый упавший этап.'
+        }
+        always {
+            echo "[DEV][PIPELINE][END] result=${currentBuild.currentResult}; build=${env.BUILD_NUMBER}; branch=${env.SOURCE_BRANCH ?: 'n/a'}; commit=${env.DEPLOY_COMMIT ?: 'n/a'}; version=${env.APP_VERSION ?: 'n/a'}; image=${env.IMAGE_TAG ?: 'n/a'}; duration=${currentBuild.durationString}"
+            echo '[DEV][REPORTS] Проверяем наличие JUnit-отчётов.'
+            script {
+                def reportFiles = sh(
+                    script: "find . -type f \\( -path '*/target/surefire-reports/*.xml' -o -path '*/target/failsafe-reports/*.xml' \\) -print -quit",
+                    returnStdout: true
+                ).trim()
+
+                if (reportFiles) {
+                    echo '[DEV][REPORTS] Публикуем JUnit-отчёты.'
+                    junit testResults: '**/target/surefire-reports/*.xml, **/target/failsafe-reports/*.xml'
+                } else {
+                    echo '[DEV][REPORTS][SKIP] JUnit-отчёты отсутствуют: этап Maven не запускался или не создал XML.'
+                }
+            }
+            deleteDir()
+        }
+    }
+}
+ ''',
+                            returnStdout: true
+                        ).trim()
+
+                        if (!latestTag) {
+                            error('Не найден опубликованный SemVer-тег. Сначала настройте GitHub Actions release workflow.')
+                        }
+
+                        env.APP_VERSION = "${latestTag.substring(1)}-SNAPSHOT"
+                        env.IMAGE_TAG = "${env.APP_VERSION}-build-${env.BUILD_NUMBER}"
+
+                        echo "[DEV][VERSION] Используется последняя версия ${latestTag}; SNAPSHOT: ${env.APP_VERSION}; образ: ${env.IMAGE_TAG}"
+                    }
+                }
+            }
+            }
+        }
+
+        stage('02 | Инфраструктура и проверки') {
+            stages {
+            // Поднимаем только инфраструктурные зависимости. Контейнеры приложения обновляются отдельными этапами.
+            stage('02.1 | Инфраструктура | MySQL и Kafka') {
+                steps {
+                    echo '[DEV][INFRA] Проверяем Docker Compose и запускаем MySQL и Kafka.'
+                    withCredentials([file(credentialsId: 'dev-env-file', variable: 'DEV_ENV_FILE')]) {
+                        sh '''
+                            set -eu
+                            : "${DEV_ENV_FILE:?Не получен Jenkins credential dev-env-file}"
+                            APP_VERSION="$APP_VERSION" IMAGE_TAG="$IMAGE_TAG" \
+                                docker compose --env-file "$DEV_ENV_FILE" -f "$DEV_COMPOSE" config -q
+                            if APP_VERSION="$APP_VERSION" IMAGE_TAG="$IMAGE_TAG" \
+                                docker compose --progress=plain --env-file "$DEV_ENV_FILE" -f "$DEV_COMPOSE" up -d --build --wait mysql kafka; then
+                                echo '[DEV][INFRA] MySQL и Kafka перешли в состояние healthy.'
+                            else
+                                compose_status=$?
+                                echo '[DEV][INFRA][ERROR] Не удалось запустить MySQL и Kafka. Диагностика MySQL:'
+                                docker logs --timestamps --tail 200 lb-calc-dev-mysql 2>&1 || true
+                                echo '[DEV][INFRA][ERROR] Читаем error.log из файловой системы контейнера:'
+                                error_log=$(mktemp)
+                                if docker cp lb-calc-dev-mysql:/var/lib/mysql/logs/error.log "$error_log" >/dev/null 2>&1; then
+                                    tail -n 200 "$error_log"
+                                else
+                                    echo '[DEV][INFRA][ERROR] Файл /var/lib/mysql/logs/error.log недоступен или ещё не создан.'
+                                fi
+                                rm -f "$error_log"
+                                echo '[DEV][INFRA][ERROR] Состояние контейнера, mounts и healthcheck:'
+                                docker inspect --format='{{json .State.Health}}' lb-calc-dev-mysql 2>&1 || true
+                                docker inspect --format='Status={{.State.Status}} ExitCode={{.State.ExitCode}} Error={{.State.Error}} Mounts={{json .Mounts}}' lb-calc-dev-mysql 2>&1 || true
+                                echo '[DEV][INFRA][ERROR] Состояние Kafka:'
+                                docker inspect --format='Status={{.State.Status}} Health={{if .State.Health}}{{.State.Health.Status}}{{else}}not-configured{{end}}' lb-calc-dev-kafka 2>&1 || true
+                                exit "$compose_status"
+                            fi
+                        '''
+                    }
+                }
+            }
+
+            // Тесты не должны менять постоянную DEV БД: для каждого build создаётся отдельная CI-схема.
+            // trap гарантирует попытку удаления временной схемы при успехе и при ошибке Maven.
+            stage('02.2 | Проверки | Maven clean verify') {
+                steps {
+                    echo '[DEV][TEST] Создаём изолированную БД для Maven verify.'
+                    withCredentials([file(credentialsId: 'dev-env-file', variable: 'DEV_ENV_FILE')]) {
+                        sh '''
+                            set -eu
+                            set +x
+                            set -a
+                            . "$DEV_ENV_FILE"
+                            set +a
+
+                            : "${MYSQL_ROOT_PASSWORD:?Не задан MYSQL_ROOT_PASSWORD}"
+                            : "${MYSQL_DATABASE:?Не задан MYSQL_DATABASE}"
+                            : "${DB_USERNAME:?Не задан DB_USERNAME}"
+                            : "${DB_PASSWORD:?Не задан DB_PASSWORD}"
+                            : "${DB_URL:?Не задан DB_URL в dev-env-file}"
+                            : "${KAFKA_BOOTSTRAP_SERVERS:?Не задан KAFKA_BOOTSTRAP_SERVERS}"
+
+                            if [ "$MYSQL_DATABASE" != "lb_calc_web_dev" ]; then
+                                echo "Разрешена работа CI только со схемой lb_calc_web_dev."
+                                exit 1
+                            fi
+
+                            case "$DB_USERNAME" in
+                                ''|*[!A-Za-z0-9_]*)
+                                    echo "DB_USERNAME содержит недопустимые символы для SQL-идентификатора."
+                                    exit 1
+                                    ;;
+                            esac
+
+                            CI_DB_NAME="lb_calc_web_ci_${BUILD_NUMBER}"
+                            DB_URL_WITHOUT_QUERY=${DB_URL%%[?]*}
+                            DB_URL_QUERY=
+                            if [ "$DB_URL_WITHOUT_QUERY" != "$DB_URL" ]; then
+                                DB_URL_QUERY="?${DB_URL#*[?]}"
+                            fi
+                            case "$DB_URL_WITHOUT_QUERY" in
+                                */"$MYSQL_DATABASE") ;;
+                                *)
+                                    echo "DB_URL не оканчивается на MYSQL_DATABASE перед query-параметрами."
+                                    exit 1
+                                    ;;
+                            esac
+                            CI_DB_URL="${DB_URL_WITHOUT_QUERY%/"$MYSQL_DATABASE"}/$CI_DB_NAME$DB_URL_QUERY"
+
+                            mysql_admin() {
+                                {
+                                    printf '%s\n' "$MYSQL_ROOT_PASSWORD"
+                                    printf '%s\n' "$1"
+                                } | docker exec -i lb-calc-dev-mysql \
+                                    sh -c 'IFS= read -r MYSQL_PWD; export MYSQL_PWD; exec mysql -uroot'
+                            }
+
+                            cleanup_ci_database() {
+                                if mysql_admin "DROP DATABASE IF EXISTS $CI_DB_NAME;"; then
+                                    echo "[DEV][MYSQL][CLEANUP][DONE] Временная схема $CI_DB_NAME удалена."
+                                else
+                                    echo "[DEV][MYSQL][CLEANUP][WARN] Не удалось удалить временную схему $CI_DB_NAME." >&2
+                                fi
+                            }
+                            trap cleanup_ci_database EXIT
+
+                            echo "[DEV][MYSQL] Создаём временную схему $CI_DB_NAME."
+                            mysql_admin "CREATE DATABASE $CI_DB_NAME CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci; GRANT ALL PRIVILEGES ON $CI_DB_NAME.* TO '$DB_USERNAME'@'%'; FLUSH PRIVILEGES;"
+
+                            export DB_URL="$CI_DB_URL"
+                            echo "[DEV][MAVEN] Запускаем clean verify; постоянная схема $MYSQL_DATABASE не используется."
+                            MAVEN_LOG="maven-build.log"
+                            if mvn --batch-mode --no-transfer-progress -s "$MAVEN_SETTINGS" -Dmaven.repo.local="$MAVEN_REPOSITORY" -pl lb-calc-web,notification-service clean verify -Drevision="$APP_VERSION" >"$MAVEN_LOG" 2>&1; then
+                                echo '[DEV][MAVEN] Компиляция и автоматические тесты завершились успешно.'
+                            else
+                                MAVEN_STATUS=$?
+                                echo "[DEV][MAVEN][ERROR] Maven завершился с кодом $MAVEN_STATUS. Последние 150 строк:"
+                                tail -n 150 "$MAVEN_LOG"
+                                exit "$MAVEN_STATUS"
+                            fi
+                            echo '[DEV][MAVEN] Компиляция и автоматические тесты завершились успешно.'
+                        '''
+                    }
+                }
+            }
+            }
+        }
+
+        stage('03 | Сборка и развёртывание') {
+            stages {
+
+            // Собираем новые образы только после успешной компиляции и тестов.
+            stage('03.1 | Образы | Сборка Docker') {
+                steps {
+                    echo '[DEV][DOCKER] Собираем Docker-образы приложений.'
+                    withCredentials([file(credentialsId: 'dev-env-file', variable: 'DEV_ENV_FILE')]) {
+                        sh '''
+                            set -eu
+                            APP_VERSION="$APP_VERSION" IMAGE_TAG="$IMAGE_TAG" \
+                                docker compose --env-file "$DEV_ENV_FILE" -f "$DEV_COMPOSE" build lb-calc-web notification-service
+                        '''
+                    }
+                }
+            }
+
+            // Пересоздаём только приложения; MySQL и Kafka не перезапускаются этим этапом.
+            stage('03.2 | Развёртывание | DEV-приложения') {
+                steps {
+                    echo '[DEV][DEPLOY] Обновляем контейнеры lb-calc-web и notification-service.'
+                    withCredentials([file(credentialsId: 'dev-env-file', variable: 'DEV_ENV_FILE')]) {
+                        sh '''
+                            set -eu
+                            APP_VERSION="$APP_VERSION" IMAGE_TAG="$IMAGE_TAG" \
+                                docker compose --env-file "$DEV_ENV_FILE" -f "$DEV_COMPOSE" \
+                                up -d --no-build --force-recreate --no-deps lb-calc-web notification-service
+                        '''
+                    }
+                }
+            }
+
+            // Проверяем readiness обоих Spring Boot приложений через Actuator.
+            stage('03.3 | Контроль | Smoke test') {
+                steps {
+                    echo '[DEV][VERIFY] Проверяем запуск web-приложения и notification-service.'
+                    withCredentials([file(credentialsId: 'dev-env-file', variable: 'DEV_ENV_FILE')]) {
+                        sh '''
+                            set -eu
+                            for attempt in $(seq 1 30); do
+                                echo "[DEV][VERIFY] Попытка $attempt из 30: readiness web и notification-service."
+                                WEB_READY=false
+                                NOTIFICATION_READY=false
+                                if curl --fail --silent --connect-timeout 2 --max-time 5 "http://host.docker.internal:9081/actuator/health/readiness" >/dev/null; then WEB_READY=true; fi
+                                if curl --fail --silent --connect-timeout 2 --max-time 5 "http://host.docker.internal:9082/actuator/health/readiness" >/dev/null; then NOTIFICATION_READY=true; fi
+                                if [ "$WEB_READY" = true ] && [ "$NOTIFICATION_READY" = true ]; then
+                                    echo "[DEV][VERIFY][DONE] Web и notification-service готовы к работе."
+                                    exit 0
+                                fi
+                                echo "[DEV][VERIFY][WAIT] web=$WEB_READY; notification=$NOTIFICATION_READY."
+                                sleep 2
+                            done
+                            echo '[DEV][VERIFY][ERROR] Readiness не подтверждена для одного или обоих приложений.' >&2
+                            APP_VERSION="$APP_VERSION" IMAGE_TAG="$IMAGE_TAG" docker compose \
+                                --env-file "$DEV_ENV_FILE" -f "$DEV_COMPOSE" \
+                                logs --tail=100 lb-calc-web notification-service
+                            exit 1
+                        '''
+                    }
+                }
+            }
+            }
+        }
+    }
+
+    // Итоговые сообщения и публикация JUnit-отчётов выполняются независимо от результата pipeline.
+    post {
+        success {
+            echo "[DEV][SUCCESS] DEV успешно развёрнут: commit ${env.DEPLOY_COMMIT}, версия ${env.APP_VERSION}, образ ${env.IMAGE_TAG}"
+        }
+        failure {
+            echo '[DEV][FAILURE] Сборка или развёртывание DEV завершились ошибкой. Выше ищите первый упавший этап.'
+        }
+        always {
+            echo "[DEV][PIPELINE][END] result=${currentBuild.currentResult}; build=${env.BUILD_NUMBER}; branch=${env.SOURCE_BRANCH ?: 'n/a'}; commit=${env.DEPLOY_COMMIT ?: 'n/a'}; version=${env.APP_VERSION ?: 'n/a'}; image=${env.IMAGE_TAG ?: 'n/a'}; duration=${currentBuild.durationString}"
+            echo '[DEV][REPORTS] Проверяем наличие JUnit-отчётов.'
+            script {
+                def reportFiles = sh(
+                    script: "find . -type f \\( -path '*/target/surefire-reports/*.xml' -o -path '*/target/failsafe-reports/*.xml' \\) -print -quit",
+                    returnStdout: true
+                ).trim()
+
+                if (reportFiles) {
+                    echo '[DEV][REPORTS] Публикуем JUnit-отчёты.'
+                    junit testResults: '**/target/surefire-reports/*.xml, **/target/failsafe-reports/*.xml'
+                } else {
+                    echo '[DEV][REPORTS][SKIP] JUnit-отчёты отсутствуют: этап Maven не запускался или не создал XML.'
+                }
+            }
+            deleteDir()
+        }
+    }
+}
+ | head -n 1''',
+                            returnStdout: true
+                        ).trim()
+
+                        if (!latestTag) {
+                            error('Не найден опубликованный SemVer-тег. Сначала настройте GitHub Actions release workflow.')
+                        }
+
+                        env.APP_VERSION = "${latestTag.substring(1)}-SNAPSHOT"
+                        env.IMAGE_TAG = "${env.APP_VERSION}-build-${env.BUILD_NUMBER}"
+
+                        echo "[DEV][VERSION] Используется последняя версия ${latestTag}; SNAPSHOT: ${env.APP_VERSION}; образ: ${env.IMAGE_TAG}"
+                    }
+                }
+            }
+            }
+        }
+
+        stage('02 | Инфраструктура и проверки') {
+            stages {
+            // Поднимаем только инфраструктурные зависимости. Контейнеры приложения обновляются отдельными этапами.
+            stage('02.1 | Инфраструктура | MySQL и Kafka') {
+                steps {
+                    echo '[DEV][INFRA] Проверяем Docker Compose и запускаем MySQL и Kafka.'
+                    withCredentials([file(credentialsId: 'dev-env-file', variable: 'DEV_ENV_FILE')]) {
+                        sh '''
+                            set -eu
+                            : "${DEV_ENV_FILE:?Не получен Jenkins credential dev-env-file}"
+                            APP_VERSION="$APP_VERSION" IMAGE_TAG="$IMAGE_TAG" \
+                                docker compose --env-file "$DEV_ENV_FILE" -f "$DEV_COMPOSE" config -q
+                            if APP_VERSION="$APP_VERSION" IMAGE_TAG="$IMAGE_TAG" \
+                                docker compose --progress=plain --env-file "$DEV_ENV_FILE" -f "$DEV_COMPOSE" up -d --build --wait mysql kafka; then
+                                echo '[DEV][INFRA] MySQL и Kafka перешли в состояние healthy.'
+                            else
+                                compose_status=$?
+                                echo '[DEV][INFRA][ERROR] Не удалось запустить MySQL и Kafka. Диагностика MySQL:'
+                                docker logs --timestamps --tail 200 lb-calc-dev-mysql 2>&1 || true
+                                echo '[DEV][INFRA][ERROR] Читаем error.log из файловой системы контейнера:'
+                                error_log=$(mktemp)
+                                if docker cp lb-calc-dev-mysql:/var/lib/mysql/logs/error.log "$error_log" >/dev/null 2>&1; then
+                                    tail -n 200 "$error_log"
+                                else
+                                    echo '[DEV][INFRA][ERROR] Файл /var/lib/mysql/logs/error.log недоступен или ещё не создан.'
+                                fi
+                                rm -f "$error_log"
+                                echo '[DEV][INFRA][ERROR] Состояние контейнера, mounts и healthcheck:'
+                                docker inspect --format='{{json .State.Health}}' lb-calc-dev-mysql 2>&1 || true
+                                docker inspect --format='Status={{.State.Status}} ExitCode={{.State.ExitCode}} Error={{.State.Error}} Mounts={{json .Mounts}}' lb-calc-dev-mysql 2>&1 || true
+                                echo '[DEV][INFRA][ERROR] Состояние Kafka:'
+                                docker inspect --format='Status={{.State.Status}} Health={{if .State.Health}}{{.State.Health.Status}}{{else}}not-configured{{end}}' lb-calc-dev-kafka 2>&1 || true
+                                exit "$compose_status"
+                            fi
+                        '''
+                    }
+                }
+            }
+
+            // Тесты не должны менять постоянную DEV БД: для каждого build создаётся отдельная CI-схема.
+            // trap гарантирует попытку удаления временной схемы при успехе и при ошибке Maven.
+            stage('02.2 | Проверки | Maven clean verify') {
+                steps {
+                    echo '[DEV][TEST] Создаём изолированную БД для Maven verify.'
+                    withCredentials([file(credentialsId: 'dev-env-file', variable: 'DEV_ENV_FILE')]) {
+                        sh '''
+                            set -eu
+                            set +x
+                            set -a
+                            . "$DEV_ENV_FILE"
+                            set +a
+
+                            : "${MYSQL_ROOT_PASSWORD:?Не задан MYSQL_ROOT_PASSWORD}"
+                            : "${MYSQL_DATABASE:?Не задан MYSQL_DATABASE}"
+                            : "${DB_USERNAME:?Не задан DB_USERNAME}"
+                            : "${DB_PASSWORD:?Не задан DB_PASSWORD}"
+                            : "${DB_URL:?Не задан DB_URL в dev-env-file}"
+                            : "${KAFKA_BOOTSTRAP_SERVERS:?Не задан KAFKA_BOOTSTRAP_SERVERS}"
+
+                            if [ "$MYSQL_DATABASE" != "lb_calc_web_dev" ]; then
+                                echo "Разрешена работа CI только со схемой lb_calc_web_dev."
+                                exit 1
+                            fi
+
+                            case "$DB_USERNAME" in
+                                ''|*[!A-Za-z0-9_]*)
+                                    echo "DB_USERNAME содержит недопустимые символы для SQL-идентификатора."
+                                    exit 1
+                                    ;;
+                            esac
+
+                            CI_DB_NAME="lb_calc_web_ci_${BUILD_NUMBER}"
+                            DB_URL_WITHOUT_QUERY=${DB_URL%%[?]*}
+                            DB_URL_QUERY=
+                            if [ "$DB_URL_WITHOUT_QUERY" != "$DB_URL" ]; then
+                                DB_URL_QUERY="?${DB_URL#*[?]}"
+                            fi
+                            case "$DB_URL_WITHOUT_QUERY" in
+                                */"$MYSQL_DATABASE") ;;
+                                *)
+                                    echo "DB_URL не оканчивается на MYSQL_DATABASE перед query-параметрами."
+                                    exit 1
+                                    ;;
+                            esac
+                            CI_DB_URL="${DB_URL_WITHOUT_QUERY%/"$MYSQL_DATABASE"}/$CI_DB_NAME$DB_URL_QUERY"
+
+                            mysql_admin() {
+                                {
+                                    printf '%s\n' "$MYSQL_ROOT_PASSWORD"
+                                    printf '%s\n' "$1"
+                                } | docker exec -i lb-calc-dev-mysql \
+                                    sh -c 'IFS= read -r MYSQL_PWD; export MYSQL_PWD; exec mysql -uroot'
+                            }
+
+                            cleanup_ci_database() {
+                                if mysql_admin "DROP DATABASE IF EXISTS $CI_DB_NAME;"; then
+                                    echo "[DEV][MYSQL][CLEANUP][DONE] Временная схема $CI_DB_NAME удалена."
+                                else
+                                    echo "[DEV][MYSQL][CLEANUP][WARN] Не удалось удалить временную схему $CI_DB_NAME." >&2
+                                fi
+                            }
+                            trap cleanup_ci_database EXIT
+
+                            echo "[DEV][MYSQL] Создаём временную схему $CI_DB_NAME."
+                            mysql_admin "CREATE DATABASE $CI_DB_NAME CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci; GRANT ALL PRIVILEGES ON $CI_DB_NAME.* TO '$DB_USERNAME'@'%'; FLUSH PRIVILEGES;"
+
+                            export DB_URL="$CI_DB_URL"
+                            echo "[DEV][MAVEN] Запускаем clean verify; постоянная схема $MYSQL_DATABASE не используется."
+                            MAVEN_LOG="maven-build.log"
+                            if mvn --batch-mode --no-transfer-progress -s "$MAVEN_SETTINGS" -Dmaven.repo.local="$MAVEN_REPOSITORY" -pl lb-calc-web,notification-service clean verify -Drevision="$APP_VERSION" >"$MAVEN_LOG" 2>&1; then
+                                echo '[DEV][MAVEN] Компиляция и автоматические тесты завершились успешно.'
+                            else
+                                MAVEN_STATUS=$?
+                                echo "[DEV][MAVEN][ERROR] Maven завершился с кодом $MAVEN_STATUS. Последние 150 строк:"
+                                tail -n 150 "$MAVEN_LOG"
+                                exit "$MAVEN_STATUS"
+                            fi
+                            echo '[DEV][MAVEN] Компиляция и автоматические тесты завершились успешно.'
+                        '''
+                    }
+                }
+            }
+            }
+        }
+
+        stage('03 | Сборка и развёртывание') {
+            stages {
+
+            // Собираем новые образы только после успешной компиляции и тестов.
+            stage('03.1 | Образы | Сборка Docker') {
+                steps {
+                    echo '[DEV][DOCKER] Собираем Docker-образы приложений.'
+                    withCredentials([file(credentialsId: 'dev-env-file', variable: 'DEV_ENV_FILE')]) {
+                        sh '''
+                            set -eu
+                            APP_VERSION="$APP_VERSION" IMAGE_TAG="$IMAGE_TAG" \
+                                docker compose --env-file "$DEV_ENV_FILE" -f "$DEV_COMPOSE" build lb-calc-web notification-service
+                        '''
+                    }
+                }
+            }
+
+            // Пересоздаём только приложения; MySQL и Kafka не перезапускаются этим этапом.
+            stage('03.2 | Развёртывание | DEV-приложения') {
+                steps {
+                    echo '[DEV][DEPLOY] Обновляем контейнеры lb-calc-web и notification-service.'
+                    withCredentials([file(credentialsId: 'dev-env-file', variable: 'DEV_ENV_FILE')]) {
+                        sh '''
+                            set -eu
+                            APP_VERSION="$APP_VERSION" IMAGE_TAG="$IMAGE_TAG" \
+                                docker compose --env-file "$DEV_ENV_FILE" -f "$DEV_COMPOSE" \
+                                up -d --no-build --force-recreate --no-deps lb-calc-web notification-service
+                        '''
+                    }
+                }
+            }
+
+            // Проверяем readiness обоих Spring Boot приложений через Actuator.
+            stage('03.3 | Контроль | Smoke test') {
+                steps {
+                    echo '[DEV][VERIFY] Проверяем запуск web-приложения и notification-service.'
+                    withCredentials([file(credentialsId: 'dev-env-file', variable: 'DEV_ENV_FILE')]) {
+                        sh '''
+                            set -eu
+                            for attempt in $(seq 1 30); do
+                                echo "[DEV][VERIFY] Попытка $attempt из 30: readiness web и notification-service."
+                                WEB_READY=false
+                                NOTIFICATION_READY=false
+                                if curl --fail --silent --connect-timeout 2 --max-time 5 "http://host.docker.internal:9081/actuator/health/readiness" >/dev/null; then WEB_READY=true; fi
+                                if curl --fail --silent --connect-timeout 2 --max-time 5 "http://host.docker.internal:9082/actuator/health/readiness" >/dev/null; then NOTIFICATION_READY=true; fi
+                                if [ "$WEB_READY" = true ] && [ "$NOTIFICATION_READY" = true ]; then
+                                    echo "[DEV][VERIFY][DONE] Web и notification-service готовы к работе."
+                                    exit 0
+                                fi
+                                echo "[DEV][VERIFY][WAIT] web=$WEB_READY; notification=$NOTIFICATION_READY."
+                                sleep 2
+                            done
+                            echo '[DEV][VERIFY][ERROR] Readiness не подтверждена для одного или обоих приложений.' >&2
+                            APP_VERSION="$APP_VERSION" IMAGE_TAG="$IMAGE_TAG" docker compose \
+                                --env-file "$DEV_ENV_FILE" -f "$DEV_COMPOSE" \
+                                logs --tail=100 lb-calc-web notification-service
+                            exit 1
+                        '''
+                    }
+                }
+            }
+            }
+        }
+    }
+
+    // Итоговые сообщения и публикация JUnit-отчётов выполняются независимо от результата pipeline.
+    post {
+        success {
+            echo "[DEV][SUCCESS] DEV успешно развёрнут: commit ${env.DEPLOY_COMMIT}, версия ${env.APP_VERSION}, образ ${env.IMAGE_TAG}"
+        }
+        failure {
+            echo '[DEV][FAILURE] Сборка или развёртывание DEV завершились ошибкой. Выше ищите первый упавший этап.'
+        }
+        always {
+            echo "[DEV][PIPELINE][END] result=${currentBuild.currentResult}; build=${env.BUILD_NUMBER}; branch=${env.SOURCE_BRANCH ?: 'n/a'}; commit=${env.DEPLOY_COMMIT ?: 'n/a'}; version=${env.APP_VERSION ?: 'n/a'}; image=${env.IMAGE_TAG ?: 'n/a'}; duration=${currentBuild.durationString}"
             echo '[DEV][REPORTS] Проверяем наличие JUnit-отчётов.'
             script {
                 def reportFiles = sh(

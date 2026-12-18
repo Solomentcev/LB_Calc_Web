@@ -1,0 +1,69 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: lb-calc-web
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets:
+          - dev-host:9081
+        labels:
+          environment: dev
+          service: web
+      - targets:
+          - test-host:9081
+        labels:
+          environment: test
+          service: web
+
+  - job_name: notification-service
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets:
+          - dev-host:9082
+        labels:
+          environment: dev
+          service: notification
+      - targets:
+          - test-host:9082
+        labels:
+          environment: test
+          service: notification
+
+  - job_name: mysql-exporter
+    static_configs:
+      - targets:
+          - dev-host:9104
+        labels:
+          environment: dev
+          service: mysql
+      - targets:
+          - test-host:9104
+        labels:
+          environment: test
+          service: mysql
+
+  - job_name: kafka-exporter
+    static_configs:
+      - targets:
+          - dev-host:9308
+        labels:
+          environment: dev
+          service: kafka
+      - targets:
+          - test-host:9308
+        labels:
+          environment: test
+          service: kafka
+
+  - job_name: cadvisor
+    static_configs:
+      - targets:
+          - cadvisor:8080
+        labels:
+          environment: dev
+      - targets:
+          - test-host:8080
+        labels:
+          environment: test

@@ -2,6 +2,8 @@ name: LB_Calc_Web — Build & Quality Checks
 
 on:
   push:
+    branches:
+      - master
   workflow_dispatch:
   pull_request:
     branches:
@@ -23,8 +25,23 @@ permissions:
   pull-requests: read
 
 jobs:
-  verify:
-    name: Сборка и проверки
+  validate-pr-labels:
+    name: Проверка метки версии PR
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Проверить метку версии PR
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const allowed = ['version:patch', 'version:minor', 'version:major'];
+            const labels = (context.payload.pull_request.labels || []).map(x => x.name).filter(x => x.startsWith('version:'));
+            if (labels.length !== 1 || !allowed.includes(labels[0])) core.setFailed('Для PR нужна ровно одна метка версии: ' + allowed.join(', ') + '.');
+
+  quality:
+    needs: validate-pr-labels
+    if: always() && (needs.validate-pr-labels.result == 'success' || needs.validate-pr-labels.result == 'skipped')
+    name: Выполнение проверок
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -87,51 +104,93 @@ jobs:
           java-version: '17'
           cache: maven
 
-      - name: "03. Проверить метку версии PR"
-        if: github.event_name == 'pull_request'
-        uses: actions/github-script@v8
-        with:
-          script: |
-            const allowedLabels = [
-              'version:patch',
-              'version:minor',
-              'version:major'
-            ];
-            const labels = context.payload.pull_request.labels
-              .map(label => label.name)
-              .filter(name => allowedLabels.includes(name));
+      - name: "03. Проверить GitHub Actions"
+        run: |
+          docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.7 -color
 
-            if (labels.length !== 1) {
-              core.setFailed(
-                'Для PR необходимо выбрать ровно одну метку: ' +
-                'version:patch, version:minor или version:major.'
-              );
-            }
+      - name: "04. Проверить shell-скрипты"
+        run: |
+          find .github/scripts -type f -name '*.sh' -print0 | xargs -0 -r -n1 bash -n
+          python3 -c "import ast, pathlib; [ast.parse(p.read_text(encoding='utf-8')) for p in pathlib.Path('.github/scripts').rglob('*.py')]"
+          sudo apt-get update
+          sudo apt-get install --yes shellcheck
+          find .github/scripts -type f -name '*.sh' -print0 | xargs -0 -r shellcheck
 
-      - name: "04. Проверить Docker Compose DEV"
+      - name: "05. Проверить Docker Compose DEV"
         run: |
           docker compose --env-file environments/dev/.env.example \
             -f environments/dev/docker-compose.yml config -q
 
-      - name: "05. Проверить Docker Compose TEST"
+      - name: "06. Проверить Docker Compose TEST"
         run: |
           docker compose --env-file environments/test/.env.example \
             -f environments/test/docker-compose.yml config -q
 
-      - name: "06. Checkstyle — исходный и тестовый код lb-calc-web"
+      - name: "07. Проверить Docker Compose мониторинга DEV"
+        run: |
+          DEV_HOST=127.0.0.1 TEST_HOST=127.0.0.1 \
+            DOCKER_SOCKET_PATH=/var/run/docker.sock GRAFANA_ADMIN_PASSWORD=ci-password \
+            docker compose \
+              --env-file infrastructure/monitoring/dev.env.example \
+              --env-file environments/dev/.env.example \
+              -f infrastructure/monitoring/compose.dev.yml config -q
+
+      - name: "08. Проверить Docker Compose мониторинга TEST"
+        run: |
+          DEV_HOST=127.0.0.1 TEST_HOST=127.0.0.1 DOCKER_SOCKET_PATH=/var/run/docker.sock \
+            docker compose \
+              --env-file infrastructure/monitoring/test.env.example \
+              --env-file environments/test/.env.example \
+              -f infrastructure/monitoring/compose.test.yml config -q
+
+      - name: "09. Проверить конфигурации Prometheus, Loki, Alloy и Grafana"
+        run: |
+          docker run --rm --entrypoint=/bin/promtool -v "$PWD/infrastructure/monitoring/config:/etc/monitoring:ro" \
+            prom/prometheus:v3.17.0 \
+            check config /etc/monitoring/prometheus.yml
+          docker run --rm -v "$PWD/infrastructure/monitoring/config:/etc/monitoring:ro" \
+            grafana/loki:3.7.11 \
+            -config.file=/etc/monitoring/loki.yml -verify-config
+          docker run --rm \
+            -v "$PWD/infrastructure/monitoring/config:/etc/monitoring:ro" \
+            -e ENVIRONMENT=ci \
+            -e LOKI_URL=http://127.0.0.1:3100/loki/api/v1/push \
+            -e DOCKER_HOST=http://127.0.0.1:2375 \
+            -e PROMETHEUS_REMOTE_WRITE_URL=http://127.0.0.1:9090/api/v1/write \
+            grafana/alloy:v1.23.0 \
+            validate --stability.level=generally-available /etc/monitoring/alloy.alloy
+          ruby -e 'require "yaml"; c=YAML.load_file(ARGV[0]); n=Hash.new(0); c.fetch("scrape_configs").each { |j| j.fetch("static_configs", []).each { |s| n[s.fetch("labels").fetch("environment")] += s.fetch("targets").length } }; abort("Ожидалось по 5 scrape targets на DEV и TEST: #{n}") unless n["dev"] == 5 && n["test"] == 5; puts "[CI][CONFIG] Prometheus targets: DEV=5, TEST=5."' infrastructure/monitoring/config/prometheus.yml
+          ruby -e 'require "yaml"; ARGV.each { |p| YAML.load_file(p); puts "[CI][CONFIG] YAML OK: #{p}" }' \
+            infrastructure/monitoring/config/grafana/provisioning/datasources/datasources.yml \
+            infrastructure/monitoring/config/grafana/provisioning/dashboards/dashboards.yml
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          dashboards = sorted(Path("infrastructure/monitoring/config/grafana/dashboards").glob("*.json"))
+          if len(dashboards) != 10:
+              raise SystemExit(f"Ожидалось 10 dashboards DEV/TEST, найдено: {len(dashboards)}")
+          for dashboard in dashboards:
+              data = json.loads(dashboard.read_text(encoding="utf-8"))
+              if not data.get("title") or not data.get("uid") or not isinstance(data.get("panels"), list):
+                  raise SystemExit(f"Некорректная структура dashboard: {dashboard}")
+          print(f"[CI][CONFIG] Проверено dashboards: {len(dashboards)}.")
+          PY
+
+      - name: "10. Checkstyle — исходный и тестовый код lb-calc-web"
         run: |
           mvn --batch-mode --no-transfer-progress -pl lb-calc-web validate
 
-      - name: "07. Checkstyle — исходный и тестовый код notification-service"
+      - name: "11. Checkstyle — исходный и тестовый код notification-service"
         run: |
           mvn --batch-mode --no-transfer-progress -pl notification-service validate
 
-      - name: "08. PMD — статический анализ исходного кода"
+      - name: "12. PMD — статический анализ исходного кода"
         run: |
           mvn --batch-mode --no-transfer-progress process-sources \
             -Dcheckstyle.skip=true
 
-      - name: "09. Компиляция основного и тестового исходного кода"
+      - name: "13. Компиляция основного и тестового исходного кода"
         run: |
           mvn --batch-mode --no-transfer-progress \
             -pl lb-calc-web,notification-service test-compile \
@@ -139,13 +198,13 @@ jobs:
             -Dpmd.skip=true \
             -Dspotbugs.skip=true
 
-      - name: "10. SpotBugs — анализ и проверка байткода приложения"
+      - name: "14. SpotBugs — анализ и проверка байткода приложения"
         run: |
           mvn --batch-mode --no-transfer-progress \
             -pl lb-calc-web,notification-service \
             spotbugs:spotbugs spotbugs:check
 
-      - name: "11. Модульные тесты lb-calc-web (Surefire)"
+      - name: "15. Модульные тесты lb-calc-web (Surefire)"
         run: |
           mvn --batch-mode --no-transfer-progress -pl lb-calc-web test \
             -Dcheckstyle.skip=true \
@@ -153,7 +212,7 @@ jobs:
             -Dspotbugs.skip=true \
             -DskipIntegrationTests=true
 
-      - name: "12. Модульные тесты notification-service (Surefire)"
+      - name: "16. Модульные тесты notification-service (Surefire)"
         run: |
           mvn --batch-mode --no-transfer-progress -pl notification-service test \
             -Dcheckstyle.skip=true \
@@ -161,7 +220,7 @@ jobs:
             -Dspotbugs.skip=true \
             -DskipIntegrationTests=true
 
-      - name: "13. Интеграционные тесты обоих сервисов (Failsafe)"
+      - name: "17. Интеграционные тесты обоих сервисов (Failsafe)"
         run: |
           mvn --batch-mode --no-transfer-progress -pl lb-calc-web,notification-service \
             integration-test failsafe:verify \
@@ -171,7 +230,7 @@ jobs:
             -DskipUnitTests=true \
             -DskipIntegrationTests=false
 
-      - name: "14. Сформировать отчёты тестов и покрытия (JaCoCo)"
+      - name: "18. Сформировать отчёты тестов и покрытия (JaCoCo)"
         run: |
           mvn --batch-mode --no-transfer-progress \
             -pl lb-calc-web,notification-service \
@@ -179,11 +238,11 @@ jobs:
             surefire-report:report-only \
             surefire-report:failsafe-report-only
 
-      - name: "15. Собрать отчёты, включая результаты до сбоя"
+      - name: "19. Собрать отчёты, включая результаты до сбоя"
         if: always()
         run: bash .github/scripts/quality/collect-reports.sh
 
-      - name: "16. Опубликовать сводку проверок"
+      - name: "20. Опубликовать сводку проверок"
         if: always()
         run: |
           if [[ -f .quality-reports/latest/summary.md ]]; then
@@ -193,7 +252,7 @@ jobs:
             echo "Сводный отчёт не сформирован. Проверьте журнал Maven и артефакты." >> "$GITHUB_STEP_SUMMARY"
           fi
 
-      - name: "17. Опубликовать отчёты"
+      - name: "21. Опубликовать отчёты"
         if: always()
         uses: actions/upload-artifact@v6
         with:
@@ -201,3 +260,22 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
           path: .quality-reports/latest/
+
+  verify:
+    name: Сборка и проверки
+    needs: [validate-pr-labels, quality]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Проверить результат всех обязательных этапов
+        env:
+          LABELS_RESULT: ${{ needs.validate-pr-labels.result }}
+          QUALITY_RESULT: ${{ needs.quality.result }}
+        run: |
+          echo "Проверка метки PR: $LABELS_RESULT"
+          echo "Проверки качества: $QUALITY_RESULT"
+          if [[ "$LABELS_RESULT" == failure || "$QUALITY_RESULT" != success ]]; then
+            echo "[CI][ERROR] Обязательные проверки не пройдены." >&2
+            exit 1
+          fi
+          echo "[CI][SUCCESS] Все обязательные проверки пройдены."

@@ -1,0 +1,258 @@
+name: LB_Calc_Web — Release Version
+
+on:
+  push:
+    branches:
+      - master
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Только показать план тегирования, не публикуя теги"
+        type: boolean
+        required: true
+        default: true
+
+# Все запуски используют одну очередь. Каждый запуск обрабатывает весь backlog
+# после последнего тега, поэтому замена ожидающего запуска новым не теряет версии.
+concurrency:
+  group: release-version-master
+  cancel-in-progress: false
+
+permissions:
+  actions: read
+  contents: write
+  pull-requests: read
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/master'
+    name: Последовательное версионирование master
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: "01. Получить master и все Git-теги"
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: "02. Дождаться успешного CI для текущего master SHA"
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const headSha = context.sha;
+            const maxAttempts = 60;
+            for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+              const { data } = await github.rest.actions.listWorkflowRuns({
+                owner: context.repo.owner, repo: context.repo.repo, workflow_id: 'build-and-quality.yml',
+                branch: 'master', event: 'push', head_sha: headSha, per_page: 20
+              });
+              const run = data.workflow_runs.find(item => item.head_sha === headSha && item.event === 'push' && item.head_branch === 'master');
+              if (run?.status === 'completed') {
+                if (run.conclusion !== 'success') throw new Error('CI для master ' + headSha + ' завершился со статусом ' + run.conclusion + '. Релиз запрещён.');
+                core.info('CI успешно завершён для master ' + headSha + ': run #' + run.id + '.');
+                return;
+              }
+              core.info('Ожидание CI для ' + headSha + ': попытка ' + attempt + '/' + maxAttempts + '.');
+              await new Promise(resolve => setTimeout(resolve, 15000));
+            }
+            throw new Error('За 15 минут не дождались CI для master ' + headSha + '. Теги не создаются.');
+
+      - name: "03. Присвоить версии новым PR-коммитам"
+        uses: actions/github-script@v8
+        env:
+          RELEASE_DRY_RUN: ${{ inputs.dry_run }}
+        with:
+          script: |
+            const { execFileSync } = require('node:child_process');
+
+            const baselineSha = '66233a10eb22ac3a5dbaeb94ef84390a42b44a7e';
+            const allowedLabels = ['version:patch', 'version:minor', 'version:major'];
+            const run = (command, args, reportError = true) => {
+              try {
+                return execFileSync(command, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+              } catch (error) {
+                if (reportError) {
+                  core.error('Команда завершилась ошибкой: ' + command + ' ' + args.join(' '));
+                  if (error.stdout) core.error('stdout: ' + String(error.stdout).trim());
+                  if (error.stderr) core.error('stderr: ' + String(error.stderr).trim());
+                }
+                throw error;
+              }
+            };
+            const dryRun = context.eventName === 'workflow_dispatch' && process.env.RELEASE_DRY_RUN === 'true';
+
+            const isAncestor = (ancestor, descendant) => {
+              try {
+                run('git', ['merge-base', '--is-ancestor', ancestor, descendant], false);
+                return true;
+              } catch {
+                return false;
+              }
+            };
+
+            const parseVersion = (tag) => {
+              const match = /^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.exec(tag);
+              if (!match) {
+                throw new Error(`Некорректный SemVer-тег: ${tag}`);
+              }
+              return match.slice(1).map(Number);
+            };
+
+            const formatVersion = ([major, minor, patch]) => `v${major}.${minor}.${patch}`;
+
+            const bumpVersion = (version, label) => {
+              const [major, minor, patch] = version;
+              switch (label) {
+                case 'version:major':
+                  return [major + 1, 0, 0];
+                case 'version:minor':
+                  return [major, minor + 1, 0];
+                case 'version:patch':
+                  return [major, minor, patch + 1];
+                default:
+                  throw new Error(`Неизвестная метка версии: ${label}`);
+              }
+            };
+
+            run('git', ['config', 'user.name', 'github-actions[bot]']);
+            run('git', ['config', 'user.email', '41898282+github-actions[bot]@users.noreply.github.com']);
+            run('git', ['fetch', '--force', '--prune', '--prune-tags', 'origin', '+refs/heads/master:refs/remotes/origin/master']);
+            const headSha = run('git', ['rev-parse', 'HEAD']);
+
+            if (!isAncestor(baselineSha, headSha)) {
+              throw new Error('Исходный commit версионирования не является предком master. Проверьте BASELINE_SHA.');
+            }
+
+            const semverTags = run('git', ['tag', '--list', 'v*', '--sort=-v:refname'])
+              .split('\n')
+              .filter(tag => /^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(tag))
+              .filter(tag => isAncestor(run('git', ['rev-parse', `${tag}^{commit}`]), headSha));
+
+            const baselineTag = 'v0.2.1';
+            if (!semverTags.includes(baselineTag)) {
+              throw new Error(`Обязательный исходный тег ${baselineTag} отсутствует в истории master.`);
+            }
+
+            const baselineTagCommit = run('git', ['rev-parse', `${baselineTag}^{commit}`]);
+            if (!isAncestor(baselineTagCommit, baselineSha)) {
+              throw new Error(`Исходный тег ${baselineTag} не является предком BASELINE_SHA.`);
+            }
+
+            const tagsAfterBaseline = semverTags.filter(tag => {
+              const tagCommit = run('git', ['rev-parse', `${tag}^{commit}`]);
+              return isAncestor(baselineSha, tagCommit);
+            });
+
+            const latestTag = tagsAfterBaseline[0] || baselineTag;
+            let version = parseVersion(latestTag);
+            const cursorSha = tagsAfterBaseline.length > 0
+              ? run('git', ['rev-parse', `${latestTag}^{commit}`])
+              : baselineSha;
+
+            const commits = run('git', [
+              'rev-list', '--first-parent', '--reverse', `${cursorSha}..${headSha}`
+            ]).split('\n').filter(Boolean);
+
+            core.info(`Точка начала: ${cursorSha}`);
+            core.info(`Последняя версия: ${formatVersion(version)}`);
+            core.info(`Новых коммитов для обработки: ${commits.length}`);
+
+            for (const commitSha of commits) {
+              const { data: associatedPullRequests } =
+                await github.rest.repos.listPullRequestsAssociatedWithCommit({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  commit_sha: commitSha
+                });
+
+              const mergedPullRequests = associatedPullRequests.filter(pr =>
+                pr.merged_at &&
+                pr.base?.ref === 'master' &&
+                pr.merge_commit_sha?.toLowerCase() === commitSha.toLowerCase()
+              );
+
+              if (mergedPullRequests.length !== 1) {
+                throw new Error(
+                  `Для commit ${commitSha} ожидался ровно один связанный merged PR в master; найдено: ${mergedPullRequests.length}.`
+                );
+              }
+
+              const pullRequest = mergedPullRequests[0];
+              const versionLabels = (pullRequest.labels || [])
+                .map(label => label.name)
+                .filter(label => label.startsWith('version:'));
+
+              if (versionLabels.length !== 1) {
+                throw new Error(
+                  `PR #${pullRequest.number} должен иметь ровно одну метку: ${allowedLabels.join(', ')}.`
+                );
+              }
+
+              version = bumpVersion(version, versionLabels[0]);
+              const tagName = formatVersion(version);
+
+              const tagRef = `refs/tags/${tagName}`;
+              const readRemoteTagCommit = () => {
+                const output = run('git', [
+                  'ls-remote',
+                  '--tags',
+                  'origin',
+                  tagRef,
+                  `${tagRef}^{}`
+                ]);
+                const refs = new Map(
+                  output.split('\n').filter(Boolean).map(line => {
+                    const [sha, ref] = line.split('\t');
+                    return [ref, sha];
+                  })
+                );
+
+                if (!refs.has(tagRef)) {
+                  return '';
+                }
+
+                const peeledCommit = refs.get(`${tagRef}^{}`);
+                if (!peeledCommit) {
+                  throw new Error(`Удалённый тег ${tagName} существует, но не является аннотированным.`);
+                }
+                return peeledCommit;
+              };
+
+              let remoteTagCommit = readRemoteTagCommit();
+
+              if (remoteTagCommit && remoteTagCommit !== commitSha) {
+                throw new Error(`Тег ${tagName} уже указывает на другой commit: ${remoteTagCommit}.`);
+              }
+
+              if (!remoteTagCommit) {
+                try {
+                  run('git', ['tag', '-d', tagName], false);
+                } catch {
+                  // Локальный тег отсутствует; создаём его заново.
+                }
+                run('git', ['tag', '-a', tagName, commitSha, '-m', `Релиз ${tagName} (PR #${pullRequest.number})`]);
+
+                if (dryRun) {
+                  core.info('[DRY RUN] Тег ' + tagName + ' рассчитан для ' + commitSha + '; публикация пропущена.');
+                } else {
+                  try {
+                    run('git', ['push', 'origin', tagRef]);
+                  } catch (error) {
+                    remoteTagCommit = readRemoteTagCommit();
+                    if (remoteTagCommit !== commitSha) {
+                      throw new Error('Не удалось опубликовать ' + tagName + ': удалённый тег отсутствует или указывает на другой commit. ' + error.message);
+                    }
+                  }
+                }
+              }
+
+
+              core.info((dryRun ? '[DRY RUN] ' : '') + 'PR #' + pullRequest.number + ': ' + versionLabels[0] + ' → ' + tagName + ' → ' + commitSha);
+            }
+
+            core.info(commits.length === 0
+              ? 'Новых коммитов для версионирования нет.'
+              : `Обработано коммитов: ${commits.length}.`);

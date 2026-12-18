@@ -72,7 +72,8 @@ Checkstyle подключён к Maven lifecycle и использует `config
 
 - GitHub Actions запускает проверки отдельными Maven-шагами в `.github/workflows/build-and-quality.yml`; локальный сценарий дополнительно собирает HTML-дашборд.
 - GitHub Actions публикует каталог `.quality-reports/latest/` единым artifact `java-quality-reports` на 14 дней.
-- Jenkins pipelines отвечают за сборку Docker-образов и развёртывание DEV/TEST; перед сборкой выполняют Maven-проверки через `mvn clean verify`.
+- GitHub Actions выполняет CI-проверки и присваивает SemVer-тег каждому PR-коммиту в `master` по метке версии.
+- Jenkins вручную собирает и развёртывает DEV (`SNAPSHOT`), TEST (последний опубликованный Git-тег) и компоненты мониторинга; DEV/TEST перед сборкой выполняют Maven-проверки через `mvn clean verify`.
 - Отдельный SonarQube Server в проекте не используется. Для локального анализа правилами SonarJava применяется SonarQube for IDE.
 
 Подробности: [проверки качества и CI/CD](docs/06-Проверки_качества_и_CI-CD.md).

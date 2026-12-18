@@ -5,17 +5,14 @@ services:
       - /bin/bash
       - -c
       - |
-        mkdir -p /var/log/mysql
-        if [ -d /var/lib/mysql/logs ]; then
-          cp -a /var/lib/mysql/logs/. /var/log/mysql/
-          rm -rf /var/lib/mysql/logs
-        fi
-        chown -R mysql:mysql /var/log/mysql
+        mkdir -p /var/lib/mysql/logs
+        chown mysql:mysql /var/lib/mysql/logs
+        chmod 750 /var/lib/mysql/logs
         exec /usr/local/bin/docker-entrypoint.sh mysqld "$@"
       - --
     command:
       - --log-bin-trust-function-creators=1
-      - --log-error=/var/log/mysql/error.log
+      - --log-error=/var/lib/mysql/logs/error.log
     container_name: lb-calc-dev-mysql
     restart: unless-stopped
     environment:
@@ -40,6 +37,7 @@ services:
   kafka:
     image: apache/kafka:4.0.0
     container_name: lb-calc-dev-kafka
+    user: "1000:1000"
     restart: unless-stopped
     ports:
       - "${KAFKA_EXTERNAL_PORT}:29092"
