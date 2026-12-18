@@ -809,6 +809,168 @@
       }
     },
     {
+      "id": 13,
+      "title": "DEV — Доставка логов",
+      "type": "stat",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 12,
+        "y": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "sum(count_over_time({environment=\"dev\",service=\"monitoring\",source=\"pipeline-probe\"}[5m])) > bool 0",
+          "queryType": "instant",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "НЕТ НЕДАВНЕЙ ПРОВЕРКИ",
+          "unit": "short",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "НЕТ ПРОВЕРКИ",
+                  "color": "red"
+                },
+                "1": {
+                  "text": "ДОСТАВКА ПОДТВЕРЖДЕНА",
+                  "color": "green"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "value_and_name",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center"
+      }
+    },
+    {
+      "id": 14,
+      "title": "TEST — Доставка логов",
+      "type": "stat",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 18,
+        "y": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "editorMode": "code",
+          "expr": "sum(count_over_time({environment=\"test\",service=\"monitoring\",source=\"pipeline-probe\"}[5m])) > bool 0",
+          "queryType": "instant",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "НЕТ НЕДАВНЕЙ ПРОВЕРКИ",
+          "unit": "short",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "НЕТ ПРОВЕРКИ",
+                  "color": "red"
+                },
+                "1": {
+                  "text": "ДОСТАВКА ПОДТВЕРЖДЕНА",
+                  "color": "green"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "value_and_name",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center"
+      }
+    },
+    {
       "id": 11,
       "title": "Targets — состояние каждого endpoint",
       "type": "table",
@@ -864,11 +1026,11 @@
         "h": 8,
         "w": 24,
         "x": 0,
-        "y": 23
+        "y": 28
       },
       "options": {
         "mode": "markdown",
-        "content": "**Работает** — все пять ожидаемых targets доступны, MySQL отвечает на запросы exporter, Kafka exporter видит брокеры; системные метрики и метрики контейнеров поступали за последние 120 секунд.\n\n**Ошибка** — значение `0` для проверки доступности либо недоступный target. Таблица ниже показывает каждый endpoint и его последнюю ошибку.\n\n**Нет данных** — Prometheus не получил ряд метрики. Это не равно нулевому значению и требует проверки scrape target / источника метрик.\n\n**Нет активности** — отсутствие прикладных событий или логов Web/Notification само по себе не является ошибкой. Jenkins отдельно проверяет канал Alloy → Loki уникальной диагностической записью.\n\nПорог свежести host metrics и метрик cAdvisor: 120 секунд. Критерии targets, MySQL, Kafka, cAdvisor и host metrics должны совпадать с проверками Jenkins."
+        "content": "**Работает** — все пять ожидаемых targets доступны, MySQL отвечает на запросы exporter, Kafka exporter видит брокеры; системные метрики и метрики контейнеров поступали за последние 120 секунд.\n\n**Ошибка** — значение `0` для проверки доступности либо недоступный target. Таблица ниже показывает каждый endpoint и его последнюю ошибку.\n\n**Нет данных** — Prometheus не получил ряд метрики. Это не равно нулевому значению и требует проверки scrape target / источника метрик.\n\n**Нет активности** — отсутствие прикладных событий или логов Web/Notification само по себе не является ошибкой. Jenkins отдельно проверяет канал Alloy → Loki уникальной диагностической записью.\n\nПорог свежести host metrics и метрик cAdvisor: 120 секунд. Критерии targets, MySQL, Kafka, cAdvisor и host metrics должны совпадать с проверками Jenkins.\n\n**Доставка логов в Loki** — «ДОСТАВКА ПОДТВЕРЖДЕНА» означает, что уникальная контрольная запись pipeline найдена за последние 5 минут. «НЕТ НЕДАВНЕЙ ПРОВЕРКИ» означает, что за этот интервал не было контрольной записи (например, Jenkins давно не запускался); это не следует трактовать как отказ доставки. Ошибку доставки фиксирует Jenkins во время выполнения проверки."
       }
     }
   ],
