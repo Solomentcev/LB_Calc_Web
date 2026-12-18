@@ -308,10 +308,12 @@ pipeline {
             stage('02.3 | Отчёты | Объединение результатов') {
                 steps {
                     script {
-                        ['checkstyle-results','pmd-results','spotbugs-results','unit-results','integration-results'].each { name ->
+                        ['checkstyle-results','pmd-results','spotbugs-results'].each { name ->
                             try { unstash name }
                             catch (Exception e) { echo "[TEST][REPORTS][WARN] Stash ${name} недоступен: ${e.getMessage()}" }
                         }
+                        try { unstash 'unit-results' }
+                        catch (Exception e) { echo "[TEST][REPORTS][WARN] Unit results недоступны: ${e.getMessage()}" }
                     }
                     sh '''
                         set -eu
@@ -325,6 +327,10 @@ pipeline {
                             if [ -s "$module/target/jacoco.exec" ]; then cp "$module/target/jacoco.exec" ".quality-inputs/unit/$module/target/jacoco.exec"; fi
                         done
                     '''
+                    script {
+                        try { unstash 'integration-results' }
+                        catch (Exception e) { echo "[TEST][REPORTS][WARN] Integration results недоступны: ${e.getMessage()}" }
+                    }
                     sh '''
                         set -eu
                         mkdir -p .quality-inputs/integration
