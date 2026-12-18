@@ -237,7 +237,7 @@ jobs:
               ])
           output = Path(".quality-reports/dashboard-promql-rules.yml")
           output.parent.mkdir(parents=True, exist_ok=True)
-          output.write_text("\\n".join(lines) + "\\n", encoding="utf-8")
+          output.write_text("\n".join(lines) + "\n", encoding="utf-8")
           print(f"[CI][PROMQL] Подготовлено выражений для promtool: {len(expressions)}")
           PY
           docker run --rm --entrypoint=/bin/promtool \
