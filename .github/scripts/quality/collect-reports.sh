@@ -101,8 +101,6 @@ for module in lb-calc-web notification-service; do
         "$REPORT_ROOT/pmd/$module.xml"
     copy_file "$target/spotbugsXml.xml" \
         "$REPORT_ROOT/spotbugs/$module.xml"
-    copy_file "$target/site/spotbugs.html" \
-        "$REPORT_ROOT/spotbugs/$module.html"
     copy_directory "$target/site/jacoco" \
         "$REPORT_ROOT/jacoco/$module"
     copy_directory "$target/surefire-reports" \

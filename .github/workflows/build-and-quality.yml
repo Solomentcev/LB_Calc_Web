@@ -396,9 +396,7 @@ jobs:
           retention-days: 1
           path: |
             lb-calc-web/target/spotbugsXml.xml
-            lb-calc-web/target/site/spotbugs.html
             notification-service/target/spotbugsXml.xml
-            notification-service/target/site/spotbugs.html
 
   java-unit-tests:
     needs: validate-pr-labels
@@ -607,7 +605,6 @@ jobs:
             cp ".quality-inputs/checkstyle/$module/target/checkstyle-result.xml" "$module/target/checkstyle-result.xml"
             cp ".quality-inputs/pmd/$module/target/pmd.xml" "$module/target/pmd.xml"
             cp ".quality-inputs/spotbugs/$module/target/spotbugsXml.xml" "$module/target/spotbugsXml.xml"
-            cp ".quality-inputs/spotbugs/$module/target/site/spotbugs.html" "$module/target/site/spotbugs.html"
             mkdir -p "$module/target/surefire-reports" "$module/target/failsafe-reports"
             cp -R ".quality-inputs/unit/$module/target/surefire-reports/." "$module/target/surefire-reports/"
             cp -R ".quality-inputs/integration/$module/target/failsafe-reports/." "$module/target/failsafe-reports/"
