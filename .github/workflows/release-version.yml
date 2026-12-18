@@ -19,6 +19,7 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
+  actions: read
   contents: write
   pull-requests: read
 
@@ -63,8 +64,6 @@ jobs:
         uses: actions/github-script@v8
         with:
           dry_run: ${{ inputs.dry_run }}
-        uses: actions/github-script@v8
-        with:
           script: |
             const { execFileSync } = require('node:child_process');
 
