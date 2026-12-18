@@ -681,7 +681,7 @@ jobs:
 
   verify:
     name: Сборка и проверки
-    needs: [validate-pr-labels, validate-jenkinsfiles, validate-repository, validate-monitoring, java-quality, java-tests, java-reports, push-confirmation]
+    needs: [validate-pr-labels, validate-jenkinsfiles, validate-repository, validate-monitoring, java-checkstyle, java-pmd, java-spotbugs, java-unit-tests, java-integration-tests, java-reports, push-confirmation]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -691,8 +691,11 @@ jobs:
           JENKINSFILES_RESULT: ${{ needs.validate-jenkinsfiles.result }}
           REPOSITORY_RESULT: ${{ needs.validate-repository.result }}
           MONITORING_RESULT: ${{ needs.validate-monitoring.result }}
-          JAVA_QUALITY_RESULT: ${{ needs.java-quality.result }}
-          JAVA_TESTS_RESULT: ${{ needs.java-tests.result }}
+          JAVA_CHECKSTYLE_RESULT: ${{ needs.java-checkstyle.result }}
+          JAVA_PMD_RESULT: ${{ needs.java-pmd.result }}
+          JAVA_SPOTBUGS_RESULT: ${{ needs.java-spotbugs.result }}
+          JAVA_UNIT_TESTS_RESULT: ${{ needs.java-unit-tests.result }}
+          JAVA_INTEGRATION_TESTS_RESULT: ${{ needs.java-integration-tests.result }}
           JAVA_REPORTS_RESULT: ${{ needs.java-reports.result }}
           PUSH_CONFIRMATION_RESULT: ${{ needs.push-confirmation.result }}
           EVENT_NAME: ${{ github.event_name }}
@@ -712,8 +715,11 @@ jobs:
           echo "Синтаксис Jenkinsfile: $JENKINSFILES_RESULT"
           echo "Проверка workflow, shell и Compose: $REPOSITORY_RESULT"
           echo "Проверка мониторинга: $MONITORING_RESULT"
-          echo "Java quality: $JAVA_QUALITY_RESULT"
-          echo "Java tests: $JAVA_TESTS_RESULT"
+          echo "Java Checkstyle: $JAVA_CHECKSTYLE_RESULT"
+          echo "Java PMD: $JAVA_PMD_RESULT"
+          echo "Java SpotBugs: $JAVA_SPOTBUGS_RESULT"
+          echo "Java unit tests: $JAVA_UNIT_TESTS_RESULT"
+          echo "Java integration tests: $JAVA_INTEGRATION_TESTS_RESULT"
           echo "Java reports: $JAVA_REPORTS_RESULT"
           if [[ "$EVENT_NAME" == "pull_request" && "$LABELS_RESULT" != success ]]; then
             echo "[CI][ERROR] Не пройдена проверка метки версии PR." >&2
@@ -722,8 +728,11 @@ jobs:
           if [[ "$JENKINSFILES_RESULT" != success ||
                 "$REPOSITORY_RESULT" != success ||
                 "$MONITORING_RESULT" != success ||
-                "$JAVA_QUALITY_RESULT" != success ||
-                "$JAVA_TESTS_RESULT" != success ||
+                "$JAVA_CHECKSTYLE_RESULT" != success ||
+                "$JAVA_PMD_RESULT" != success ||
+                "$JAVA_SPOTBUGS_RESULT" != success ||
+                "$JAVA_UNIT_TESTS_RESULT" != success ||
+                "$JAVA_INTEGRATION_TESTS_RESULT" != success ||
                 "$JAVA_REPORTS_RESULT" != success ]]; then
             echo "[CI][ERROR] Одна или несколько обязательных проверок не пройдены." >&2
             exit 1
