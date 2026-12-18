@@ -279,20 +279,16 @@ public class ProjectController extends BaseCatalogController {
       @ModelAttribute("als") ALSDTO als,
       Model model) {
     als.setId(alsId);
-    ALS preview;
     ALS replacement = null;
     try {
       ALS restored = ALSDtoMapper.toDomain(als, sizeBounds);
       replacement = restored;
-      preview = projectService.previewALSReplacement(projectId, alsId, replacement);
-      replacement = preview;
+      replacement = projectService.previewALSReplacement(projectId, alsId, replacement);
     } catch (ValidationSizeException exception) {
       model.addAttribute(
           "ALSErrors", ValidationErrorFormatter.format(exception.getValidationResult()));
-      preview = projectService.findALSInProject(projectId, alsId);
     } catch (IllegalArgumentException exception) {
       model.addAttribute("ALSErrors", List.of(exception.getMessage()));
-      preview = projectService.findALSInProject(projectId, alsId);
     }
     model.addAttribute(
         "project", ProjectDtoMapper.toDto(projectService.findProjectContext(projectId), null));

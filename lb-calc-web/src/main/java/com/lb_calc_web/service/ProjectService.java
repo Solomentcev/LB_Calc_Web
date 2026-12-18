@@ -421,11 +421,13 @@ public class ProjectService {
    */
   public <T extends Module> T findModuleInALS(ALS als, Long moduleId, Class<T> moduleType) {
     Objects.requireNonNull(als, "ALS не должна быть null");
+    Objects.requireNonNull(moduleId, "ID модуля не должен быть null");
+    Objects.requireNonNull(moduleType, "Тип модуля не должен быть null");
     logger.debug(
         "Поиск модуля в ALS: alsId={}, moduleId={}, moduleType={}",
         als.getId(),
         moduleId,
-        moduleType == null ? null : moduleType.getSimpleName());
+        moduleType.getSimpleName());
     return als.findModule(moduleId, moduleType);
   }
 
