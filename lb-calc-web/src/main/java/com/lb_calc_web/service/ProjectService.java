@@ -728,28 +728,38 @@ public class ProjectService {
   /**
    * Заменяет модуль выбранной ALS и проверяет проект без сохранения. Подготовка комплектации
    * выполняется один раз внутри сценария проекта.
+   *
+   * @param projectId идентификатор проекта
+   * @param alsId идентификатор ALS в проекте
+   * @param moduleId каталожный ID LC/LBC или ID физического вхождения LB
+   * @param replacement новая конфигурация модуля
+   * @return ALS с проверенной заменой модуля
    */
   @Transactional(readOnly = true)
   public ALS previewModuleReplacement(
-      Long projectId,
-      Long alsId,
-      Long moduleInstanceId,
-      Module replacement) {
+      Long projectId, Long alsId, Long moduleId, Module replacement) {
     logger.debug(
-        "Проверка замены модуля без сохранения: projectId={}, alsId={}, instanceId={}",
+        "Проверка замены модуля без сохранения: projectId={}, alsId={}, moduleId={}",
         projectId,
         alsId,
-        moduleInstanceId);
+        moduleId);
 
     Objects.requireNonNull(replacement, "Новый модуль не должен быть null");
+    if (moduleId == null || moduleId <= 0) {
+      throw new IllegalArgumentException("ID модуля должен быть положительным");
+    }
+
     Project project = findById(projectId);
     ALS current = project.findALSById(alsId);
     ALS updated;
     if (replacement instanceof ControlModule controlModule) {
+      if (!(controlModule instanceof Module controlModuleModule)) {
+        throw new IllegalArgumentException("Управляющий модуль должен быть модулем ALS");
+      }
+      controlModuleModule.setId(moduleId);
       updated = alsService.replaceControlModule(current.copy(), controlModule);
     } else if (replacement instanceof LB lb) {
-      Objects.requireNonNull(moduleInstanceId, "ID вхождения LB не должен быть null");
-      updated = alsService.replaceLB(current.copy(), moduleInstanceId, lb);
+      updated = alsService.replaceLB(current.copy(), moduleId, lb);
     } else {
       throw new IllegalArgumentException("Неподдерживаемый тип заменяемого модуля");
     }
