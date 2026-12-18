@@ -545,7 +545,7 @@ public class ProjectController extends BaseCatalogController {
     } catch (ValidationSizeException e) {
       model.addAttribute("errors", ValidationErrorFormatter.format(e.getValidationResult()));
       model.addAttribute(
-        "project", ProjectDtoMapper.toDto(projectService.findProjectContext(projectId), null));
+          "project", ProjectDtoMapper.toDto(projectService.findProjectContext(projectId), null));
       model.addAttribute(
           "als", ALSDtoMapper.toDto(projectService.findALSInProject(projectId, alsId), null));
 
@@ -649,7 +649,7 @@ public class ProjectController extends BaseCatalogController {
       }
 
       model.addAttribute(
-        "project", ProjectDtoMapper.toDto(projectService.findProjectContext(projectId), null));
+          "project", ProjectDtoMapper.toDto(projectService.findProjectContext(projectId), null));
       model.addAttribute(
           "als", ALSDtoMapper.toDto(projectService.findALSInProject(projectId, alsId), null));
 
