@@ -1,5 +1,5 @@
-// TEST pipeline: проверяет изменения из master, выполняет релизную сборку и развёртывает её на TEST.
-// Основная TEST БД сохраняется при обычных запусках; для CI используется отдельная временная схема.
+// TEST pipeline: вручную развёртывает последнюю опубликованную версию из master.
+// Основная TEST БД сохраняется; инициализация/очистка БД не входит в pipeline.
 pipeline {
     agent any
 
@@ -9,20 +9,6 @@ pipeline {
         skipDefaultCheckout(true)
         timestamps()
         buildDiscarder(logRotator(numToKeepStr: '30'))
-    }
-
-    // Опасная операция выключена по умолчанию и дополнительно защищена ручным подтверждением.
-    parameters {
-        booleanParam(
-            name: 'INITIALIZE_TEST_DATABASE',
-            defaultValue: false,
-            description: 'ОДНОКРАТНО удалить и создать заново lb_calc_web_test. Все данные этой схемы будут потеряны.'
-        )
-    }
-
-    // Проверяем master примерно каждые две минуты; запуск зависит от обнаружения изменений SCM.
-    triggers {
-        pollSCM('H/2 * * * *')
     }
 
     environment {
@@ -35,16 +21,14 @@ pipeline {
     stages {
         stage('01 | Подготовка релиза') {
             stages {
-            // Получаем код только из master и загружаем Git-теги для определения релизной версии.
-            stage('01.1 | Исходный код | master') {
+            // TEST разворачивает только опубликованный Git-тег, созданный GitHub Actions.
+            stage('01.1 | Исходный код | Последний релиз') {
                 steps {
-                    echo "[TEST][PIPELINE][START] build=${env.BUILD_NUMBER}; sourceBranch=master"
-                    echo '[TEST][GIT] Получаем исходный код из master.'
+                    echo "[TEST][PIPELINE][START] build=${env.BUILD_NUMBER}; source=latest-release-tag"
+                    echo '[TEST][GIT] Получаем master и опубликованные Git-теги.'
                     script {
                         def scmVars = checkout scm
-                        env.DEPLOY_COMMIT = scmVars.GIT_COMMIT
                         def checkedOutBranch = scmVars.GIT_BRANCH ?: env.BRANCH_NAME
-                        echo '[TEST][GIT] Checkout завершён; проверяем целевую ветку.'
                         if (!(checkedOutBranch in ['master', 'origin/master'])) {
                             error("TEST pipeline разрешён только для master. Получена ветка: ${checkedOutBranch}")
                         }
@@ -57,196 +41,33 @@ pipeline {
                         sh '''
                             set -eu
                             export GIT_SSH_COMMAND="ssh -i $GITHUB_SSH_KEY -o IdentitiesOnly=yes"
-                            git fetch --tags origin
+                            git fetch --force --tags origin
+                            git fetch origin master:refs/remotes/origin/master
+
+                            RELEASE_TAG=$(git tag --list 'v[0-9]*' --sort=-v:refname \
+                                | grep -E '^v[0-9]+[.][0-9]+[.][0-9]+$' \
+                                | head -n 1)
+
+                            if [ -z "$RELEASE_TAG" ]; then
+                                echo '[TEST][GIT][ERROR] Не найден опубликованный SemVer-тег.'
+                                exit 1
+                            fi
+
+                            if ! git merge-base --is-ancestor "$RELEASE_TAG" origin/master; then
+                                echo "[TEST][GIT][ERROR] Тег $RELEASE_TAG не принадлежит истории master."
+                                exit 1
+                            fi
+
+                            git checkout --force "$RELEASE_TAG"
+                            echo "[TEST][GIT] Выбрана опубликованная версия $RELEASE_TAG."
                         '''
                     }
-                }
-            }
-
-            // Версия определяется по merged PR после предыдущего релиза и меткам version:patch/minor/major.
-            // Если commit уже имеет релизный тег, повторный запуск использует его и не увеличивает версию повторно.
-            stage('01.2 | Релиз | Проверка PR и SemVer') {
-                steps {
-                    echo '[TEST][VERSION] Проверяем историю PR и определяем SemVer-версию релиза.'
-                    withCredentials([string(credentialsId: 'github-api-token', variable: 'GITHUB_API_TOKEN')]) {
-                        script {
-                            // Получаем Git-метаданные одним вызовом вместо отдельных обращений к git для каждого значения.
-                            // Значения передаются построчно с именами полей, чтобы корректно обрабатывать пустые результаты.
-                            def gitMetadata = sh(
-                                script: """
-                                    set -eu
-                                    deploy_tags=\$(git tag --points-at "\$DEPLOY_COMMIT" --list 'v[0-9]*' | grep -E '^v[0-9]+[.][0-9]+[.][0-9]+\$' | paste -sd ',' - || true)
-                                    latest_tag=\$(git tag --list 'v[0-9]*' --sort=-v:refname | grep -E '^v[0-9]+[.][0-9]+[.][0-9]+\$' | head -n 1 || true)
-                                    tag_timestamp=
-                                    if [ -n "\$latest_tag" ]; then
-                                        tag_timestamp=\$(git for-each-ref --format='%(taggerdate:unix)' "refs/tags/\$latest_tag")
-                                        if [ -z "\$tag_timestamp" ]; then
-                                            tag_timestamp=\$(git show -s --format=%ct "\$latest_tag")
-                                        fi
-                                    fi
-                                    base_version=
-                                    if [ -z "\$latest_tag" ]; then
-                                        base_version=\$(mvn --batch-mode --no-transfer-progress -s "\$MAVEN_SETTINGS" -Dmaven.repo.local="\$MAVEN_REPOSITORY" help:evaluate -Dexpression=revision -q -DforceStdout | sed 's/-SNAPSHOT\$//')
-                                    fi
-                                    printf 'DEPLOY_TAGS=%s\\n' "\$deploy_tags"
-                                    printf 'LATEST_TAG=%s\\n' "\$latest_tag"
-                                    printf 'TAG_TIMESTAMP=%s\\n' "\$tag_timestamp"
-                                    printf 'BASE_VERSION=%s\\n' "\$base_version"
-                                """,
-                                returnStdout: true
-                            ).readLines().collectEntries { line ->
-                                def pair = line.split('=', 2)
-                                [(pair[0]): pair.length == 2 ? pair[1] : '']
-                            }
-                            def tagsOnDeployCommit = gitMetadata.DEPLOY_TAGS
-                                ? gitMetadata.DEPLOY_TAGS.split(',').toList()
-                                : []
-
-                            if (tagsOnDeployCommit.size() > 1) {
-                                error("На commit ${env.DEPLOY_COMMIT} найдено несколько SemVer-тегов.")
-                            }
-
-                            if (tagsOnDeployCommit.size() == 1) {
-                                env.RELEASE_TAG = tagsOnDeployCommit[0]
-                                env.APP_VERSION = env.RELEASE_TAG.substring(1)
-                                echo "Повторный запуск уже выпущенного commit: ${env.DEPLOY_COMMIT}, версия ${env.APP_VERSION}."
-                            } else {
-                                def latestTag = gitMetadata.LATEST_TAG
-
-                                Long releaseBaselineTimestamp = null
-                                if (latestTag) {
-                                    def tagTimestamp = gitMetadata.TAG_TIMESTAMP
-                                    if (!(tagTimestamp ==~ /[0-9]+/)) {
-                                        error("Не удалось определить дату предыдущего релиза ${latestTag}.")
-                                    }
-                                    releaseBaselineTimestamp = tagTimestamp.toLong()
-                                }
-
-                                // Один rev-list заранее получает все commit, входящие в историю целевого commit.
-                                // Проверка принадлежности к истории далее выполняется в памяти, без git-вызова на каждый PR.
-                                def deployHistory = sh(
-                                    script: 'git rev-list "$DEPLOY_COMMIT"',
-                                    returnStdout: true
-                                ).readLines() as Set
-
-                                def mergedPrs = []
-                                echo "[TEST][VERSION] Последний релиз: ${latestTag ?: 'не найден'}; ищем merged PR в истории commit."
-                                for (int page = 1; page <= 20; page++) {
-                                    // Токен раскрывается shell из окружения Jenkins Credentials, а не Groovy-интерполяцией.
-                                    def responseBody = withEnv(["GITHUB_API_PAGE=${page}"]) {
-                                        sh(
-                                            script: '''
-                                                set -eu
-                                                curl --fail --silent --show-error --max-time 30 \\
-                                                    --header 'Accept: application/vnd.github+json' \\
-                                                    --header "Authorization: Bearer $GITHUB_API_TOKEN" \\
-                                                    --header 'X-GitHub-Api-Version: 2022-11-28' \\
-                                                    "https://api.github.com/repos/Solomentcev/LB_Calc_Web/pulls?state=closed&base=master&per_page=100&page=$GITHUB_API_PAGE"
-                                            ''',
-                                            returnStdout: true
-                                        ).trim()
-                                    }
-
-                                    def pullRequests = new groovy.json.JsonSlurperClassic().parseText(responseBody)
-                                    if (!pullRequests || pullRequests.isEmpty()) {
-                                        break
-                                    }
-
-                                    for (def pr : pullRequests) {
-                                        if (!pr.merged_at || !pr.merge_commit_sha) {
-                                            continue
-                                        }
-
-                                        def mergeCommit = pr.merge_commit_sha.toString()
-                                        if (!deployHistory.contains(mergeCommit)) {
-                                            continue
-                                        }
-
-                                        if (releaseBaselineTimestamp != null) {
-                                            def mergedAt = java.time.Instant.parse(pr.merged_at.toString()).epochSecond
-                                            if (mergedAt <= releaseBaselineTimestamp) {
-                                                continue
-                                            }
-                                        }
-
-                                        def versionLabels = (pr.labels ?: []).collect { it.name }.findAll {
-                                            it in ['version:patch', 'version:minor', 'version:major']
-                                        }
-                                        if (versionLabels.size() != 1) {
-                                            error("PR #${pr.number} должен иметь ровно одну метку version:patch, version:minor или version:major.")
-                                        }
-
-                                        echo "[TEST][VERSION] Учитывается PR #${pr.number} с меткой ${versionLabels[0]}."
-                                        mergedPrs << [number: pr.number, label: versionLabels[0]]
-                                    }
-
-                                    if (pullRequests.size() < 100) {
-                                        break
-                                    }
-                                }
-
-                                if (mergedPrs.isEmpty()) {
-                                    error("В истории commit ${env.DEPLOY_COMMIT} не найдено merged PR в master после последнего релиза.")
-                                }
-
-                                def priority = [
-                                    'version:patch': 1,
-                                    'version:minor': 2,
-                                    'version:major': 3
-                                ]
-                                def selected = mergedPrs.max { priority[it.label] }
-                                echo "[TEST][VERSION] Выбрана наиболее значимая метка: ${selected.label}."
-
-                                def baseVersion = latestTag
-                                    ? latestTag.substring(1)
-                                    : gitMetadata.BASE_VERSION
-
-                                if (!(baseVersion ==~ /\d+\.\d+\.\d+/)) {
-                                    error("Некорректная базовая SemVer-версия: ${baseVersion}")
-                                }
-
-                                def parts = baseVersion.tokenize('.').collect { it.toInteger() }
-                                def major = parts[0]
-                                def minor = parts[1]
-                                def patch = parts[2]
-                                switch (selected.label) {
-                                    case 'version:major':
-                                        major++
-                                        minor = 0
-                                        patch = 0
-                                        break
-                                    case 'version:minor':
-                                        minor++
-                                        patch = 0
-                                        break
-                                    case 'version:patch':
-                                        patch++
-                                        break
-                                }
-
-                                env.APP_VERSION = "${major}.${minor}.${patch}"
-                                env.RELEASE_TAG = "v${env.APP_VERSION}"
-                                echo "PR ${mergedPrs.collect { "#${it.number}:${it.label}" }.join(', ')}; версия ${env.APP_VERSION}."
-                            }
-
-                            // Одним вызовом проверяем существование релизного тега и commit, на который он указывает.
-                            def taggedCommit = sh(
-                                script: """
-                                    if git show-ref --verify --quiet "refs/tags/\$RELEASE_TAG"; then
-                                        git rev-list -n 1 "\$RELEASE_TAG"
-                                    fi
-                                """,
-                                returnStdout: true
-                            ).trim()
-                            if (taggedCommit && taggedCommit != env.DEPLOY_COMMIT) {
-                                error("Тег ${env.RELEASE_TAG} уже указывает на другой commit.")
-                            }
-                            env.RELEASE_TAG_EXISTS = taggedCommit ? 'true' : 'false'
-                            env.RELEASE_TAG_PUBLISHED = taggedCommit ? 'true' : 'false'
-
-                            env.IMAGE_TAG = "${env.APP_VERSION}-build-${env.BUILD_NUMBER}"
-                            echo "Release commit: ${env.DEPLOY_COMMIT}; version: ${env.APP_VERSION}; image: ${env.IMAGE_TAG}"
-                        }
+                    script {
+                        env.DEPLOY_COMMIT = sh(script: 'git rev-parse HEAD', returnStdout: true).trim()
+                        env.RELEASE_TAG = sh(script: 'git describe --tags --exact-match HEAD', returnStdout: true).trim()
+                        env.APP_VERSION = env.RELEASE_TAG.substring(1)
+                        env.IMAGE_TAG = "${env.APP_VERSION}-build-${env.BUILD_NUMBER}"
+                        echo "[TEST][VERSION] Релиз: ${env.RELEASE_TAG}; commit: ${env.DEPLOY_COMMIT}; образ: ${env.IMAGE_TAG}"
                     }
                 }
             }
@@ -466,77 +287,6 @@ pipeline {
         stage('03 | Развёртывание TEST') {
             stages {
 
-            // Этап пропускается при INITIALIZE_TEST_DATABASE=false.
-            // При включении параметра требуется отдельное подтверждение; удаляется только lb_calc_web_test.
-            stage('03.1 | База данных | Инициализация TEST (опционально)') {
-                when {
-                    expression { params.INITIALIZE_TEST_DATABASE }
-                }
-                steps {
-                    input(
-                        message: 'ВНИМАНИЕ! Удалить все данные схемы lb_calc_web_test и создать её заново?',
-                        ok: 'Подтверждаю очистку TEST БД'
-                    )
-                    withCredentials([
-                        file(credentialsId: 'test-env-file', variable: 'TEST_ENV_FILE'),
-                        sshUserPrivateKey(
-                            credentialsId: 'test-host-ssh',
-                            keyFileVariable: 'SSH_KEY',
-                            usernameVariable: 'SSH_USER'
-                        )
-                    ]) {
-                        sh '''
-                            set -eu
-                            set +x
-                            set -a
-                            . "$TEST_ENV_FILE"
-                            set +a
-
-                            : "${TEST_HOST:?Не задан TEST_HOST}"
-                            : "${MYSQL_ROOT_PASSWORD:?Не задан MYSQL_ROOT_PASSWORD}"
-                            : "${MYSQL_DATABASE:?Не задан MYSQL_DATABASE}"
-                            : "${DB_USERNAME:?Не задан DB_USERNAME}"
-                            : "${DB_URL:?Не задан DB_URL}"
-
-                            if [ "$MYSQL_DATABASE" != "lb_calc_web_test" ]; then
-                                echo "ОШИБКА: разрешена инициализация только lb_calc_web_test."
-                                exit 1
-                            fi
-                            case "$DB_USERNAME" in
-                                ''|*[!A-Za-z0-9_]*)
-                                    echo "ОШИБКА: DB_USERNAME содержит недопустимые символы."
-                                    exit 1
-                                    ;;
-                            esac
-
-                            DB_URL_WITHOUT_QUERY=${DB_URL%%[?]*}
-                            case "$DB_URL_WITHOUT_QUERY" in
-                                */lb_calc_web_test) ;;
-                                *)
-                                    echo "ОШИБКА: DB_URL не указывает на lb_calc_web_test."
-                                    exit 1
-                                    ;;
-                            esac
-
-                            ssh-keygen -F "$TEST_HOST" -f "$TEST_SSH_KNOWN_HOSTS" >/dev/null
-                            echo '[TEST][MYSQL][WARNING] Выполняется подтверждённая полная очистка lb_calc_web_test.'
-
-                            {
-                                printf '%s\n' "$MYSQL_ROOT_PASSWORD"
-                                printf '%s\n' "DROP DATABASE IF EXISTS lb_calc_web_test; CREATE DATABASE lb_calc_web_test CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci; GRANT ALL PRIVILEGES ON lb_calc_web_test.* TO '$DB_USERNAME'@'%'; FLUSH PRIVILEGES;"
-                            } | ssh -i "$SSH_KEY" \
-                                -o UserKnownHostsFile="$TEST_SSH_KNOWN_HOSTS" \
-                                -o StrictHostKeyChecking=yes \
-                                -o BatchMode=yes \
-                                "$SSH_USER@$TEST_HOST" \
-                                "docker exec -i lb-calc-test-mysql sh -c 'IFS= read -r MYSQL_PWD; export MYSQL_PWD; exec mysql -uroot'"
-
-                            echo '[TEST][MYSQL] Схема lb_calc_web_test создана; Flyway применит миграции при запуске приложения.'
-                        '''
-                    }
-                }
-            }
-
             // Передаём собранные JAR и Dockerfile, затем пересоздаём только прикладные сервисы.
             // MySQL и Kafka этим этапом не перезапускаются.
             stage('03.2 | Развёртывание | TEST-приложения') {
@@ -676,41 +426,6 @@ pipeline {
             }
         }
 
-        stage('04 | Публикация релиза') {
-            stages {
-
-            // Git-тег фиксирует релизный commit только после успешного развёртывания и smoke test.
-            stage('04.1 | Релиз | Публикация Git-тега') {
-                steps {
-                    echo "[TEST][GIT] Проверяем и публикуем релизный тег ${env.RELEASE_TAG}."
-                    script {
-                        if (env.RELEASE_TAG_EXISTS != 'true') {
-                            withCredentials([sshUserPrivateKey(
-                                credentialsId: 'github-ssh',
-                                keyFileVariable: 'GITHUB_SSH_KEY',
-                                usernameVariable: 'GITHUB_SSH_USER'
-                            )]) {
-                                // Создаём локальный annotated tag и сразу публикуем его одним shell-вызовом.
-                                sh '''
-                                    set -eu
-                                    git config user.name "Jenkins"
-                                    git config user.email "jenkins@localhost"
-                                    git tag -a "$RELEASE_TAG" "$DEPLOY_COMMIT" -m "Релиз $RELEASE_TAG"
-                                    export GIT_SSH_COMMAND="ssh -i $GITHUB_SSH_KEY -o IdentitiesOnly=yes"
-                                    git push origin "refs/tags/$RELEASE_TAG"
-                                '''
-                            }
-                            env.RELEASE_TAG_PUBLISHED = 'true'
-                        } else {
-                            echo "[TEST][GIT] Тег ${env.RELEASE_TAG} уже существует и указывает на целевой commit; повторно не создаём."
-                        }
-                    }
-                }
-            }
-            }
-        }
-    }
-
     // Публикуем отчёты и очищаем workspace независимо от результата pipeline.
     post {
         success {
@@ -720,7 +435,7 @@ pipeline {
             echo '[TEST][FAILURE] Развёртывание TEST завершилось ошибкой. Ищите первую ошибку выше в логе.'
         }
         always {
-            echo "[TEST][PIPELINE][END] result=${currentBuild.currentResult}; build=${env.BUILD_NUMBER}; commit=${env.DEPLOY_COMMIT ?: 'n/a'}; version=${env.APP_VERSION ?: 'n/a'}; tag=${env.RELEASE_TAG_PUBLISHED == 'true' ? env.RELEASE_TAG : 'не опубликован'}; image=${env.IMAGE_TAG ?: 'n/a'}"
+            echo "[TEST][PIPELINE][END] result=${currentBuild.currentResult}; build=${env.BUILD_NUMBER}; commit=${env.DEPLOY_COMMIT ?: 'n/a'}; version=${env.APP_VERSION ?: 'n/a'}; tag=${env.RELEASE_TAG ?: 'n/a'}; image=${env.IMAGE_TAG ?: 'n/a'}"
             echo '[TEST][REPORTS] Проверяем наличие JUnit-отчётов.'
             script {
                 def reportFiles = sh(
