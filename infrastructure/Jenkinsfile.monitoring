@@ -181,7 +181,7 @@ EOF
                         echo "[MONITORING][DEV][DONE] Все центральные контейнеры используют dev_monitoring_config."
 
                         STEP="проверка готовности сервисов, scrape targets и доставки данных"
-                        echo "[MONITORING][DEV][START] Проверка HTTP readiness, всех scrape targets, TEST metrics и Loki logs."
+                        echo "[MONITORING][DEV][START] Проверка HTTP readiness центральных сервисов, DEV scrape targets и логов DEV."
                         for attempt in $(seq 1 30); do
                             for container in lb-calc-dev-grafana lb-calc-dev-loki lb-calc-dev-prometheus lb-calc-dev-cadvisor lb-calc-dev-mysqld-exporter lb-calc-dev-kafka-exporter lb-calc-dev-socket-proxy lb-calc-dev-alloy; do
                                 status="$(docker inspect --format '{{.State.Status}}' "$container" 2>/dev/null || true)"
@@ -195,35 +195,36 @@ EOF
                             GRAFANA_READY=false
                             LOKI_READY=false
                             PROMETHEUS_READY=false
-                            TARGETS_READY=false
-                            TEST_METRICS_READY=false
-                            LOKI_LOGS_READY=false
+                            DEV_TARGETS_READY=false
+                            DEV_LOGS_READY=false
                             curl --fail --silent --max-time 5 "http://$DEV_HOST:3000/api/health" >/dev/null && GRAFANA_READY=true || true
                             curl --fail --silent --max-time 5 "http://$DEV_HOST:3100/ready" >/dev/null && LOKI_READY=true || true
                             curl --fail --silent --max-time 5 "http://$DEV_HOST:9090/-/ready" >/dev/null && PROMETHEUS_READY=true || true
 
                             if [ "$PROMETHEUS_READY" = true ]; then
-                                TARGET_COUNTS="$(curl --fail --silent --max-time 5 "http://$DEV_HOST:9090/api/v1/targets" | grep -o '"health":"up"' | wc -l | tr -d ' ')"
-                                [ "$TARGET_COUNTS" = "10" ] && TARGETS_READY=true || true
-                                curl --fail --silent --max-time 5 --get --data-urlencode 'query=up{job="host",environment="test"}' \
-                                    "http://$DEV_HOST:9090/api/v1/query" | grep -q '"environment":"test"' && TEST_METRICS_READY=true || true
+                                if curl --fail --silent --max-time 5 --get --data-urlencode 'query=count(up{environment="dev"} == 1)' "http://$DEV_HOST:9090/api/v1/query" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d.get("status") == "success" and d["data"]["result"] and float(d["data"]["result"][0]["value"][1]) == 5'; then
+                                    DEV_TARGETS_READY=true
+                                fi
                             fi
                             if [ "$LOKI_READY" = true ]; then
-                                LOKI_LABELS="$(curl --fail --silent --max-time 5 "http://$DEV_HOST:3100/loki/api/v1/label/environment/values" || true)"
-                                echo "$LOKI_LABELS" | grep -q '"dev"' && echo "$LOKI_LABELS" | grep -q '"test"' && LOKI_LOGS_READY=true || true
+                                LOKI_END_NS="$(date +%s%N)"
+                                LOKI_START_NS="$((LOKI_END_NS - 86400000000000))"
+                                if curl --fail --silent --max-time 5 --get --data-urlencode 'query={environment="dev"}' --data-urlencode 'limit=1' --data-urlencode 'direction=backward' --data-urlencode "start=$LOKI_START_NS" --data-urlencode "end=$LOKI_END_NS" "http://$DEV_HOST:3100/loki/api/v1/query_range" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d.get("status") == "success" and d.get("data", {}).get("result")'; then
+                                    DEV_LOGS_READY=true
+                                fi
                             fi
 
-                            if [ "$GRAFANA_READY" = true ] && [ "$LOKI_READY" = true ] && [ "$PROMETHEUS_READY" = true ] && [ "$TARGETS_READY" = true ] && [ "$TEST_METRICS_READY" = true ] && [ "$LOKI_LOGS_READY" = true ]; then
-                                echo "[MONITORING][DEV][DONE] Grafana/Loki/Prometheus готовы; 10 targets UP; TEST metrics и логи DEV/TEST поступают."
+                            if [ "$GRAFANA_READY" = true ] && [ "$LOKI_READY" = true ] && [ "$PROMETHEUS_READY" = true ] && [ "$DEV_TARGETS_READY" = true ] && [ "$DEV_LOGS_READY" = true ]; then
+                                echo "[MONITORING][DEV][DONE] Grafana/Loki/Prometheus готовы; 5 DEV targets UP; записи DEV найдены в Loki за последние 24 часа."
                                 break
                             fi
-                            echo "[MONITORING][DEV][WAIT] attempt=$attempt/30 grafana=$GRAFANA_READY loki=$LOKI_READY prometheus=$PROMETHEUS_READY targets=$TARGETS_READY test_metrics=$TEST_METRICS_READY loki_logs=$LOKI_LOGS_READY."
+                            echo "[MONITORING][DEV][WAIT] attempt=$attempt/30 grafana=$GRAFANA_READY loki=$LOKI_READY prometheus=$PROMETHEUS_READY dev_targets=$DEV_TARGETS_READY dev_logs=$DEV_LOGS_READY."
                             if [ "$attempt" -eq 30 ]; then
                                 docker compose --env-file "$MONITORING_DIR/dev.env" --env-file "$DEV_ENV_FILE" -f "$MONITORING_DIR/compose.dev.yml" ps
                                 for container in lb-calc-dev-grafana lb-calc-dev-loki lb-calc-dev-prometheus lb-calc-dev-alloy lb-calc-dev-cadvisor lb-calc-dev-mysqld-exporter lb-calc-dev-kafka-exporter lb-calc-dev-socket-proxy; do
                                     docker logs --tail 80 "$container" >&2 || true
                                 done
-                                echo "[MONITORING][DEV][ERROR] Readiness, scrape targets или доставка данных не подтверждены за 60 секунд." >&2
+                                echo "[MONITORING][DEV][ERROR] Readiness центральных сервисов, 5 DEV targets или записи DEV в Loki не подтверждены за 60 секунд." >&2
                                 exit 1
                             fi
                             sleep 2
