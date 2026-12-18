@@ -364,7 +364,7 @@ pipeline {
             }
 
             // Проверяем readiness обоих Spring Boot приложений через Actuator.
-            stage('03.3 | Контроль | Smoke test') {
+            stage('03.2 | Контроль | Smoke test') {
                 steps {
                     echo '[TEST][VERIFY] Проверяем доступность web и notification-service.'
                     withCredentials([sshUserPrivateKey(
@@ -433,7 +433,7 @@ pipeline {
             echo '[TEST][FAILURE] Развёртывание TEST завершилось ошибкой. Ищите первую ошибку выше в логе.'
         }
         always {
-            echo "[TEST][PIPELINE][END] result=${currentBuild.currentResult}; build=${env.BUILD_NUMBER}; commit=${env.DEPLOY_COMMIT ?: 'n/a'}; version=${env.APP_VERSION ?: 'n/a'}; tag=${env.RELEASE_TAG ?: 'n/a'}; image=${env.IMAGE_TAG ?: 'n/a'}"
+            echo "[TEST][PIPELINE][END] result=${currentBuild.currentResult}; build=${env.BUILD_NUMBER}; commit=${env.DEPLOY_COMMIT ?: 'n/a'}; version=${env.APP_VERSION ?: 'n/a'}; tag=${env.RELEASE_TAG ?: 'n/a'}; image=${env.IMAGE_TAG ?: 'n/a'}; duration=${currentBuild.durationString}"
             echo '[TEST][REPORTS] Проверяем наличие JUnit-отчётов.'
             script {
                 def reportFiles = sh(

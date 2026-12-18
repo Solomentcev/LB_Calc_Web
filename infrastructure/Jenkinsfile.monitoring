@@ -473,7 +473,7 @@ EOF
     post {
         always {
             sh 'rm -f dev-monitoring-config.tar.gz monitoring-config.tar.gz test-env.upload infrastructure/monitoring/dev.env'
-            echo "[MONITORING][PIPELINE][END] result=${currentBuild.currentResult}; build=${env.BUILD_NUMBER}; commit=${env.DEPLOY_COMMIT ?: 'n/a'}; DEV=${env.DEV_HOST ?: 'n/a'}; TEST=${env.TEST_HOST ?: 'n/a'}"
+            echo "[MONITORING][PIPELINE][END] result=${currentBuild.currentResult}; build=${env.BUILD_NUMBER}; commit=${env.DEPLOY_COMMIT ?: 'n/a'}; DEV=${env.DEV_HOST ?: 'n/a'}; TEST=${env.TEST_HOST ?: 'n/a'}; duration=${currentBuild.durationString}"
         }
     }
 }

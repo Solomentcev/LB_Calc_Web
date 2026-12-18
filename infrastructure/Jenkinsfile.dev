@@ -300,7 +300,7 @@ pipeline {
             echo '[DEV][FAILURE] Сборка или развёртывание DEV завершились ошибкой. Выше ищите первый упавший этап.'
         }
         always {
-            echo "[DEV][PIPELINE][END] result=${currentBuild.currentResult}; build=${env.BUILD_NUMBER}; branch=${env.SOURCE_BRANCH ?: 'n/a'}; commit=${env.DEPLOY_COMMIT ?: 'n/a'}; version=${env.APP_VERSION ?: 'n/a'}; image=${env.IMAGE_TAG ?: 'n/a'}"
+            echo "[DEV][PIPELINE][END] result=${currentBuild.currentResult}; build=${env.BUILD_NUMBER}; branch=${env.SOURCE_BRANCH ?: 'n/a'}; commit=${env.DEPLOY_COMMIT ?: 'n/a'}; version=${env.APP_VERSION ?: 'n/a'}; image=${env.IMAGE_TAG ?: 'n/a'}; duration=${currentBuild.durationString}"
             echo '[DEV][REPORTS] Проверяем наличие JUnit-отчётов.'
             script {
                 def reportFiles = sh(
