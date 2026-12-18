@@ -258,8 +258,10 @@ EOF
                                     curl --fail --silent --max-time 5 --get --data-urlencode "query=$query" "http://$DEV_HOST:9090/api/v1/query" >&2 || true
                                     echo >&2
                                 done
+                                DIAG_END_NS="$(date +%s%N)"
+                                DIAG_START_NS="$((DIAG_END_NS - 300000000000))"
                                 echo "[MONITORING][DEV][DIAGNOSTIC] Loki expected probe=$DEV_PROBE; actual query response:" >&2
-                                curl --fail --silent --max-time 5 --get --data-urlencode "query={environment=\"dev\",service=\"monitoring\",source=\"pipeline-probe\"} |= \"$DEV_PROBE\"" --data-urlencode 'limit=1' --data-urlencode 'direction=backward' "http://$DEV_HOST:3100/loki/api/v1/query_range" >&2 || true
+                                curl --fail --silent --max-time 5 --get --data-urlencode "query={environment=\"dev\",service=\"monitoring\",source=\"pipeline-probe\"} |= \"$DEV_PROBE\"" --data-urlencode 'limit=1' --data-urlencode 'direction=backward' --data-urlencode "start=$DIAG_START_NS" --data-urlencode "end=$DIAG_END_NS" "http://$DEV_HOST:3100/loki/api/v1/query_range" >&2 || true
                                 echo >&2
                                 echo "[MONITORING][DEV][ERROR] Не пройдены одна или несколько проверок DEV; фактические ответы приведены выше." >&2
                                 exit 1
@@ -585,8 +587,10 @@ EOF
                                 curl --fail --silent --max-time 5 --get --data-urlencode "query=$query" "http://$DEV_HOST:9090/api/v1/query" >&2 || true
                                 echo >&2
                             done
+                            DIAG_END_NS="$(date +%s%N)"
+                            DIAG_START_NS="$((DIAG_END_NS - 300000000000))"
                             echo "[MONITORING][E2E][DIAGNOSTIC] Loki expected probe=$TEST_PROBE; actual query response:" >&2
-                            curl --fail --silent --max-time 5 --get --data-urlencode "query={environment=\"test\",service=\"monitoring\",source=\"pipeline-probe\"} |= \"$TEST_PROBE\"" --data-urlencode 'limit=1' --data-urlencode 'direction=backward' "http://$DEV_HOST:3100/loki/api/v1/query_range" >&2 || true
+                            curl --fail --silent --max-time 5 --get --data-urlencode "query={environment=\"test\",service=\"monitoring\",source=\"pipeline-probe\"} |= \"$TEST_PROBE\"" --data-urlencode 'limit=1' --data-urlencode 'direction=backward' --data-urlencode "start=$DIAG_START_NS" --data-urlencode "end=$DIAG_END_NS" "http://$DEV_HOST:3100/loki/api/v1/query_range" >&2 || true
                             echo >&2
                             echo "[MONITORING][E2E][ERROR] Не пройдены одна или несколько проверок TEST; фактические ответы приведены выше." >&2
                             exit 1
