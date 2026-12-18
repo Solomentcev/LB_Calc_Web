@@ -190,7 +190,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "kafka_brokers{environment=\"dev\",job=\"kafka-exporter\"}",
+          "expr": "kafka_brokers{environment=\"dev\",job=\"kafka-exporter\"} > bool 0",
           "instant": true,
           "range": false
         }
@@ -214,7 +214,22 @@
               }
             ]
           },
-          "noValue": "НЕТ ДАННЫХ"
+          "noValue": "НЕТ ДАННЫХ",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "ОШИБКА",
+                  "color": "red"
+                },
+                "1": {
+                  "text": "РАБОТАЕТ",
+                  "color": "green"
+                }
+              }
+            }
+          ]
         },
         "overrides": []
       },
@@ -255,7 +270,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "count((time() - timestamp(node_uname_info{environment=\"dev\"})) < bool 120)",
+          "expr": "count((time() - timestamp(node_uname_info{environment=\"dev\"})) < bool 120) > bool 0",
           "instant": true,
           "range": false
         }
@@ -279,7 +294,22 @@
               }
             ]
           },
-          "noValue": "НЕТ ДАННЫХ"
+          "noValue": "НЕТ ДАННЫХ",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "ОШИБКА",
+                  "color": "red"
+                },
+                "1": {
+                  "text": "РАБОТАЕТ",
+                  "color": "green"
+                }
+              }
+            }
+          ]
         },
         "overrides": []
       },
@@ -320,7 +350,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "count((time() - timestamp(container_last_seen{environment=\"dev\"})) < bool 120)",
+          "expr": "count((time() - timestamp(container_last_seen{environment=\"dev\"})) < bool 120) > bool 0",
           "instant": true,
           "range": false
         }
@@ -344,7 +374,22 @@
               }
             ]
           },
-          "noValue": "НЕТ ДАННЫХ"
+          "noValue": "НЕТ ДАННЫХ",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "ОШИБКА",
+                  "color": "red"
+                },
+                "1": {
+                  "text": "РАБОТАЕТ",
+                  "color": "green"
+                }
+              }
+            }
+          ]
         },
         "overrides": []
       },
@@ -545,7 +590,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "kafka_brokers{environment=\"test\",job=\"kafka-exporter\"}",
+          "expr": "kafka_brokers{environment=\"test\",job=\"kafka-exporter\"} > bool 0",
           "instant": true,
           "range": false
         }
@@ -569,7 +614,22 @@
               }
             ]
           },
-          "noValue": "НЕТ ДАННЫХ"
+          "noValue": "НЕТ ДАННЫХ",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "ОШИБКА",
+                  "color": "red"
+                },
+                "1": {
+                  "text": "РАБОТАЕТ",
+                  "color": "green"
+                }
+              }
+            }
+          ]
         },
         "overrides": []
       },
@@ -610,7 +670,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "count((time() - timestamp(node_uname_info{environment=\"test\"})) < bool 120)",
+          "expr": "count((time() - timestamp(node_uname_info{environment=\"test\"})) < bool 120) > bool 0",
           "instant": true,
           "range": false
         }
@@ -634,7 +694,22 @@
               }
             ]
           },
-          "noValue": "НЕТ ДАННЫХ"
+          "noValue": "НЕТ ДАННЫХ",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "ОШИБКА",
+                  "color": "red"
+                },
+                "1": {
+                  "text": "РАБОТАЕТ",
+                  "color": "green"
+                }
+              }
+            }
+          ]
         },
         "overrides": []
       },
@@ -675,7 +750,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "count((time() - timestamp(container_last_seen{environment=\"test\"})) < bool 120)",
+          "expr": "count((time() - timestamp(container_last_seen{environment=\"test\"})) < bool 120) > bool 0",
           "instant": true,
           "range": false
         }
@@ -699,7 +774,22 @@
               }
             ]
           },
-          "noValue": "НЕТ ДАННЫХ"
+          "noValue": "НЕТ ДАННЫХ",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "ОШИБКА",
+                  "color": "red"
+                },
+                "1": {
+                  "text": "РАБОТАЕТ",
+                  "color": "green"
+                }
+              }
+            }
+          ]
         },
         "overrides": []
       },
