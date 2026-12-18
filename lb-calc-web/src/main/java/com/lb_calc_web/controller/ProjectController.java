@@ -319,7 +319,8 @@ public class ProjectController extends BaseCatalogController {
       ALS restored = ALSDtoMapper.toDomain(als, sizeBounds);
       replacement = restored;
       Long savedALSId =
-          projectService.replaceALSAndSaveProject(projectId, alsId, replacement, principal.getId());
+          projectService.replaceALSAndSaveProject(
+              projectId, alsId, replacement, principal.getId());
 
       return "redirect:/projects/" + projectId + "/alss/" + savedALSId;
 
@@ -405,7 +406,8 @@ public class ProjectController extends BaseCatalogController {
     if (replacementPreviewed && updatedALS.getLC() != null) {
       lcForm = LCDtoMapper.toDto(updatedALS.getLC(), sizeBounds);
     }
-    model.addAttribute("project", ProjectDtoMapper.toDto(projectService.findProjectContext(projectId), null));
+    model.addAttribute(
+        "project", ProjectDtoMapper.toDto(projectService.findProjectContext(projectId), null));
     model.addAttribute("als", ALSDtoMapper.toDto(updatedALS, null));
     model.addAttribute("lc", lcForm);
     addEquipmentList(model, equipmentService);
@@ -438,8 +440,10 @@ public class ProjectController extends BaseCatalogController {
 
       model.addAttribute("errors", ValidationErrorFormatter.format(e.getValidationResult()));
 
-      model.addAttribute("project", ProjectDtoMapper.toDto(projectService.findProjectContext(projectId), null));
-      model.addAttribute("als", ALSDtoMapper.toDto(projectService.findALSInProject(projectId, alsId), null));
+      model.addAttribute(
+          "project", ProjectDtoMapper.toDto(projectService.findProjectContext(projectId), null));
+      model.addAttribute(
+          "als", ALSDtoMapper.toDto(projectService.findALSInProject(projectId, alsId), null));
 
       LCDTO lcForm = replacement == null ? lc : LCDtoMapper.toDto(replacement, sizeBounds);
       model.addAttribute("lc", lcForm);
