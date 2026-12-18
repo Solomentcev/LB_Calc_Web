@@ -253,7 +253,7 @@ Job `LB-CALC-DEV`:
 6. Создаёт отдельную временную MySQL-схему `lb_calc_web_ci_<BUILD_NUMBER>`, выдаёт приложению доступ только к этой схеме и выполняет `mvn clean verify` на ней. Схема удаляется после завершения сборки независимо от результата.
 7. Собирает Docker-образы двух приложений.
 8. Пересоздаёт только приложения, не затрагивая MySQL/Kafka и их volumes.
-9. Проверяет доступность web login endpoint и состояние notification-service.
+9. Ожидает Actuator readiness web и notification-service по management endpoints `/actuator/health/readiness` на портах 9081 и 9082; при таймауте выводит логи обоих приложений.
 
 DEV pipeline не создаёт release tags.
 
@@ -313,15 +313,15 @@ Job `LB-CALC-TEST` запускается вручную и работает т�
 6. Через SSH выполняет административные SQL-команды в контейнере `lb-calc-test-mysql`: создаёт отдельную временную схему `lb_calc_web_ci_<BUILD_NUMBER>`, выдаёт `DB_USERNAME` доступ только к ней и запускает `mvn clean verify` с URL этой схемы. Временная схема удаляется после сборки независимо от результата.
 7. Передаёт Dockerfile и собранные JAR-файлы на TEST.
 8. Пересоздаёт приложения без пересоздания MySQL/Kafka и основной схемы `MYSQL_DATABASE`. При первом запуске основной схемы она должна быть предварительно создана пустой с правами `DB_USERNAME`; Flyway применяет миграции с V1. Последующие деплои используют существующую схему и применяют только новые миграции. `baseline-on-migrate` не используется.
-9. Проверяет HTTP-доступность web endpoint `/login` и состояние `notification-service` (контейнер должен быть запущен; отдельная HTTP health-проверка сервиса в pipeline не выполняется).
+9. Ожидает Actuator readiness web и `notification-service` по `/actuator/health/readiness` на портах 9081 и 9082; при таймауте выводит логи обоих приложений.
 
 Jenkins не рассчитывает SemVer и не создаёт Git-теги. Docker tag TEST содержит релизную версию и номер Jenkins build.
 
 ## 8. GitHub Actions и Jenkins: разделение ответственности
 
-Workflow `.github/workflows/build-and-quality.yml` выполняет CI-проверки на GitHub Actions: проверку PR, ровно одной метки версии, Docker Compose приложений и мониторинга DEV/TEST, а также Maven build/test. Он не развёртывает приложения.
+Workflow `.github/workflows/build-and-quality.yml` запускается для PR в `master`, push в `master` и вручную. Push в feature-ветки без PR не создаёт дублирующий запуск. Проверка единственной метки версии PR выполняется отдельной лёгкой job до запуска MySQL/Kafka и полного Maven CI; итоговая обязательная job `Сборка и проверки` агрегирует результаты. Полный CI дополнительно проверяет workflow через actionlint и shell-скрипты через `bash -n`/ShellCheck. Workflow не развёртывает приложения.
 
-Workflow `.github/workflows/release-version.yml` запускается при push в `master` или вручную из `master`. Он последовательно обрабатывает все первые-parent-коммиты после исходной точки версионирования, находит связанный merged PR, проверяет ровно одну метку `version:patch`, `version:minor` или `version:major`, рассчитывает SemVer и создаёт аннотированный Git-тег. Повторный запуск продолжает обработку после последнего опубликованного тега; Jenkins не участвует в расчёте SemVer и публикации тегов.
+Workflow `.github/workflows/release-version.yml` запускается при push в `master` или вручную из `master`. Перед тегированием он ожидает успешный CI для того же commit SHA и выполняет checkout именно этого SHA. Далее последовательно обрабатывает первые-parent-коммиты, находит связанный merged PR, проверяет метку версии, рассчитывает SemVer и создаёт аннотированный Git-тег. Ручной запуск по умолчанию работает в режиме `dry_run` и не публикует теги. Повторный запуск продолжает обработку после последнего опубликованного тега; Jenkins не участвует в расчёте SemVer и публикации тегов.
 
 Jenkins отвечает за сборку и развёртывание:
 - DEV — ручной запуск; сборка выбранной ветки с `SNAPSHOT`;

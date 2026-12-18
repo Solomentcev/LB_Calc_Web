@@ -152,12 +152,16 @@ Dashboards provisioned из Git и доступны после запуска Gr
 ## Развёртывание
 
 Мониторинг развёртывается независимо от сборки и публикации приложения отдельной Jenkins Pipeline Job `LB_Calc_Web-Monitoring`. Pipeline запускается вручную и последовательно обновляет оба окружения:
-- DEV: формирует защищённый env-файл, копирует содержимое каталога `config` (без дополнительного вложенного каталога) из workspace Jenkins в корень named volume `dev_monitoring_config` и проверяет наличие обязательных файлов, проверяет `/var/lib/mysql/logs`, создаёт/обновляет MySQL metrics user и валидирует Compose. После запуска стека принудительно пересоздаёт Grafana, Loki, Prometheus и Alloy, проверяет, что каждый из этих контейнеров подключил именно `dev_monitoring_config`, и затем проверяет их состояние `running`;
-- TEST: проверяет SSH host key, передаёт Compose, конфигурацию Alloy и env-файл по SSH, затем отдельными удалёнными командами подготавливает конфигурацию, проверяет переменные и MySQL metrics user, проверяет каталог логов MySQL, валидирует Compose, запускает Alloy/exporters/socket-proxy и проверяет, что все пять контейнеров остаются в состоянии `running`.
 
-Каждый этап пишет сообщения `[MONITORING][DEV|TEST][START|DONE|ERROR]` с временными метками Jenkins. Для DEV ошибки дополнительно указывают текущий этап и код завершения; для TEST отдельные SSH-команды позволяют Jenkins точно определить упавший этап. Каталог `/var/lib/mysql/logs` monitoring pipeline не создаёт и не меняет: он должен быть подготовлен entrypoint MySQL при пересоздании прикладного MySQL-контейнера. Если каталога нет, pipeline останавливается с инструкцией пересоздать только сервис MySQL, не затрагивая volume.
+- DEV: формирует защищённый env-файл, извлекает новую конфигурацию в staging-каталог внутри named volume `dev_monitoring_config`, проверяет наличие обязательных файлов и только после этого переносит проверенную конфигурацию в рабочий каталог. Затем проверяет `/var/lib/mysql/logs`, создаёт/обновляет MySQL metrics user, валидирует Compose, запускает стек и пересоздаёт Grafana, Loki, Prometheus и Alloy с актуальным config volume.
+- TEST: проверяет SSH host key, передаёт Compose, конфигурацию Alloy и env-файл по SSH, проверяет переменные и MySQL metrics user, проверяет каталог логов MySQL, валидирует Compose и запускает Alloy/exporters/socket-proxy. Временные копии env-файла удаляются в `finally`; невозможность очистки считается ошибкой pipeline.
+
+После запуска DEV pipeline ограниченно ожидает HTTP readiness Grafana (`/api/health`), Loki (`/ready`) и Prometheus (`/-/ready`). Дополнительно проверяется, что все 10 scrape targets имеют статус `UP`, Prometheus получил host metrics TEST через Remote Write, а Loki содержит значения метки `environment` для DEV и TEST. На TEST pipeline проверяет HTTP-ответы MySQL exporter, Kafka exporter и cAdvisor. Одного статуса контейнера `running` для успешного завершения недостаточно.
+
+Каждый этап пишет сообщения `[MONITORING][DEV|TEST][START|DONE|ERROR]` с временными метками Jenkins. При ошибке проверки pipeline выводит состояние Compose и последние строки логов соответствующих контейнеров. Все ожидания ограничены таймаутами; бесконечного ожидания готовности нет. Каталог `/var/lib/mysql/logs` monitoring pipeline не создаёт и не меняет: он должен быть подготовлен entrypoint MySQL при пересоздании прикладного MySQL-контейнера. Если каталога нет, pipeline останавливается с инструкцией пересоздать только сервис MySQL, не затрагивая volume.
 
 Pipeline использует существующие Jenkins credentials:
+
 - `dev-env-file` — secrets env-файл DEV, включая `MYSQL_ROOT_PASSWORD`, `MYSQL_EXPORTER_PASSWORD`, `MYSQL_PORT` и `KAFKA_EXTERNAL_PORT`;
 - `test-env-file` — соответствующий secrets env-файл TEST;
 - `test-host-ssh` — существующий SSH-доступ к TEST для развёртывания агента;
@@ -166,6 +170,7 @@ Pipeline использует существующие Jenkins credentials:
 Адреса `DEV_HOST` и `TEST_HOST` pipeline получает из `DOCKER_HOST_ADDRESS` соответствующих env-файлов. Проверка SSH host key TEST выполняется по `/var/jenkins_home/.ssh/known_hosts`; отключать проверку host key нельзя. SSH-пользователь TEST должен иметь доступ к Docker для выполнения команд развёртывания. Для DEV SSH-доступ не используется: Jenkins управляет Docker Compose локально.
 
 Для создания Job в Jenkins:
+
 1. Создать Pipeline Job с именем `LB_Calc_Web-Monitoring`.
 2. Выбрать Pipeline script from SCM и тот же GitHub repository/credential, что используются существующими pipeline.
 3. Указать ветку, содержащую изменения мониторинга, и Script Path `infrastructure/Jenkinsfile.monitoring`.
@@ -189,4 +194,4 @@ Pipeline использует существующие Jenkins credentials:
 10. cAdvisor показывает контейнеры DEV/TEST, Alloy передаёт системные метрики через встроенный unix exporter. На обоих стендах с Docker Desktop это метрики соответствующих Linux VM Docker Desktop, а не физических Ubuntu-хостов.
 11. После перезапуска Alloy позиции чтения сохраняются в его named volume.
 
-DEV pipeline перед запуском проверяет структуру и наличие основных файлов в `dev_monitoring_config`. После запуска он принудительно пересоздаёт Grafana, Loki, Prometheus и Alloy, проверяет фактическое подключение каждым контейнером named volume `dev_monitoring_config` и затем проверяет состояние `running` всех восьми контейнеров DEV. TEST pipeline после запуска также проверяет состояние `running` всех пяти контейнеров. Это проверки конфигурационного mount и базового запуска контейнеров, а не HTTP-доступности и фактического поступления метрик/логов. Конфигурация в Git и успешное завершение pipeline сами по себе не подтверждают полноценную работу мониторинга. После развёртывания нужно выполнить проверки на DEV и TEST.
+Jenkins pipeline выполняет ограниченные проверки готовности и передачи данных: HTTP readiness центральных сервисов, статус всех scrape targets, поступление метрик TEST через Remote Write, наличие логов DEV/TEST в Loki и HTTP-доступность TEST exporters/cAdvisor. Эти проверки подтверждают базовый сквозной путь данных на момент завершения job; визуальную корректность дашбордов и полноту всех рядов следует дополнительно проверить в Grafana после развёртывания.
