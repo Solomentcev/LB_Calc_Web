@@ -79,7 +79,7 @@ jobs:
 
             run('git', ['config', 'user.name', 'github-actions[bot]']);
             run('git', ['config', 'user.email', '41898282+github-actions[bot]@users.noreply.github.com']);
-            run('git', ['fetch', '--force', '--tags', 'origin', '+refs/heads/master:refs/remotes/origin/master']);
+            run('git', ['fetch', '--force', '--prune', '--prune-tags', 'origin', '+refs/heads/master:refs/remotes/origin/master']);
             const headSha = run('git', ['rev-parse', 'refs/remotes/origin/master']);
 
             if (!isAncestor(baselineSha, headSha)) {
@@ -154,35 +154,59 @@ jobs:
               version = bumpVersion(version, versionLabels[0]);
               const tagName = formatVersion(version);
 
-              let existingTagCommit = '';
-              try {
-                existingTagCommit = run('git', ['rev-parse', `refs/tags/${tagName}^{commit}`]);
-              } catch {
-                // Тег ещё не существует.
+              const tagRef = `refs/tags/${tagName}`;
+              const readRemoteTagCommit = () => {
+                const output = run('git', [
+                  'ls-remote',
+                  '--tags',
+                  'origin',
+                  tagRef,
+                  `${tagRef}^{}`
+                ]);
+                const refs = new Map(
+                  output.split('\n').filter(Boolean).map(line => {
+                    const [sha, ref] = line.split('\t');
+                    return [ref, sha];
+                  })
+                );
+
+                if (!refs.has(tagRef)) {
+                  return '';
+                }
+
+                const peeledCommit = refs.get(`${tagRef}^{}`);
+                if (!peeledCommit) {
+                  throw new Error(`Удалённый тег ${tagName} существует, но не является аннотированным.`);
+                }
+                return peeledCommit;
+              };
+
+              let remoteTagCommit = readRemoteTagCommit();
+
+              if (remoteTagCommit && remoteTagCommit !== commitSha) {
+                throw new Error(`Тег ${tagName} уже указывает на другой commit: ${remoteTagCommit}.`);
               }
 
-              if (existingTagCommit && existingTagCommit !== commitSha) {
-                throw new Error(`Тег ${tagName} уже указывает на другой commit: ${existingTagCommit}.`);
-              }
-
-              if (!existingTagCommit) {
+              if (!remoteTagCommit) {
+                try {
+                  run('git', ['tag', '-d', tagName]);
+                } catch {
+                  // Локальный тег отсутствует; создаём его заново.
+                }
                 run('git', ['tag', '-a', tagName, commitSha, '-m', `Релиз ${tagName} (PR #${pullRequest.number})`]);
 
                 try {
-                  run('git', ['push', 'origin', `refs/tags/${tagName}`]);
+                  run('git', ['push', 'origin', tagRef]);
                 } catch (error) {
-                  run('git', ['fetch', '--force', '--tags', 'origin']);
-                  let remoteTagCommit = '';
-                  try {
-                    remoteTagCommit = run('git', ['rev-parse', `refs/tags/${tagName}^{commit}`]);
-                  } catch {
-                    throw error;
-                  }
+                  remoteTagCommit = readRemoteTagCommit();
                   if (remoteTagCommit !== commitSha) {
-                    throw new Error(`Не удалось опубликовать ${tagName}: тег существует на другом commit.`);
+                    throw new Error(
+                      `Не удалось опубликовать ${tagName}: удалённый тег отсутствует или указывает на другой commit. ${error.message}`
+                    );
                   }
                 }
               }
+
 
               core.info(`PR #${pullRequest.number}: ${versionLabels[0]} → ${tagName} → ${commitSha}`);
             }

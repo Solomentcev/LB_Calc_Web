@@ -122,10 +122,10 @@ pipeline {
                                 docker logs --timestamps --tail 200 lb-calc-dev-mysql 2>&1 || true
                                 echo '[DEV][INFRA][ERROR] Читаем error.log из файловой системы контейнера:'
                                 error_log=$(mktemp)
-                                if docker cp lb-calc-dev-mysql:/var/log/mysql/error.log "$error_log" >/dev/null 2>&1; then
+                                if docker cp lb-calc-dev-mysql:/var/lib/mysql/logs/error.log "$error_log" >/dev/null 2>&1; then
                                     tail -n 200 "$error_log"
                                 else
-                                    echo '[DEV][INFRA][ERROR] Файл /var/log/mysql/error.log недоступен или ещё не создан.'
+                                    echo '[DEV][INFRA][ERROR] Файл /var/lib/mysql/logs/error.log недоступен или ещё не создан.'
                                 fi
                                 rm -f "$error_log"
                                 echo '[DEV][INFRA][ERROR] Состояние контейнера, mounts и healthcheck:'

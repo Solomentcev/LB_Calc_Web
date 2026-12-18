@@ -179,7 +179,7 @@ EOF
                         STEP="проверка запуска центральных сервисов"
                         echo "[MONITORING][DEV][START] Проверка состояния Grafana, Loki, Prometheus и Alloy."
                         sleep 10
-                        for container in lb-calc-dev-grafana lb-calc-dev-loki lb-calc-dev-prometheus lb-calc-dev-alloy; do
+                        for container in lb-calc-dev-grafana lb-calc-dev-loki lb-calc-dev-prometheus lb-calc-dev-cadvisor lb-calc-dev-mysqld-exporter lb-calc-dev-kafka-exporter lb-calc-dev-socket-proxy lb-calc-dev-alloy; do
                             status="$(docker inspect --format '{{.State.Status}}' "$container")"
                             if [ "$status" != "running" ]; then
                                 docker logs --tail 80 "$container" >&2 || true
@@ -366,15 +366,33 @@ EOF
                                     STEP="проверка состояния контейнеров"
                                     trap 'status=$?; if [ "$status" -ne 0 ]; then printf "[MONITORING][TEST][ERROR] Этап: %s; код завершения: %s\\n" "$STEP" "$status"; fi' EXIT
                                     echo "[MONITORING][TEST][6/6][START] Проверка состояния контейнеров..."
+                                    sleep 10
+                                    for container in lb-calc-test-cadvisor lb-calc-test-mysqld-exporter lb-calc-test-kafka-exporter lb-calc-test-socket-proxy lb-calc-test-alloy; do
+                                        status="$(docker inspect --format '{{.State.Status}}' "$container")"
+                                        if [ "$status" != "running" ]; then
+                                            docker logs --tail 80 "$container" >&2 || true
+                                            echo "[MONITORING][TEST][ERROR] Контейнер $container находится в состоянии $status." >&2
+                                            exit 1
+                                        fi
+                                    done
                                     docker compose \
                                         --env-file infrastructure/monitoring/test.env \
                                         --env-file environments-test.env \
                                         -f infrastructure/monitoring/compose.test.yml ps
-                                    echo "[MONITORING][TEST][6/6][DONE] Проверка завершена."
+                                    echo "[MONITORING][TEST][6/6][DONE] Все TEST-контейнеры находятся в состоянии running."
                                 '''
                             )
                         } finally {
-                            sh 'rm -f monitoring-config.tar.gz test-env.upload'
+                            try {
+                                sshCommand(
+                                    remote: remote,
+                                    command: "rm -f '${env.TEST_DEPLOY_DIR}/environments-test.env'"
+                                )
+                                echo '[MONITORING][TEST][CLEANUP] Защищённый env-файл удалён с TEST.'
+                            } catch (cleanupError) {
+                                echo "[MONITORING][TEST][WARN] Не удалось удалить защищённый env-файл с TEST: ${cleanupError.message}"
+                            }
+                            sh 'rm -f monitoring-config.tar.gz test-env.upload infrastructure/monitoring/dev.env'
                         }
                     }
                 }
@@ -390,7 +408,7 @@ EOF
 
     post {
         always {
-            sh 'rm -f dev-monitoring-config.tar.gz monitoring-config.tar.gz test-env.upload || true'
+            sh 'rm -f dev-monitoring-config.tar.gz monitoring-config.tar.gz test-env.upload infrastructure/monitoring/dev.env || true'
         }
     }
 }

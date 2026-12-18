@@ -319,7 +319,7 @@ Jenkins не рассчитывает SemVer и не создаёт Git-теги
 
 ## 8. GitHub Actions и Jenkins: разделение ответственности
 
-Workflow `.github/workflows/build-and-quality.yml` выполняет CI-проверки на GitHub Actions: проверку PR, ровно одной метки версии и Maven build/test. Он не развёртывает приложения.
+Workflow `.github/workflows/build-and-quality.yml` выполняет CI-проверки на GitHub Actions: проверку PR, ровно одной метки версии, Docker Compose приложений и мониторинга DEV/TEST, а также Maven build/test. Он не развёртывает приложения.
 
 Workflow `.github/workflows/release-version.yml` запускается при push в `master` или вручную из `master`. Он последовательно обрабатывает все первые-parent-коммиты после исходной точки версионирования, находит связанный merged PR, проверяет ровно одну метку `version:patch`, `version:minor` или `version:major`, рассчитывает SemVer и создаёт аннотированный Git-тег. Повторный запуск продолжает обработку после последнего опубликованного тега; Jenkins не участвует в расчёте SemVer и публикации тегов.
 

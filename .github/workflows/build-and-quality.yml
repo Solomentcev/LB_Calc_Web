@@ -118,20 +118,37 @@ jobs:
           docker compose --env-file environments/test/.env.example \
             -f environments/test/docker-compose.yml config -q
 
-      - name: "06. Checkstyle — исходный и тестовый код lb-calc-web"
+      - name: "06. Проверить Docker Compose мониторинга DEV"
+        run: |
+          DEV_HOST=127.0.0.1 TEST_HOST=127.0.0.1 \
+            DOCKER_SOCKET_PATH=/var/run/docker.sock GRAFANA_ADMIN_PASSWORD=ci-password \
+            docker compose \
+              --env-file infrastructure/monitoring/dev.env.example \
+              --env-file environments/dev/.env.example \
+              -f infrastructure/monitoring/compose.dev.yml config -q
+
+      - name: "07. Проверить Docker Compose мониторинга TEST"
+        run: |
+          DEV_HOST=127.0.0.1 TEST_HOST=127.0.0.1 DOCKER_SOCKET_PATH=/var/run/docker.sock \
+            docker compose \
+              --env-file infrastructure/monitoring/test.env.example \
+              --env-file environments/test/.env.example \
+              -f infrastructure/monitoring/compose.test.yml config -q
+
+      - name: "08. Checkstyle — исходный и тестовый код lb-calc-web"
         run: |
           mvn --batch-mode --no-transfer-progress -pl lb-calc-web validate
 
-      - name: "07. Checkstyle — исходный и тестовый код notification-service"
+      - name: "09. Checkstyle — исходный и тестовый код notification-service"
         run: |
           mvn --batch-mode --no-transfer-progress -pl notification-service validate
 
-      - name: "08. PMD — статический анализ исходного кода"
+      - name: "10. PMD — статический анализ исходного кода"
         run: |
           mvn --batch-mode --no-transfer-progress process-sources \
             -Dcheckstyle.skip=true
 
-      - name: "09. Компиляция основного и тестового исходного кода"
+      - name: "11. Компиляция основного и тестового исходного кода"
         run: |
           mvn --batch-mode --no-transfer-progress \
             -pl lb-calc-web,notification-service test-compile \
@@ -139,13 +156,13 @@ jobs:
             -Dpmd.skip=true \
             -Dspotbugs.skip=true
 
-      - name: "10. SpotBugs — анализ и проверка байткода приложения"
+      - name: "12. SpotBugs — анализ и проверка байткода приложения"
         run: |
           mvn --batch-mode --no-transfer-progress \
             -pl lb-calc-web,notification-service \
             spotbugs:spotbugs spotbugs:check
 
-      - name: "11. Модульные тесты lb-calc-web (Surefire)"
+      - name: "13. Модульные тесты lb-calc-web (Surefire)"
         run: |
           mvn --batch-mode --no-transfer-progress -pl lb-calc-web test \
             -Dcheckstyle.skip=true \
@@ -153,7 +170,7 @@ jobs:
             -Dspotbugs.skip=true \
             -DskipIntegrationTests=true
 
-      - name: "12. Модульные тесты notification-service (Surefire)"
+      - name: "14. Модульные тесты notification-service (Surefire)"
         run: |
           mvn --batch-mode --no-transfer-progress -pl notification-service test \
             -Dcheckstyle.skip=true \
@@ -161,7 +178,7 @@ jobs:
             -Dspotbugs.skip=true \
             -DskipIntegrationTests=true
 
-      - name: "13. Интеграционные тесты обоих сервисов (Failsafe)"
+      - name: "15. Интеграционные тесты обоих сервисов (Failsafe)"
         run: |
           mvn --batch-mode --no-transfer-progress -pl lb-calc-web,notification-service \
             integration-test failsafe:verify \
@@ -171,7 +188,7 @@ jobs:
             -DskipUnitTests=true \
             -DskipIntegrationTests=false
 
-      - name: "14. Сформировать отчёты тестов и покрытия (JaCoCo)"
+      - name: "16. Сформировать отчёты тестов и покрытия (JaCoCo)"
         run: |
           mvn --batch-mode --no-transfer-progress \
             -pl lb-calc-web,notification-service \
@@ -179,11 +196,11 @@ jobs:
             surefire-report:report-only \
             surefire-report:failsafe-report-only
 
-      - name: "15. Собрать отчёты, включая результаты до сбоя"
+      - name: "17. Собрать отчёты, включая результаты до сбоя"
         if: always()
         run: bash .github/scripts/quality/collect-reports.sh
 
-      - name: "16. Опубликовать сводку проверок"
+      - name: "18. Опубликовать сводку проверок"
         if: always()
         run: |
           if [[ -f .quality-reports/latest/summary.md ]]; then
@@ -193,7 +210,7 @@ jobs:
             echo "Сводный отчёт не сформирован. Проверьте журнал Maven и артефакты." >> "$GITHUB_STEP_SUMMARY"
           fi
 
-      - name: "17. Опубликовать отчёты"
+      - name: "19. Опубликовать отчёты"
         if: always()
         uses: actions/upload-artifact@v6
         with:
