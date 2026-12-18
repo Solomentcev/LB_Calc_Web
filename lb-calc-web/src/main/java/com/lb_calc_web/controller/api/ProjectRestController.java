@@ -400,7 +400,9 @@ public class ProjectRestController {
       @PathVariable @Positive Long alsId,
       @PathVariable @Positive Long lcId) {
 
-    LCDTO lc = LCDtoMapper.toDto(projectService.findLCInProject(projectId, alsId, lcId));
+    ALS als = projectService.findALSInProject(projectId, alsId);
+    LCDTO lc =
+        LCDtoMapper.toDto(projectService.findModuleInALS(als, lcId, LC.class));
 
     return ResponseEntity.ok(ApiResult.success(lc));
   }
@@ -537,7 +539,9 @@ public class ProjectRestController {
       @PathVariable @Positive Long alsId,
       @PathVariable @Positive Long lbcId) {
 
-    LBCDTO lbc = LBCDtoMapper.toDto(projectService.findLBCInProject(projectId, alsId, lbcId), null);
+    ALS als = projectService.findALSInProject(projectId, alsId);
+    LBCDTO lbc =
+        LBCDtoMapper.toDto(projectService.findModuleInALS(als, lbcId, LBC.class), null);
 
     return ResponseEntity.ok(ApiResult.success(lbc));
   }
@@ -602,9 +606,11 @@ public class ProjectRestController {
   public ResponseEntity<ApiResult<LBDTO>> getLB(
       @PathVariable @Positive Long projectId,
       @PathVariable @Positive Long alsId,
-      @PathVariable @Positive Long lbId) {
+      @PathVariable("lbId") @Positive Long lbInstanceId) {
 
-    LBDTO lb = LBDtoMapper.toDto(projectService.findLBInProject(projectId, alsId, lbId), null);
+    ALS als = projectService.findALSInProject(projectId, alsId);
+    LBDTO lb =
+        LBDtoMapper.toDto(projectService.findModuleInALS(als, lbInstanceId, LB.class), null);
 
     return ResponseEntity.ok(ApiResult.success(lb));
   }
@@ -635,15 +641,16 @@ public class ProjectRestController {
   public ResponseEntity<ApiResult<LBDTO>> updateLB(
       @PathVariable @Positive Long projectId,
       @PathVariable @Positive Long alsId,
-      @PathVariable @Positive Long lbId,
+      @PathVariable("lbId") @Positive Long lbInstanceId,
       @RequestBody @Valid LBDTO lb,
       @AuthenticationPrincipal EmployeePrincipal principal) {
 
-    lb.setInstanceId(lbId);
+    lb.setInstanceId(lbInstanceId);
 
     LB replacement = LBDtoMapper.toDomain(lb, sizeBounds);
     ALS savedALS =
-        projectService.saveLBAtProject(projectId, alsId, lbId, replacement, principal.getId());
+        projectService.saveLBAtProject(
+            projectId, alsId, lbInstanceId, replacement, principal.getId());
     LBDTO saved = LBDtoMapper.toDto(replacement, null);
 
     return ResponseEntity.ok()
@@ -716,10 +723,10 @@ public class ProjectRestController {
   public ResponseEntity<ApiResult<ALSDTO>> deleteLB(
       @PathVariable @Positive Long projectId,
       @PathVariable @Positive Long alsId,
-      @PathVariable @Positive Long lbId,
+      @PathVariable("lbId") @Positive Long lbInstanceId,
       @AuthenticationPrincipal EmployeePrincipal principal) {
 
-    ALS als = projectService.deleteLBAtProject(projectId, alsId, lbId, principal.getId());
+    ALS als = projectService.deleteLBAtProject(projectId, alsId, lbInstanceId, principal.getId());
 
     return ResponseEntity.ok(
         ApiResult.success("LB удалён из ALS", ALSDtoMapper.toDto(als)));

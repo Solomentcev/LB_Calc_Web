@@ -18,6 +18,9 @@ import com.lb_calc_web.TestDataFactory;
 import com.lb_calc_web.domain.attributes.Role;
 import com.lb_calc_web.domain.model.ALS;
 import com.lb_calc_web.domain.model.Employee;
+import com.lb_calc_web.domain.model.LB;
+import com.lb_calc_web.domain.model.LBC;
+import com.lb_calc_web.domain.model.LC;
 import com.lb_calc_web.domain.model.Project;
 import com.lb_calc_web.dto.ALSDTO;
 import com.lb_calc_web.dto.ProjectDTO;
@@ -257,9 +260,34 @@ class ProjectServiceTest {
   }
 
   @Test
-  void findALSInProject_missingProject_shouldThrow() {
-    when(projectRepository.findById(1L)).thenReturn(Optional.empty());
+  void findALSInProject_missingAssociation_shouldThrowWithoutLoadingProject() {
+    when(projectALSRepository.findByProject_IdAndAls_Id(1L, 10L)).thenReturn(Optional.empty());
+
     assertThrows(NoSuchElementException.class, () -> projectService.findALSInProject(1L, 10L));
+
+    verify(projectALSRepository).findByProject_IdAndAls_Id(1L, 10L);
+    verifyNoInteractions(projectRepository);
+  }
+
+  @Test
+  void findModuleInALS_shouldUseAlreadyLoadedALSWithoutRepositoryCalls() {
+    ALSDTO dto = TestDataFactory.validALSDTO(10L);
+    dto.getLbList().get(0).setInstanceId(501L);
+    ALS als = TestDataFactory.restoreALS(dto);
+    LC lc = als.getLC();
+    LB lb = als.findModule(501L, LB.class);
+
+    ALS alsWithLBC = TestDataFactory.restoreALS(TestDataFactory.validLBCALSDTO(20L));
+    LBC lbc = alsWithLBC.getLBC();
+
+    assertEquals(lc.getId(), projectService.findModuleInALS(als, lc.getId(), LC.class).getId());
+    assertEquals(lb.getId(), projectService.findModuleInALS(als, 501L, LB.class).getId());
+    assertEquals(501L, projectService.findModuleInALS(als, 501L, LB.class).getInstanceId());
+    assertEquals(
+        lbc.getId(),
+        projectService.findModuleInALS(alsWithLBC, lbc.getId(), LBC.class).getId());
+
+    verifyNoInteractions(projectRepository, projectALSRepository, alsRepository);
   }
 
   @Test

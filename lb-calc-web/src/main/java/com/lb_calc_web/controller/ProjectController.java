@@ -237,9 +237,9 @@ public class ProjectController extends BaseCatalogController {
       return "projects/project";
     }
 
-    Long savedProjectId = projectService.addNewALSAndSaveProject(id, principal.getId());
+    Project savedProject = projectService.addNewALSAndSaveProject(id, principal.getId());
 
-    return "redirect:/projects/" + savedProjectId;
+    return "redirect:/projects/" + savedProject.getId();
   }
 
   /** Удаление ALS из проекта. */
@@ -248,10 +248,10 @@ public class ProjectController extends BaseCatalogController {
       @PathVariable Long projectId,
       @PathVariable Long alsId,
       @AuthenticationPrincipal EmployeePrincipal principal) {
-    Long savedProjectId =
+    Project savedProject =
         projectService.deleteALSAndSaveProject(projectId, alsId, principal.getId());
 
-    return "redirect:/projects/" + savedProjectId;
+    return "redirect:/projects/" + savedProject.getId();
   }
 
   /** Форма редактирования ALS. */
@@ -318,11 +318,11 @@ public class ProjectController extends BaseCatalogController {
       als.setId(alsId);
       ALS restored = ALSDtoMapper.toDomain(als, sizeBounds);
       replacement = restored;
-      Long savedALSId =
+      ALS savedALS =
           projectService.replaceALSAndSaveProject(
               projectId, alsId, replacement, principal.getId());
 
-      return "redirect:/projects/" + projectId + "/alss/" + savedALSId;
+      return "redirect:/projects/" + projectId + "/alss/" + savedALS.getId();
 
     } catch (ValidationSizeException e) {
 
@@ -364,7 +364,7 @@ public class ProjectController extends BaseCatalogController {
     ALS domainALS = projectService.findALSInProject(projectId, alsId);
     ProjectDTO project = ProjectDtoMapper.toDto(projectDomain, null);
     ALSDTO als = ALSDtoMapper.toDto(domainALS, null);
-    LC lcDomain = projectService.findLCInProject(projectId, alsId, lcId);
+    LC lcDomain = projectService.findModuleInALS(domainALS, lcId, LC.class);
 
     model.addAttribute("project", project);
     model.addAttribute("als", als);
@@ -430,11 +430,11 @@ public class ProjectController extends BaseCatalogController {
     try {
       lc.setId(lcId);
       replacement = LCDtoMapper.toDomain(lc, sizeBounds);
-      Long savedALSId =
+      ALS savedALS =
           projectService.saveControlModuleAtProject(
               projectId, alsId, lcId, replacement, principal.getId());
 
-      return "redirect:/projects/" + projectId + "/alss/" + savedALSId;
+      return "redirect:/projects/" + projectId + "/alss/" + savedALS.getId();
 
     } catch (ValidationSizeException e) {
 
@@ -470,7 +470,7 @@ public class ProjectController extends BaseCatalogController {
     ALS domainALS = projectService.findALSInProject(projectId, alsId);
     ProjectDTO project = ProjectDtoMapper.toDto(projectDomain, null);
     ALSDTO als = ALSDtoMapper.toDto(domainALS, null);
-    LBC lbcDomain = projectService.findLBCInProject(projectId, alsId, lbcId);
+    LBC lbcDomain = projectService.findModuleInALS(domainALS, lbcId, LBC.class);
 
     model.addAttribute("project", project);
     model.addAttribute("als", als);
@@ -512,7 +512,8 @@ public class ProjectController extends BaseCatalogController {
     if (replacementPreviewed && updatedALS.getLBC() != null) {
       lbcForm = LBCDtoMapper.toDto(updatedALS.getLBC(), sizeBounds);
     }
-    model.addAttribute("project", ProjectDtoMapper.toDto(projectService.findProjectContext(projectId), null));
+    model.addAttribute(
+        "project", ProjectDtoMapper.toDto(projectService.findProjectContext(projectId), null));
     model.addAttribute("als", ALSDtoMapper.toDto(updatedALS, null));
     model.addAttribute("lbc", lbcForm);
     addEquipmentList(model, equipmentService);
@@ -535,16 +536,18 @@ public class ProjectController extends BaseCatalogController {
     try {
       lbc.setId(lbcId);
       replacement = LBCDtoMapper.toDomain(lbc, sizeBounds);
-      Long savedALSId =
+      ALS savedALS =
           projectService.saveControlModuleAtProject(
               projectId, alsId, lbcId, replacement, principal.getId());
 
-      return "redirect:/projects/" + projectId + "/alss/" + savedALSId;
+      return "redirect:/projects/" + projectId + "/alss/" + savedALS.getId();
 
     } catch (ValidationSizeException e) {
       model.addAttribute("errors", ValidationErrorFormatter.format(e.getValidationResult()));
-      model.addAttribute("project", ProjectDtoMapper.toDto(projectService.findProjectContext(projectId), null));
-      model.addAttribute("als", ALSDtoMapper.toDto(projectService.findALSInProject(projectId, alsId), null));
+      model.addAttribute(
+        "project", ProjectDtoMapper.toDto(projectService.findProjectContext(projectId), null));
+      model.addAttribute(
+          "als", ALSDtoMapper.toDto(projectService.findALSInProject(projectId, alsId), null));
 
       LBCDTO lbcForm = replacement == null ? lbc : LBCDtoMapper.toDto(replacement, sizeBounds);
       model.addAttribute("lbc", lbcForm);
@@ -563,13 +566,13 @@ public class ProjectController extends BaseCatalogController {
   public String editLB(
       @PathVariable Long projectId,
       @PathVariable Long alsId,
-      @PathVariable Long lbId,
+      @PathVariable("lbId") Long lbInstanceId,
       Model model) {
     Project projectDomain = projectService.findProjectContext(projectId);
     ALS domainALS = projectService.findALSInProject(projectId, alsId);
     ProjectDTO project = ProjectDtoMapper.toDto(projectDomain, null);
     ALSDTO als = ALSDtoMapper.toDto(domainALS, null);
-    LB lbDomain = projectService.findLBInProject(projectId, alsId, lbId);
+    LB lbDomain = projectService.findModuleInALS(domainALS, lbInstanceId, LB.class);
     LBDTO lb = LBDtoMapper.toDto(lbDomain, sizeBounds);
 
     model.addAttribute("project", project);
@@ -577,7 +580,7 @@ public class ProjectController extends BaseCatalogController {
     model.addAttribute("lb", lb);
     model.addAttribute("projectId", projectId);
     model.addAttribute("alsId", alsId);
-    model.addAttribute("lbId", lbId);
+    model.addAttribute("lbId", lbInstanceId);
 
     return "lbs/lb";
   }
@@ -587,15 +590,16 @@ public class ProjectController extends BaseCatalogController {
   public String refreshLB(
       @PathVariable Long projectId,
       @PathVariable Long alsId,
-      @PathVariable Long lbId,
+      @PathVariable("lbId") Long lbInstanceId,
       @ModelAttribute("lb") LBDTO lb,
       Model model) {
-    lb.setInstanceId(lbId);
+    lb.setInstanceId(lbInstanceId);
     ALS preview;
     LB replacement = null;
     try {
       replacement = LBDtoMapper.toDomain(lb, sizeBounds);
-      preview = projectService.previewModuleReplacement(projectId, alsId, lbId, replacement);
+      preview =
+          projectService.previewModuleReplacement(projectId, alsId, lbInstanceId, replacement);
     } catch (IllegalArgumentException | NoSuchElementException exception) {
       model.addAttribute("errors", List.of("Проверьте введённые параметры модуля."));
       preview = projectService.findALSInProject(projectId, alsId);
@@ -608,12 +612,13 @@ public class ProjectController extends BaseCatalogController {
     if (replacement != null) {
       lb = LBDtoMapper.toDto(replacement, sizeBounds);
     }
-    model.addAttribute("project", ProjectDtoMapper.toDto(projectService.findProjectContext(projectId), null));
+    model.addAttribute(
+        "project", ProjectDtoMapper.toDto(projectService.findProjectContext(projectId), null));
     model.addAttribute("als", ALSDtoMapper.toDto(updatedALS, null));
     model.addAttribute("lb", lb);
     model.addAttribute("projectId", projectId);
     model.addAttribute("alsId", alsId);
-    model.addAttribute("lbId", lbId);
+    model.addAttribute("lbId", lbInstanceId);
     return "lbs/lb";
   }
 
@@ -622,18 +627,19 @@ public class ProjectController extends BaseCatalogController {
   public String saveLB(
       @PathVariable Long projectId,
       @PathVariable Long alsId,
-      @PathVariable Long lbId,
+      @PathVariable("lbId") Long lbInstanceId,
       @ModelAttribute("lb") LBDTO lb,
       Model model,
       @AuthenticationPrincipal EmployeePrincipal principal) {
     LB replacement = null;
     try {
-      lb.setInstanceId(lbId);
+      lb.setInstanceId(lbInstanceId);
       replacement = LBDtoMapper.toDomain(lb, sizeBounds);
-      Long savedALSId =
-          projectService.saveLBAtProject(projectId, alsId, lbId, replacement, principal.getId());
+      ALS savedALS =
+          projectService.saveLBAtProject(
+              projectId, alsId, lbInstanceId, replacement, principal.getId());
 
-      return "redirect:/projects/" + projectId + "/alss/" + savedALSId;
+      return "redirect:/projects/" + projectId + "/alss/" + savedALS.getId();
 
     } catch (ValidationSizeException e) {
 
@@ -642,8 +648,10 @@ public class ProjectController extends BaseCatalogController {
         lb = LBDtoMapper.toDto(replacement, sizeBounds);
       }
 
-      model.addAttribute("project", ProjectDtoMapper.toDto(projectService.findProjectContext(projectId), null));
-      model.addAttribute("als", ALSDtoMapper.toDto(projectService.findALSInProject(projectId, alsId), null));
+      model.addAttribute(
+        "project", ProjectDtoMapper.toDto(projectService.findProjectContext(projectId), null));
+      model.addAttribute(
+          "als", ALSDtoMapper.toDto(projectService.findALSInProject(projectId, alsId), null));
 
       model.addAttribute("lb", lb);
 
@@ -651,7 +659,7 @@ public class ProjectController extends BaseCatalogController {
 
       model.addAttribute("alsId", alsId);
 
-      model.addAttribute("lbId", lbId);
+      model.addAttribute("lbId", lbInstanceId);
 
       return "lbs/lb";
     }
@@ -663,8 +671,8 @@ public class ProjectController extends BaseCatalogController {
       @PathVariable Long projectId,
       @PathVariable Long alsId,
       @AuthenticationPrincipal EmployeePrincipal principal) {
-    Long savedALSId = projectService.replaceWithNewLBCAtProject(projectId, alsId, principal.getId());
-    return "redirect:/projects/" + projectId + "/alss/" + savedALSId;
+    ALS savedALS = projectService.replaceWithNewLBCAtProject(projectId, alsId, principal.getId());
+    return "redirect:/projects/" + projectId + "/alss/" + savedALS.getId();
   }
 
   /** Преобразует LBC в LC и отдельный LB в выбранной ALS проекта. */
@@ -673,8 +681,8 @@ public class ProjectController extends BaseCatalogController {
       @PathVariable Long projectId,
       @PathVariable Long alsId,
       @AuthenticationPrincipal EmployeePrincipal principal) {
-    Long savedALSId = projectService.replaceWithNewLCAtProject(projectId, alsId, principal.getId());
-    return "redirect:/projects/" + projectId + "/alss/" + savedALSId;
+    ALS savedALS = projectService.replaceWithNewLCAtProject(projectId, alsId, principal.getId());
+    return "redirect:/projects/" + projectId + "/alss/" + savedALS.getId();
   }
 
   /** Добавление LB в ALS. */
@@ -683,8 +691,8 @@ public class ProjectController extends BaseCatalogController {
       @PathVariable Long projectId,
       @PathVariable Long alsId,
       @AuthenticationPrincipal EmployeePrincipal principal) {
-    Long savedALSId = projectService.addLBAtProject(projectId, alsId, principal.getId());
-    return "redirect:/projects/" + projectId + "/alss/" + savedALSId;
+    ALS savedALS = projectService.addLBAtProject(projectId, alsId, principal.getId());
+    return "redirect:/projects/" + projectId + "/alss/" + savedALS.getId();
   }
 
   /** Удаление LB из ALS проекта. */
@@ -692,10 +700,12 @@ public class ProjectController extends BaseCatalogController {
   public String deleteLB(
       @PathVariable Long projectId,
       @PathVariable Long alsId,
-      @PathVariable Long lbId,
+      @PathVariable("lbId") Long lbInstanceId,
       @AuthenticationPrincipal EmployeePrincipal principal) {
-    Long savedALSId = projectService.deleteLBAtProject(projectId, alsId, lbId, principal.getId());
-    return "redirect:/projects/" + projectId + "/alss/" + savedALSId;
+    ALS savedALS =
+        projectService.deleteLBAtProject(
+            projectId, alsId, lbInstanceId, principal.getId());
+    return "redirect:/projects/" + projectId + "/alss/" + savedALS.getId();
   }
 
   /** Экспорт проекта в Excel. */
