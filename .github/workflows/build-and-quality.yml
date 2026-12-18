@@ -144,9 +144,9 @@ jobs:
 
       - name: "10. Проверить конфигурации Prometheus, Loki, Alloy и Grafana"
         run: |
-          docker run --rm -v "$PWD/infrastructure/monitoring/config:/etc/monitoring:ro" \
+          docker run --rm --entrypoint=/bin/promtool -v "$PWD/infrastructure/monitoring/config:/etc/monitoring:ro" \
             prom/prometheus:v3.17.0 \
-            promtool check config /etc/monitoring/prometheus.yml
+            check config /etc/monitoring/prometheus.yml
           docker run --rm -v "$PWD/infrastructure/monitoring/config:/etc/monitoring:ro" \
             grafana/loki:3.7.11 \
             -config.file=/etc/monitoring/loki.yml -verify-config
