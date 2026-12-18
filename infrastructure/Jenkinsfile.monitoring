@@ -247,6 +247,10 @@ EOF
                                     docker logs --tail 80 "$container" >&2 || true
                                 done
                                 echo "[MONITORING][DEV][DIAGNOSTIC] Ожидание: Grafana/Loki/Prometheus HTTP 200; 5 targets UP; mysql_up=1; kafka_brokers>0; свежие container_last_seen и node_uname_info (до 120 секунд); уникальная запись DEV в Loki за последние 5 минут." >&2
+                                for endpoint in "http://$DEV_HOST:3000/api/health" "http://$DEV_HOST:3100/ready" "http://$DEV_HOST:9090/-/ready"; do
+                                    actual="$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 5 "$endpoint" || true)"
+                                    echo "[MONITORING][DEV][DIAGNOSTIC] HTTP expected=200 actual=$actual endpoint=$endpoint" >&2
+                                done
                                 echo "[MONITORING][DEV][DIAGNOSTIC] Фактические targets (environment/job/instance/health/lastError):" >&2
                                 curl --fail --silent --max-time 5 "http://$DEV_HOST:9090/api/v1/targets" | python3 -c 'import json,sys; d=json.load(sys.stdin); [print(t.get("labels",{}).get("environment"), t.get("labels",{}).get("job"), t.get("labels",{}).get("instance"), t.get("health"), t.get("lastError","")) for t in d.get("data",{}).get("activeTargets",[]) if t.get("labels",{}).get("environment")=="dev"]' >&2 || true
                                 for query in 'mysql_up{environment="dev",job="mysql-exporter"}' 'kafka_brokers{environment="dev",job="kafka-exporter"}' 'container_last_seen{environment="dev"}' 'node_uname_info{environment="dev"}'; do
@@ -254,7 +258,9 @@ EOF
                                     curl --fail --silent --max-time 5 --get --data-urlencode "query=$query" "http://$DEV_HOST:9090/api/v1/query" >&2 || true
                                     echo >&2
                                 done
-                                echo "[MONITORING][DEV][DIAGNOSTIC] Loki: ожидается probe=$DEV_PROBE с labels environment=dev, service=monitoring, source=pipeline-probe." >&2
+                                echo "[MONITORING][DEV][DIAGNOSTIC] Loki expected probe=$DEV_PROBE; actual query response:" >&2
+                                curl --fail --silent --max-time 5 --get --data-urlencode "query={environment=\"dev\",service=\"monitoring\",source=\"pipeline-probe\"} |= \"$DEV_PROBE\"" --data-urlencode 'limit=1' --data-urlencode 'direction=backward' "http://$DEV_HOST:3100/loki/api/v1/query_range" >&2 || true
+                                echo >&2
                                 echo "[MONITORING][DEV][ERROR] Не пройдены одна или несколько проверок DEV; фактические ответы приведены выше." >&2
                                 exit 1
                             fi
@@ -579,7 +585,9 @@ EOF
                                 curl --fail --silent --max-time 5 --get --data-urlencode "query=$query" "http://$DEV_HOST:9090/api/v1/query" >&2 || true
                                 echo >&2
                             done
-                            echo "[MONITORING][E2E][DIAGNOSTIC] Loki: ожидается probe=$TEST_PROBE с labels environment=test, service=monitoring, source=pipeline-probe." >&2
+                            echo "[MONITORING][E2E][DIAGNOSTIC] Loki expected probe=$TEST_PROBE; actual query response:" >&2
+                            curl --fail --silent --max-time 5 --get --data-urlencode "query={environment=\"test\",service=\"monitoring\",source=\"pipeline-probe\"} |= \"$TEST_PROBE\"" --data-urlencode 'limit=1' --data-urlencode 'direction=backward' "http://$DEV_HOST:3100/loki/api/v1/query_range" >&2 || true
+                            echo >&2
                             echo "[MONITORING][E2E][ERROR] Не пройдены одна или несколько проверок TEST; фактические ответы приведены выше." >&2
                             exit 1
                         fi
