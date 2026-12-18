@@ -77,7 +77,9 @@ jobs:
               }
             };
 
-            run('git', ['fetch', '--force', '--tags', 'origin', 'master']);
+            run('git', ['config', 'user.name', 'github-actions[bot]']);
+            run('git', ['config', 'user.email', '41898282+github-actions[bot]@users.noreply.github.com']);
+            run('git', ['fetch', '--force', '--tags', 'origin', '+refs/heads/master:refs/remotes/origin/master']);
             const headSha = run('git', ['rev-parse', 'refs/remotes/origin/master']);
 
             if (!isAncestor(baselineSha, headSha)) {
@@ -86,7 +88,8 @@ jobs:
 
             const semverTags = run('git', ['tag', '--list', 'v*', '--sort=-v:refname'])
               .split('\n')
-              .filter(tag => /^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(tag));
+              .filter(tag => /^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(tag))
+              .filter(tag => isAncestor(run('git', ['rev-parse', `${tag}^{commit}`]), headSha));
 
             const latestTag = semverTags[0] || 'v0.2.1';
             let version = parseVersion(latestTag);
