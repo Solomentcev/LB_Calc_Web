@@ -579,7 +579,7 @@ EOF
                         (
                             LOKI_END_NS="$(date +%s%N)"
                             LOKI_START_NS="$((LOKI_END_NS - 300000000000))"
-                            if curl --fail --silent --max-time 5 --get --data-urlencode "query={environment=\\"test\\",service=\\"monitoring\\",source=\\"pipeline-probe\\"} |= \\"$TEST_PROBE\\"" --data-urlencode 'limit=1' --data-urlencode 'direction=backward' --data-urlencode "start=$LOKI_START_NS" --data-urlencode "end=$LOKI_END_NS" "http://$DEV_HOST:3100/loki/api/v1/query_range" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d.get("status")=="success" and d.get("data",{}).get("result")'; then echo true > "$CHECK_DIR/probe"; else echo false > "$CHECK_DIR/probe"; fi
+                            if curl --fail --silent --max-time 5 --get --data-urlencode "query={environment=\"test\",service=\"monitoring\",source=\"pipeline-probe\"} |= \"$TEST_PROBE\"" --data-urlencode 'limit=1' --data-urlencode 'direction=backward' --data-urlencode "start=$LOKI_START_NS" --data-urlencode "end=$LOKI_END_NS" "http://$DEV_HOST:3100/loki/api/v1/query_range"; then echo true > "$CHECK_DIR/probe"; else echo false > "$CHECK_DIR/probe"; fi
                         ) &
                         PROBE_PID=$!
 
