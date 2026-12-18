@@ -306,8 +306,12 @@ jobs:
               absent = [title for title in required_panels if title not in panels]
               if absent:
                   raise SystemExit(f"В Grafana отсутствуют health panels {environment}: {absent}")
-              if 'source="pipeline-probe"' not in panels[f"{prefix} — Доставка логов"]["targets"][0]["expr"]:
-                  raise SystemExit(f"Неверный LogQL probe selector для {environment}")
+              delivery = panels[f"{prefix} — Доставка логов"]
+              activity = panels[f"{prefix} — Активность прикладных логов"]
+              if 'source="pipeline-probe"' not in delivery["targets"][0]["expr"] or delivery["fieldConfig"]["defaults"].get("noValue") != "НЕТ НЕДАВНЕЙ ПРОВЕРКИ":
+                  raise SystemExit(f"Неверная семантика статуса доставки логов для {environment}")
+              if activity["fieldConfig"]["defaults"].get("noValue") != "НЕТ АКТИВНОСТИ":
+                  raise SystemExit(f"Не отделено отсутствие активности логов для {environment}")
           print("[CI][MONITORING] Jenkins и Grafana содержат согласованный набор health checks DEV/TEST.")
           PY
 
