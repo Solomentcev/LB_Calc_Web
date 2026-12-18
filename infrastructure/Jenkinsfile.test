@@ -260,10 +260,11 @@ pipeline {
                                         -Dmaven.repo.local="$MAVEN_REPOSITORY" \
                                         -pl lb-calc-web,notification-service \
                                         -Drevision="$APP_VERSION" \
-                                        org.apache.maven.plugins:maven-checkstyle-plugin:3.6.0:check \
+                                        org.apache.maven.plugins:maven-checkstyle-plugin:3.6.0:checkstyle \
                                         org.apache.maven.plugins:maven-pmd-plugin:3.28.0:pmd \
-                                        org.apache.maven.plugins:maven-pmd-plugin:3.28.0:check \
                                         com.github.spotbugs:spotbugs-maven-plugin:4.10.5.0:spotbugs \
+                                        org.apache.maven.plugins:maven-checkstyle-plugin:3.6.0:check \
+                                        org.apache.maven.plugins:maven-pmd-plugin:3.28.0:check \
                                         com.github.spotbugs:spotbugs-maven-plugin:4.10.5.0:check \
                                         > maven-static-analysis.log 2>&1; then
                                         cat maven-static-analysis.log
@@ -273,14 +274,14 @@ pipeline {
                                         exit "$rc"
                                     fi
                                 ''')
-                                if (analyzerRc != 0) {
-                                    error("[TEST][STATIC][ERROR] Статический анализ завершился с кодом ${analyzerRc}.")
-                                }
-
-
+                                // Сохраняем все сформированные XML-отчёты даже при нарушениях quality gate.
                                 stash name: 'static-analysis-results',
                                     includes: 'lb-calc-web/target/checkstyle-result.xml,notification-service/target/checkstyle-result.xml,lb-calc-web/target/pmd.xml,notification-service/target/pmd.xml,lb-calc-web/target/spotbugsXml.xml,notification-service/target/spotbugsXml.xml',
                                     allowEmpty: true
+
+                                if (analyzerRc != 0) {
+                                    error("[TEST][STATIC][ERROR] Статический анализ завершился с кодом ${analyzerRc}; отчёты сохранены.")
+                                }
                                 echo '[TEST][STATIC][SUCCESS] Checkstyle, PMD и SpotBugs завершились успешно.'
                             }
                         }
