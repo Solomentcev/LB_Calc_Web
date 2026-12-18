@@ -514,7 +514,7 @@ public class ProjectService {
     updated = replaceProjectConfiguration(domain, original, updated);
 
     Project savedProject = saveDomainProject(domain, employeeId);
-    return findALSByConfiguration(savedProject, updated);
+    return findALSByConfiguration(savedProject, updated).getId();
   }
 
   /** Добавляет LB в конкретный ALS конкретного проекта. */
@@ -528,7 +528,7 @@ public class ProjectService {
     updated = replaceProjectConfiguration(domain, original, updated);
 
     Project savedProject = saveDomainProject(domain, employeeId);
-    return findALSByConfiguration(savedProject, updated);
+    return findALSByConfiguration(savedProject, updated).getId();
   }
 
   /**
@@ -591,7 +591,7 @@ public class ProjectService {
     updated = replaceProjectConfiguration(domain, original, updated);
 
     Project savedProject = saveDomainProject(domain, employeeId);
-    return findALSByConfiguration(savedProject, updated);
+    return findALSByConfiguration(savedProject, updated).getId();
   }
 
   /**
