@@ -261,11 +261,11 @@ class ProjectServiceTest {
 
   @Test
   void findALSInProject_missingAssociation_shouldThrowWithoutLoadingProject() {
-    when(projectALSRepository.findByProject_IdAndAls_Id(1L, 10L)).thenReturn(Optional.empty());
+    when(projectALSRepository.findByProjectIdAndAlsId(1L, 10L)).thenReturn(Optional.empty());
 
     assertThrows(NoSuchElementException.class, () -> projectService.findALSInProject(1L, 10L));
 
-    verify(projectALSRepository).findByProject_IdAndAls_Id(1L, 10L);
+    verify(projectALSRepository).findByProjectIdAndAlsId(1L, 10L);
     verifyNoInteractions(projectRepository);
   }
 
@@ -278,7 +278,7 @@ class ProjectServiceTest {
     LB lb = als.findModule(501L, LB.class);
 
     ALS alsWithLBC = TestDataFactory.restoreALS(TestDataFactory.validLBCALSDTO(20L));
-    LBC lbc = alsWithLBC.getLBC();
+    final LBC lbc = alsWithLBC.getLBC();
 
     assertEquals(lc.getId(), projectService.findModuleInALS(als, lc.getId(), LC.class).getId());
     assertEquals(lb.getId(), projectService.findModuleInALS(als, 501L, LB.class).getId());

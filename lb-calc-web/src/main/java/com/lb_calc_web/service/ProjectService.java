@@ -402,7 +402,7 @@ public class ProjectService {
           "ALS с id=" + alsId + " не найдена в проекте " + projectId);
     }
     ProjectALSEntity association =
-        projectALSRepository.findByProject_IdAndAls_Id(projectId, alsId)
+        projectALSRepository.findByProjectIdAndAlsId(projectId, alsId)
             .orElseThrow(() -> new NoSuchElementException(
                 "ALS с id " + alsId + " не найдена в проекте " + projectId));
     return ALSEntityMapper.toDomain(association.getAls(), sizeBounds);

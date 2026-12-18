@@ -10,7 +10,7 @@ import org.springframework.stereotype.Repository;
 public interface ProjectALSRepository extends JpaRepository<ProjectALSEntity, Long> {
 
   /** Находит связь ALS с проектом по идентификаторам проекта и конфигурации. */
-  Optional<ProjectALSEntity> findByProject_IdAndAls_Id(Long projectId, Long alsId);
+  Optional<ProjectALSEntity> findByProjectIdAndAlsId(Long projectId, Long alsId);
 
   /** Проверяет, используется ли конфигурация ALS хотя бы в одном проекте. */
   boolean existsByAlsId(Long alsId);
