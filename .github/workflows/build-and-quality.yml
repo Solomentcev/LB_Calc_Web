@@ -142,7 +142,7 @@ jobs:
               --env-file environments/test/.env.example \
               -f infrastructure/monitoring/compose.test.yml config -q
 
-      - name: "10. Проверить конфигурации Prometheus, Loki, Alloy и Grafana"
+      - name: "09. Проверить конфигурации Prometheus, Loki, Alloy и Grafana"
         run: |
           docker run --rm --entrypoint=/bin/promtool -v "$PWD/infrastructure/monitoring/config:/etc/monitoring:ro" \
             prom/prometheus:v3.17.0 \
@@ -176,7 +176,7 @@ jobs:
           print(f"[CI][CONFIG] Проверено dashboards: {len(dashboards)}.")
           PY
 
-      - name: "09. Checkstyle — исходный и тестовый код lb-calc-web"
+      - name: "10. Checkstyle — исходный и тестовый код lb-calc-web"
         run: |
           mvn --batch-mode --no-transfer-progress -pl lb-calc-web validate
 
