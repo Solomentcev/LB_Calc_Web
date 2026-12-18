@@ -145,8 +145,9 @@ pipeline {
 
             // Тесты не должны менять постоянную DEV БД: для каждого build создаётся отдельная CI-схема.
             // trap гарантирует попытку удаления временной схемы при успехе и при ошибке Maven.
-            // Каждая проверка выполняется в отдельном workspace и Maven repository.
-            // Исходники всех jobs соответствуют одному commit и передаются через stash.
+            // Статический анализ, Unit и Integration выполняются в трёх отдельных workspace и Maven repository.
+            // Внутри статического анализа выполняется одна компиляция, затем три анализатора запускаются параллельно.
+            // Исходники всех веток соответствуют одному commit и передаются через stash.
             stage('02.2 | Проверки | Параллельные Maven jobs') {
                 steps {
                     stash name: 'ci-source', includes: '**/*', excludes: '**/.git/**,**/target/**'
@@ -161,34 +162,87 @@ pipeline {
                             }
                         }
                         def jobs = [:]
-                        jobs['Checkstyle'] = {
-                            inWorkspace('checkstyle') {
-                                int rc = sh(returnStatus: true, script: '''
+                        jobs['Static analysis'] = {
+                            inWorkspace('static-analysis') {
+                                echo '[DEV][STATIC][COMPILE] Однократно компилируем оба модуля перед запуском анализаторов.'
+                                int compileRc = sh(returnStatus: true, script: '''
                                     set -eu
-                                    mvn -T 1 --batch-mode --no-transfer-progress -s "$MAVEN_SETTINGS" -Dmaven.repo.local="$WORKSPACE/.maven-repository-$BUILD_NUMBER" -pl lb-calc-web,notification-service validate -Drevision="$APP_VERSION"
+                                    mvn -T 2 --batch-mode --no-transfer-progress -s "$MAVEN_SETTINGS" \
+                                        -Dmaven.repo.local="$WORKSPACE/.maven-repository-$BUILD_NUMBER" \
+                                        -pl lb-calc-web,notification-service process-classes \
+                                        -Drevision="$APP_VERSION" \
+                                        -Dcheckstyle.skip=true -Dpmd.skip=true -Dspotbugs.skip=true \
+                                        -DskipUnitTests=true -DskipIntegrationTests=true
                                 ''')
-                                stash name: 'checkstyle-results', includes: 'lb-calc-web/target/checkstyle-result.xml,notification-service/target/checkstyle-result.xml', allowEmpty: true
-                                if (rc != 0) error("[DEV][CHECKSTYLE] Maven завершился с кодом ${rc}.")
-                            }
-                        }
-                        jobs['PMD'] = {
-                            inWorkspace('pmd') {
-                                int rc = sh(returnStatus: true, script: '''
-                                    set -eu
-                                    mvn -T 1 --batch-mode --no-transfer-progress -s "$MAVEN_SETTINGS" -Dmaven.repo.local="$WORKSPACE/.maven-repository-$BUILD_NUMBER" -pl lb-calc-web,notification-service process-sources -Drevision="$APP_VERSION" -Dcheckstyle.skip=true
-                                ''')
-                                stash name: 'pmd-results', includes: 'lb-calc-web/target/pmd.xml,notification-service/target/pmd.xml', allowEmpty: true
-                                if (rc != 0) error("[DEV][PMD] Maven завершился с кодом ${rc}.")
-                            }
-                        }
-                        jobs['SpotBugs'] = {
-                            inWorkspace('spotbugs') {
-                                int rc = sh(returnStatus: true, script: '''
-                                    set -eu
-                                    mvn -T 1 --batch-mode --no-transfer-progress -s "$MAVEN_SETTINGS" -Dmaven.repo.local="$WORKSPACE/.maven-repository-$BUILD_NUMBER" -pl lb-calc-web,notification-service process-classes -Drevision="$APP_VERSION" -Dcheckstyle.skip=true -Dpmd.skip=true
-                                ''')
-                                stash name: 'spotbugs-results', includes: 'lb-calc-web/target/spotbugsXml.xml,notification-service/target/spotbugsXml.xml', allowEmpty: true
-                                if (rc != 0) error("[DEV][SPOTBUGS] Maven завершился с кодом ${rc}.")
+                                if (compileRc != 0) {
+                                    error("[DEV][STATIC][COMPILE][ERROR] Компиляция завершилась с кодом ${compileRc}.")
+                                }
+
+                                // Плагины используют уже собранные классы и общий прогретый Maven repository.
+                                // Разные каталоги отчётов исключают пересечение результатов анализаторов.
+                                def analyzers = [:]
+                                analyzers['Checkstyle'] = {
+                                    int rc = sh(returnStatus: true, script: '''
+                                        set -eu
+                                        if mvn --offline --batch-mode --no-transfer-progress -s "$MAVEN_SETTINGS" \
+                                            -Dmaven.repo.local="$WORKSPACE/.maven-repository-$BUILD_NUMBER" \
+                                            -pl lb-calc-web,notification-service \
+                                            org.apache.maven.plugins:maven-checkstyle-plugin:3.6.0:check \
+                                            > maven-static-checkstyle.log 2>&1; then
+                                            cat maven-static-checkstyle.log
+                                        else
+                                            rc=$?
+                                            cat maven-static-checkstyle.log
+                                            exit "$rc"
+                                        fi
+                                    ''')
+                                    if (rc != 0) error("[DEV][CHECKSTYLE][ERROR] Анализ завершился с кодом ${rc}.")
+                                    echo '[DEV][CHECKSTYLE][SUCCESS] Анализ завершён.'
+                                }
+                                analyzers['PMD'] = {
+                                    int rc = sh(returnStatus: true, script: '''
+                                        set -eu
+                                        if mvn --offline --batch-mode --no-transfer-progress -s "$MAVEN_SETTINGS" \
+                                            -Dmaven.repo.local="$WORKSPACE/.maven-repository-$BUILD_NUMBER" \
+                                            -pl lb-calc-web,notification-service \
+                                            org.apache.maven.plugins:maven-pmd-plugin:3.28.0:pmd \
+                                            org.apache.maven.plugins:maven-pmd-plugin:3.28.0:check \
+                                            > maven-static-pmd.log 2>&1; then
+                                            cat maven-static-pmd.log
+                                        else
+                                            rc=$?
+                                            cat maven-static-pmd.log
+                                            exit "$rc"
+                                        fi
+                                    ''')
+                                    if (rc != 0) error("[DEV][PMD][ERROR] Анализ завершился с кодом ${rc}.")
+                                    echo '[DEV][PMD][SUCCESS] Анализ завершён.'
+                                }
+                                analyzers['SpotBugs'] = {
+                                    int rc = sh(returnStatus: true, script: '''
+                                        set -eu
+                                        if mvn --offline --batch-mode --no-transfer-progress -s "$MAVEN_SETTINGS" \
+                                            -Dmaven.repo.local="$WORKSPACE/.maven-repository-$BUILD_NUMBER" \
+                                            -pl lb-calc-web,notification-service \
+                                            com.github.spotbugs:spotbugs-maven-plugin:4.10.5.0:spotbugs \
+                                            com.github.spotbugs:spotbugs-maven-plugin:4.10.5.0:check \
+                                            > maven-static-spotbugs.log 2>&1; then
+                                            cat maven-static-spotbugs.log
+                                        else
+                                            rc=$?
+                                            cat maven-static-spotbugs.log
+                                            exit "$rc"
+                                        fi
+                                    ''')
+                                    if (rc != 0) error("[DEV][SPOTBUGS][ERROR] Анализ завершился с кодом ${rc}.")
+                                    echo '[DEV][SPOTBUGS][SUCCESS] Анализ завершён.'
+                                }
+                                parallel analyzers
+
+                                stash name: 'static-analysis-results',
+                                    includes: 'lb-calc-web/target/checkstyle-result.xml,notification-service/target/checkstyle-result.xml,lb-calc-web/target/pmd.xml,notification-service/target/pmd.xml,lb-calc-web/target/spotbugsXml.xml,notification-service/target/spotbugsXml.xml',
+                                    allowEmpty: true
+                                echo '[DEV][STATIC][SUCCESS] Checkstyle, PMD и SpotBugs завершились успешно.'
                             }
                         }
                         def databaseTests = { String wsName, String suffix, String goal, boolean integration ->
@@ -263,10 +317,8 @@ pipeline {
             stage('02.3 | Отчёты | Объединение результатов') {
                 steps {
                     script {
-                        ['checkstyle-results','pmd-results','spotbugs-results'].each { name ->
-                            try { unstash name }
-                            catch (Exception e) { echo "[DEV][REPORTS][WARN] Stash ${name} недоступен: ${e.getMessage()}" }
-                        }
+                        try { unstash 'static-analysis-results' }
+                        catch (Exception e) { echo "[DEV][REPORTS][WARN] Результаты статического анализа недоступны: ${e.getMessage()}" }
                         try { unstash 'unit-results' }
                         catch (Exception e) { echo "[DEV][REPORTS][WARN] Unit results недоступны: ${e.getMessage()}" }
                     }
