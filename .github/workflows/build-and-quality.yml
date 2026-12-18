@@ -176,7 +176,7 @@ jobs:
           print(f"[CI][CONFIG] Проверено dashboards: {len(dashboards)}.")
           PY
 
-      - name: "11. Проверить синтаксис Jenkinsfile"
+      - name: "10. Проверить синтаксис Jenkinsfile"
         run: |
           docker run --rm \
             -v "$PWD/infrastructure:/workspace:ro" \
@@ -186,7 +186,7 @@ jobs:
               /workspace/Jenkinsfile.test \
               /workspace/Jenkinsfile.monitoring
 
-      - name: "10. Checkstyle — исходный и тестовый код lb-calc-web"
+      - name: "11. Checkstyle — исходный и тестовый код lb-calc-web"
         run: |
           mvn --batch-mode --no-transfer-progress -pl lb-calc-web validate
 
