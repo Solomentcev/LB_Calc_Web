@@ -389,7 +389,8 @@ pipeline {
                             if [ -s "$module/target/jacoco.exec" ]; then cp "$module/target/jacoco.exec" ".quality-inputs/integration/$module/target/jacoco.exec"; fi
                         done
                     '''
-                    sh '''
+                    script {
+                        int reportRc = sh(returnStatus: true, script: '''
                         set -eu
                         REPOSITORY="$MAVEN_CACHE_ROOT/reports"
                         mkdir -p "$REPOSITORY"
@@ -403,7 +404,11 @@ pipeline {
                             else echo "[TEST][JACOCO][WARN] Недостаточно данных для $module; отчёт пропущен."; fi
                         done
                         mvn -T 1 --batch-mode --no-transfer-progress -s "$MAVEN_SETTINGS" -Dmaven.repo.local="$REPOSITORY" -pl lb-calc-web,notification-service jacoco:report surefire-report:report-only surefire-report:failsafe-report-only -Drevision="$APP_VERSION" -Dcheckstyle.skip=true -Dpmd.skip=true -Dspotbugs.skip=true
-                    '''
+                        ''')
+                        if (reportRc != 0) {
+                            echo '[TEST][REPORTS][WARN] Maven не смог сформировать отчёты; исходные результаты проверок сохраняются отдельно.'
+                        }
+                    }
                     script {
                         int rc = sh(returnStatus: true, script: 'bash .github/scripts/quality/collect-reports.sh')
                         if (rc == 0) archiveArtifacts artifacts: '.quality-reports/latest/**', allowEmptyArchive: true
