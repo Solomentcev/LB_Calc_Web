@@ -42,6 +42,31 @@ jobs:
               core.info('Метка версии PR: ' + labels[0] + '.');
             }
 
+  validate-jenkinsfiles:
+    name: Проверка синтаксиса Jenkinsfile
+    runs-on: ubuntu-latest
+    steps:
+      - name: Получить исходный код
+        uses: actions/checkout@v5
+
+      - name: Проверить Groovy-синтаксис всех Jenkinsfile
+        run: |
+          docker run --rm \
+            --volume "$PWD:/workspace:ro" \
+            --workdir /workspace \
+            groovy:4.0.27-jdk17 \
+            groovy -e '
+              def files = [
+                "infrastructure/Jenkinsfile.dev",
+                "infrastructure/Jenkinsfile.test",
+                "infrastructure/Jenkinsfile.monitoring"
+              ]
+              files.each { path ->
+                new GroovyShell().parse(new File(path))
+                println "[CI][JENKINSFILE] Groovy syntax OK: ${path}"
+              }
+            '
+
   quality:
     needs: validate-pr-labels
     if: always() && (needs.validate-pr-labels.result == 'success' || needs.validate-pr-labels.result == 'skipped')
@@ -147,25 +172,7 @@ jobs:
               --env-file environments/test/.env.example \
               -f infrastructure/monitoring/compose.test.yml config -q
 
-      - name: "09. Проверить Groovy-синтаксис всех Jenkinsfile"
-        run: |
-          docker run --rm \
-            --volume "$PWD:/workspace:ro" \
-            --workdir /workspace \
-            groovy:4.0.27-jdk17 \
-            groovy -e '
-              def files = [
-                "infrastructure/Jenkinsfile.dev",
-                "infrastructure/Jenkinsfile.test",
-                "infrastructure/Jenkinsfile.monitoring"
-              ]
-              files.each { path ->
-                new GroovyShell().parse(new File(path))
-                println "[CI][JENKINSFILE] Groovy syntax OK: ${path}"
-              }
-            '
-
-      - name: "10. Проверить конфигурации Prometheus, Loki, Alloy и Grafana"
+      - name: "09. Проверить конфигурации Prometheus, Loki, Alloy и Grafana"
         run: |
           docker run --rm --entrypoint=/bin/promtool -v "$PWD/infrastructure/monitoring/config:/etc/monitoring:ro" \
             prom/prometheus:v3.17.0 \
@@ -199,20 +206,20 @@ jobs:
           print(f"[CI][CONFIG] Проверено dashboards: {len(dashboards)}.")
           PY
 
-      - name: "11. Checkstyle — исходный и тестовый код lb-calc-web"
+      - name: "10. Checkstyle — исходный и тестовый код lb-calc-web"
         run: |
           mvn --batch-mode --no-transfer-progress -pl lb-calc-web validate
 
-      - name: "12. Checkstyle — исходный и тестовый код notification-service"
+      - name: "11. Checkstyle — исходный и тестовый код notification-service"
         run: |
           mvn --batch-mode --no-transfer-progress -pl notification-service validate
 
-      - name: "13. PMD — статический анализ исходного кода"
+      - name: "12. PMD — статический анализ исходного кода"
         run: |
           mvn --batch-mode --no-transfer-progress process-sources \
             -Dcheckstyle.skip=true
 
-      - name: "14. Компиляция основного и тестового исходного кода"
+      - name: "13. Компиляция основного и тестового исходного кода"
         run: |
           mvn --batch-mode --no-transfer-progress \
             -pl lb-calc-web,notification-service test-compile \
@@ -220,13 +227,13 @@ jobs:
             -Dpmd.skip=true \
             -Dspotbugs.skip=true
 
-      - name: "15. SpotBugs — анализ и проверка байткода приложения"
+      - name: "14. SpotBugs — анализ и проверка байткода приложения"
         run: |
           mvn --batch-mode --no-transfer-progress \
             -pl lb-calc-web,notification-service \
             spotbugs:spotbugs spotbugs:check
 
-      - name: "16. Модульные тесты lb-calc-web (Surefire)"
+      - name: "15. Модульные тесты lb-calc-web (Surefire)"
         run: |
           mvn --batch-mode --no-transfer-progress -pl lb-calc-web test \
             -Dcheckstyle.skip=true \
@@ -234,7 +241,7 @@ jobs:
             -Dspotbugs.skip=true \
             -DskipIntegrationTests=true
 
-      - name: "17. Модульные тесты notification-service (Surefire)"
+      - name: "16. Модульные тесты notification-service (Surefire)"
         run: |
           mvn --batch-mode --no-transfer-progress -pl notification-service test \
             -Dcheckstyle.skip=true \
@@ -242,7 +249,7 @@ jobs:
             -Dspotbugs.skip=true \
             -DskipIntegrationTests=true
 
-      - name: "18. Интеграционные тесты обоих сервисов (Failsafe)"
+      - name: "17. Интеграционные тесты обоих сервисов (Failsafe)"
         run: |
           mvn --batch-mode --no-transfer-progress -pl lb-calc-web,notification-service \
             integration-test failsafe:verify \
@@ -252,7 +259,7 @@ jobs:
             -DskipUnitTests=true \
             -DskipIntegrationTests=false
 
-      - name: "19. Сформировать отчёты тестов и покрытия (JaCoCo)"
+      - name: "18. Сформировать отчёты тестов и покрытия (JaCoCo)"
         run: |
           mvn --batch-mode --no-transfer-progress \
             -pl lb-calc-web,notification-service \
@@ -260,11 +267,11 @@ jobs:
             surefire-report:report-only \
             surefire-report:failsafe-report-only
 
-      - name: "20. Собрать отчёты, включая результаты до сбоя"
+      - name: "19. Собрать отчёты, включая результаты до сбоя"
         if: always()
         run: bash .github/scripts/quality/collect-reports.sh
 
-      - name: "21. Опубликовать сводку проверок"
+      - name: "20. Опубликовать сводку проверок"
         if: always()
         run: |
           if [[ -f .quality-reports/latest/summary.md ]]; then
@@ -274,7 +281,7 @@ jobs:
             echo "Сводный отчёт не сформирован. Проверьте журнал Maven и артефакты." >> "$GITHUB_STEP_SUMMARY"
           fi
 
-      - name: "22. Опубликовать отчёты"
+      - name: "21. Опубликовать отчёты"
         if: always()
         uses: actions/upload-artifact@v6
         with:
@@ -285,18 +292,20 @@ jobs:
 
   verify:
     name: Сборка и проверки
-    needs: [validate-pr-labels, quality]
+    needs: [validate-pr-labels, validate-jenkinsfiles, quality]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - name: Проверить результат всех обязательных этапов
         env:
           LABELS_RESULT: ${{ needs.validate-pr-labels.result }}
+          JENKINSFILES_RESULT: ${{ needs.validate-jenkinsfiles.result }}
           QUALITY_RESULT: ${{ needs.quality.result }}
         run: |
           echo "Проверка метки PR: $LABELS_RESULT"
+          echo "Синтаксис Jenkinsfile: $JENKINSFILES_RESULT"
           echo "Проверки качества: $QUALITY_RESULT"
-          if [[ "$LABELS_RESULT" == failure || "$QUALITY_RESULT" != success ]]; then
+          if [[ "$LABELS_RESULT" == failure || "$JENKINSFILES_RESULT" != success || "$QUALITY_RESULT" != success ]]; then
             echo "[CI][ERROR] Обязательные проверки не пройдены." >&2
             exit 1
           fi
