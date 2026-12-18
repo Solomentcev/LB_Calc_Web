@@ -36,7 +36,13 @@ jobs:
           script: |
             const allowed = ['version:patch', 'version:minor', 'version:major'];
             const labels = (context.payload.pull_request.labels || []).map(x => x.name).filter(x => x.startsWith('version:'));
-            if (labels.length !== 1 || !allowed.includes(labels[0])) core.setFailed('Для PR нужна ровно одна метка версии: ' + allowed.join(', ') + '.');
+            if (labels.length > 1 || (labels.length === 1 && !allowed.includes(labels[0]))) {
+              core.setFailed('Для PR допускается не более одной метки версии: ' + allowed.join(', ') + '. Без метки версия не изменяется.');
+            } else if (labels.length === 0) {
+              core.info('Метка версии не задана: PR не изменяет SemVer.');
+            } else {
+              core.info('Метка версии PR: ' + labels[0] + '.');
+            }
 
   quality:
     needs: validate-pr-labels
