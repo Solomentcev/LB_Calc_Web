@@ -270,7 +270,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "count((time() - timestamp(node_uname_info{environment=\"dev\"})) < bool 120) > bool 0",
+          "expr": "((sum((time() - timestamp(node_uname_info{environment=\"dev\"})) < bool 120) or vector(0)) > bool 0)",
           "instant": true,
           "range": false
         }
@@ -350,7 +350,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "count((time() - timestamp(container_last_seen{environment=\"dev\"})) < bool 120) > bool 0",
+          "expr": "((sum((time() - timestamp(container_last_seen{environment=\"dev\"})) < bool 120) or vector(0)) > bool 0)",
           "instant": true,
           "range": false
         }
@@ -670,7 +670,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "count((time() - timestamp(node_uname_info{environment=\"test\"})) < bool 120) > bool 0",
+          "expr": "((sum((time() - timestamp(node_uname_info{environment=\"test\"})) < bool 120) or vector(0)) > bool 0)",
           "instant": true,
           "range": false
         }
@@ -750,7 +750,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "count((time() - timestamp(container_last_seen{environment=\"test\"})) < bool 120) > bool 0",
+          "expr": "((sum((time() - timestamp(container_last_seen{environment=\"test\"})) < bool 120) or vector(0)) > bool 0)",
           "instant": true,
           "range": false
         }
