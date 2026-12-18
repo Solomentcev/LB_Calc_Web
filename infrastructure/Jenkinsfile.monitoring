@@ -480,9 +480,20 @@ EOF
                                         MYSQL_READY=false
                                         KAFKA_READY=false
                                         CADVISOR_READY=false
-                                        curl --fail --silent --max-time 5 "http://$TEST_HOST:9104/metrics" >/dev/null && MYSQL_READY=true || true
-                                        curl --fail --silent --max-time 5 "http://$TEST_HOST:9308/metrics" >/dev/null && KAFKA_READY=true || true
-                                        curl --fail --silent --max-time 5 "http://$TEST_HOST:8080/metrics" >/dev/null && CADVISOR_READY=true || true
+                                        CHECK_DIR="$(mktemp -d)"
+                                        (curl --fail --silent --max-time 5 "http://$TEST_HOST:9104/metrics" >/dev/null && echo true > "$CHECK_DIR/mysql" || echo false > "$CHECK_DIR/mysql") &
+                                        MYSQL_PID=$!
+                                        (curl --fail --silent --max-time 5 "http://$TEST_HOST:9308/metrics" >/dev/null && echo true > "$CHECK_DIR/kafka" || echo false > "$CHECK_DIR/kafka") &
+                                        KAFKA_PID=$!
+                                        (curl --fail --silent --max-time 5 "http://$TEST_HOST:8080/metrics" >/dev/null && echo true > "$CHECK_DIR/cadvisor" || echo false > "$CHECK_DIR/cadvisor") &
+                                        CADVISOR_PID=$!
+                                        wait "$MYSQL_PID" || true
+                                        wait "$KAFKA_PID" || true
+                                        wait "$CADVISOR_PID" || true
+                                        MYSQL_READY="$(cat "$CHECK_DIR/mysql")"
+                                        KAFKA_READY="$(cat "$CHECK_DIR/kafka")"
+                                        CADVISOR_READY="$(cat "$CHECK_DIR/cadvisor")"
+                                        rm -rf "$CHECK_DIR"
                                         if [ "$MYSQL_READY" = true ] && [ "$KAFKA_READY" = true ] && [ "$CADVISOR_READY" = true ]; then
                                             break
                                         fi

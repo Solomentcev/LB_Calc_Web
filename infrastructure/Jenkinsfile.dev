@@ -273,8 +273,12 @@ pipeline {
                                 echo "[DEV][VERIFY] Попытка $attempt из 30: readiness web и notification-service."
                                 WEB_READY=false
                                 NOTIFICATION_READY=false
-                                if curl --fail --silent --connect-timeout 2 --max-time 5 "http://host.docker.internal:9081/actuator/health/readiness" >/dev/null; then WEB_READY=true; fi
-                                if curl --fail --silent --connect-timeout 2 --max-time 5 "http://host.docker.internal:9082/actuator/health/readiness" >/dev/null; then NOTIFICATION_READY=true; fi
+                                curl --fail --silent --connect-timeout 2 --max-time 5 "http://host.docker.internal:9081/actuator/health/readiness" >/dev/null 2>&1 &
+                                WEB_PID=$!
+                                curl --fail --silent --connect-timeout 2 --max-time 5 "http://host.docker.internal:9082/actuator/health/readiness" >/dev/null 2>&1 &
+                                NOTIFICATION_PID=$!
+                                if wait "$WEB_PID"; then WEB_READY=true; fi
+                                if wait "$NOTIFICATION_PID"; then NOTIFICATION_READY=true; fi
                                 if [ "$WEB_READY" = true ] && [ "$NOTIFICATION_READY" = true ]; then
                                     echo "[DEV][VERIFY][DONE] Web и notification-service готовы к работе."
                                     exit 0
