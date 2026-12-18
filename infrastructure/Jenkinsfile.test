@@ -272,7 +272,7 @@ pipeline {
                             export DB_URL="$CI_DB_URL"
                             echo "[TEST][MAVEN] Выполняем clean verify версии $APP_VERSION; основная схема $MYSQL_DATABASE не затрагивается."
                             MAVEN_LOG="maven-build.log"
-                            if mvn --batch-mode --no-transfer-progress -s "$MAVEN_SETTINGS" -Dmaven.repo.local="$MAVEN_REPOSITORY" -pl lb-calc-web,notification-service clean verify -Drevision="$APP_VERSION" >"$MAVEN_LOG" 2>&1; then
+                            if mvn -T 2 --batch-mode --no-transfer-progress -s "$MAVEN_SETTINGS" -Dmaven.repo.local="$MAVEN_REPOSITORY" -pl lb-calc-web,notification-service clean verify -Drevision="$APP_VERSION" >"$MAVEN_LOG" 2>&1; then
                                 echo '[TEST][MAVEN] Релизная сборка и автоматические тесты завершились успешно.'
                             else
                                 MAVEN_STATUS=$?
