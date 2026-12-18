@@ -496,7 +496,7 @@ jobs:
 
       - name: Скачать XML статического анализа
         if: always()
-        uses: actions/download-artifact@v6
+        uses: actions/download-artifact@v8
         with:
           name: java-static-analysis-results
           path: .
@@ -504,7 +504,7 @@ jobs:
 
       - name: Скачать результаты тестов и JaCoCo
         if: always()
-        uses: actions/download-artifact@v6
+        uses: actions/download-artifact@v8
         with:
           name: java-test-results
           path: .
