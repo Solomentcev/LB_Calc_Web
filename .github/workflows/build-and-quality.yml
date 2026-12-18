@@ -109,10 +109,11 @@ jobs:
 
       - name: "04. Проверить shell-скрипты"
         run: |
-          bash -n .github/scripts/quality/collect-reports.sh
+          find .github/scripts -type f -name '*.sh' -print0 | xargs -0 -r -n1 bash -n
+          python3 -c "import ast, pathlib; [ast.parse(p.read_text(encoding='utf-8')) for p in pathlib.Path('.github/scripts').rglob('*.py')]"
           sudo apt-get update
           sudo apt-get install --yes shellcheck
-          shellcheck .github/scripts/quality/collect-reports.sh
+          find .github/scripts -type f -name '*.sh' -print0 | xargs -0 -r shellcheck
 
       - name: "05. Проверить Docker Compose DEV"
         run: |

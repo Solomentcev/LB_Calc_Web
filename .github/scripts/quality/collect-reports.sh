@@ -61,7 +61,12 @@ HTML
         local report
         for report in surefire failsafe; do
             local html_report="$report-report.html"
-            local xml_directory="$test_directory/$([ "$report" = "surefire" ] && echo unit || echo integration)"
+            local xml_directory
+            if [[ "$report" = "surefire" ]]; then
+                xml_directory="$test_directory/unit"
+            else
+                xml_directory="$test_directory/integration"
+            fi
             if [[ -f "$test_directory/$html_report" ]]; then
                 printf '<tr><td>%s</td><td><a href="%s">Открыть HTML-отчёт</a></td>' \
                     "$([ "$report" = "surefire" ] && echo "Модульные тесты" || echo "Интеграционные тесты")" \
