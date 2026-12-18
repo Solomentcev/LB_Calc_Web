@@ -30,7 +30,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "sum(up{environment=\"dev\",job!=\"host\"})",
+          "expr": "((sum(up{environment=\"dev\",job=\"lb-calc-web\",instance=\"dev-host:9081\"}) + sum(up{environment=\"dev\",job=\"notification-service\",instance=\"dev-host:9082\"}) + sum(up{environment=\"dev\",job=\"mysql-exporter\",instance=\"dev-host:9104\"}) + sum(up{environment=\"dev\",job=\"kafka-exporter\",instance=\"dev-host:9308\"}) + sum(up{environment=\"dev\",job=\"cadvisor\",instance=\"cadvisor:8080\"})) or vector(0)) == bool 5",
           "instant": true,
           "range": false
         }
@@ -53,7 +53,23 @@
                 "value": 5
               }
             ]
-          }
+          },
+          "noValue": "НЕТ ДАННЫХ",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "ОШИБКА",
+                  "color": "red"
+                },
+                "1": {
+                  "text": "РАБОТАЕТ",
+                  "color": "green"
+                }
+              }
+            }
+          ]
         },
         "overrides": []
       },
@@ -117,7 +133,23 @@
                 "value": 1
               }
             ]
-          }
+          },
+          "noValue": "НЕТ ДАННЫХ",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "ОШИБКА",
+                  "color": "red"
+                },
+                "1": {
+                  "text": "РАБОТАЕТ",
+                  "color": "green"
+                }
+              }
+            }
+          ]
         },
         "overrides": []
       },
@@ -181,7 +213,8 @@
                 "value": 1
               }
             ]
-          }
+          },
+          "noValue": "НЕТ ДАННЫХ"
         },
         "overrides": []
       },
@@ -222,7 +255,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "count(node_uname_info{environment=\"dev\"})",
+          "expr": "count((time() - timestamp(node_uname_info{environment=\"dev\"})) < bool 120)",
           "instant": true,
           "range": false
         }
@@ -245,7 +278,8 @@
                 "value": 1
               }
             ]
-          }
+          },
+          "noValue": "НЕТ ДАННЫХ"
         },
         "overrides": []
       },
@@ -286,7 +320,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "count(container_last_seen{environment=\"dev\"})",
+          "expr": "count((time() - timestamp(container_last_seen{environment=\"dev\"})) < bool 120)",
           "instant": true,
           "range": false
         }
@@ -309,7 +343,8 @@
                 "value": 1
               }
             ]
-          }
+          },
+          "noValue": "НЕТ ДАННЫХ"
         },
         "overrides": []
       },
@@ -350,7 +385,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "sum(up{environment=\"test\",job!=\"host\"})",
+          "expr": "((sum(up{environment=\"test\",job=\"lb-calc-web\",instance=\"test-host:9081\"}) + sum(up{environment=\"test\",job=\"notification-service\",instance=\"test-host:9082\"}) + sum(up{environment=\"test\",job=\"mysql-exporter\",instance=\"test-host:9104\"}) + sum(up{environment=\"test\",job=\"kafka-exporter\",instance=\"test-host:9308\"}) + sum(up{environment=\"test\",job=\"cadvisor\",instance=\"test-host:8080\"})) or vector(0)) == bool 5",
           "instant": true,
           "range": false
         }
@@ -373,7 +408,23 @@
                 "value": 5
               }
             ]
-          }
+          },
+          "noValue": "НЕТ ДАННЫХ",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "ОШИБКА",
+                  "color": "red"
+                },
+                "1": {
+                  "text": "РАБОТАЕТ",
+                  "color": "green"
+                }
+              }
+            }
+          ]
         },
         "overrides": []
       },
@@ -437,7 +488,23 @@
                 "value": 1
               }
             ]
-          }
+          },
+          "noValue": "НЕТ ДАННЫХ",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "ОШИБКА",
+                  "color": "red"
+                },
+                "1": {
+                  "text": "РАБОТАЕТ",
+                  "color": "green"
+                }
+              }
+            }
+          ]
         },
         "overrides": []
       },
@@ -501,7 +568,8 @@
                 "value": 1
               }
             ]
-          }
+          },
+          "noValue": "НЕТ ДАННЫХ"
         },
         "overrides": []
       },
@@ -542,7 +610,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "count(node_uname_info{environment=\"test\"})",
+          "expr": "count((time() - timestamp(node_uname_info{environment=\"test\"})) < bool 120)",
           "instant": true,
           "range": false
         }
@@ -565,7 +633,8 @@
                 "value": 1
               }
             ]
-          }
+          },
+          "noValue": "НЕТ ДАННЫХ"
         },
         "overrides": []
       },
@@ -606,7 +675,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "count(container_last_seen{environment=\"test\"})",
+          "expr": "count((time() - timestamp(container_last_seen{environment=\"test\"})) < bool 120)",
           "instant": true,
           "range": false
         }
@@ -629,7 +698,8 @@
                 "value": 1
               }
             ]
-          }
+          },
+          "noValue": "НЕТ ДАННЫХ"
         },
         "overrides": []
       },
@@ -708,7 +778,7 @@
       },
       "options": {
         "mode": "markdown",
-        "content": "**Targets UP** — ожидается значение `5` на каждом стенде. Таблица ниже показывает состояние каждого endpoint отдельно.  \n**MySQL connection** — `1` означает, что exporter действительно подключился к MySQL.  \n**Kafka brokers** — число брокеров, видимых exporter.  \n**Host metrics** — наличие host metrics от Alloy.  \n**Containers visible** — количество контейнеров, для которых cAdvisor отдаёт метрики.  \n\nНулевой поток прикладных логов не означает неисправность: он может означать отсутствие событий. Доставку логов Jenkins проверяет уникальной контрольной записью через Alloy -> Loki."
+        "content": "**Работает** — все пять ожидаемых targets доступны, MySQL отвечает на запросы exporter, Kafka exporter видит брокеры; системные метрики и метрики контейнеров поступали за последние 120 секунд.\n\n**Ошибка** — значение `0` для проверки доступности либо недоступный target. Таблица ниже показывает каждый endpoint и его последнюю ошибку.\n\n**Нет данных** — Prometheus не получил ряд метрики. Это не равно нулевому значению и требует проверки scrape target / источника метрик.\n\n**Нет активности** — отсутствие прикладных событий или логов Web/Notification само по себе не является ошибкой. Jenkins отдельно проверяет канал Alloy → Loki уникальной диагностической записью.\n\nПорог свежести host metrics и метрик cAdvisor: 120 секунд. Критерии targets, MySQL, Kafka, cAdvisor и host metrics должны совпадать с проверками Jenkins."
       }
     }
   ],
@@ -730,5 +800,6 @@
   "timezone": "browser",
   "title": "LB Calc — Состояние DEV и TEST",
   "uid": "lbcalc-overview",
-  "version": 1
+  "version": 1,
+  "description": "Состояние DEV и TEST по тем же критериям targets, backend connectivity и свежести метрик, которые проверяет Jenkins."
 }
