@@ -269,7 +269,9 @@ EOF
                             -f "$MONITORING_DIR/compose.dev.yml" ps
                         echo "[MONITORING][DEV][DONE] Проверка состояния завершена."
                     ''')
-                    env.DEV_STATUS = 'SUCCESS'
+                    script {
+                        env.DEV_STATUS = 'SUCCESS'
+                    }
                     echo '[MONITORING][DEV][SUMMARY] Все проверки DEV пройдены.'
                 }
             }
@@ -584,7 +586,9 @@ EOF
                         sleep 2
                     done
                 ''')
-                env.TEST_STATUS = 'SUCCESS'
+                script {
+                    env.TEST_STATUS = 'SUCCESS'
+                }
                 echo '[MONITORING][TEST][SUMMARY] Все сквозные проверки TEST пройдены.'
             }
         }
