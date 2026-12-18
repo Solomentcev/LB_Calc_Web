@@ -14,6 +14,7 @@ pipeline {
 
     environment {
         MAVEN_SETTINGS = '/var/jenkins_home/.m2/settings.xml'
+        MAVEN_CACHE_ROOT = '/var/jenkins_home/.m2/jenkins-cache/test'
         TEST_SSH_KNOWN_HOSTS = '/var/jenkins_home/.ssh/known_hosts'
     }
 
@@ -197,23 +198,31 @@ pipeline {
                 steps {
                     stash name: 'ci-source', includes: '**/*', excludes: '**/.git/**,**/target/**'
                     script {
-                        def inWorkspace = { String name, Closure body ->
+                        def inWorkspace = { String name, String repository, Closure body ->
                             ws("${env.WORKSPACE}@${name}-${env.BUILD_NUMBER}") {
                                 try {
+                                    echo '[TEST][WORKSPACE][CLEANUP][START] Очистка временного workspace перед запуском job.'
                                     deleteDir()
                                     unstash 'ci-source'
-                                    body()
-                                } finally { deleteDir() }
+                                    withEnv(["MAVEN_REPOSITORY=${env.MAVEN_CACHE_ROOT}/${repository}"]) {
+                                        sh 'mkdir -p "$MAVEN_REPOSITORY"'
+                                        body()
+                                    }
+                                } finally {
+                                    echo '[TEST][WORKSPACE][CLEANUP][START] Удаляем временный workspace.'
+                                    deleteDir()
+                                    echo '[TEST][WORKSPACE][CLEANUP][DONE] Временный workspace очищен.'
+                                }
                             }
                         }
                         def jobs = [:]
                         jobs['Static analysis'] = {
-                            inWorkspace('static-analysis') {
+                            inWorkspace('static-analysis', 'static') {
                                 echo '[TEST][STATIC][COMPILE] Однократно компилируем оба модуля перед запуском анализаторов.'
                                 int compileRc = sh(returnStatus: true, script: '''
                                     set -eu
                                     mvn -T 2 --batch-mode --no-transfer-progress -s "$MAVEN_SETTINGS" \
-                                        -Dmaven.repo.local="$WORKSPACE/.maven-repository-$BUILD_NUMBER" \
+                                        -Dmaven.repo.local="$MAVEN_REPOSITORY" \
                                         -pl lb-calc-web,notification-service process-classes \
                                         -Drevision="$APP_VERSION" \
                                         -Dcheckstyle.skip=true -Dpmd.skip=true -Dspotbugs.skip=true \
@@ -225,64 +234,29 @@ pipeline {
 
                                 // Плагины используют уже собранные классы и общий прогретый Maven repository.
                                 // Разные каталоги отчётов исключают пересечение результатов анализаторов.
-                                def analyzers = [:]
-                                analyzers['Checkstyle'] = {
-                                    int rc = sh(returnStatus: true, script: '''
-                                        set -eu
-                                        if mvn --offline --batch-mode --no-transfer-progress -s "$MAVEN_SETTINGS" \
-                                            -Dmaven.repo.local="$WORKSPACE/.maven-repository-$BUILD_NUMBER" \
-                                            -pl lb-calc-web,notification-service \
-                                            org.apache.maven.plugins:maven-checkstyle-plugin:3.6.0:check \
-                                            > maven-static-checkstyle.log 2>&1; then
-                                            cat maven-static-checkstyle.log
-                                        else
-                                            rc=$?
-                                            cat maven-static-checkstyle.log
-                                            exit "$rc"
-                                        fi
-                                    ''')
-                                    if (rc != 0) error("[TEST][CHECKSTYLE][ERROR] Анализ завершился с кодом ${rc}.")
-                                    echo '[TEST][CHECKSTYLE][SUCCESS] Анализ завершён.'
+                                echo '[TEST][STATIC] Запускаем Checkstyle, PMD и SpotBugs одним Maven-процессом.'
+                                int analyzerRc = sh(returnStatus: true, script: '''
+                                    set -eu
+                                    if mvn --batch-mode --no-transfer-progress -s "$MAVEN_SETTINGS" \
+                                        -Dmaven.repo.local="$MAVEN_REPOSITORY" \
+                                        -pl lb-calc-web,notification-service \
+                                        org.apache.maven.plugins:maven-checkstyle-plugin:3.6.0:check \
+                                        org.apache.maven.plugins:maven-pmd-plugin:3.28.0:pmd \
+                                        org.apache.maven.plugins:maven-pmd-plugin:3.28.0:check \
+                                        com.github.spotbugs:spotbugs-maven-plugin:4.10.5.0:spotbugs \
+                                        com.github.spotbugs:spotbugs-maven-plugin:4.10.5.0:check \
+                                        > maven-static-analysis.log 2>&1; then
+                                        cat maven-static-analysis.log
+                                    else
+                                        rc=$?
+                                        cat maven-static-analysis.log
+                                        exit "$rc"
+                                    fi
+                                ''')
+                                if (analyzerRc != 0) {
+                                    error("[TEST][STATIC][ERROR] Статический анализ завершился с кодом ${analyzerRc}.")
                                 }
-                                analyzers['PMD'] = {
-                                    int rc = sh(returnStatus: true, script: '''
-                                        set -eu
-                                        if mvn --offline --batch-mode --no-transfer-progress -s "$MAVEN_SETTINGS" \
-                                            -Dmaven.repo.local="$WORKSPACE/.maven-repository-$BUILD_NUMBER" \
-                                            -pl lb-calc-web,notification-service \
-                                            org.apache.maven.plugins:maven-pmd-plugin:3.28.0:pmd \
-                                            org.apache.maven.plugins:maven-pmd-plugin:3.28.0:check \
-                                            > maven-static-pmd.log 2>&1; then
-                                            cat maven-static-pmd.log
-                                        else
-                                            rc=$?
-                                            cat maven-static-pmd.log
-                                            exit "$rc"
-                                        fi
-                                    ''')
-                                    if (rc != 0) error("[TEST][PMD][ERROR] Анализ завершился с кодом ${rc}.")
-                                    echo '[TEST][PMD][SUCCESS] Анализ завершён.'
-                                }
-                                analyzers['SpotBugs'] = {
-                                    int rc = sh(returnStatus: true, script: '''
-                                        set -eu
-                                        if mvn --offline --batch-mode --no-transfer-progress -s "$MAVEN_SETTINGS" \
-                                            -Dmaven.repo.local="$WORKSPACE/.maven-repository-$BUILD_NUMBER" \
-                                            -pl lb-calc-web,notification-service \
-                                            com.github.spotbugs:spotbugs-maven-plugin:4.10.5.0:spotbugs \
-                                            com.github.spotbugs:spotbugs-maven-plugin:4.10.5.0:check \
-                                            > maven-static-spotbugs.log 2>&1; then
-                                            cat maven-static-spotbugs.log
-                                        else
-                                            rc=$?
-                                            cat maven-static-spotbugs.log
-                                            exit "$rc"
-                                        fi
-                                    ''')
-                                    if (rc != 0) error("[TEST][SPOTBUGS][ERROR] Анализ завершился с кодом ${rc}.")
-                                    echo '[TEST][SPOTBUGS][SUCCESS] Анализ завершён.'
-                                }
-                                parallel analyzers
+
 
                                 stash name: 'static-analysis-results',
                                     includes: 'lb-calc-web/target/checkstyle-result.xml,notification-service/target/checkstyle-result.xml,lb-calc-web/target/pmd.xml,notification-service/target/pmd.xml,lb-calc-web/target/spotbugsXml.xml,notification-service/target/spotbugsXml.xml',
@@ -291,7 +265,7 @@ pipeline {
                             }
                         }
                         def databaseTests = { String wsName, String suffix, String goal, boolean integration ->
-                            inWorkspace(wsName) {
+                            inWorkspace(wsName, integration ? 'integration' : 'unit') {
                                 withCredentials([file(credentialsId: 'test-env-file', variable: 'DB_ENV_FILE'), sshUserPrivateKey(credentialsId: 'test-host-ssh', keyFileVariable: 'SSH_KEY', usernameVariable: 'SSH_USER')]) {
                                     withEnv(["CI_DB_SUFFIX=${suffix}", "MAVEN_GOAL=${goal}",
                                              "SKIP_UNIT_TESTS=${integration ? 'true' : 'false'}",
@@ -329,7 +303,7 @@ pipeline {
                                             mysql_admin "CREATE DATABASE $CI_DB_NAME CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci; GRANT ALL PRIVILEGES ON $CI_DB_NAME.* TO '$DB_USERNAME'@'%'; FLUSH PRIVILEGES;"
                                             export DB_URL="$CI_DB_URL"
                                             MAVEN_LOG=maven-build.log
-                                            if mvn -T 1 --batch-mode --no-transfer-progress -s "$MAVEN_SETTINGS" -Dmaven.repo.local="$WORKSPACE/.maven-repository-$BUILD_NUMBER" -pl lb-calc-web,notification-service "$MAVEN_GOAL" -Drevision="$APP_VERSION" -Dcheckstyle.skip=true -Dpmd.skip=true -Dspotbugs.skip=true -DskipUnitTests="$SKIP_UNIT_TESTS" -DskipIntegrationTests="$SKIP_INTEGRATION_TESTS" >"$MAVEN_LOG" 2>&1; then
+                                            if mvn -T 1 --batch-mode --no-transfer-progress -s "$MAVEN_SETTINGS" -Dmaven.repo.local="$MAVEN_REPOSITORY" -pl lb-calc-web,notification-service "$MAVEN_GOAL" -Drevision="$APP_VERSION" -Dcheckstyle.skip=true -Dpmd.skip=true -Dspotbugs.skip=true -DskipUnitTests="$SKIP_UNIT_TESTS" -DskipIntegrationTests="$SKIP_INTEGRATION_TESTS" >"$MAVEN_LOG" 2>&1; then
                                                 echo "[TEST][MAVEN] $MAVEN_GOAL завершился успешно."
                                             else
                                                 rc=$?
@@ -338,10 +312,30 @@ pipeline {
                                             fi
                                         ''')
                                         if (integration) {
-                                            stash name: 'integration-results', includes: 'lb-calc-web/target/failsafe-reports/**,notification-service/target/failsafe-reports/**,lb-calc-web/target/jacoco.exec,notification-service/target/jacoco.exec,lb-calc-web/target/classes/**,notification-service/target/classes/**', allowEmpty: true
-                                            stash name: 'app-jars', includes: 'lb-calc-web/target/*.jar,notification-service/target/*.jar', allowEmpty: true
+                                            int hasIntegrationResults = sh(
+                                                script: "find lb-calc-web/target/failsafe-reports notification-service/target/failsafe-reports lb-calc-web/target/classes notification-service/target/classes -type f -print -quit 2>/dev/null | grep -q .",
+                                                returnStatus: true
+                                            )
+                                            if (hasIntegrationResults == 0) {
+                                                stash name: 'integration-results', includes: 'lb-calc-web/target/failsafe-reports/**,notification-service/target/failsafe-reports/**,lb-calc-web/target/jacoco.exec,notification-service/target/jacoco.exec,lb-calc-web/target/classes/**,notification-service/target/classes/**'
+                                            } else {
+                                                echo '[TEST][MAVEN][REPORTS][SKIP] Integration-результаты отсутствуют.'
+                                            }
+                                            if (rc == 0) {
+                                                stash name: 'app-jars', includes: 'lb-calc-web/target/*.jar,notification-service/target/*.jar'
+                                            } else {
+                                                echo '[TEST][MAVEN][ARTIFACTS][SKIP] JAR не сохраняются после неуспешного verify.'
+                                            }
                                         } else {
-                                            stash name: 'unit-results', includes: 'lb-calc-web/target/surefire-reports/**,notification-service/target/surefire-reports/**,lb-calc-web/target/jacoco.exec,notification-service/target/jacoco.exec', allowEmpty: true
+                                            int hasUnitResults = sh(
+                                                script: "find lb-calc-web/target/surefire-reports notification-service/target/surefire-reports lb-calc-web/target/jacoco.exec notification-service/target/jacoco.exec -type f -print -quit 2>/dev/null | grep -q .",
+                                                returnStatus: true
+                                            )
+                                            if (hasUnitResults == 0) {
+                                                stash name: 'unit-results', includes: 'lb-calc-web/target/surefire-reports/**,notification-service/target/surefire-reports/**,lb-calc-web/target/jacoco.exec,notification-service/target/jacoco.exec'
+                                            } else {
+                                                echo '[TEST][MAVEN][REPORTS][SKIP] Unit-результаты отсутствуют.'
+                                            }
                                         }
                                         if (rc != 0) error("[TEST][MAVEN] ${goal} завершился с кодом ${rc}.")
                                     }
@@ -397,7 +391,8 @@ pipeline {
                     '''
                     sh '''
                         set -eu
-                        REPOSITORY="$WORKSPACE/.maven-repository-$BUILD_NUMBER"
+                        REPOSITORY="$MAVEN_CACHE_ROOT/reports"
+                        mkdir -p "$REPOSITORY"
                         JACOCO_CLI="$REPOSITORY/org/jacoco/org.jacoco.cli/0.8.13/org.jacoco.cli-0.8.13-nodeps.jar"
                         mvn --batch-mode --no-transfer-progress -s "$MAVEN_SETTINGS" -Dmaven.repo.local="$REPOSITORY" dependency:get -Dartifact=org.jacoco:org.jacoco.cli:0.8.13:jar:nodeps
                         for module in lb-calc-web notification-service; do
@@ -592,7 +587,9 @@ pipeline {
                     echo '[TEST][REPORTS][SKIP] JUnit-отчёты отсутствуют: этап Maven не запускался или не создал XML.'
                 }
             }
+            echo '[TEST][WORKSPACE][CLEANUP][START] Очистка основного workspace.'
             deleteDir()
+            echo '[TEST][WORKSPACE][CLEANUP][DONE] Основной workspace очищен.'
         }
     }
 }
