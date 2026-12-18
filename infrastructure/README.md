@@ -241,7 +241,7 @@ docker compose --env-file environments/.secrets/dev.env \
 
 Не добавлять `-v` к `down`, если нет отдельной задачи на удаление данных. MySQL и Kafka хранят данные в `dev_mysql_data` и `dev_kafka_data`.
 
-### 6.2. Автоматический DEV pipeline
+### 6.2. Ручной DEV pipeline
 
 Job `LB-CALC-DEV`:
 
@@ -301,7 +301,7 @@ docker compose --env-file environments/test/.env \
 
 Не использовать `down -v` при обычном обслуживании: данные хранятся в `test_mysql_data` и `test_kafka_data`.
 
-### 7.3. Автоматический TEST pipeline
+### 7.3. Ручной TEST pipeline
 
 Job `LB-CALC-TEST` запускается вручную и работает только с `master`.
 
