@@ -122,6 +122,8 @@ docker exec -u root -it jenkins bash
 
 Оба pipeline загружают Jenkinsfile из `master`. DEV использует Jenkinsfile и инфраструктурную конфигурацию из `master`, но исходный код приложения получает из ветки `SOURCE_BRANCH`. Параметр должен быть типа **Git Parameter** с типом `PT_BRANCH`, фильтром `origin/(.*)` и значением по умолчанию `master`; в Git SCM Branch Specifier остаётся `*/master`, чтобы Jenkinsfile всегда загружался из основной ветки. TEST работает только с `master`: Jenkins получает последний опубликованный SemVer-тег, проверяет его принадлежность истории `master` и собирает именно этот commit. TEST не запускается по Poll SCM и не содержит параметра очистки основной БД. Плагин `git-parameter` устанавливается из `plugins.txt`; после его добавления Jenkins image необходимо пересобрать командой из раздела 3.2. Pipeline сам объявляет параметр DEV, поэтому после первого запуска обновлённого Jenkinsfile в форме **Build with Parameters** появляется актуальный список веток.
 
+Отдельная Pipeline Job `LB_Calc_Web-Monitoring` использует `infrastructure/Jenkinsfile.monitoring` и запускается вручную. Она развёртывает центральные Grafana/Loki/Prometheus/Alloy на DEV и Alloy/exporters/cAdvisor на TEST. Job не запускается из GitHub Actions и не должна автоматически выполняться при проверке PR.
+
 Оба pipeline создают отдельную временную схему `lb_calc_web_ci_<BUILD_NUMBER>` для Maven-проверок и удаляют её после сборки. Рабочие схемы `lb_calc_web_dev` и `lb_calc_web_test` не используются тестами. Поэтому в `dev-env-file` и `test-env-file` должны быть заданы `MYSQL_ROOT_PASSWORD`, `MYSQL_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` и `DB_URL`; TEST pipeline дополнительно использует `test-host-ssh` для создания и удаления временной схемы в MySQL-контейнере TEST.
 
 ### 4.2. Credentials
@@ -135,6 +137,7 @@ docker exec -u root -it jenkins bash
 | `test-host-ssh` | SSH Username with private key | SSH Pipeline Steps (SFTP/команды) и защищённые SQL-команды по SSH на TEST-хосте |
 | `dev-env-file` | Secret file | Переменные окружения DEV |
 | `test-env-file` | Secret file | Переменные окружения TEST |
+| `grafana-admin-password` | Secret text | Пароль администратора Grafana для Monitoring pipeline |
 
 GitHub Actions получает права на чтение PR и создание Git-тегов через `permissions` workflow и встроенный `GITHUB_TOKEN`. Отдельный PAT в Jenkins для версионирования не требуется; существующий Credential `github-api-token` можно удалить из Jenkins после перехода обновлённых Jenkinsfiles.
 
