@@ -319,6 +319,7 @@ EOF
                                     echo "[MONITORING][TEST][1/6][START] Подготовка конфигурации..."
                                     tar -xzf monitoring-config.tar.gz
                                     rm -f monitoring-config.tar.gz
+                                    chmod 600 test-env.upload
                                     install -m 600 test-env.upload environments-test.env
                                     rm -f test-env.upload
                                     cat > infrastructure/monitoring/test.env <<EOF
