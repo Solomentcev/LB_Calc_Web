@@ -91,17 +91,26 @@ jobs:
               .filter(tag => /^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(tag))
               .filter(tag => isAncestor(run('git', ['rev-parse', `${tag}^{commit}`]), headSha));
 
-            const latestTag = semverTags[0] || 'v0.2.1';
-            let version = parseVersion(latestTag);
-            let cursorSha = baselineSha;
-
-            // Старые теги до исходной точки не должны сдвигать начало новой схемы.
-            if (semverTags.length > 0) {
-              const latestTagCommit = run('git', ['rev-parse', `${latestTag}^{commit}`]);
-              if (isAncestor(baselineSha, latestTagCommit) && isAncestor(latestTagCommit, headSha)) {
-                cursorSha = latestTagCommit;
-              }
+            const baselineTag = 'v0.2.1';
+            if (!semverTags.includes(baselineTag)) {
+              throw new Error(`Обязательный исходный тег ${baselineTag} отсутствует в истории master.`);
             }
+
+            const baselineTagCommit = run('git', ['rev-parse', `${baselineTag}^{commit}`]);
+            if (!isAncestor(baselineTagCommit, baselineSha)) {
+              throw new Error(`Исходный тег ${baselineTag} не является предком BASELINE_SHA.`);
+            }
+
+            const tagsAfterBaseline = semverTags.filter(tag => {
+              const tagCommit = run('git', ['rev-parse', `${tag}^{commit}`]);
+              return isAncestor(baselineSha, tagCommit);
+            });
+
+            const latestTag = tagsAfterBaseline[0] || baselineTag;
+            let version = parseVersion(latestTag);
+            const cursorSha = tagsAfterBaseline.length > 0
+              ? run('git', ['rev-parse', `${latestTag}^{commit}`])
+              : baselineSha;
 
             const commits = run('git', [
               'rev-list', '--first-parent', '--reverse', `${cursorSha}..${headSha}`
