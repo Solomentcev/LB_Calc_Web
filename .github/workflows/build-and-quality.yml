@@ -311,9 +311,43 @@ jobs:
           PY
 
 
-  java-static-analysis:
+  java-prepare:
     needs: validate-pr-labels
     if: (github.event_name != 'push' || startsWith(github.ref, 'refs/heads/feature/')) && always() && (needs.validate-pr-labels.result == 'success' || needs.validate-pr-labels.result == 'skipped')
+    name: "Java: единая подготовительная сборка"
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Получить исходный код
+        uses: actions/checkout@v5
+      - name: Настроить JDK 17 и кеш Maven
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Собрать оба модуля и подготовить классы для параллельных проверок
+        run: |
+          set -euo pipefail
+          mvn -T 2 --batch-mode --no-transfer-progress -pl lb-calc-web,notification-service clean test-compile \
+            -Dcheckstyle.skip=true -Dpmd.skip=true -Dspotbugs.skip=true \
+            -DskipUnitTests=true -DskipIntegrationTests=true \
+            -DskipQualityReportCollection=true
+      - name: Передать результаты подготовительной сборки
+        uses: actions/upload-artifact@v6
+        with:
+          name: java-prepared-build
+          if-no-files-found: error
+          retention-days: 1
+          path: |
+            lb-calc-web/target/classes/**
+            lb-calc-web/target/test-classes/**
+            notification-service/target/classes/**
+            notification-service/target/test-classes/**
+
+  java-static-analysis:
+    needs: [validate-pr-labels, java-prepare]
+    if: (github.event_name != 'push' || startsWith(github.ref, 'refs/heads/feature/')) && always() && (needs.validate-pr-labels.result == 'success' || needs.validate-pr-labels.result == 'skipped') && needs.java-prepare.result == 'success'
     name: "Java: статический анализ"
     runs-on: ubuntu-latest
     timeout-minutes: 35
@@ -326,29 +360,11 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: maven
-      - name: Скомпилировать модули без запуска анализаторов
-        run: |
-          set +e
-          for attempt in 1 2 3; do
-            echo "[CI][JAVA][STATIC][COMPILE] Запуск компиляции, попытка ${attempt}/3."
-            mvn -T 2 --batch-mode --no-transfer-progress -pl lb-calc-web,notification-service process-classes \
-              -Dcheckstyle.skip=true -Dpmd.skip=true -Dspotbugs.skip=true \
-              -DskipUnitTests=true -DskipIntegrationTests=true 2>&1 | tee maven-static-compile.log
-            status=${PIPESTATUS[0]}
-            if [[ "${status}" -eq 0 ]]; then
-              break
-            fi
-            if ! grep -Eqi '429|Too Many Requests' maven-static-compile.log; then
-              exit "${status}"
-            fi
-            if [[ "${attempt}" -eq 3 ]]; then
-              echo "[CI][JAVA][STATIC][ERROR] Maven Central продолжает отвечать HTTP 429." >&2
-              exit "${status}"
-            fi
-            delay=$((attempt * 20))
-            echo "[CI][JAVA][STATIC][WARN] Maven Central ограничил частоту запросов; повтор через ${delay} секунд."
-            sleep "${delay}"
-          done
+      - name: Скачать подготовленную Maven-сборку
+        uses: actions/download-artifact@v8
+        with:
+          name: java-prepared-build
+          path: .
 
       - name: Запустить Checkstyle, PMD и SpotBugs параллельно
         run: |
@@ -415,8 +431,8 @@ jobs:
             notification-service/target/spotbugsXml.xml
 
   java-unit-tests:
-    needs: validate-pr-labels
-    if: (github.event_name != 'push' || startsWith(github.ref, 'refs/heads/feature/')) && always() && (needs.validate-pr-labels.result == 'success' || needs.validate-pr-labels.result == 'skipped')
+    needs: [validate-pr-labels, java-prepare]
+    if: (github.event_name != 'push' || startsWith(github.ref, 'refs/heads/feature/')) && always() && (needs.validate-pr-labels.result == 'success' || needs.validate-pr-labels.result == 'skipped') && needs.java-prepare.result == 'success'
     name: "Java: модульные тесты"
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -469,17 +485,23 @@ jobs:
     steps:
       - name: Получить исходный код
         uses: actions/checkout@v5
+      - name: Скачать подготовленную Maven-сборку
+        uses: actions/download-artifact@v8
+        with:
+          name: java-prepared-build
+          path: .
       - name: Настроить JDK 17 и кеш Maven
         uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
           cache: maven
-      - name: Запустить модульные тесты Surefire
+      - name: Запустить модульные тесты Surefire без повторной компиляции
         run: |
-          mvn -T 2 --batch-mode --no-transfer-progress -pl lb-calc-web,notification-service test \
+          mvn -T 2 --batch-mode --no-transfer-progress -pl lb-calc-web,notification-service \
+            jacoco:prepare-agent surefire:test \
             -Dcheckstyle.skip=true -Dpmd.skip=true -Dspotbugs.skip=true \
-            -DskipIntegrationTests=true
+            -DskipUnitTests=false -DskipIntegrationTests=true
       - name: Передать результаты Surefire и JaCoCo
         if: always()
         uses: actions/upload-artifact@v6
@@ -490,14 +512,12 @@ jobs:
           path: |
             lb-calc-web/target/surefire-reports/**
             lb-calc-web/target/jacoco.exec
-            lb-calc-web/target/classes/**
             notification-service/target/surefire-reports/**
             notification-service/target/jacoco.exec
-            notification-service/target/classes/**
 
   java-integration-tests:
-    needs: validate-pr-labels
-    if: (github.event_name != 'push' || startsWith(github.ref, 'refs/heads/feature/')) && always() && (needs.validate-pr-labels.result == 'success' || needs.validate-pr-labels.result == 'skipped')
+    needs: [validate-pr-labels, java-prepare]
+    if: (github.event_name != 'push' || startsWith(github.ref, 'refs/heads/feature/')) && always() && (needs.validate-pr-labels.result == 'success' || needs.validate-pr-labels.result == 'skipped') && needs.java-prepare.result == 'success'
     name: "Java: интеграционные тесты"
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -550,16 +570,21 @@ jobs:
     steps:
       - name: Получить исходный код
         uses: actions/checkout@v5
+      - name: Скачать подготовленную Maven-сборку
+        uses: actions/download-artifact@v8
+        with:
+          name: java-prepared-build
+          path: .
       - name: Настроить JDK 17 и кеш Maven
         uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
           cache: maven
-      - name: Запустить интеграционные тесты Failsafe
+      - name: Запустить интеграционные тесты Failsafe без повторной компиляции
         run: |
           mvn -T 2 --batch-mode --no-transfer-progress -pl lb-calc-web,notification-service \
-            integration-test failsafe:verify \
+            jacoco:prepare-agent failsafe:integration-test failsafe:verify \
             -Dcheckstyle.skip=true -Dpmd.skip=true -Dspotbugs.skip=true \
             -DskipUnitTests=true -DskipIntegrationTests=false
       - name: Передать результаты Failsafe и JaCoCo
@@ -576,7 +601,7 @@ jobs:
             notification-service/target/jacoco.exec
 
   java-reports:
-    needs: [java-static-analysis, java-unit-tests, java-integration-tests]
+    needs: [java-prepare, java-static-analysis, java-unit-tests, java-integration-tests]
     if: (github.event_name != 'push' || startsWith(github.ref, 'refs/heads/feature/')) && always()
     name: "Java: сводные отчёты качества и тестирования"
     runs-on: ubuntu-latest
@@ -584,6 +609,12 @@ jobs:
       - name: Получить исходный код
         uses: actions/checkout@v5
 
+      - name: Скачать подготовленную Maven-сборку
+        if: always()
+        uses: actions/download-artifact@v8
+        with:
+          name: java-prepared-build
+          path: .
       - name: Скачать отчёты статического анализа
         if: always()
         uses: actions/download-artifact@v8
@@ -611,8 +642,6 @@ jobs:
             cp ".quality-inputs/static-analysis/$module/target/checkstyle-result.xml" "$module/target/checkstyle-result.xml"
             cp ".quality-inputs/static-analysis/$module/target/pmd.xml" "$module/target/pmd.xml"
             cp ".quality-inputs/static-analysis/$module/target/spotbugsXml.xml" "$module/target/spotbugsXml.xml"
-            mkdir -p "$module/target/classes"
-            cp -R ".quality-inputs/unit/$module/target/classes/." "$module/target/classes/"
             mkdir -p "$module/target/surefire-reports" "$module/target/failsafe-reports"
             cp -R ".quality-inputs/unit/$module/target/surefire-reports/." "$module/target/surefire-reports/"
             cp -R ".quality-inputs/integration/$module/target/failsafe-reports/." "$module/target/failsafe-reports/"
@@ -626,7 +655,7 @@ jobs:
           java-version: '17'
           cache: maven
 
-      - name: Скомпилировать классы и объединить данные JaCoCo
+      - name: Объединить данные JaCoCo и сформировать отчёты
         if: always()
         run: |
           set -euo pipefail
@@ -639,7 +668,7 @@ jobs:
               ".quality-inputs/integration/$module/target/jacoco.exec" \
               --destfile "$module/target/jacoco.exec"
           done
-          mvn -T 2 --batch-mode --no-transfer-progress -pl lb-calc-web,notification-service \
+          mvn --batch-mode --no-transfer-progress -pl lb-calc-web,notification-service \
             jacoco:report surefire-report:report-only surefire-report:failsafe-report-only \
             -Dcheckstyle.skip=true -Dpmd.skip=true -Dspotbugs.skip=true
 
