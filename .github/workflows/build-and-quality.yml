@@ -345,7 +345,7 @@ jobs:
 
   java-static-analysis:
     needs: [validate-pr-labels, java-prepare]
-    if: (github.event_name != 'push' || startsWith(github.ref, 'refs/heads/feature/')) && always() && (needs.validate-pr-labels.result == 'success' || needs.validate-pr-labels.result == 'skipped')
+    if: (github.event_name != 'push' || startsWith(github.ref, 'refs/heads/feature/')) && always() && (needs.validate-pr-labels.result == 'success' || needs.validate-pr-labels.result == 'skipped') && needs.java-prepare.result == 'success'
     name: "Java: статический анализ"
     runs-on: ubuntu-latest
     timeout-minutes: 35
@@ -430,7 +430,7 @@ jobs:
 
   java-unit-tests:
     needs: [validate-pr-labels, java-prepare]
-    if: (github.event_name != 'push' || startsWith(github.ref, 'refs/heads/feature/')) && always() && (needs.validate-pr-labels.result == 'success' || needs.validate-pr-labels.result == 'skipped')
+    if: (github.event_name != 'push' || startsWith(github.ref, 'refs/heads/feature/')) && always() && (needs.validate-pr-labels.result == 'success' || needs.validate-pr-labels.result == 'skipped') && needs.java-prepare.result == 'success'
     name: "Java: модульные тесты"
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -515,7 +515,7 @@ jobs:
 
   java-integration-tests:
     needs: [validate-pr-labels, java-prepare]
-    if: (github.event_name != 'push' || startsWith(github.ref, 'refs/heads/feature/')) && always() && (needs.validate-pr-labels.result == 'success' || needs.validate-pr-labels.result == 'skipped')
+    if: (github.event_name != 'push' || startsWith(github.ref, 'refs/heads/feature/')) && always() && (needs.validate-pr-labels.result == 'success' || needs.validate-pr-labels.result == 'skipped') && needs.java-prepare.result == 'success'
     name: "Java: интеграционные тесты"
     runs-on: ubuntu-latest
     timeout-minutes: 40
