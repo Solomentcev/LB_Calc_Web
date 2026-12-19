@@ -220,7 +220,7 @@ pipeline {
                             if (buildRc != 0) error("[TEST][BUILD][ERROR] Подготовительная сборка завершилась с кодом ${buildRc}.")
                         }
                     }
-                    stash name: 'ci-build', includes: 'lb-calc-web/target/**,notification-service/target/**'
+                    stash name: 'ci-build', includes: 'lb-calc-web/target/classes/**,lb-calc-web/target/test-classes/**,notification-service/target/classes/**,notification-service/target/test-classes/**'
                     stash name: 'app-jars', includes: 'lb-calc-web/target/*.jar,notification-service/target/*.jar'
                     echo '[TEST][BUILD][DONE] Результаты компиляции, тестовые классы и JAR сохранены.'
                     script {
