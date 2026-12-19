@@ -329,7 +329,7 @@ jobs:
       - name: Собрать оба модуля и подготовить классы для параллельных проверок
         run: |
           set -euo pipefail
-          mvn -T 2 --batch-mode --no-transfer-progress -pl lb-calc-web,notification-service clean package \
+          mvn -T 2 --batch-mode --no-transfer-progress -pl lb-calc-web,notification-service clean test-compile \
             -Dcheckstyle.skip=true -Dpmd.skip=true -Dspotbugs.skip=true \
             -DskipUnitTests=true -DskipIntegrationTests=true \
             -DskipQualityReportCollection=true
@@ -340,8 +340,10 @@ jobs:
           if-no-files-found: error
           retention-days: 1
           path: |
-            lb-calc-web/target/**
-            notification-service/target/**
+            lb-calc-web/target/classes/**
+            lb-calc-web/target/test-classes/**
+            notification-service/target/classes/**
+            notification-service/target/test-classes/**
 
   java-static-analysis:
     needs: [validate-pr-labels, java-prepare]
