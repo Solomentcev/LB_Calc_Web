@@ -188,6 +188,21 @@ EOF
 
                         STEP="проверка готовности сервисов, targets, backend и доставки данных"
                         echo "[MONITORING][DEV][START] Проверка HTTP readiness центральных сервисов, DEV scrape targets и логов DEV."
+                        fetch_json() {
+                            response_file="$1"
+                            url="$2"
+                            shift 2
+                            HTTP_CODE="$(curl --silent --output "$response_file" --write-out '%{http_code}' --max-time 5 "$@" "$url" 2>"$response_file.curl-error")" || {
+                                CURL_EXIT=$?
+                                printf 'curl_exit=%s http_code=%s\\n' "$CURL_EXIT" "${HTTP_CODE:-000}" > "$response_file.status"
+                                return 1
+                            }
+                            printf 'curl_exit=0 http_code=%s\\n' "$HTTP_CODE" > "$response_file.status"
+                            [ "$HTTP_CODE" = "200" ] || return 1
+                            python3 -c 'import json,sys; json.load(open(sys.argv[1], encoding="utf-8"))' "$response_file" >/dev/null 2>&1
+                        }
+
+                        CHECK_DIR="$(mktemp -d)"
                         for attempt in $(seq 1 30); do
                             for container in lb-calc-dev-grafana lb-calc-dev-loki lb-calc-dev-prometheus lb-calc-dev-cadvisor lb-calc-dev-mysqld-exporter lb-calc-dev-kafka-exporter lb-calc-dev-socket-proxy lb-calc-dev-alloy; do
                                 status="$(docker inspect --format '{{.State.Status}}' "$container" 2>/dev/null || true)"
@@ -212,26 +227,26 @@ EOF
                             curl --fail --silent --max-time 5 "http://$DEV_HOST:9090/-/ready" >/dev/null && PROMETHEUS_READY=true || true
 
                             if [ "$PROMETHEUS_READY" = true ]; then
-                                if curl --fail --silent --max-time 5 "http://$DEV_HOST:9090/api/v1/targets" | python3 -c 'import json,sys; d=json.load(sys.stdin); expected={"lb-calc-web":"dev-host:9081","notification-service":"dev-host:9082","mysql-exporter":"dev-host:9104","kafka-exporter":"dev-host:9308","cadvisor":"cadvisor:8080"}; targets=d.get("data",{}).get("activeTargets",[]); missing=[f"{job} ({instance})" for job,instance in expected.items() if not any(t.get("labels",{}).get("environment")=="dev" and t.get("labels",{}).get("job")==job and t.get("labels",{}).get("instance")==instance and t.get("health")=="up" for t in targets)]; assert not missing, "Не готовы targets: "+", ".join(missing)'; then
+                                if fetch_json "$CHECK_DIR/dev-targets.json" "http://$DEV_HOST:9090/api/v1/targets" && python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); expected={"lb-calc-web":"dev-host:9081","notification-service":"dev-host:9082","mysql-exporter":"dev-host:9104","kafka-exporter":"dev-host:9308","cadvisor":"cadvisor:8080"}; targets=d.get("data",{}).get("activeTargets",[]); missing=[f"{job} ({instance})" for job,instance in expected.items() if not any(t.get("labels",{}).get("environment")=="dev" and t.get("labels",{}).get("job")==job and t.get("labels",{}).get("instance")==instance and t.get("health")=="up" for t in targets)]; assert not missing, "Не готовы targets: "+", ".join(missing)' "$CHECK_DIR/dev-targets.json"; then
                                     DEV_TARGETS_READY=true
                                 fi
-                                if curl --fail --silent --max-time 5 --get --data-urlencode 'query=mysql_up{environment="dev",job="mysql-exporter"} == 1' "http://$DEV_HOST:9090/api/v1/query" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d.get("status")=="success" and d.get("data",{}).get("result")'; then
+                                if fetch_json "$CHECK_DIR/dev-mysql.json" "http://$DEV_HOST:9090/api/v1/query" --get --data-urlencode 'query=mysql_up{environment="dev",job="mysql-exporter"} == 1' && python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d.get("status")=="success" and d.get("data",{}).get("result")' "$CHECK_DIR/dev-mysql.json"; then
                                     DEV_MYSQL_READY=true
                                 fi
-                                if curl --fail --silent --max-time 5 --get --data-urlencode 'query=kafka_brokers{environment="dev",job="kafka-exporter"} > 0' "http://$DEV_HOST:9090/api/v1/query" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d.get("status")=="success" and d.get("data",{}).get("result")'; then
+                                if fetch_json "$CHECK_DIR/dev-kafka.json" "http://$DEV_HOST:9090/api/v1/query" --get --data-urlencode 'query=kafka_brokers{environment="dev",job="kafka-exporter"} > 0' && python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d.get("status")=="success" and d.get("data",{}).get("result")' "$CHECK_DIR/dev-kafka.json"; then
                                     DEV_KAFKA_READY=true
                                 fi
-                                if curl --fail --silent --max-time 5 --get --data-urlencode 'query=count((time() - timestamp(container_last_seen{environment="dev"})) < 120) > 0' "http://$DEV_HOST:9090/api/v1/query" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d.get("status")=="success" and d.get("data",{}).get("result")'; then
+                                if fetch_json "$CHECK_DIR/dev-cadvisor.json" "http://$DEV_HOST:9090/api/v1/query" --get --data-urlencode 'query=count((time() - timestamp(container_last_seen{environment="dev"})) < 120) > 0' && python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d.get("status")=="success" and d.get("data",{}).get("result")' "$CHECK_DIR/dev-cadvisor.json"; then
                                     DEV_CADVISOR_READY=true
                                 fi
-                                if curl --fail --silent --max-time 5 --get --data-urlencode 'query=count((time() - timestamp(node_uname_info{environment="dev"})) < 120)' "http://$DEV_HOST:9090/api/v1/query" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d.get("status")=="success" and d.get("data",{}).get("result") and float(d["data"]["result"][0]["value"][1]) >= 1'; then
+                                if fetch_json "$CHECK_DIR/dev-host-metrics.json" "http://$DEV_HOST:9090/api/v1/query" --get --data-urlencode 'query=count((time() - timestamp(node_uname_info{environment="dev"})) < 120)' && python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d.get("status")=="success" and d.get("data",{}).get("result") and float(d["data"]["result"][0]["value"][1]) >= 1' "$CHECK_DIR/dev-host-metrics.json"; then
                                     DEV_HOST_METRICS_READY=true
                                 fi
                             fi
                             if [ "$LOKI_READY" = true ]; then
                                 LOKI_END_NS="$(date +%s%N)"
                                 LOKI_START_NS="$((LOKI_END_NS - 300000000000))"
-                                if curl --fail --silent --max-time 5 --get --data-urlencode "query={environment=\"dev\",service=\"monitoring\",source=\"pipeline-probe\"} |= \"$DEV_PROBE\"" --data-urlencode 'limit=1' --data-urlencode 'direction=backward' --data-urlencode "start=$LOKI_START_NS" --data-urlencode "end=$LOKI_END_NS" "http://$DEV_HOST:3100/loki/api/v1/query_range" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d.get("status")=="success" and d.get("data",{}).get("result")'; then
+                                if fetch_json "$CHECK_DIR/dev-loki.json" "http://$DEV_HOST:3100/loki/api/v1/query_range" --get --data-urlencode "query={environment=\\"dev\\",service=\\"monitoring\\",source=\\"pipeline-probe\\"} |= \\"$DEV_PROBE\\"" --data-urlencode 'limit=1' --data-urlencode 'direction=backward' --data-urlencode "start=$LOKI_START_NS" --data-urlencode "end=$LOKI_END_NS" && python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); values=[line for stream in d.get("data",{}).get("result",[]) for _,line in stream.get("values",[])]; assert d.get("status")=="success" and any(sys.argv[2] in line for line in values)' "$CHECK_DIR/dev-loki.json" "$DEV_PROBE"; then
                                     DEV_PROBE_READY=true
                                 fi
                             fi
@@ -252,7 +267,7 @@ EOF
                                     echo "[MONITORING][DEV][DIAGNOSTIC] HTTP expected=200 actual=$actual endpoint=$endpoint" >&2
                                 done
                                 echo "[MONITORING][DEV][DIAGNOSTIC] Фактические targets (environment/job/instance/health/lastError):" >&2
-                                curl --fail --silent --max-time 5 "http://$DEV_HOST:9090/api/v1/targets" | python3 -c 'import json,sys; d=json.load(sys.stdin); [print(t.get("labels",{}).get("environment"), t.get("labels",{}).get("job"), t.get("labels",{}).get("instance"), t.get("health"), t.get("lastError","")) for t in d.get("data",{}).get("activeTargets",[]) if t.get("labels",{}).get("environment")=="dev"]' >&2 || true
+                                curl --silent --show-error --max-time 5 "http://$DEV_HOST:9090/api/v1/targets" >&2 || true
                                 for query in 'mysql_up{environment="dev",job="mysql-exporter"}' 'kafka_brokers{environment="dev",job="kafka-exporter"}' 'container_last_seen{environment="dev"}' 'node_uname_info{environment="dev"}'; do
                                     echo "[MONITORING][DEV][DIAGNOSTIC] PromQL: $query" >&2
                                     curl --fail --silent --max-time 5 --get --data-urlencode "query=$query" "http://$DEV_HOST:9090/api/v1/query" >&2 || true
@@ -268,6 +283,8 @@ EOF
                             fi
                             sleep 2
                         done
+
+                        rm -rf "$CHECK_DIR"
 
                         STEP="проверка состояния контейнеров"
                         echo "[MONITORING][DEV][START] Состояние контейнеров."
@@ -545,6 +562,20 @@ EOF
                     STEP="проверка TEST targets, backend connectivity, Remote Write и Alloy -> Loki"
                     trap 'status=$?; if [ "$status" -ne 0 ]; then printf "[MONITORING][E2E][ERROR] Этап: %s; код завершения: %s\\n" "$STEP" "$status"; fi' EXIT
                     echo "[MONITORING][E2E][START] Проверяем каждый TEST target, подключения MySQL/Kafka, host metrics и доставку контрольной записи Alloy -> Loki."
+                    fetch_json() {
+                        response_file="$1"
+                        url="$2"
+                        shift 2
+                        HTTP_CODE="$(curl --silent --output "$response_file" --write-out '%{http_code}' --max-time 5 "$@" "$url" 2>"$response_file.curl-error")" || {
+                            CURL_EXIT=$?
+                            printf 'curl_exit=%s http_code=%s\\n' "$CURL_EXIT" "${HTTP_CODE:-000}" > "$response_file.status"
+                            return 1
+                        }
+                        printf 'curl_exit=0 http_code=%s\\n' "$HTTP_CODE" > "$response_file.status"
+                        [ "$HTTP_CODE" = "200" ] || return 1
+                        python3 -c 'import json,sys; json.load(open(sys.argv[1], encoding="utf-8"))' "$response_file" >/dev/null 2>&1
+                    }
+
                     TEST_PROBE="${TEST_PROBE:?Не сформирован идентификатор контрольной записи TEST}"
 
                     for attempt in $(seq 1 30); do
@@ -557,29 +588,29 @@ EOF
 
                         CHECK_DIR="$(mktemp -d)"
                         (
-                            if curl --fail --silent --max-time 5 "http://$DEV_HOST:9090/api/v1/targets" | python3 -c 'import json,sys; d=json.load(sys.stdin); expected={"lb-calc-web":"test-host:9081","notification-service":"test-host:9082","mysql-exporter":"test-host:9104","kafka-exporter":"test-host:9308","cadvisor":"test-host:8080"}; targets=d.get("data",{}).get("activeTargets",[]); missing=[f"{job} ({instance})" for job,instance in expected.items() if not any(t.get("labels",{}).get("environment")=="test" and t.get("labels",{}).get("job")==job and t.get("labels",{}).get("instance")==instance and t.get("health")=="up" for t in targets)]; assert not missing, "Не готовы targets: "+", ".join(missing)'; then echo true > "$CHECK_DIR/targets"; else echo false > "$CHECK_DIR/targets"; fi
+                            if fetch_json "$CHECK_DIR/test-targets.json" "http://$DEV_HOST:9090/api/v1/targets" && python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); expected={"lb-calc-web":"test-host:9081","notification-service":"test-host:9082","mysql-exporter":"test-host:9104","kafka-exporter":"test-host:9308","cadvisor":"test-host:8080"}; targets=d.get("data",{}).get("activeTargets",[]); missing=[f"{job} ({instance})" for job,instance in expected.items() if not any(t.get("labels",{}).get("environment")=="test" and t.get("labels",{}).get("job")==job and t.get("labels",{}).get("instance")==instance and t.get("health")=="up" for t in targets)]; assert not missing, "Не готовы targets: "+", ".join(missing)' "$CHECK_DIR/test-targets.json"; then echo true > "$CHECK_DIR/targets"; else echo false > "$CHECK_DIR/targets"; fi
                         ) &
                         TARGETS_PID=$!
                         (
-                            if curl --fail --silent --max-time 5 --get --data-urlencode 'query=mysql_up{environment="test",job="mysql-exporter"} == 1' "http://$DEV_HOST:9090/api/v1/query" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d.get("status")=="success" and d.get("data",{}).get("result")'; then echo true > "$CHECK_DIR/mysql"; else echo false > "$CHECK_DIR/mysql"; fi
+                            if fetch_json "$CHECK_DIR/test-mysql.json" "http://$DEV_HOST:9090/api/v1/query" --get --data-urlencode 'query=mysql_up{environment="test",job="mysql-exporter"} == 1' && python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d.get("status")=="success" and d.get("data",{}).get("result")' "$CHECK_DIR/test-mysql.json"; then echo true > "$CHECK_DIR/mysql"; else echo false > "$CHECK_DIR/mysql"; fi
                         ) &
                         MYSQL_PID=$!
                         (
-                            if curl --fail --silent --max-time 5 --get --data-urlencode 'query=kafka_brokers{environment="test",job="kafka-exporter"} > 0' "http://$DEV_HOST:9090/api/v1/query" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d.get("status")=="success" and d.get("data",{}).get("result")'; then echo true > "$CHECK_DIR/kafka"; else echo false > "$CHECK_DIR/kafka"; fi
+                            if fetch_json "$CHECK_DIR/test-kafka.json" "http://$DEV_HOST:9090/api/v1/query" --get --data-urlencode 'query=kafka_brokers{environment="test",job="kafka-exporter"} > 0' && python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d.get("status")=="success" and d.get("data",{}).get("result")' "$CHECK_DIR/test-kafka.json"; then echo true > "$CHECK_DIR/kafka"; else echo false > "$CHECK_DIR/kafka"; fi
                         ) &
                         KAFKA_PID=$!
                         (
-                            if curl --fail --silent --max-time 5 --get --data-urlencode 'query=count((time() - timestamp(container_last_seen{environment="test"})) < 120) > 0' "http://$DEV_HOST:9090/api/v1/query" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d.get("status")=="success" and d.get("data",{}).get("result")'; then echo true > "$CHECK_DIR/cadvisor"; else echo false > "$CHECK_DIR/cadvisor"; fi
+                            if fetch_json "$CHECK_DIR/test-cadvisor.json" "http://$DEV_HOST:9090/api/v1/query" --get --data-urlencode 'query=count((time() - timestamp(container_last_seen{environment="test"})) < 120) > 0' && python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d.get("status")=="success" and d.get("data",{}).get("result")' "$CHECK_DIR/test-cadvisor.json"; then echo true > "$CHECK_DIR/cadvisor"; else echo false > "$CHECK_DIR/cadvisor"; fi
                         ) &
                         CADVISOR_PID=$!
                         (
-                            if curl --fail --silent --max-time 5 --get --data-urlencode 'query=count((time() - timestamp(node_uname_info{environment="test"})) < 120)' "http://$DEV_HOST:9090/api/v1/query" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d.get("status")=="success" and d.get("data",{}).get("result") and float(d["data"]["result"][0]["value"][1]) >= 1'; then echo true > "$CHECK_DIR/host_metrics"; else echo false > "$CHECK_DIR/host_metrics"; fi
+                            if fetch_json "$CHECK_DIR/test-host-metrics.json" "http://$DEV_HOST:9090/api/v1/query" --get --data-urlencode 'query=count((time() - timestamp(node_uname_info{environment="test"})) < 120)' && python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d.get("status")=="success" and d.get("data",{}).get("result") and float(d["data"]["result"][0]["value"][1]) >= 1' "$CHECK_DIR/test-host-metrics.json"; then echo true > "$CHECK_DIR/host_metrics"; else echo false > "$CHECK_DIR/host_metrics"; fi
                         ) &
                         METRICS_PID=$!
                         (
                             LOKI_END_NS="$(date +%s%N)"
                             LOKI_START_NS="$((LOKI_END_NS - 300000000000))"
-                            if curl --fail --silent --max-time 5 --get --data-urlencode "query={environment=\"test\",service=\"monitoring\",source=\"pipeline-probe\"} |= \"$TEST_PROBE\"" --data-urlencode 'limit=1' --data-urlencode 'direction=backward' --data-urlencode "start=$LOKI_START_NS" --data-urlencode "end=$LOKI_END_NS" "http://$DEV_HOST:3100/loki/api/v1/query_range"; then echo true > "$CHECK_DIR/probe"; else echo false > "$CHECK_DIR/probe"; fi
+                            if fetch_json "$CHECK_DIR/test-loki.json" "http://$DEV_HOST:3100/loki/api/v1/query_range" --get --data-urlencode "query={environment=\\"test\\",service=\\"monitoring\\",source=\\"pipeline-probe\\"} |= \\"$TEST_PROBE\\"" --data-urlencode 'limit=1' --data-urlencode 'direction=backward' --data-urlencode "start=$LOKI_START_NS" --data-urlencode "end=$LOKI_END_NS" && python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); values=[line for stream in d.get("data",{}).get("result",[]) for _,line in stream.get("values",[])]; assert d.get("status")=="success" and any(sys.argv[2] in line for line in values)' "$CHECK_DIR/test-loki.json" "$TEST_PROBE"; then echo true > "$CHECK_DIR/probe"; else echo false > "$CHECK_DIR/probe"; fi
                         ) &
                         PROBE_PID=$!
 
@@ -611,7 +642,7 @@ EOF
                             done
                             echo "[MONITORING][E2E][DIAGNOSTIC] Ожидание: 5 TEST targets UP; mysql_up=1; kafka_brokers>0; свежие container_last_seen и node_uname_info (до 120 секунд); уникальная запись TEST в Loki за последние 5 минут." >&2
                             echo "[MONITORING][E2E][DIAGNOSTIC] Фактические targets (environment/job/instance/health/lastError):" >&2
-                            curl --fail --silent --max-time 5 "http://$DEV_HOST:9090/api/v1/targets" | python3 -c 'import json,sys; d=json.load(sys.stdin); [print(t.get("labels",{}).get("environment"), t.get("labels",{}).get("job"), t.get("labels",{}).get("instance"), t.get("health"), t.get("lastError","")) for t in d.get("data",{}).get("activeTargets",[]) if t.get("labels",{}).get("environment")=="test"]' >&2 || true
+                            curl --silent --show-error --max-time 5 "http://$DEV_HOST:9090/api/v1/targets" >&2 || true
                             for query in 'mysql_up{environment="test",job="mysql-exporter"}' 'kafka_brokers{environment="test",job="kafka-exporter"}' 'container_last_seen{environment="test"}' 'node_uname_info{environment="test"}'; do
                                 echo "[MONITORING][E2E][DIAGNOSTIC] PromQL: $query" >&2
                                 curl --fail --silent --max-time 5 --get --data-urlencode "query=$query" "http://$DEV_HOST:9090/api/v1/query" >&2 || true
