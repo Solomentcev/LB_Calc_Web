@@ -502,8 +502,7 @@ EOF
                                         --env-file environments-test.env \
                                         -f infrastructure/monitoring/compose.test.yml up -d --force-recreate alloy
                                     if ! docker exec lb-calc-test-alloy sh -ec '
-                                        grep -Fq \'local.file_match "pipeline_probe"\' /etc/alloy/config.alloy
-                                        grep -Fq \'loki.source.file "pipeline_probe"\' /etc/alloy/config.alloy
+                                        test "$(grep -Fc pipeline_probe /etc/alloy/config.alloy)" -ge 3
                                     '; then
                                         docker logs --tail 80 lb-calc-test-alloy >&2 || true
                                         echo "[MONITORING][TEST][ERROR] В пересозданном Alloy отсутствует конфигурация pipeline_probe." >&2
