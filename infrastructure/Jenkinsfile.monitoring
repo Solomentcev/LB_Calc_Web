@@ -492,6 +492,23 @@ EOF
                                         --env-file environments-test.env \
                                         -f infrastructure/monitoring/compose.test.yml up -d
                                     echo "[MONITORING][TEST][5/6][DONE] Команда запуска завершена."
+
+                                    # Файловый bind mount Alloy может сохранить ссылку на старый inode после install.
+                                    # Пересоздаём только Alloy, чтобы он гарантированно получил обновлённый config.alloy.
+                                    STEP="пересоздание TEST Alloy с актуальной конфигурацией"
+                                    echo "[MONITORING][TEST][5/6][START] Пересоздание Alloy с обновлённой конфигурацией..."
+                                    docker compose \
+                                        --env-file infrastructure/monitoring/test.env \
+                                        --env-file environments-test.env \
+                                        -f infrastructure/monitoring/compose.test.yml up -d --force-recreate alloy
+                                    if ! docker exec lb-calc-test-alloy sh -ec '
+                                        test "$(grep -Fc pipeline_probe /etc/alloy/config.alloy)" -ge 3
+                                    '; then
+                                        docker logs --tail 80 lb-calc-test-alloy >&2 || true
+                                        echo "[MONITORING][TEST][ERROR] В пересозданном Alloy отсутствует конфигурация pipeline_probe." >&2
+                                        exit 1
+                                    fi
+                                    echo "[MONITORING][TEST][5/6][DONE] Alloy пересоздан и содержит оба компонента pipeline_probe."
                                 '''
                             )
 
