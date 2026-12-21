@@ -517,7 +517,7 @@ EOF
                                         MYSQL_READY=false
                                         KAFKA_READY=false
                                         CADVISOR_READY=false
-                                        // Независимые endpoint exporters и cAdvisor проверяются одновременно; общий retry сохраняет единый таймаут готовности.
+                                        # Независимые endpoint exporters и cAdvisor проверяются одновременно; общий retry сохраняет единый таймаут готовности.
                                         CHECK_DIR="$(mktemp -d)"
                                         (curl --fail --silent --max-time 5 "http://$TEST_HOST:9104/metrics" >/dev/null && echo true > "$CHECK_DIR/mysql" || echo false > "$CHECK_DIR/mysql") &
                                         MYSQL_PID=$!
