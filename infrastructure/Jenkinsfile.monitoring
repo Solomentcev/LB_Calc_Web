@@ -88,7 +88,7 @@ pipeline {
                         set -eu
                         set +x
                         STEP="инициализация окружения"
-                        trap 'status=$?; if [ "$status" -ne 0 ]; then printf "[MONITORING][DEV][ERROR] Этап: %s; код завершения: %s\\n" "$STEP" "$status"; fi' EXIT
+                        trap 'status=$?; if [ "$status" -ne 0 ]; then printf "[MONITORING][DEV][ERROR] Этап: %s; код завершения: %s\\n" "$STEP" "$status"; fi; if [ -n "${CHECK_DIR:-}" ]; then rm -rf "$CHECK_DIR"; fi' EXIT
 
                         echo "[MONITORING][DEV][START] Подготовка окружения."
                         set -a
@@ -188,6 +188,17 @@ EOF
 
                         STEP="проверка готовности сервисов, targets, backend и доставки данных"
                         echo "[MONITORING][DEV][START] Проверка HTTP readiness центральных сервисов, DEV scrape targets и логов DEV."
+                        diagnose_http_failure() {
+                            response_file="$1"
+                            if [ "${attempt:-0}" -eq 30 ]; then
+                                echo "[MONITORING][HTTP][DIAGNOSTIC] Последняя попытка; response=$response_file" >&2
+                                cat "$response_file.status" >&2 2>/dev/null || true
+                                cat "$response_file.curl-error" >&2 2>/dev/null || true
+                                head -c 2000 "$response_file" >&2 2>/dev/null || true
+                                echo >&2
+                            fi
+                        }
+
                         fetch_json() {
                             response_file="$1"
                             url="$2"
@@ -195,11 +206,20 @@ EOF
                             HTTP_CODE="$(curl --silent --output "$response_file" --write-out '%{http_code}' --max-time 5 "$@" "$url" 2>"$response_file.curl-error")" || {
                                 CURL_EXIT=$?
                                 printf 'curl_exit=%s http_code=%s\\n' "$CURL_EXIT" "${HTTP_CODE:-000}" > "$response_file.status"
+                                diagnose_http_failure "$response_file"
                                 return 1
                             }
                             printf 'curl_exit=0 http_code=%s\\n' "$HTTP_CODE" > "$response_file.status"
-                            [ "$HTTP_CODE" = "200" ] || return 1
-                            python3 -c 'import json,sys; json.load(open(sys.argv[1], encoding="utf-8"))' "$response_file" >/dev/null 2>&1
+                            if [ "$HTTP_CODE" != "200" ]; then
+                                diagnose_http_failure "$response_file"
+                                return 1
+                            fi
+                            if ! python3 -c 'import json,sys; json.load(open(sys.argv[1], encoding="utf-8"))' "$response_file" >/dev/null 2>&1; then
+                                echo "[MONITORING][HTTP][ERROR] Ответ не является корректным JSON: $response_file" >&2
+                                diagnose_http_failure "$response_file"
+                                return 1
+                            fi
+                            return 0
                         }
 
                         CHECK_DIR="$(mktemp -d)"
@@ -562,6 +582,17 @@ EOF
                     STEP="проверка TEST targets, backend connectivity, Remote Write и Alloy -> Loki"
                     trap 'status=$?; if [ "$status" -ne 0 ]; then printf "[MONITORING][E2E][ERROR] Этап: %s; код завершения: %s\\n" "$STEP" "$status"; fi' EXIT
                     echo "[MONITORING][E2E][START] Проверяем каждый TEST target, подключения MySQL/Kafka, host metrics и доставку контрольной записи Alloy -> Loki."
+                    diagnose_http_failure() {
+                        response_file="$1"
+                        if [ "${attempt:-0}" -eq 30 ]; then
+                            echo "[MONITORING][HTTP][DIAGNOSTIC] Последняя попытка; response=$response_file" >&2
+                            cat "$response_file.status" >&2 2>/dev/null || true
+                            cat "$response_file.curl-error" >&2 2>/dev/null || true
+                            head -c 2000 "$response_file" >&2 2>/dev/null || true
+                            echo >&2
+                        fi
+                    }
+
                     fetch_json() {
                         response_file="$1"
                         url="$2"
