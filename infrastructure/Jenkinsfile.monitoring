@@ -600,11 +600,20 @@ EOF
                         HTTP_CODE="$(curl --silent --output "$response_file" --write-out '%{http_code}' --max-time 5 "$@" "$url" 2>"$response_file.curl-error")" || {
                             CURL_EXIT=$?
                             printf 'curl_exit=%s http_code=%s\\n' "$CURL_EXIT" "${HTTP_CODE:-000}" > "$response_file.status"
+                            diagnose_http_failure "$response_file"
                             return 1
                         }
                         printf 'curl_exit=0 http_code=%s\\n' "$HTTP_CODE" > "$response_file.status"
-                        [ "$HTTP_CODE" = "200" ] || return 1
-                        python3 -c 'import json,sys; json.load(open(sys.argv[1], encoding="utf-8"))' "$response_file" >/dev/null 2>&1
+                        if [ "$HTTP_CODE" != "200" ]; then
+                            diagnose_http_failure "$response_file"
+                            return 1
+                        fi
+                        if ! python3 -c 'import json,sys; json.load(open(sys.argv[1], encoding="utf-8"))' "$response_file" >/dev/null 2>&1; then
+                            echo "[MONITORING][HTTP][ERROR] Ответ не является корректным JSON: $response_file" >&2
+                            diagnose_http_failure "$response_file"
+                            return 1
+                        fi
+                        return 0
                     }
 
                     TEST_PROBE="${TEST_PROBE:?Не сформирован идентификатор контрольной записи TEST}"
