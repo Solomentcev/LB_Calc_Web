@@ -716,3 +716,20 @@ EOF
                         fi
                         sleep 2
                     done
+                ''')
+                script {
+                    env.TEST_STATUS = 'SUCCESS'
+                }
+                echo '[MONITORING][TEST][SUMMARY] Все сквозные проверки TEST пройдены.'
+            }
+        }
+    }
+
+    post {
+        always {
+            sh 'rm -f dev-monitoring-config.tar.gz monitoring-config.tar.gz test-env.upload infrastructure/monitoring/dev.env'
+            echo "[MONITORING][SUMMARY] DEV=${env.DEV_STATUS ?: 'НЕ ПРОЙДЕН / НЕ ЗАВЕРШЁН'}; TEST=${env.TEST_STATUS ?: 'НЕ ПРОЙДЕН / НЕ ЗАВЕРШЁН'}; pipeline=${currentBuild.currentResult}."
+            echo "[MONITORING][PIPELINE][END] result=${currentBuild.currentResult}; build=${env.BUILD_NUMBER}; commit=${env.DEPLOY_COMMIT ?: 'n/a'}; DEV=${env.DEV_HOST ?: 'n/a'}; TEST=${env.TEST_HOST ?: 'n/a'}; duration=${currentBuild.durationString}"
+        }
+    }
+}
