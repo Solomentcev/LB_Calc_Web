@@ -636,13 +636,15 @@ pipeline {
                 }
             }
             echo '[TEST][WORKSPACE][CLEANUP][START] Очистка основного workspace.'
-            try {
-                deleteDir()
-                echo '[TEST][WORKSPACE][CLEANUP][DONE] Основной workspace очищен.'
-            } catch (Exception cleanupFailure) {
-                echo "[TEST][WORKSPACE][CLEANUP][ERROR] ${cleanupFailure.getMessage()}"
-                if (currentBuild.currentResult == 'SUCCESS') {
-                    error('[TEST][WORKSPACE][CLEANUP][ERROR] Не удалось очистить основной workspace.')
+            script {
+                try {
+                    deleteDir()
+                    echo '[TEST][WORKSPACE][CLEANUP][DONE] Основной workspace очищен.'
+                } catch (Exception cleanupFailure) {
+                    echo "[TEST][WORKSPACE][CLEANUP][ERROR] ${cleanupFailure.getMessage()}"
+                    if (currentBuild.currentResult == 'SUCCESS') {
+                        error('[TEST][WORKSPACE][CLEANUP][ERROR] Не удалось очистить основной workspace.')
+                    }
                 }
             }
         }
