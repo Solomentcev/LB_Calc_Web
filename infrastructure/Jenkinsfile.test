@@ -621,30 +621,33 @@ pipeline {
         }
         always {
             echo "[TEST][PIPELINE][END] result=${currentBuild.currentResult}; build=${env.BUILD_NUMBER}; commit=${env.DEPLOY_COMMIT ?: 'n/a'}; version=${env.APP_VERSION ?: 'n/a'}; tag=${env.RELEASE_TAG ?: 'n/a'}; image=${env.IMAGE_TAG ?: 'n/a'}; duration=${currentBuild.durationString}"
-            echo '[TEST][REPORTS] Проверяем наличие JUnit-отчётов.'
             script {
-                def reportFiles = sh(
-                    script: "find . -type f \\( -path '*/target/surefire-reports/*.xml' -o -path '*/target/failsafe-reports/*.xml' \\) -print -quit",
-                    returnStdout: true
-                ).trim()
+                if (env.WORKSPACE?.trim()) {
+                    echo '[TEST][REPORTS] Проверяем наличие JUnit-отчётов.'
+                    def reportFiles = sh(
+                        script: "find . -type f \\( -path '*/target/surefire-reports/*.xml' -o -path '*/target/failsafe-reports/*.xml' \\) -print -quit",
+                        returnStdout: true
+                    ).trim()
 
-                if (reportFiles) {
-                    echo '[TEST][REPORTS] Публикуем JUnit-отчёты.'
-                    junit testResults: '**/target/surefire-reports/*.xml, **/target/failsafe-reports/*.xml'
-                } else {
-                    echo '[TEST][REPORTS][SKIP] JUnit-отчёты отсутствуют: этап Maven не запускался или не создал XML.'
-                }
-            }
-            echo '[TEST][WORKSPACE][CLEANUP][START] Очистка основного workspace.'
-            script {
-                try {
-                    deleteDir()
-                    echo '[TEST][WORKSPACE][CLEANUP][DONE] Основной workspace очищен.'
-                } catch (Exception cleanupFailure) {
-                    echo "[TEST][WORKSPACE][CLEANUP][ERROR] ${cleanupFailure.getMessage()}"
-                    if (currentBuild.currentResult == 'SUCCESS') {
-                        error('[TEST][WORKSPACE][CLEANUP][ERROR] Не удалось очистить основной workspace.')
+                    if (reportFiles) {
+                        echo '[TEST][REPORTS] Публикуем JUnit-отчёты.'
+                        junit testResults: '**/target/surefire-reports/*.xml, **/target/failsafe-reports/*.xml'
+                    } else {
+                        echo '[TEST][REPORTS][SKIP] JUnit-отчёты отсутствуют: этап Maven не запускался или не создал XML.'
                     }
+
+                    echo '[TEST][WORKSPACE][CLEANUP][START] Очистка основного workspace.'
+                    try {
+                        deleteDir()
+                        echo '[TEST][WORKSPACE][CLEANUP][DONE] Основной workspace очищен.'
+                    } catch (Exception cleanupFailure) {
+                        echo "[TEST][WORKSPACE][CLEANUP][ERROR] ${cleanupFailure.getMessage()}"
+                        if (currentBuild.currentResult == 'SUCCESS') {
+                            error('[TEST][WORKSPACE][CLEANUP][ERROR] Не удалось очистить основной workspace.')
+                        }
+                    }
+                } else {
+                    echo '[TEST][WORKSPACE][SKIP] Workspace не выделен; публикация отчётов и очистка пропущены.'
                 }
             }
         }
